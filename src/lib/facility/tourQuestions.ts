@@ -14,7 +14,18 @@ export type TourQuestionLive = {
   stateCode: string;
   lastVisitLabel: string | null;
   lastVisitIsComplaint: boolean;
+  /**
+   * Article phrase for the newest visit, such as "a complaint and compliance (annual)".
+   * When set, it replaces the complaint-or-inspection fallback.
+   */
+  lastVisitKind?: string | null;
+  /** Complaint investigations that are not also another official visit type. */
   complaintsInWindow: number;
+  /** Visits whose official type names a complaint and at least one other kind. */
+  combinedInWindow?: number;
+  /** Plural noun for that other kind, when every combined visit shares it. */
+  combinedAlsoPhrase?: string | null;
+  combinedAlsoSingular?: string | null;
   windowCitations: number;
   basisRecorded: boolean;
 };
@@ -39,15 +50,31 @@ export function storedTourQuestionDropped(question: string): boolean {
   return false;
 }
 
+function combinedTourSentence(live: TourQuestionLive, agency: string): string | null {
+  const n = live.combinedInWindow ?? 0;
+  if (n < 1) return null;
+  const visits = n === 1 ? "visit" : "visits";
+  const verb = n === 1 ? "was" : "were";
+  if (live.combinedAlsoPhrase && live.combinedAlsoSingular) {
+    const kind = n === 1 ? live.combinedAlsoSingular : live.combinedAlsoPhrase;
+    return `${agency} lists ${n} ${visits} in the last 3 years that ${verb} also ${kind}. What changed after them?`;
+  }
+  return `${agency} lists ${n} ${visits} in the last 3 years with more than one official visit type. What changed after them?`;
+}
+
 function liveReplacements(live: TourQuestionLive): string[] {
   const agency = live.agencyShort.trim() || "The state agency";
   const pool: string[] = [];
   if (live.lastVisitLabel) {
-    const kind = live.lastVisitIsComplaint ? "a complaint investigation" : "an inspection";
+    const kind =
+      live.lastVisitKind?.trim() ||
+      (live.lastVisitIsComplaint ? "a complaint investigation" : "an inspection");
     pool.push(
       `${agency}'s most recent visit on file was ${live.lastVisitLabel} (${kind}). Can you share that report?`,
     );
   }
+  const combined = combinedTourSentence(live, agency);
+  if (combined) pool.push(combined);
   if (live.complaintsInWindow > 0) {
     const n = live.complaintsInWindow;
     pool.push(

@@ -31,7 +31,7 @@ import {
   dementiaAcceptanceTier,
 } from "@/lib/facility/memoryCareBasis";
 import { medicaidFaqPair, securedUnitFaqPair } from "@/lib/facility/profileFacts";
-import { visitKindLabel } from "@/lib/facility/visitLabel";
+import { visitKindLabel, withArticle } from "@/lib/facility/visitLabel";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { licensedCity } from "@/lib/facility/licensedCity";
 import { citationRecordPhrase, facilityPageNoun, weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
@@ -991,6 +991,12 @@ export type FacilityFaqInput = {
   lastInspectionType: string | null;
   /** Matches the inspection list: complaints stay complaints. Other non-complaint visits use that list's label. */
   lastInspectionIsComplaint: boolean;
+  /**
+   * Heading from the inspection list, including a visit that is a complaint
+   * and another official type. When set, the FAQ uses this instead of the
+   * complaint flag alone.
+   */
+  lastInspectionLabel?: string | null;
   /** WA DSHS often posts a month, not a day. */
   lastInspectionPrecision?: DatePrecision;
   /**
@@ -1053,15 +1059,15 @@ export type FacilityFaqInput = {
   regulatorAbbr: string;
 };
 
-function visitPhrase(type: string | null, isComplaint: boolean): string {
-  const label = visitKindLabel({
-    is_complaint: isComplaint || type?.trim().toLowerCase() === "complaint",
-    inspection_type: type,
-  });
+function visitPhrase(type: string | null, isComplaint: boolean, officialLabel?: string | null): string {
+  const label =
+    officialLabel?.trim() ||
+    visitKindLabel({
+      is_complaint: isComplaint || type?.trim().toLowerCase() === "complaint",
+      inspection_type: type,
+    });
   if (label === "Other Visit") return "filed as other";
-  const phrase = label.toLowerCase();
-  const article = /^[aeiou]/.test(phrase) ? "an" : "a";
-  return `${article} ${phrase}`;
+  return withArticle(label);
 }
 
 function proseTag(label: string): string {
@@ -1133,7 +1139,11 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   if (input.lastInspectionDate) {
     const precision = input.lastInspectionPrecision ?? "day";
     const date = formatRecordDate(input.lastInspectionDate, precision);
-    const visit = visitPhrase(input.lastInspectionType, input.lastInspectionIsComplaint);
+    const visit = visitPhrase(
+      input.lastInspectionType,
+      input.lastInspectionIsComplaint,
+      input.lastInspectionLabel,
+    );
     const prep = precision === "month" ? "in" : "on";
     pairs.push({
       q: `When was ${name} last inspected?`,

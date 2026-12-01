@@ -18,6 +18,11 @@ type Props = {
    * The summary names that gap instead of a zero.
    */
   zeroCitationNote?: string | null;
+  /**
+   * Visits in the same window whose official type names a complaint and
+   * another kind. The citation count in the sentence above stays as it is.
+   */
+  combinedNote?: string | null;
 };
 
 function countWord(count: number, singular: string, plural: string): string {
@@ -38,6 +43,7 @@ export function InspectionSummary({
   distribution,
   texasRecordUrl,
   zeroCitationNote = null,
+  combinedNote = null,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
   const citations = countWord(citationCount, "citation", "citations");
@@ -66,6 +72,7 @@ export function InspectionSummary({
           {zeroCitationNote && citationCount < 1
             ? counts
             : `${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
+          {combinedNote ? ` ${combinedNote}` : null}
         </>
       )}
       {distribution ? ` ${distribution}` : null}

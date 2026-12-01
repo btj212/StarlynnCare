@@ -487,6 +487,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   ? "HHSC has not published a citation count for this home in the last 3 years."
                   : null
               }
+              combinedNote={profile.combinedVisitNote}
             />
             {profile.waMcSignals ? <WaMcSignalBadges signals={profile.waMcSignals} /> : null}
             {profile.orMcSignals ? <OrMcSignalBadges signals={profile.orMcSignals} /> : null}
