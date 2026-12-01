@@ -239,6 +239,17 @@ export function visitKindLabel(insp: VisitKindInput): string {
   return describeVisit(insp).label;
 }
 
+/**
+ * Photo caption. A complaint-only visit stays "(complaint)".
+ * A visit that also names another official kind uses that full label.
+ */
+export function lastInspectionKindNote(label: string | null | undefined, isComplaint: boolean): string {
+  if (!isComplaint) return "";
+  const text = (label ?? "").trim();
+  if (!text || text === "Complaint Investigation") return " (complaint)";
+  return ` (${text.toLowerCase()})`;
+}
+
 /** "Complaint and Compliance (Annual)" -> "a complaint and compliance (annual)". */
 export function withArticle(label: string): string {
   const phrase = label.trim().toLowerCase();

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-11-30 — The photo caption uses the same visit label
+
+**Decided:** The desktop photo caption on a facility page uses `lastInspectionKindNote`. A complaint-only visit stays "(complaint)". A visit whose official type names another kind uses that full label, lowercased, in the parentheses.
+
+**Rejected:** Leaving "(complaint)" on a combined visit because the complaint flag is true.
+
+**Source:** Preview of the Yuma Senior Living page after the visit-label change. The summary and the tour were already split. The caption still said "(complaint)".
+
+---
+
 ## 2026-11-30 — A visit with two official types shows both
 
 **Decided:** The inspection list reads the official type already stored on the row. Arizona `raw_data.inspection_type_raw` "Complaint;Compliance (Annual)" is labeled "Complaint and Compliance (Annual)". Missouri `survey_category`, Illinois `survey_subtype`, a Colorado or CMS type that already says combined, a survey/health/general inspection flagged as a complaint, and an Oregon comma-separated type list are treated the same way. The summary and the tour question count a complaint-only visit separately from a visit that is a complaint and another kind. Citation counts stay. Nothing is written back to `inspections`. Washington's headline still counts `is_complaint` as a complaint investigation.

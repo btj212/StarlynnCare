@@ -14,6 +14,7 @@ import { freshenTourQuestions } from "../src/lib/facility/tourQuestions";
 import {
   combinedVisitNote,
   describeVisit,
+  lastInspectionKindNote,
   summarizeVisitKinds,
   visitKindLabel,
 } from "../src/lib/facility/visitLabel";
@@ -30,6 +31,12 @@ const yumaComplaint = {
 };
 
 assert.equal(visitKindLabel(yumaAnnual), "Complaint and Compliance (Annual)");
+assert.equal(
+  lastInspectionKindNote("Complaint and Compliance (Annual)", true),
+  " (complaint and compliance (annual))",
+);
+assert.equal(lastInspectionKindNote("Complaint Investigation", true), " (complaint)");
+assert.equal(lastInspectionKindNote("Annual Compliance Visit", false), "");
 assert.equal(describeVisit(yumaAnnual).combined, true);
 assert.equal(describeVisit(yumaAnnual).alsoPhrase, "annual compliance inspections");
 assert.equal(visitKindLabel(yumaComplaint), "Complaint Investigation");
