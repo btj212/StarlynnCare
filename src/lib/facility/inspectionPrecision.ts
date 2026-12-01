@@ -1,4 +1,5 @@
 import type { DatePrecision } from "@/lib/format/formatRecordDate";
+import { visitKindLabel, type VisitKindInput } from "@/lib/facility/visitLabel";
 
 /**
  * WA DSHS Forms pages label reports with a month, not a day. Bundle ingest
@@ -31,6 +32,8 @@ export type ProfileVisit = {
   type: string | null;
   isComplaint: boolean;
   precision: DatePrecision;
+  /** Same words as the inspection list. */
+  kindLabel: string;
 };
 
 export type ProfileComplaint = {
@@ -38,12 +41,22 @@ export type ProfileComplaint = {
   precision: DatePrecision;
 };
 
-type VisitRow = {
+type VisitRow = VisitKindInput & {
   inspection_date: string;
   inspection_type: string | null;
   is_complaint: boolean;
   datePrecision: DatePrecision;
 };
+
+function visitFromRow(row: VisitRow, isComplaint: boolean): ProfileVisit {
+  return {
+    date: row.inspection_date,
+    type: row.inspection_type,
+    isComplaint,
+    precision: row.datePrecision,
+    kindLabel: visitKindLabel({ ...row, is_complaint: isComplaint }),
+  };
+}
 
 function newerByDate<T extends { date: string }>(current: T | null, next: T | null): T | null {
   if (!current) return next;
@@ -79,20 +92,20 @@ export function resolveProfileVisits(input: {
           type: input.waPostedReport.doc_type === "investigation" ? "complaint" : "standard",
           isComplaint: input.waPostedReport.doc_type === "investigation",
           precision: "month",
+          kindLabel: visitKindLabel({
+            is_complaint: input.waPostedReport.doc_type === "investigation",
+            inspection_type: input.waPostedReport.doc_type === "investigation" ? "complaint" : "standard",
+          }),
         }
       : rowVisit
-        ? {
-            date: rowVisit.inspection_date,
-            type: rowVisit.inspection_type,
-            isComplaint: rowVisit.is_complaint,
-            precision: rowVisit.datePrecision,
-          }
+        ? visitFromRow(rowVisit, rowVisit.is_complaint)
         : input.derivedLastInspection
           ? {
               date: input.derivedLastInspection,
               type: null,
               isComplaint: false,
               precision: pdfDay === input.derivedLastInspection ? "month" : "day",
+              kindLabel: "Annual Compliance Visit",
             }
           : null;
 
@@ -103,16 +116,17 @@ export function resolveProfileVisits(input: {
   const newestInspection = input.inspections.find((row) => row.is_complaint === false) ?? null;
   const newestComplaint = input.inspections.find((row) => row.is_complaint === true) ?? null;
   const inspectionFromRow: ProfileVisit | null = newestInspection
-    ? {
-        date: newestInspection.inspection_date,
-        type: newestInspection.inspection_type,
-        isComplaint: false,
-        precision: newestInspection.datePrecision,
-      }
+    ? visitFromRow(newestInspection, false)
     : null;
   const inspectionFromPdf: ProfileVisit | null =
     input.waPostedReport?.doc_type === "inspection" && pdfDay
-      ? { date: pdfDay, type: "standard", isComplaint: false, precision: "month" }
+      ? {
+          date: pdfDay,
+          type: "standard",
+          isComplaint: false,
+          precision: "month",
+          kindLabel: visitKindLabel({ is_complaint: false, inspection_type: "standard" }),
+        }
       : null;
   const complaintFromRow: ProfileComplaint | null = newestComplaint
     ? { date: newestComplaint.inspection_date, precision: newestComplaint.datePrecision }

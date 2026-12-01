@@ -6,6 +6,26 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-11-30 — The photo caption uses the same visit label
+
+**Decided:** The desktop photo caption on a facility page uses `lastInspectionKindNote`. A complaint-only visit stays "(complaint)". A visit whose official type names another kind uses that full label, lowercased, in the parentheses.
+
+**Rejected:** Leaving "(complaint)" on a combined visit because the complaint flag is true.
+
+**Source:** Preview of the Yuma Senior Living page after the visit-label change. The summary and the tour were already split. The caption still said "(complaint)".
+
+---
+
+## 2026-11-30 — A visit with two official types shows both
+
+**Decided:** The inspection list reads the official type already stored on the row. Arizona `raw_data.inspection_type_raw` "Complaint;Compliance (Annual)" is labeled "Complaint and Compliance (Annual)". Missouri `survey_category`, Illinois `survey_subtype`, a Colorado or CMS type that already says combined, a survey/health/general inspection flagged as a complaint, and an Oregon comma-separated type list are treated the same way. The summary and the tour question count a complaint-only visit separately from a visit that is a complaint and another kind. Citation counts stay. Nothing is written back to `inspections`. Washington's headline still counts `is_complaint` as a complaint investigation.
+
+**Rejected:** Rewriting `inspection_type` or `is_complaint`. The Arizona unique key includes `inspection_type`, and the first matching word in the importer is what made these rows "complaint". A Yuma-only sentence. Calling a single stored type such as Oregon "Kitchen" or "Re-Licensure" anything other than the annual label.
+
+**Source:** Mike Kennedy, Yuma Senior Living, license AL10505C, 2026-11-30. Read-only SQL on project fwvrupjgwvvzqiutwwdg: 1,501 Arizona "Complaint;Compliance (Annual)" rows, 1,768 Missouri complaint-plus-licensure rows, 212 Illinois semicolon subtypes, 620 Oregon comma lists, and Colorado/CMS surveys whose type is not the word complaint.
+
+---
+
 ## 2026-11-28 — Cited FAQ, title hook, and the county rail
 
 **Decided:** The “Has this home been cited?” FAQ and its JSON-LD use `citationRecordPhrase`: “&lt;N&gt; citations in the last 3 years”, plus “Last citation &lt;Mon D, YYYY&gt;” when an older row exists, or “No citations in the &lt;agency&gt; records we hold since &lt;date&gt;”. The title and og:title hook says “no citations in 3 yrs”, and a Texas Type A/B/C license is “Licensed Assisted Living”, not “— TYPE B”. “Inspection reports for this home have not been parsed yet” is shown only when the visits on the page have no narrative. An older visit outside the three-year list says the visits we hold are older than the last 3 years. The county “fewest weighted citations” rail is removed, including its rank badges.

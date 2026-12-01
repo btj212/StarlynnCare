@@ -11,6 +11,7 @@
     "test:quality-gate": "tsx scripts/test_quality_gate.ts",
     "test:perf-loaders": "tsx scripts/test_perf_loaders.ts",
     "test:page-copy": "tsx scripts/test_page_copy_accuracy.ts",
+    "test:visit-labels": "tsx scripts/test_visit_labels.ts",
     "test:banned-copy": "tsx scripts/test_banned_copy.ts"
   },
   "dependencies": {

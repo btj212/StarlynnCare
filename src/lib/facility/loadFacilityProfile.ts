@@ -68,6 +68,7 @@ import {
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { seriousFindingCounts } from "@/lib/facility/seriousFindings";
 import { freshenTourQuestions } from "@/lib/facility/tourQuestions";
+import { combinedVisitNote, summarizeVisitKinds, withArticle } from "@/lib/facility/visitLabel";
 import { newestCitedDate } from "@/lib/facility/pageCopy";
 import type { Facility, Deficiency, DataDepth, InspectionVisibilityTier } from "@/lib/types";
 import { finalizeJsonLd, type GateInspection } from "@/lib/quality/gate";
@@ -106,6 +107,12 @@ export type InspectionRow = {
     washington?: boolean;
     posted_month?: string;
     co_event_id?: string;
+    /** Arizona ADHS official type, for example "Complaint;Compliance (Annual)". */
+    inspection_type_raw?: string | null;
+    /** Missouri DHSS survey category, which can name a complaint and a licensure survey. */
+    survey_category?: string | null;
+    /** Illinois FOIA subtype list. A semicolon separates kinds. */
+    survey_subtype?: string | null;
   } | null;
   /** Day vs month-only. WA DSHS Forms pages often give a posted month. */
   datePrecision: DatePrecision;
@@ -324,6 +331,12 @@ export interface FacilityProfile {
   olderWindowVisits: number;
   /** Complaint investigations inside the profile window. Exact, not the length of the rendered list. */
   windowComplaints: number;
+  /**
+   * Visits in the window whose official type names a complaint and another kind.
+   * Null when the light list does not cover the window, and on Washington pages,
+   * where a complaint stays a complaint investigation in the headline.
+   */
+  combinedVisitNote: string | null;
   /** Year of the oldest inspection on record (used for footer copy). Null when no inspections exist. */
   oldestHiddenYear: number | null;
   /** Depth of historical coverage based on full ingested history span. */
@@ -362,6 +375,7 @@ export interface FacilityProfile {
     type: string | null;
     isComplaint: boolean;
     precision: DatePrecision;
+    kindLabel: string;
   } | null;
   /**
    * Newest visit that is an inspection. Non-WA states copy latestVisit.
@@ -372,6 +386,7 @@ export interface FacilityProfile {
     type: string | null;
     isComplaint: boolean;
     precision: DatePrecision;
+    kindLabel: string;
   } | null;
   /** Washington only. Newest complaint investigation. Null for every other state. */
   latestComplaint: {
@@ -491,12 +506,16 @@ const DEFICIENCY_SELECT =
 type LightInspection = {
   id: string;
   inspection_date: string;
+  inspection_type: string | null;
   is_complaint: boolean | null;
   source_url: string | null;
   source_event_id: string | null;
   total_deficiency_count: number | null;
   outcome: string | null;
   co_event_id: string | null;
+  inspection_type_raw: string | null;
+  survey_category: string | null;
+  survey_subtype: string | null;
 };
 
 type ProfileInspectionBundle = {
@@ -563,7 +582,7 @@ async function fetchInspectionsAndDeficiencies(
   const { data: lightData, error: lightError } = await supabase
     .from("inspections")
     .select(
-      "id, inspection_date, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id",
+      "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype",
     )
     .eq("facility_id", facilityId)
     .lte("inspection_date", today)
@@ -1205,12 +1224,16 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
   const detailById = new Map(bundle.walkInspections.map((row) => [row.id, row]));
   const visitRows = bundle.light.map((row) => {
     const full = detailById.get(row.id);
-    if (full) return full;
     return {
       inspection_date: row.inspection_date,
-      inspection_type: null,
-      is_complaint: row.is_complaint === true,
-      datePrecision: "day" as const,
+      inspection_type: full?.inspection_type ?? row.inspection_type,
+      is_complaint: (full?.is_complaint ?? row.is_complaint) === true,
+      datePrecision: full?.datePrecision ?? ("day" as const),
+      raw_data: full?.raw_data ?? {
+        inspection_type_raw: row.inspection_type_raw,
+        survey_category: row.survey_category,
+        survey_subtype: row.survey_subtype,
+      },
     };
   });
   const derivedLastInspection = latestInspectionDate([
@@ -1253,6 +1276,27 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     ...(licenseRecordUrl ? { sourceUrl: licenseRecordUrl } : {}),
   };
   const visitForTour = latestVisit;
+  const windowLight = bundle.light.filter((row) =>
+    inspectionInProfileWindow(row.inspection_date, today),
+  );
+  const visitKinds = summarizeVisitKinds(
+    windowLight.map((row) => ({
+      is_complaint: row.is_complaint === true,
+      inspection_type: row.inspection_type,
+      raw_data: {
+        inspection_type_raw: row.inspection_type_raw,
+        survey_category: row.survey_category,
+        survey_subtype: row.survey_subtype,
+      },
+    })),
+  );
+  // Washington keeps a complaint investigation out of the inspection count.
+  // The headline there still uses the complaint flag. Other states name a
+  // second official kind instead of calling that visit a complaint alone.
+  const splitVisitKinds = facility.state_code !== "WA" && windowLight.length === bundle.windowInspections;
+  const combinedNote = splitVisitKinds
+    ? combinedVisitNote(visitKinds.combined, visitKinds.alsoPhrase, visitKinds.alsoSingular)
+    : null;
   const tourQuestions = freshenTourQuestions(storedTourQuestions, {
     agencyShort: cfg.agencyShort,
     stateCode: facility.state_code,
@@ -1260,7 +1304,11 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
       ? formatRecordDate(visitForTour.date, visitForTour.precision)
       : null,
     lastVisitIsComplaint: visitForTour?.isComplaint ?? false,
-    complaintsInWindow: bundle.windowComplaints,
+    lastVisitKind: visitForTour ? withArticle(visitForTour.kindLabel) : null,
+    complaintsInWindow: splitVisitKinds ? visitKinds.complaintOnly : bundle.windowComplaints,
+    combinedInWindow: splitVisitKinds ? visitKinds.combined : 0,
+    combinedAlsoPhrase: splitVisitKinds ? visitKinds.alsoPhrase : null,
+    combinedAlsoSingular: splitVisitKinds ? visitKinds.alsoSingular : null,
     windowCitations: totalDeficiencies,
     basisRecorded: careBasis.recorded,
   });
@@ -1292,6 +1340,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     lastInspectionDate: latestInspection?.date ?? null,
     lastInspectionType: latestInspection?.type ?? null,
     lastInspectionIsComplaint: latestInspection?.isComplaint ?? false,
+    lastInspectionLabel: latestInspection?.kindLabel ?? null,
     lastInspectionPrecision: latestInspection?.precision ?? "day",
     lastComplaintDate: latestComplaint?.date ?? null,
     lastComplaintPrecision: latestComplaint?.precision,
@@ -1428,6 +1477,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     hiddenOlderCount,
     olderWindowVisits: Math.max(0, bundle.windowInspections - inspections.length),
     windowComplaints: bundle.windowComplaints,
+    combinedVisitNote: combinedNote,
     oldestHiddenYear,
     dataDepth,
     limitedHistory: bundle.windowInspections < 4,

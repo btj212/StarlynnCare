@@ -51,6 +51,7 @@ import { FacilityShareButton } from "./FacilityShareButton";
 import { evidenceLabelText } from "@/lib/quality/gate";
 import { EvidenceLabel } from "./EvidenceLabel";
 import { InspectionSummary } from "./InspectionSummary";
+import { lastInspectionKindNote } from "@/lib/facility/visitLabel";
 import { ClosedSuccessorLink } from "./PreviousFacilityInspections";
 
 const SHORT_CATEGORY_LABEL: Record<CareCategory, string> = {
@@ -302,7 +303,10 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
             ) : (
               <span className="text-white/60">
                 Last inspection · {lastInspFormatted}
-                {(lastVisit?.isComplaint || lastInsp?.is_complaint) ? " (complaint)" : ""}
+                {lastInspectionKindNote(
+                  lastVisit?.kindLabel,
+                  Boolean(lastVisit?.isComplaint || lastInsp?.is_complaint),
+                )}
                 {lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
               </span>
             )}
@@ -487,6 +491,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   ? "HHSC has not published a citation count for this home in the last 3 years."
                   : null
               }
+              combinedNote={profile.combinedVisitNote}
             />
             {profile.waMcSignals ? <WaMcSignalBadges signals={profile.waMcSignals} /> : null}
             {profile.orMcSignals ? <OrMcSignalBadges signals={profile.orMcSignals} /> : null}
