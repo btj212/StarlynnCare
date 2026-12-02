@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — Oregon and Minnesota do not store a restated rule
+
+**Decided:** In Oregon and Minnesota, a summary sentence holds when its modal is must, shall, is/are required to, needs to, or has to, whatever the subject, including a sentence that starts with "must". The row still stores when that sentence attributes the duty to the facility's or licensee's policy ("the facility's policy indicated/stated", "according to the policy"). "The regulation requires" is not that exception. The describe prompt tells the model to write what the inspector observed (failed to, did not, was not) and not to restate the rule.
+
+**This narrows** the 2026-11-28 decision that an Oregon rule quoted next to the observation is stored, and the later decision that a requirement copied from the span is stored, for these two states.
+
+**Rejected:** Keeping the hold only when the subject is "the facility" or "the licensee". Treating a near copy of the rule as the finding.
+
+**Source:** Batch 13 on v12.4. c533c73f and 10feb6b3 stored rule sentences with only untraced warnings.
+
+---
+
 ## 2026-11-28 — Only a factual miss holds a summary; style misses are warnings
 
 **Decided:** A row is held only for a wrong count, date, visit type, or penalty; rule or statute text presented as the finding; an invented fact, actor, qualifier, or person name; or banned wording. Punctuation, a run-on, length, and a novel non-factual word are warnings. The row still stores, and the warnings are written as JSONL when a log path is set. A spelled number matches the same digits ("one hundred twenty" is 120, including 120F). "employee's", "employees", and "employee" are one stem. An OAR cite in the tag is that row's code when exactly one stored row states the rule. "First Aid" is not a person name. "o'clock" is a time word. Extra descriptions are dropped when the ones that remain map one-to-one onto the D rows; three untagged descriptions for two rows still hold. The visit type comes from the report body, not from a rule, a statute, or a form header. If the body has no visit phrase, the issued line says "at this visit". A factual hold is sent back once. If the retry still holds, or it has more warnings, that finding is copied from the regulator's own first sentence. Above 20 findings the gate and the retry are per finding, so one bad finding does not drop the rest. `--dry-run` stays the default and does not call the model. `--write` is still required to save.

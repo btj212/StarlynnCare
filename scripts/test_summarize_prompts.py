@@ -780,7 +780,7 @@ def test_oregon_tags_and_minnesota_substantiation() -> None:
         "2ba83b45": [
             {"tag": "A1415", "description": "Some caregivers were scheduled to work together and none of them had Recordkeeping B."},
             {"tag": "A2525", "description": "The resident info sheet has DNR marked on it."},
-            {"tag": "A3355", "description": "The backup operator needs to complete the EPP Certification of Training."},
+            {"tag": "A3355", "description": "The licensor observed the backup operator complete the EPP Certification of Training."},
         ],
         "5dc192c7": [
             {"tag": "C0242", "description": "The facility failed to provide a daily program of social and recreational activities."},
@@ -1022,15 +1022,18 @@ def _gate_v9(prefix: str, index: int = 0):
 
 
 def test_v10_false_rejections_now_pass() -> None:
-    """The six drafts the v9 gate rejected for shape, not for a false fact, are stored.
+    """Drafts the v9 gate rejected for shape, not for a false fact, are stored.
 
+    08a32406 restates the rule (shall, must, needs to), so that draft is held.
     81ab14f4's passing draft is the second one: "determined" and the source's
     "determination" are the same word. The first draft still says "two", and that
     count is not in the finding.
     """
-    for prefix in ("83ab8c41", "68459116", "25c72326", "c3a8bb6e", "08a32406"):
+    for prefix in ("83ab8c41", "68459116", "25c72326", "c3a8bb6e"):
         text, err = _gate_v9(prefix)
         assert err is None and text, (prefix, err)
+    ruled, ruled_err = _gate_v9("08a32406")
+    assert ruled is None and ruled_err and "rule text" in ruled_err
     text, err = _gate_v9("81ab14f4", 1)
     assert err is None and text, err
     assert "determined" in text.lower()
@@ -1864,7 +1867,7 @@ def test_v12_1_remainder_is_findings_not_sentences() -> None:
 
 
 def test_v12_2_garbled_fallback_invented_requirement_and_long_finding() -> None:
-    """Column bleed and an invented requirement hold the row. A copied requirement stores.
+    """Column bleed and an invented requirement hold the row. A copied requirement holds.
 
     One finding that runs past the cap keeps its first whole sentences and a detail line.
     """
@@ -1959,8 +1962,7 @@ def test_v12_2_garbled_fallback_invented_requirement_and_long_finding() -> None:
         d_tags=["0510"],
         record_date="2024-03-10",
     )
-    assert copied and "proper water temperature" in copied
-    assert "in more detail" not in copied
+    assert copied is None
 
     long_bits = ["The licensee failed to post the hours."] * 9
     long_out = si.summarize(
@@ -1990,8 +1992,8 @@ def test_v12_2_garbled_fallback_invented_requirement_and_long_finding() -> None:
 def test_v12_3_withdrawn_advice_instructions_and_paraphrase() -> None:
     """A removed citation, advice, an order, column bleed, a made-up duty, rule text, or a new outcome word holds the row.
 
-    A normal 'failed to' finding, a requirement copied from the span, and a quoted
-    licensee policy still store. The report text is not rewritten.
+    A normal 'failed to' finding and a quoted licensee policy still store. A
+    requirement copied from the span holds. The report text is not rewritten.
     """
     import tempfile
 
@@ -2233,7 +2235,7 @@ def test_v12_3_withdrawn_advice_instructions_and_paraphrase() -> None:
         d_tags=["0510"],
         record_date="2024-03-10",
     )
-    assert copied and "proper water temperature" in copied
+    assert copied is None
 
     observed = si.summarize(
         _json_client(json.dumps([{
@@ -2388,6 +2390,121 @@ def test_v12_4_interleaved_column_and_oregon_must() -> None:
             record_date="2024-03-10",
         )
         assert quoted and "policy indicated" in quoted
+
+
+def test_v12_5_requirement_restated_as_a_finding() -> None:
+    """Oregon and Minnesota hold a restated rule whatever the subject is.
+
+    A sentence that starts with "must", "Staff must", "is required to", or
+    "needs to" holds even when the span says the same words. A policy the
+    report quotes still stores. A "failed to" finding still stores. The
+    interleaved plan-of-correction fragment still holds.
+    """
+    import tempfile
+
+    oregon = "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    fragment = (
+        "one of three No plan of correction is required for this resident(s) "
+        "reviewed (R1) was free from tag."
+    )
+
+    def hold(description: str, narrative: str, state: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/warnings.jsonl"
+            stored = si.summarize(
+                _json_client(json.dumps([{"tag": None, "description": description}])),
+                "survey",
+                False,
+                None,
+                narrative,
+                state_code=state,
+                deficiency_count=1,
+                record_date="2024-03-10",
+                warning_log=path,
+                inspection_id="duty",
+            )
+            assert stored is None, description
+            return _last_warning(path)["warnings"][0]
+
+    bare = "must review and update each resident's care plan every six months."
+    assert "rule text" in hold(bare, oregon + bare, "OR")
+
+    staff = "Staff must document the medication."
+    assert "rule text" in hold(staff, oregon + staff, "OR")
+
+    plan = "The care plan is required to be updated every six months."
+    assert "rule text" in hold(plan, survey + plan, "MN")
+
+    bars = "The bathroom needs to have grab bars."
+    assert "rule text" in hold(bars, oregon + bars, "OR")
+
+    regulation = "The regulation requires the facility must review the care plan every six months."
+    assert "rule text" in hold(regulation, oregon + regulation, "OR")
+
+    policy = "The facility's policy indicated staff must document the medication."
+    quoted = si.summarize(
+        _json_client(json.dumps([{"tag": "0510", "description": policy}])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by " + policy,
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert quoted and "policy indicated" in quoted
+
+    according = "According to the policy, staff must document the medication."
+    attributed = si.summarize(
+        _json_client(json.dumps([{"tag": "0510", "description": according}])),
+        "survey",
+        False,
+        None,
+        oregon + "0510 not met as evidenced by " + according,
+        state_code="OR",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert attributed and "according to the policy" in attributed.lower()
+
+    clean = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "0510",
+            "description": "The facility failed to update the care plan.",
+        }])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by the facility failed to update the care plan.",
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert clean and "failed to update the care plan" in clean
+
+    garbled = si.summarize(
+        _json_client(json.dumps([{"tag": "0510", "description": fragment}])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by " + fragment,
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+        warning_log=None,
+    )
+    assert garbled is None
+
+    prompt = si.DESCRIBE_SYSTEM_PROMPT
+    assert "describe only what the inspector observed or found" in prompt
+    assert "never restate what a rule requires" in prompt
+    assert "must review and update each resident's care plan every six months" in prompt
+    assert "The facility failed to update the care plan." in prompt
 
 
 if __name__ == "__main__":

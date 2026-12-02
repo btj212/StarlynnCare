@@ -54,6 +54,7 @@ from _summary_assemble import (
 from _summary_ground import (
     directive_problem,
     evidence_text,
+    duty_problem,
     fallback_problem,
     is_factual_hold,
     is_withdrawn_text,
@@ -445,6 +446,12 @@ Each description is plain words only:
 - use only words from that finding, after any "not met as evidenced by" line
 - keep a partial count (one out of six) partial; do not turn the rule text into the finding
 - do not add a count, a penalty, or a visit type
+- describe only what the inspector observed or found: failed to, did not, or was not
+- never restate what a rule requires
+- never use must, shall, or required to unless you are quoting a policy the report quotes
+
+Bad: "The facility must review and update each resident's care plan every six months."
+Good: "The facility failed to update the care plan."
 
 If the text has no findings, reply exactly: NO FINDINGS IN TEXT"""
 
@@ -1242,7 +1249,11 @@ def _regulator_summary(
     for sentence, span in pairs:
         if not sentence:
             continue
-        why = fallback_problem(sentence, span) or _finding_block(sentence, state_code, span)
+        why = (
+            fallback_problem(sentence, span)
+            or duty_problem(sentence, span, state_code)
+            or _finding_block(sentence, state_code, span)
+        )
         if why:
             if blocked is not None:
                 blocked.append(why)
@@ -1368,7 +1379,11 @@ def _describe_each_finding(
                 description = ""
             else:
                 description = _regulator_for_span(span, rows_by_code.get(code), state_code)
-                why = fallback_problem(description, span) or _finding_block(description, state_code, span)
+                why = (
+                    fallback_problem(description, span)
+                    or duty_problem(description, span, state_code)
+                    or _finding_block(description, state_code, span)
+                )
                 if why:
                     blocked = why
                 warns = [f"fallback to regulator wording: {code}"]

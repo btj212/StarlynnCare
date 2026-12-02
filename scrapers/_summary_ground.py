@@ -1170,8 +1170,13 @@ _POC_PHRASES = (
     "no plan of correction (poc) required",
 )
 _DANGLING_COLUMN = re.compile(r"reviewed\s*\(\s*r1\s*\)|\btag\.", re.I)
-_OR_DUTY = re.compile(
-    r"\b(?:the\s+)?(?:facility|licensee)\s+(?:must|shall)\b",
+_DUTY_MODAL = re.compile(
+    r"\b(?:must|shall)\b|\b(?:is|are)\s+required\s+to\b|\bneeds?\s+to\b|\bhas\s+to\b",
+    re.I,
+)
+_POLICY_ATTR = re.compile(
+    r"\b(?:facility|licensee)(?:'s|’s)\s+policy\s+(?:indicated|stated|states|says|required|requires)\b"
+    r"|\baccording\s+to\s+(?:the\s+)?(?:(?:facility|licensee)(?:'s|’s)\s+)?policy\b",
     re.I,
 )
 
@@ -1369,18 +1374,22 @@ def instruction_problem(description: str) -> str | None:
     return None
 
 
-def or_duty_problem(description: str, evidence: str, state_code: str) -> str | None:
-    """Oregon rule text whose subject is the facility or the licensee.
+def duty_problem(description: str, evidence: str, state_code: str) -> str | None:
+    """A requirement restated as the finding, in Oregon or Minnesota.
 
-    'The facility must' and 'the licensee shall' hold even when copied from the
-    span. A policy quoted as such, and contiguous in the span, is kept.
+    must, shall, is/are required to, needs to, and has to hold whatever the
+    subject is, including a sentence that begins with "must". A sentence that
+    attributes the duty to the facility's or licensee's own policy is kept.
+    "The regulation requires" is not that attribution. A copy of the rule still
+    holds.
     """
-    if (state_code or "").upper() != "OR":
+    del evidence
+    if (state_code or "").upper() not in {"OR", "MN"}:
         return None
     for sentence in _split_sentences(description):
-        if not _OR_DUTY.search(sentence):
+        if not _DUTY_MODAL.search(sentence):
             continue
-        if _POLICY_QUOTE.search(sentence) and _contiguous_copy(sentence, evidence):
+        if _POLICY_ATTR.search(sentence):
             continue
         return "rule text presented as a finding"
     return None
@@ -1412,7 +1421,7 @@ def output_problem(
         or instruction_problem(description)
         or invented_requirement(description, evidence)
         or regulation_as_finding(description, state_code, evidence)
-        or or_duty_problem(description, evidence, state_code)
+        or duty_problem(description, evidence, state_code)
         or outcome_problem(description, evidence)
     )
 
@@ -1537,7 +1546,7 @@ def ground_problems(
         lambda: tag_dump_problem(description),
         lambda: directive_problem(description, evidence),
         lambda: invented_requirement(description, evidence),
-        lambda: or_duty_problem(description, evidence, state_code),
+        lambda: duty_problem(description, evidence, state_code),
         lambda: chrome_problem(description),
         lambda: advisory_only_problem(description, evidence, source),
         lambda: instruction_problem(description),
