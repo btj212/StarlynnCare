@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — Oregon "no real tags" held a policy quote, and an identifier check held a long report
+
+**What went wrong:** Treating every Oregon report with no `[A-Z]dddd` tag as `no_per_finding_text` dropped the tag span for a row whose tag is `0510`. The policy sentence that used to store from that span was held. Checking the identifier pattern on the per-finding fallback then held a 25-finding report because one regulator sentence matched it.
+
+**What worked instead:** When the report prints real Oregon tags, use one span per tag and leave out `0000` and `9999`. When it does not, keep a non-placeholder tag the row already has. Only a report with no tag at all is `no_per_finding_text`. The identifier check stays on the single-summary fallback, not on the per-finding path. A banner that is the only fallback text is still held as a tag dump, and it is not stored as a sentence.
+
+**Source:** v12.6. `test_v12_4` policy quote, `test_v11_retry_falls_back_per_finding`, and the California severity-block hold.
+
+---
+
 ## 2026-11-28 — The v10 gate held true drafts and let two factual errors through
 
 **What went wrong:** "one hundred twenty degrees" was rejected against "120F" because the gate looked for the words one and twenty, not the number 120. "employee's" did not match "employee". An OAR cite in the tag was "tag not in the report" even when that visit's row states the rule. "First Aid" was read as a person's name, and "o'clock" as an untraced word. Three descriptions for two tagged rows were rejected even when two of them matched the rows. The header called a kitchen visit a "full survey" because that phrase sits in the rule "the Department shall conduct". A rule's subject ("The licensee of a memory care community") was stored as the finding. On a 25-finding report, one bad description held all 25. Two retries then stored a worse paraphrase.

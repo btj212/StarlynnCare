@@ -47,6 +47,7 @@ from _summary_assemble import (
     assemble_summary,
     build_header,
     description_problems,
+    identifier_problem,
     latest_assessed_penalty,
     parse_descriptions,
     regulator_sentence,
@@ -60,6 +61,9 @@ from _summary_ground import (
     is_withdrawn_text,
     mn_evidence,
     or_real_tag_count,
+    or_real_tags,
+    or_placeholder_tag,
+    or_state_rule_header_counted,
     output_problem,
     rank_by_severity,
     regulation_as_finding,
@@ -436,7 +440,7 @@ Reply with ONLY a JSON array, no prose. One object per finding:
 {"tag": "<the tag or rule number printed on that finding, or null>", "description": "<plain words>"}
 
 Each description is plain words only:
-- no digits, no dollar signs, no dates, no times
+- no digits, no dollar signs, no dates, no times, except a year written as digits
 - no resident, staff, or inspector identifiers
 - do not write "the report says", "the report states", or "the report lists"
 - no evaluative adjectives such as serious, severe, significant, alarming, or similar
@@ -448,7 +452,10 @@ Each description is plain words only:
 - do not add a count, a penalty, or a visit type
 - describe only what the inspector observed or found: failed to, did not, or was not
 - never restate what a rule requires
-- never use must, shall, or required to unless you are quoting a policy the report quotes
+- never write must, shall, should, should have, needs to, or is required to, even when the inspector or staff said it
+- never write an identifier such as "Caregiver #1" or "Resident #2"; write "a caregiver" or "a resident"
+- write a year as digits, for example "since 2016"
+- never present an inspector comment, a recommendation, or technical assistance as a finding
 
 Bad: "The facility must review and update each resident's care plan every six months."
 Good: "The facility failed to update the care plan."
@@ -1056,7 +1063,7 @@ def _real_rows(defs: list[dict] | None) -> list[dict] | None:
     rows, _subst = deficiency_rows(defs)
     return [
         row for row in rows
-        if not re.fullmatch(r"[A-Z]0000", str(row.get("code") or "").strip())
+        if not or_placeholder_tag(str(row.get("code") or ""))
     ]
 
 
@@ -1237,7 +1244,29 @@ def _regulator_summary(
         tags = [item.get("tag") for item in (descriptions or []) if item.get("tag")]
         if not tags and d_tags:
             tags = list(d_tags)
-        if not tags:
+        if (state_code or "").upper() == "OR":
+            # No deficiency table. One span per real tag. Never the whole report.
+            real = or_real_tags(narrative)
+            if real:
+                tags = real
+            else:
+                tags = [tag for tag in tags if tag and not or_placeholder_tag(str(tag))]
+            if not tags:
+                if blocked is not None:
+                    blocked.append("no_per_finding_text")
+                return None, []
+            built = 0
+            for tag in tags:
+                span = tag_span(narrative, tag, tags)
+                if not span:
+                    continue
+                built += 1
+                pairs.append((_regulator_for_span(span, None, state_code), span))
+            if not built:
+                if blocked is not None:
+                    blocked.append("no_per_finding_text")
+                return None, []
+        elif not tags:
             pairs.append((_regulator_for_span(narrative, None, state_code), narrative))
         else:
             for tag in tags:
@@ -1245,6 +1274,10 @@ def _regulator_summary(
                 pairs.append((_regulator_for_span(span, None, state_code), span))
     sentences = [sentence for sentence, _span in pairs if sentence]
     if not sentences:
+        # A banner is not a finding sentence. The row still holds as a tag dump
+        # when that banner is all the fallback had.
+        if blocked is not None and any(tag_dump_problem(span) for _sentence, span in pairs):
+            blocked.append("tag or metadata dump")
         return None, []
     for sentence, span in pairs:
         if not sentence:
@@ -1252,6 +1285,7 @@ def _regulator_summary(
         why = (
             fallback_problem(sentence, span)
             or duty_problem(sentence, span, state_code)
+            or identifier_problem(sentence)
             or _finding_block(sentence, state_code, span)
         )
         if why:
@@ -1550,6 +1584,9 @@ def summarize(
     if (state_code or "").upper() == "OR" and defs:
         defs = _real_rows(defs) or []
     if (state_code or "").upper() == "OR":
+        if or_state_rule_header_counted(narrative, deficiency_count):
+            _hold(warning_log, inspection_id, "state_rule_header_counted")
+            return None
         source_count = or_real_tag_count(narrative)
         if source_count is not None and source_count != int(deficiency_count or 0):
             _hold(

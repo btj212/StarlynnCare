@@ -2507,6 +2507,270 @@ def test_v12_5_requirement_restated_as_a_finding() -> None:
     assert "The facility failed to update the care plan." in prompt
 
 
+def test_v12_6_oregon_state_rule_header() -> None:
+    """An Oregon [A-Z]9999 line is a state-rule header, not a finding.
+
+    A stored count of 2 that is F0550 plus M9999 is not rewritten to one
+    violation. The row is held as state_rule_header_counted, even when the
+    model would describe only F0550. A stored count that already leaves the
+    header out still stores the real finding.
+    """
+    import tempfile
+
+    narrative = (
+        "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+        "F0550: The facility failed to keep the medication record. "
+        "M9999: STATE OF OREGON ADMINISTRATIVE RULES Severity Level: N/A."
+    )
+    finding = [{"tag": "F0550", "description": "The facility failed to keep the medication record."}]
+    assert si.or_real_tag_count(narrative) == 1
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        held = si.summarize(
+            _json_client(json.dumps(finding)),
+            "State Licensure",
+            False,
+            None,
+            narrative,
+            state_code="OR",
+            deficiency_count=2,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="afa8808c",
+        )
+        assert held is None
+        assert _last_warning(path)["warnings"][0] == "held: state_rule_header_counted"
+    kept = si.summarize(
+        _json_client(json.dumps(finding)),
+        "State Licensure",
+        False,
+        None,
+        narrative,
+        state_code="OR",
+        deficiency_count=1,
+        record_date="2024-03-10",
+    )
+    assert kept and "medication record" in kept and "1 violation" in kept
+    assert "2 violations" not in kept
+
+
+def test_v12_6_no_whole_report_fallback() -> None:
+    """An Oregon report with no deficiency table is not one span of the whole report.
+
+    The inspection-details banner is never the fallback sentence. Each real tag
+    is its own span. A report with no real tag is held as no_per_finding_text.
+    """
+    import tempfile
+
+    banner = (
+        "Inspection Details: 341BEF Date of the visit. "
+        "Severity Level: N/A Scope: Isolated Visits: 2. "
+        "The licensee failed to post the hours."
+    )
+    sentence = asm.regulator_sentence(banner)
+    assert "Inspection Details" not in sentence
+    assert "Severity Level" not in sentence
+    assert "Scope:" not in sentence
+    assert "Visits:" not in sentence
+    assert "failed to post the hours" in sentence
+    assert asm.regulator_sentence(
+        "Inspection Details: 341BEF Date of the visit. Severity Level: N/A Visits: 2."
+    ) == ""
+
+    narrative = (
+        "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+        "F0550: Inspection Details: 341BEF Date of the visit. Severity Level: N/A Visits: 2. "
+        "The licensee failed to post the hours."
+    )
+    stored = si.summarize(
+        _json_client(json.dumps([{"tag": "F0550", "description": "The licensee failed to post 3 hours."}])),
+        "State Licensure",
+        False,
+        None,
+        narrative,
+        state_code="OR",
+        deficiency_count=1,
+        record_date="2024-03-10",
+    )
+    assert stored and "failed to post the hours" in stored
+    assert "Inspection Details" not in stored
+    assert "Severity Level" not in stored
+    assert "Visits:" not in stored
+
+    only_banner = (
+        "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+        "Inspection Details: 341BEF Date of the visit. Severity Level: N/A Visits: 2."
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        empty = si.summarize(
+            _json_client(json.dumps([{"tag": None, "description": "The licensee failed to post 3 hours."}])),
+            "State Licensure",
+            False,
+            None,
+            only_banner,
+            state_code="OR",
+            deficiency_count=1,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="banner",
+        )
+        assert empty is None
+        assert _last_warning(path)["warnings"][0] == "held: no_per_finding_text"
+
+
+def test_v12_6_prompt_should_and_identifiers() -> None:
+    """The describe prompt does not ask for a duty word or a numbered person.
+
+    'Staff should have documented' holds. 'Caregiver #1' holds. 'A caregiver'
+    stores. The c533c73f, 10feb6b3, and 27eeec72 holds still hold.
+    """
+    import tempfile
+
+    prompt = si.DESCRIBE_SYSTEM_PROMPT
+    assert "even when the inspector or staff said it" in prompt
+    assert "should have" in prompt
+    assert 'Caregiver #1' in prompt and "a caregiver" in prompt
+    assert "since 2016" in prompt
+    assert "technical assistance" in prompt
+    assert "The facility failed to update the care plan." in prompt
+
+    oregon = "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+
+    def hold(description: str, narrative: str, state: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/warnings.jsonl"
+            stored = si.summarize(
+                _json_client(json.dumps([{"tag": None, "description": description}])),
+                "survey",
+                False,
+                None,
+                narrative,
+                state_code=state,
+                deficiency_count=1,
+                record_date="2024-03-10",
+                warning_log=path,
+                inspection_id="v126",
+            )
+            assert stored is None, description
+            return _last_warning(path)["warnings"][0]
+
+    should = "Staff should have documented the medication."
+    assert "rule text" in hold(should, oregon + should, "OR")
+
+    bare = "must review and update each resident's care plan every six months."
+    assert "rule text" in hold(bare, oregon + bare, "OR")
+
+    shall = "The licensee shall maintain a record of the medication."
+    assert "rule text" in hold(shall, oregon + shall, "OR")
+
+    fragment = (
+        "one of three No plan of correction is required for this resident(s) "
+        "reviewed (R1) was free from tag."
+    )
+    assert hold(fragment, survey + "0510 not met as evidenced by " + fragment, "MN")
+
+    named = "Caregiver #1 failed to lock the medications."
+    span = survey + "0510 not met as evidenced by " + named
+    assert hold(named, span, "MN")
+    plain = si.summarize(
+        _json_client(json.dumps([{"tag": "0510", "description": "A caregiver failed to lock the medications."}])),
+        "survey",
+        False,
+        None,
+        span,
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert plain and "a caregiver failed to lock the medications" in plain.lower()
+    assert "#1" not in plain
+
+
+def test_v12_6_year_and_contract_clause() -> None:
+    """A year in the span is not a digit hold, and a quoted contract clause is not a duty hold.
+
+    'since 2016' stores when 2016 is in the span. 'two thousand sixteen' is that
+    same year. A near-copy of 'the contract stated' or 'the agreement indicated'
+    stores. The same duty with no attribution still holds.
+    """
+    import _summary_ground as ground
+
+    assert asm.digit_problem(
+        "The resident has lived here since 2016.",
+        "The resident has lived here since 2016.",
+    ) is None
+    assert asm.digit_problem(
+        "The resident has lived here since 2016.",
+        "The resident has lived here since last year.",
+    )
+    assert ground.check_number_words(
+        "The resident has lived here since two thousand sixteen.",
+        "The resident has lived here since 2016.",
+    ) is None
+    assert ground.check_number_words(
+        "The resident has lived here since two thousand sixteen.",
+        "The resident has lived here since last year.",
+    )
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    year = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "0510",
+            "description": "The resident has lived here since 2016.",
+        }])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by the resident has lived here since 2016.",
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert year and "since 2016" in year
+
+    words = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "0510",
+            "description": "The resident has lived here since two thousand sixteen.",
+        }])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by the resident has lived here since 2016.",
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert words and "two thousand sixteen" in words
+
+    oregon = "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+    clause = "The facility must provide a private room."
+
+    def oregon_copy(lead: str) -> str | None:
+        return si.summarize(
+            _json_client(json.dumps([{"tag": "F0550", "description": clause}])),
+            "State Licensure",
+            False,
+            None,
+            oregon + "F0550: " + lead + clause,
+            state_code="OR",
+            deficiency_count=1,
+            record_date="2024-03-10",
+        )
+
+    contract = oregon_copy("The contract stated ")
+    assert contract and "private room" in contract
+    agreement = oregon_copy("The agreement indicated ")
+    assert agreement and "private room" in agreement
+    bare = oregon_copy("")
+    assert bare is None
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

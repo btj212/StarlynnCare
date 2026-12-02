@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — An Oregon 9999 line is a header, and a quoted contract is not a restated rule
+
+**Decided:** `[A-Z]9999` is a state-rule header, the same kind of non-finding as `[A-Z]0000`. It is left out of the real-tag count. When the stored deficiency count includes that header, the row is held as `state_rule_header_counted` and the header is not rewritten to one fewer finding. An Oregon report with no deficiency table is one span per real tag; with no real tag the hold is `no_per_finding_text`. A year from 1900 to 2099 that is in the span, and the words for that year, are not a digit or count-word hold. In Oregon and Minnesota, a near-copy of a contract or agreement clause the span attributes ("the contract stated", "the agreement indicated") is not a duty hold. `should` and `should have` are duty modals, with the same policy-quote exemption.
+
+**This narrows** the same-day decision that every must/shall/required sentence in Oregon and Minnesota is a hold, for an attributed contract or agreement clause only. A restated regulation still holds.
+
+**Rejected:** Storing a summary whose header says one fewer violation because the 9999 line was dropped. Using the whole Oregon report as the fallback sentence.
+
+**Source:** Batch 17 on v12.5. Ten holds were tag dumps of a header banner. Eleven were invented requirements, including years and contract clauses copied from the report.
+
+---
+
 ## 2026-12-02 — Oregon and Minnesota do not store a restated rule
 
 **Decided:** In Oregon and Minnesota, a summary sentence holds when its modal is must, shall, is/are required to, needs to, or has to, whatever the subject, including a sentence that starts with "must". The row still stores when that sentence attributes the duty to the facility's or licensee's policy ("the facility's policy indicated/stated", "according to the policy"). "The regulation requires" is not that exception. The describe prompt tells the model to write what the inspector observed (failed to, did not, was not) and not to restate the rule.

@@ -384,7 +384,8 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
 
     A token that mixes letters and digits is kept only when that exact token is in
     this finding's span. A regulation phrase such as "Title 22" is kept when the
-    same phrase is in the span.
+    same phrase is in the span. A four-digit year from 1900 to 2099 is kept when
+    that year is in the span.
     """
     if not description:
         return None
@@ -409,7 +410,19 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
         cite = _CITE_PHRASE.search(window)
         if cite and evidence and re.search(re.escape(cite.group(0)), evidence, re.I):
             continue
+        digits = match.group(0)
+        if len(digits) == 4 and evidence:
+            year = int(digits)
+            if 1900 <= year <= 2099 and re.search(rf"(?<!\d){year}(?!\d)", evidence):
+                continue
         return "digit or dollar sign"
+    return None
+
+
+def identifier_problem(text: str) -> str | None:
+    """A numbered resident, staff member, or caregiver is not stored."""
+    if _IDENT.search(text or ""):
+        return "resident or staff identifier"
     return None
 
 
@@ -432,7 +445,7 @@ def description_problems(
         problems.append(digit)
     if _REPORT_SAYS.search(description):
         problems.append("the report says")
-    if _IDENT.search(description):
+    if identifier_problem(description):
         problems.append("resident or staff identifier")
     if _EVAL.search(description):
         problems.append("evaluative adjective")
@@ -652,18 +665,32 @@ def _collapse_extra_tags(
     return None, None, "description count does not match D rows"
 
 
+_FALLBACK_BANNER = re.compile(
+    r"Inspection Details:|Severity Level|Scope:|Visits:",
+    re.I,
+)
+
+
 def regulator_sentence(text: str, *, row: dict | None = None) -> str:
     """The regulator's own first sentence. Not a paraphrase, and not cut mid-word.
 
     Rule sentences are skipped so an Oregon block yields the observation.
-    When no sentence boundary is present, the stored deficiency description
-    is copied as written.
+    A report banner (inspection details, severity, scope, visits) is not a
+    finding sentence. When no sentence boundary is present, the stored
+    deficiency description is copied as written.
     """
     cleaned = re.sub(r"\s+", " ", text or "").strip()
     kept: list[str] = []
+    skipped_banner = False
     for sentence in re.split(r"(?<=[.;])\s+", cleaned):
-        if sentence and not _RULE_SENT.search(sentence):
-            kept.append(sentence.strip())
+        if not sentence:
+            continue
+        if _FALLBACK_BANNER.search(sentence):
+            skipped_banner = True
+            continue
+        if _RULE_SENT.search(sentence):
+            continue
+        kept.append(sentence.strip())
     blob = " ".join(kept).strip()
     match = re.match(r"^(.+?[.!?])(?:\s|$)", blob)
     if match:
@@ -672,7 +699,15 @@ def regulator_sentence(text: str, *, row: dict | None = None) -> str:
             sentence += "."
         return sentence
     if row and str(row.get("description") or "").strip():
-        return re.sub(r"\s+", " ", str(row["description"])).strip()
+        description = re.sub(r"\s+", " ", str(row["description"])).strip()
+        if not _FALLBACK_BANNER.search(description):
+            return description
+    if kept:
+        if blob[-1:] not in ".!?":
+            return blob + "."
+        return blob
+    if skipped_banner:
+        return ""
     if cleaned and cleaned[-1:] not in ".!?":
         return cleaned + "."
     return cleaned

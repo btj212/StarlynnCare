@@ -303,6 +303,7 @@ def spelled_number_phrases(text: str) -> list[dict]:
     """'one hundred twenty degrees' is 120, not the words one and twenty.
 
     'one forty-four' is 1 and 44. It is not 144: that would need 'hundred'.
+    'two thousand sixteen' is 2016, the same way.
     """
     tokens = list(re.finditer(r"[A-Za-z][A-Za-z'-]*", text or ""))
     phrases: list[dict] = []
@@ -312,6 +313,7 @@ def spelled_number_phrases(text: str) -> list[dict]:
             i += 1
             continue
         current = 0
+        total = 0
         words: list[str] = []
         j = i
         while j < len(tokens):
@@ -319,6 +321,12 @@ def spelled_number_phrases(text: str) -> list[dict]:
             low = raw.lower().replace("'", "")
             if low == "hundred":
                 current = (current or 1) * 100
+                words.append(raw)
+                j += 1
+                continue
+            if low == "thousand":
+                total += (current or 1) * 1000
+                current = 0
                 words.append(raw)
                 j += 1
                 continue
@@ -334,13 +342,15 @@ def spelled_number_phrases(text: str) -> list[dict]:
                 current = value
                 words.append(raw)
                 j += 1
-                if j < len(tokens) and tokens[j].group(0).lower() == "hundred":
+                nxt = tokens[j].group(0).lower().replace("'", "") if j < len(tokens) else ""
+                if nxt in {"hundred", "thousand"}:
                     continue
                 break
             break
         if not words:
             i += 1
             continue
+        current += total
         units: list[str] = []
         k = j
         while k < len(tokens) and tokens[k].group(0).lower().replace("'", "") in _UNIT_WORDS:
@@ -896,6 +906,9 @@ def _duty_sentence(sentence: str) -> bool:
 def rule_as_finding(description: str, evidence: str, source: str) -> str | None:
     """Rule or statute text presented as something the visit observed.
 
+    A near-copy of a contract or agreement clause the span attributes is that
+    clause, not the regulation. It is not this hold.
+
     A 5-word run that is in a must/shall duty and not in the observation is the
     rule, not the finding. A finding that quotes Title 22 is not that duty.
     The reason names a word from that run so a statute leak such as
@@ -904,6 +917,9 @@ def rule_as_finding(description: str, evidence: str, source: str) -> str | None:
     def _split(text: str) -> list[str]:
         return [sentence for sentence in re.split(r"(?<=[.;])\s+", text or "") if sentence.strip()]
 
+    described = [sentence for sentence in _split(description) if sentence.strip()]
+    if described and all(_quoted_contract(sentence, evidence) for sentence in described):
+        return None
     observation = " ".join(sentence for sentence in _split(evidence) if not _duty_sentence(sentence))
     rule_bits: list[str] = []
     for blob in (evidence or "", source or ""):
@@ -1072,21 +1088,57 @@ def tag_dump_problem(text: str) -> str | None:
     return None
 
 
-def or_real_tag_count(source: str) -> int | None:
-    """Oregon tags printed in the report, skipping initial-comment placeholders.
+def or_placeholder_tag(tag: str) -> bool:
+    """An Oregon tag that is not a finding: a 0000 comment or a 9999 state-rule header."""
+    return re.fullmatch(r"[A-Z](?:0000|9999)", (tag or "").strip()) is not None
 
-    C0000, F0000, M0000, and any other letter-plus-0000 tag is not a finding.
-    None means the report does not print that tag list, so there is nothing to
-    compare with the database count.
-    """
+
+def _or_tags(source: str) -> list[str]:
     seen: list[str] = []
     for match in _OR_TAG.finditer(source or ""):
         tag = match.group(1)
         if tag not in seen:
             seen.append(tag)
-    if not seen:
+    return seen
+
+
+def or_real_tags(source: str) -> list[str]:
+    """Oregon finding tags printed in the report, in order. Headers are left out."""
+    return [tag for tag in _or_tags(source) if not or_placeholder_tag(tag)]
+
+
+def or_real_tag_count(source: str) -> int | None:
+    """Oregon tags printed in the report, skipping placeholders and state-rule headers.
+
+    C0000, F0000, M0000, and any other letter-plus-0000 tag is not a finding.
+    M9999 and any other letter-plus-9999 tag is the state-rule header, not a finding.
+    None means the report does not print that tag list, so there is nothing to
+    compare with the database count. A report that prints only placeholders
+    returns 0.
+    """
+    tags = _or_tags(source)
+    if not tags:
         return None
-    return sum(1 for tag in seen if not re.fullmatch(r"[A-Z]0000", tag))
+    return sum(1 for tag in tags if not or_placeholder_tag(tag))
+
+
+def or_state_rule_header_counted(source: str, deficiency_count: int) -> bool:
+    """True when the stored count includes an [A-Z]9999 header as if it were a finding.
+
+    The header is not rewritten to one fewer. The row is held so the count can
+    be fixed in the data. A stored count that already excludes the header is
+    not this case.
+    """
+    tags = _or_tags(source)
+    headers = [tag for tag in tags if re.fullmatch(r"[A-Z]9999", tag)]
+    if not headers:
+        return False
+    real = [tag for tag in tags if not or_placeholder_tag(tag)]
+    try:
+        stored = int(deficiency_count or 0)
+    except (TypeError, ValueError):
+        return False
+    return stored == len(real) + len(headers)
 
 
 def directive_problem(description: str, evidence: str) -> str | None:
@@ -1171,7 +1223,13 @@ _POC_PHRASES = (
 )
 _DANGLING_COLUMN = re.compile(r"reviewed\s*\(\s*r1\s*\)|\btag\.", re.I)
 _DUTY_MODAL = re.compile(
-    r"\b(?:must|shall)\b|\b(?:is|are)\s+required\s+to\b|\bneeds?\s+to\b|\bhas\s+to\b",
+    r"\b(?:must|shall)\b|\bshould(?:\s+have)?\b|"
+    r"\b(?:is|are)\s+required\s+to\b|\bneeds?\s+to\b|\bhas\s+to\b",
+    re.I,
+)
+_CONTRACT_ATTR = re.compile(
+    r"\bthe\s+(?:contract|agreement)\s+"
+    r"(?:stated|indicated|states|indicates|says|said)\b",
     re.I,
 )
 _POLICY_ATTR = re.compile(
@@ -1374,22 +1432,43 @@ def instruction_problem(description: str) -> str | None:
     return None
 
 
+def _quoted_contract(sentence: str, evidence: str) -> bool:
+    """A near-copy of a contract or agreement clause the span attributes.
+
+    The attribution is in that sentence or the sentence just before it:
+    "the contract stated", "the agreement indicated", and the same verbs.
+    At least 80 percent of the sentence's tokens have to match, in order.
+    """
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", evidence or "") if part.strip()]
+    if not parts and (evidence or "").strip():
+        parts = [evidence.strip()]
+    for index, part in enumerate(parts):
+        if not near_copy(sentence, part):
+            continue
+        prior = parts[index - 1] if index else ""
+        if _CONTRACT_ATTR.search(part) or _CONTRACT_ATTR.search(prior):
+            return True
+    return False
+
+
 def duty_problem(description: str, evidence: str, state_code: str) -> str | None:
     """A requirement restated as the finding, in Oregon or Minnesota.
 
-    must, shall, is/are required to, needs to, and has to hold whatever the
-    subject is, including a sentence that begins with "must". A sentence that
-    attributes the duty to the facility's or licensee's own policy is kept.
-    "The regulation requires" is not that attribution. A copy of the rule still
-    holds.
+    must, shall, should, should have, is/are required to, needs to, and has to
+    hold whatever the subject is, including a sentence that begins with "must".
+    A sentence that attributes the duty to the facility's or licensee's own
+    policy is kept. A near-copy of a contract or agreement clause the span
+    quotes is kept. "The regulation requires" is not that attribution. A copy
+    of the rule still holds.
     """
-    del evidence
     if (state_code or "").upper() not in {"OR", "MN"}:
         return None
     for sentence in _split_sentences(description):
         if not _DUTY_MODAL.search(sentence):
             continue
         if _POLICY_ATTR.search(sentence):
+            continue
+        if _quoted_contract(sentence, evidence):
             continue
         return "rule text presented as a finding"
     return None
