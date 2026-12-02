@@ -54,6 +54,7 @@ from _summary_assemble import (
     parse_descriptions,
     regulator_sentence,
     scrub_person_codes,
+    strip_survey_lead,
 )
 from _summary_ground import (
     dangling_connector,
@@ -1362,6 +1363,42 @@ def _regulator_for_span(span: str, row: dict | None, state_code: str) -> str:
 
 
 _DROP_BOILER = "drop boilerplate"
+# The statutory definition of a level-one or level-two violation says the
+# violation "did not harm" and was "not likely to cause serious injury". That
+# parenthetical is the definition of a lesser violation, not a harm finding.
+# The scope parenthetical is the same kind of boilerplate. Both are removed
+# before the protected-word check so a garbled sentence on a level-two row can
+# still be dropped.
+_LEVEL_DEFINITION = re.compile(r"\(\s*a violation that\b[^)]*\)", re.I)
+_SCOPE_DEFINITION = re.compile(r"\(\s*when one or a limited number\b[^)]*\)", re.I)
+_PROTECTED_FINDING = re.compile(
+    r"\bmaltreatment\b"
+    r"|\bsubstantiated\b"
+    r"|\$\s*\d"
+    r"|\bfine assessed\b"
+    r"|\bcivil money\b"
+    r"|\bfines?\b"
+    r"|\bpenalt(?:y|ies)\b"
+    r"|\bimmediate jeopardy\b"
+    r"|\bimminent risk\b"
+    r"|\bserious injury\b"
+    r"|\bharm\b"
+    r"|\blevel\s*(?:3|4|three|four)\b",
+    re.I,
+)
+_IJ_TOKEN = re.compile(r"(?<![A-Za-z])IJ(?![A-Za-z])")
+
+
+def protected_finding(text: str) -> bool:
+    """A maltreatment, fine, or harm finding is never dropped.
+
+    The check reads the finding, not the whole report. A dollar amount in the
+    visit header is not this finding's fine. 'level two' is not level 3 or
+    level 4, and the definition parenthetical that says the violation did not
+    harm anyone is not a harm finding.
+    """
+    flat = _SCOPE_DEFINITION.sub(" ", _LEVEL_DEFINITION.sub(" ", text or ""))
+    return _PROTECTED_FINDING.search(flat) is not None or _IJ_TOKEN.search(flat) is not None
 
 
 def _informative_floor(count: int) -> int:
@@ -1389,8 +1426,8 @@ def _prepare_fallback(
     is dropped. A garbled replacement, a person's name, or a fragment holds.
 
     A long report copies one finding at a time. A sentence that fails the
-    summary check is dropped, not kept. It does not by itself hold the other
-    findings. The finished summary is checked again with the same function.
+    summary check is dropped, not kept, unless that finding is protected.
+    The finished summary is checked again with the same function.
     """
     if not sentence:
         if (state_code or "").upper() == "CA":
@@ -1403,7 +1440,12 @@ def _prepare_fallback(
     )
     if why:
         return "", why
-    cleaned = scrub_person_codes(sentence)
+    stripped, emptied = strip_survey_lead(sentence)
+    if emptied:
+        if not strict:
+            return "", "drop: boilerplate sentence"
+        return "", "boilerplate sentence"
+    cleaned = scrub_person_codes(stripped)
     if identifier_problem(cleaned):
         return "", "resident or staff identifier"
     if not strict:
@@ -1589,6 +1631,35 @@ def _describe_each_finding(
     warnings: list[str] = []
     blocked: str | None = None
     dropped_reasons: list[str] = []
+    swaps: list[dict[str, str | None]] = []
+    order = [code for code, _span in jobs]
+
+    def _replacement(code: str) -> str | None:
+        try:
+            index = order.index(code)
+        except ValueError:
+            return None
+        if index + 1 < len(order):
+            return order[index + 1]
+        if index > 0:
+            return order[index - 1]
+        return None
+
+    def _drop(code: str, span: str, reason: str) -> bool:
+        """Drop one failing sentence. A protected finding holds the row instead.
+
+        True means the row is held. The swap names the finding that was left
+        out and the next finding in report order, which is what replaces it.
+        """
+        if len(jobs) <= PER_FINDING_LIMIT or protected_finding(span):
+            return True
+        swaps.append({
+            "dropped_tag": code,
+            "dropped_reason": reason,
+            "replacement_tag": _replacement(code),
+        })
+        dropped_reasons.append(reason)
+        return False
 
     def _grade(description: str, span: str) -> tuple[list[str], list[str]]:
         if (state_code or "").upper() == "MN":
@@ -1621,7 +1692,9 @@ def _describe_each_finding(
         parsed = parse_descriptions(raw or "")
         if not parsed:
             return "", ["model did not return finding descriptions"], []
-        description = parsed[0]["description"]
+        description, emptied = strip_survey_lead(str(parsed[0]["description"] or ""))
+        if emptied:
+            return "", ["boilerplate sentence"], []
         holds, warns = _grade(description, span)
         return description, holds, warns
 
@@ -1659,12 +1732,13 @@ def _describe_each_finding(
                 description, why = _prepare_fallback(
                     description, span, state_code, facility, strict=False,
                 )
-                if why and why.startswith("drop:"):
-                    dropped_reasons.append(why.split(": ", 1)[1])
+                if why and (why.startswith("drop:") or why == _DROP_BOILER):
+                    reason = (
+                        why.split(": ", 1)[1] if why.startswith("drop:") else "boilerplate sentence"
+                    )
+                    if _drop(code, span, reason):
+                        blocked = "protected finding"
                     description = ""
-                elif why == _DROP_BOILER:
-                    description = ""
-                    dropped_reasons.append("boilerplate sentence")
                 elif why:
                     blocked = why
                 else:
@@ -1680,7 +1754,8 @@ def _describe_each_finding(
                 description, state_code=state_code, evidence=span, facility=facility,
             )
             if hit:
-                dropped_reasons.append(hit)
+                if _drop(code, span, hit):
+                    blocked = "protected finding"
             else:
                 pieces.append(description)
         warnings.extend(warns)
@@ -1709,8 +1784,11 @@ def _describe_each_finding(
         outcome=outcome,
     )
     text = " ".join(part for part in (header, *pieces) if part and part.strip()).strip()
-    if warnings:
-        append_warning_record(warning_log, {"id": inspection_id, "warnings": warnings})
+    if warnings or swaps:
+        record: dict[str, object] = {"id": inspection_id, "warnings": warnings}
+        if swaps:
+            record["swaps"] = swaps
+        append_warning_record(warning_log, record)
     return (text or None), pieces, len(dropped_reasons)
 
 
@@ -1764,6 +1842,16 @@ def _zero_citation_summary(
     )
     text = f"{header} {_ZERO_LINE}".strip() if header else _ZERO_LINE
     return text
+
+
+def _descriptions_for_cap(items: list[dict] | None) -> list[str]:
+    """The model sentences as they will be stored, survey lead-in removed."""
+    kept: list[str] = []
+    for item in items or []:
+        stripped, emptied = strip_survey_lead(str(item.get("description") or ""))
+        if stripped and not emptied:
+            kept.append(stripped)
+    return kept
 
 
 def summarize(
@@ -1989,7 +2077,7 @@ def summarize(
                 append_warning_record(warning_log, {"id": inspection_id, "warnings": notes})
             header = _header_for(text)
             return _finish(text, findings_in_text(
-                text, header, [str(item.get("description") or "") for item in parsed],
+                text, header, _descriptions_for_cap(parsed),
             ))
         text2, err2, notes2, parsed2 = _attempt([err or "rejected"])
         if text2 and not err2 and len(notes2) <= len(notes):
@@ -1997,7 +2085,7 @@ def summarize(
                 append_warning_record(warning_log, {"id": inspection_id, "warnings": notes2})
             header = _header_for(text2)
             return _finish(text2, findings_in_text(
-                text2, header, [str(item.get("description") or "") for item in (parsed2 or [])],
+                text2, header, _descriptions_for_cap(parsed2),
             ))
         held_for = _parsed_output_hold(narrative, state_code, parsed) or _parsed_output_hold(
             narrative, state_code, parsed2,

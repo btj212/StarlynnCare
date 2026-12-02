@@ -3565,6 +3565,137 @@ def test_v12_11_per_finding_drops_one_garbled_sentence() -> None:
     assert closing and kept + int(closing.group(1)) == 21
 
 
+def _v12_12_per_finding(
+    phrase: str,
+    *,
+    bad_tags: set[str] | None,
+    count: int = 21,
+) -> tuple[str | None, dict]:
+    """A report of `count` findings. Tags in bad_tags fall back to phrase.
+
+    Twenty or fewer stays one call, so a failing sentence holds the row. More
+    than twenty may drop an ordinary sentence, and the JSONL records the swap.
+    """
+    import tempfile
+
+    clean = "The licensee failed to post the hours."
+    defs = []
+    bits = []
+    described = []
+    for i in range(count):
+        code = f"{1000 + i:04d}"
+        core = phrase if bad_tags is not None and code in bad_tags else clean
+        span = core if core.endswith(".") else core + "."
+        if len(span) < 40:
+            span = span + " The inspector wrote this finding down."
+        defs.append({"code": code, "inspector_narrative": span, "description": ""})
+        bits.append(f"{code} not met as evidenced by {span}")
+        sentence = phrase if bad_tags is not None and code in bad_tags else clean
+        described.append({"tag": code, "description": sentence if sentence.endswith(".") else sentence + "."})
+    narrative = (
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        + " ".join(bits)
+    )
+
+    class _Client:
+        def create(self, **kw):
+            user = kw["messages"][0]["content"]
+            found = re.search(r"Tag: (\S+)", user)
+            if found:
+                tag = found.group(1).rstrip(".")
+                sentence = "The count was ninety." if bad_tags is not None and tag in bad_tags else clean
+                payload = [{"tag": tag, "description": sentence}]
+            else:
+                payload = described
+            return types.SimpleNamespace(content=[types.SimpleNamespace(text=json.dumps(payload))])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        stored = si.summarize(
+            types.SimpleNamespace(messages=_Client()),
+            "survey",
+            False,
+            None,
+            narrative,
+            state_code="MN",
+            deficiency_count=count,
+            defs=defs,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="v1212",
+        )
+        return stored, _last_warning(path)
+
+
+def test_v12_12_fine_finding_holds() -> None:
+    """A fine on a long report is not dropped to save the other findings."""
+    stored, record = _v12_12_per_finding(
+        "(a resident, a resident and a resident). A fine of $500 was assessed.",
+        bad_tags={"1000"},
+    )
+    assert stored is None
+    assert "held" in record["warnings"][-1]
+
+
+def test_v12_12_maltreatment_finding_holds() -> None:
+    """A substantiated maltreatment finding on a long report is not dropped."""
+    stored, record = _v12_12_per_finding(
+        "(a resident, a resident and a resident). Maltreatment was substantiated.",
+        bad_tags={"1000"},
+    )
+    assert stored is None
+    assert "held" in record["warnings"][-1]
+
+
+def test_v12_12_immediate_jeopardy_finding_holds() -> None:
+    """An immediate-jeopardy finding on a long report is not dropped."""
+    stored, record = _v12_12_per_finding(
+        "(a resident, a resident and a resident). The deficiency was immediate jeopardy.",
+        bad_tags={"1000"},
+    )
+    assert stored is None
+    assert "held" in record["warnings"][-1]
+
+
+def test_v12_12_ordinary_failing_sentence_is_dropped_and_logged() -> None:
+    """An ordinary failing sentence on a long report is left out, and the swap is logged."""
+    phrase = "(a resident, a resident and a resident)"
+    stored, record = _v12_12_per_finding(phrase, bad_tags={"1000"})
+    assert stored and phrase not in stored
+    assert "21 correction orders" in stored
+    kept = stored.count("The licensee failed to post the hours.")
+    closing = re.search(r"The report lists (\d+) further correction orders\.", stored)
+    assert closing and kept + int(closing.group(1)) == 21
+    swap = record["swaps"][0]
+    assert swap["dropped_tag"] == "1000"
+    assert swap["dropped_reason"]
+    assert swap["replacement_tag"] == "1001"
+
+
+def test_v12_12_twenty_or_fewer_failing_sentence_holds() -> None:
+    """Twenty findings is still one summary. A failing sentence holds the row."""
+    phrase = "(a resident, a resident and a resident)"
+    stored, record = _v12_12_per_finding(phrase, bad_tags={"1000"}, count=20)
+    assert stored is None
+    assert "held" in record["warnings"][-1]
+
+
+def test_v12_12_strips_observation_interview_and_record_review() -> None:
+    """The full survey lead-in is not stored. The finding that follows it is."""
+    sentence = "Based on observation, interview, and record review, the licensee failed to ensure X."
+    stored = _v12_10_stored(sentence)
+    assert stored and "The licensee failed to ensure X." in stored
+    assert "Based on observation, interview, and record review" not in stored
+
+
+def test_v12_12_strips_record_review_lead_in() -> None:
+    """'Based on record review,' is the method. The sentence starts at what staff did."""
+    sentence = "Based on record review, staff did not label two containers."
+    stored = _v12_10_stored(sentence)
+    assert stored and "Staff did not label two containers." in stored
+    assert "Based on record review" not in stored
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

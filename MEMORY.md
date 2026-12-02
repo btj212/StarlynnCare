@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — A protected finding is never dropped, and a survey lead-in is not stored
+
+**Decided:** A failing sentence is dropped only on a report with more than 20 findings, and only when that finding is ordinary. A maltreatment determination (substantiated or the word maltreatment), a fine or penalty (a dollar amount, fine, penalty, civil money, or fine assessed), and an immediate-jeopardy or harm finding (immediate jeopardy, IJ, imminent risk, serious injury, harm, level 3, or level 4) hold the row. Twenty or fewer findings always hold a failing sentence. The header count stays the kept sentences plus the dropped ones, and the closing "N further" is the header count minus the sentences actually printed. Each drop is a record on the row's JSONL: dropped_tag, dropped_reason, and replacement_tag, the next finding in report order. A leading "Based on observation(s), interview(s), and record review(s),", "Based on interview and record review,", or "Based on record review," is removed and the rest of the sentence is capitalised, on the model sentence and in the assembler. If nothing meaningful is left, the sentence is boilerplate and the row is held. The level-two definition parenthetical ("a violation that did not harm... serious injury") is not a harm finding.
+
+**This narrows** the same-day decision that any failing sentence on a long report is dropped. A fine, a substantiated maltreatment, or an immediate-jeopardy finding is not dropped.
+
+**Rejected:** Treating the Minnesota level-two definition as a harm finding, which would have held the 25-finding row. Stripping a lone "Based on observation,", which is the sentence that goes on to say what staff did.
+
+**Source:** v12.12.
+
+---
+
 ## 2026-12-02 — The finished summary is checked on every path
 
 **Decided:** `narrative_hold` is the check for a stored summary, on a single finding and on a long report. It rejects a repeated role, a dangling sentence, a statute fragment, a placeholder, report boilerplate, a resident or staff code, a person's name, must or shall, and a banned word. A hit holds the row and the reason is recorded. On a report with more than 20 findings, a sentence that fails is dropped and is not kept. The header count stays the kept sentences plus the dropped ones. If nothing is left, or that count does not match the header, the row is held.

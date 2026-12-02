@@ -827,6 +827,62 @@ def regulator_sentence(text: str, *, row: dict | None = None) -> str:
     return cleaned
 
 
+# A survey method is not the finding. The clause has to lead the sentence, and
+# the shorter forms are matched on their own so "Based on observation, staff
+# did not..." stays. That sentence names what staff did.
+_SURVEY_LEAD = re.compile(
+    r"^based on\s+"
+    r"(?:"
+    r"observations?\s*,\s*interviews?\s*,?\s*and\s+record reviews?"
+    r"|interviews?\s+and\s+record reviews?"
+    r"|record reviews?"
+    r")"
+    r"\s*,\s*",
+    re.I,
+)
+
+
+def _capitalise_sentence(text: str) -> str:
+    chars = list(text)
+    for index, char in enumerate(chars):
+        if char.isalpha():
+            chars[index] = char.upper()
+            break
+    return "".join(chars)
+
+
+def strip_survey_lead(text: str) -> tuple[str, bool]:
+    """Drop a leading survey-method clause and capitalise what remains.
+
+    Returns (sentence, emptied). emptied is true when the clause was the whole
+    sentence, which is boilerplate and must not be stored. A sentence that does
+    not start with one of these clauses is returned unchanged.
+    """
+    original = (text or "").strip()
+    if not original:
+        return "", False
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", original) if part.strip()]
+    if not parts:
+        return original, False
+    kept: list[str] = []
+    removed = False
+    for part in parts:
+        match = _SURVEY_LEAD.match(part)
+        if not match:
+            kept.append(part)
+            continue
+        removed = True
+        rest = part[match.end():].strip()
+        if not re.search(r"[A-Za-z]{3,}", rest):
+            continue
+        kept.append(_capitalise_sentence(rest))
+    if removed and not kept:
+        return "", True
+    if not removed:
+        return original, False
+    return " ".join(kept), False
+
+
 def assemble_summary(
     *,
     state_code: str,
@@ -925,6 +981,11 @@ def assemble_summary(
             item["tag"] for item in ordered_items
             if item["tag"] and not re.fullmatch(r"[1-9]\d?", item["tag"])
         ]
+    for item in ordered_items:
+        stripped, emptied = strip_survey_lead(str(item.get("description") or ""))
+        if emptied:
+            return None, "boilerplate sentence"
+        item["description"] = stripped
     holds: list[str] = []
     for index, item in enumerate(ordered_items, start=1):
         tag = item["tag"]

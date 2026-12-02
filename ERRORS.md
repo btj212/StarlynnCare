@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — Dropping every failing sentence on a long report hid a fine
+
+**What went wrong:** Once a long report was allowed to drop a failing sentence, the same path would drop a fine, a substantiated maltreatment, or an immediate-jeopardy finding and store the rest. Scanning the whole finding for "harm" or "serious injury" also held the 25-finding row, because the level-two definition says the violation did not harm anyone and was not likely to cause serious injury. Stripping every "Based on observation" would have removed "Based on observation, staff did not label two medication containers."
+
+**What worked instead:** Drop only on a report with more than 20 findings, and only when the finding is not one of those protected kinds. The level-two definition parenthetical is ignored before that check, so the garbled sentence on finding 01060 is still left out and the header still says 25. Each drop is written on the row's JSONL with the tag, the reason, and the next finding's tag. The three survey lead-ins are removed and the remainder is capitalised. A lead-in with nothing after it holds as boilerplate.
+
+**Source:** v12.12. `test_v12_12_fine_finding_holds`, `test_v12_12_ordinary_failing_sentence_is_dropped_and_logged`, and `test_v11_retry_falls_back_per_finding_and_warnings_are_logged`.
+
+---
+
 ## 2026-12-02 — The long-report copy skipped the sentence checks
 
 **What went wrong:** A report with more than 20 findings copied each fallback with the strict checks turned off, and nothing read the finished summary. "(a resident, a resident and a resident)", "(a resident, a resident, a resident)", and a "Based on observation, interview and record review" lead-in were stored. Turning those checks into a hold of the whole report would have dropped the other findings on the 25-finding row.
