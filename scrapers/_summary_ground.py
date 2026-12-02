@@ -1613,11 +1613,9 @@ _EMPTY_BOILER = (
         r"\bbased on\b[^.]{0,80}\[\s*\(?\s*(?:observation|interview|record review)",
         re.I,
     ), "boilerplate sentence"),
-    (re.compile(
-        r"\bbased on\s+(?:\(\s*)?(?:observation|interview|record review)\b",
-        re.I,
-    ), "boilerplate sentence"),
     (re.compile(r"\[\s*\(?\s*observation\b", re.I), "boilerplate sentence"),
+    (re.compile(r"\bthis report reflects the findings\b", re.I), "boilerplate sentence"),
+    (re.compile(r"\bthe following deficiencies were found\b", re.I), "boilerplate sentence"),
     (re.compile(r"\blevel\s+(?:one|two|three|four|five|\d+)\b", re.I), "boilerplate sentence"),
     (re.compile(
         r"\b(?:severity|scope)\b[^.]{0,60}\b(?:widespread|isolated|pattern|level)\b",
@@ -1628,6 +1626,24 @@ _EMPTY_BOILER = (
 )
 _DOUBLED_ROLE = re.compile(
     r"\b(a resident|a staff member)\b(?:\s*,\s*|\s+)\1\b",
+    re.I,
+)
+# The same role twice, joined by a comma or by 'and', inside parentheses or not.
+# 'a resident and a staff member' is two different roles and is not this.
+_ROLE_LIST = re.compile(
+    r"\b(a resident|a staff member|a client)\b"
+    r"(?:\s*,\s*(?:and\s+)?|\s+and\s+)\1\b",
+    re.I,
+)
+_BASED_ON_LEAD = re.compile(
+    r"\bbased on\s+(?:\(\s*)?(?:observation|interview|record review)\b"
+    r"(?:\s*,\s*(?:and\s+)?(?:observation|interview|record review)\b)*"
+    r"(?:\s+and\s+(?:observation|interview|record review)\b)*",
+    re.I,
+)
+_FINDING_FOLLOWS = re.compile(
+    r"\b(?:failed to|did not|was not|were not|was observed|were observed|"
+    r"did|was|were|staff|licensee|facility)\b",
     re.I,
 )
 _DANGLING_ROLE = re.compile(
@@ -1685,11 +1701,22 @@ _VERB = re.compile(
 )
 
 
+def _based_on_without_finding(text: str) -> bool:
+    """A 'based on observation, interview and record review' lead-in with nothing after it."""
+    match = _BASED_ON_LEAD.search(text or "")
+    if not match:
+        return False
+    return _FINDING_FOLLOWS.search(text[match.end():]) is None
+
+
 def empty_boilerplate(text: str) -> str | None:
     """A form sentence that says nothing about what the inspector observed.
 
     A severity banner the tag-dump check already owns is left to that hold.
     'not met as evidenced by' with the observation after it is not this.
+    'This report reflects the findings' and 'The following deficiencies were
+    found' are the report's own introduction. A based-on lead-in holds only
+    when the same sentence does not go on to say what was observed.
     """
     flat = (text or "").strip()
     if not flat or tag_dump_problem(flat):
@@ -1697,6 +1724,8 @@ def empty_boilerplate(text: str) -> str | None:
     for pattern, reason in _EMPTY_BOILER:
         if pattern.search(flat):
             return reason
+    if _based_on_without_finding(flat):
+        return "boilerplate sentence"
     return None
 
 
@@ -1714,7 +1743,7 @@ def _role_then_noun(text: str) -> bool:
 def garbled_replacement(text: str) -> str | None:
     """A staff or resident code was replaced into a phrase that no longer reads.
 
-    'a resident, a resident', 'for one of one resident a resident', and
+    'a resident, a resident', '(a resident, a resident and a resident)', and
     'two of three staff a staff member' are this. So is 'a resident' or
     'a staff member' written in front of the noun ('a resident residents',
     'a resident reviewed', 'of three a resident', 'of one a resident').
@@ -1725,11 +1754,33 @@ def garbled_replacement(text: str) -> str | None:
     if (
         _BRACKET_ROLE.search(flat)
         or _DOUBLED_ROLE.search(flat)
+        or _ROLE_LIST.search(flat)
         or _DANGLING_ROLE.search(flat)
         or _OF_NUMBER_ROLE.search(flat)
         or _role_then_noun(flat)
     ):
         return "garbled replacement"
+    return None
+
+
+def dangling_connector(text: str) -> str | None:
+    """A sentence that starts mid-thought.
+
+    'or ', 'and ', and 'but ' at the start are the previous sentence's tail.
+    So is a lowercase word followed by a capitalised word, as in
+    'or It was noted'. 'or' in the middle of a sentence is not this.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    for part in re.split(r"(?<=[.!?])\s+", raw):
+        sentence = part.strip()
+        if not sentence:
+            continue
+        if re.match(r"(?:or|and|but)\s+", sentence):
+            return "dangling connector"
+        if re.match(r"[a-z]+\s+[A-Z]", sentence):
+            return "dangling connector"
     return None
 
 
@@ -1905,6 +1956,7 @@ def output_problem(
         or garbled_replacement(description)
         or statute_fragment(description)
         or placeholder_sentence(description)
+        or dangling_connector(description)
         or named_person(description)
         or advisory_only_problem(description, evidence, source)
         or instruction_problem(description)

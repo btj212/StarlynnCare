@@ -3332,6 +3332,112 @@ def test_v12_9_garbled_noun_statute_and_placeholder() -> None:
     assert "a resident" not in clean
 
 
+def _v12_10_held(description: str) -> str | None:
+    """The model wrote this sentence. Return the hold reason, or None if it stored."""
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        stored = si.summarize(
+            _json_client(json.dumps([{"tag": "0510", "description": description}])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by " + description,
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="v1210",
+        )
+        if stored:
+            return None
+        warning = _last_warning(path)
+        return warning["warnings"][0] if warning else ""
+
+
+def _v12_10_stored(description: str) -> str | None:
+    """A California row whose narrative is this sentence. Return the stored summary."""
+    return si.summarize(
+        _json_client(json.dumps([{"tag": "1", "description": description}])),
+        "visit",
+        False,
+        None,
+        description,
+        state_code="CA",
+        deficiency_count=1,
+        defs=[{
+            "code": None,
+            "description": "",
+            "inspector_narrative": description,
+        }],
+        record_date="2024-03-10",
+    )
+
+
+def test_v12_10_hold_resident_and_list() -> None:
+    """'(a resident, a resident and a resident)' is a repeated role, not a finding."""
+    reason = _v12_10_held("(a resident, a resident and a resident)")
+    assert reason and "garbled" in reason
+
+
+def test_v12_10_hold_resident_comma_list() -> None:
+    """'(a resident, a resident, a resident)' is a repeated role, not a finding."""
+    reason = _v12_10_held("(a resident, a resident, a resident)")
+    assert reason and "garbled" in reason
+
+
+def test_v12_10_hold_report_reflects_findings() -> None:
+    """'This report reflects the findings of the licensing survey.' is the report's introduction."""
+    reason = _v12_10_held("This report reflects the findings of the licensing survey.")
+    assert reason and "boilerplate" in reason
+
+
+def test_v12_10_hold_dangling_or() -> None:
+    """A sentence that starts with 'or' is the tail of the previous sentence."""
+    reason = _v12_10_held(
+        "or It was noted that the resident's care plan was not updated."
+    )
+    assert reason and "dangling connector" in reason
+
+
+def test_v12_10_store_resident_and_staff() -> None:
+    """Two different roles in one sentence are the finding."""
+    sentence = "a resident and a staff member were present"
+    stored = _v12_10_stored(sentence)
+    assert stored and sentence in stored
+
+
+def test_v12_10_store_one_resident_two_residents() -> None:
+    """A count of residents is not a repeated 'a resident'."""
+    sentence = "one resident, two residents"
+    stored = _v12_10_stored(sentence)
+    assert stored and sentence in stored
+
+
+def test_v12_10_store_three_of_three_residents() -> None:
+    """'for three of three residents reviewed' names the group once."""
+    sentence = "for three of three residents reviewed"
+    stored = _v12_10_stored(sentence)
+    assert stored and sentence in stored
+
+
+def test_v12_10_store_based_on_with_finding() -> None:
+    """A based-on lead-in that continues into what staff did is the finding."""
+    sentence = "Based on observation, staff did not label two medication containers."
+    stored = _v12_10_stored(sentence)
+    assert stored and "did not label two medication containers" in stored
+
+
+def test_v12_10_store_or_mid_sentence() -> None:
+    """'or' in the middle of a sentence joins two observations."""
+    sentence = "Staff did not update the care plan, or it was not documented."
+    stored = _v12_10_stored(sentence)
+    assert stored and sentence in stored
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

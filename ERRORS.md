@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — A based-on line and a lowercase start each held a real finding
+
+**What went wrong:** The v12.8 check held every sentence that said "based on observation", including "Based on observation, staff did not label two medication containers." A repeated-role check that treated any two role phrases as the same list would hold "a resident and a staff member were present." Holding every sentence that starts with a lowercase word would hold "the licensee failed to post the hours."
+
+**What worked instead:** The same role has to be repeated, joined by a comma or by "and". A based-on lead-in holds when the sentence stops there. A finding after it stores. Only a sentence that starts with "or", "and", "but", or a lowercase word then a capital, is the dangling tail.
+
+**Source:** v12.10. `test_v12_10_store_based_on_with_finding`, `test_v12_10_store_resident_and_staff`, and `test_v12_10_hold_dangling_or`.
+
+---
+
 ## 2026-12-02 — "a resident" plus any following word held a real observation
 
 **What went wrong:** Holding every word after "a resident" would hold "Hot water temperature in a resident apartment was tested." Holding every word that ends in s would hold "a resident was", which is the observation. The regulation heading was stored because the date rejected the model sentence and the fallback then copied the heading.

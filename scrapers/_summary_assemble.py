@@ -16,6 +16,7 @@ from _extractive_merge import norm_tag, tag_key, tag_pattern
 from _summary_ground import (
     _RULE_SENT,
     check_outcome,
+    dangling_connector,
     deficiency_rows,
     empty_boilerplate,
     garbled_replacement,
@@ -486,6 +487,9 @@ def description_problems(
     placeholder = placeholder_sentence(description)
     if placeholder:
         problems.append(placeholder)
+    dangling = dangling_connector(description)
+    if dangling:
+        problems.append(dangling)
     person = named_person(description, facility)
     if person:
         problems.append(person)

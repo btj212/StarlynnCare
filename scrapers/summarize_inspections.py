@@ -55,6 +55,7 @@ from _summary_assemble import (
     scrub_person_codes,
 )
 from _summary_ground import (
+    dangling_connector,
     directive_problem,
     evidence_text,
     duty_problem,
@@ -1403,6 +1404,8 @@ def _prepare_fallback(
         return cleaned, None
     if garbled_replacement(cleaned):
         return "", "garbled replacement"
+    if dangling_connector(cleaned):
+        return "", "dangling connector"
     if statute_fragment(cleaned):
         return "", "statute fragment"
     if placeholder_sentence(cleaned):

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — A repeated role, a report introduction, and a sentence that starts mid-thought do not store
+
+**Decided:** Two or more of the same role ("a resident", "a staff member", or "a client") joined by a comma or by "and" hold, with or without parentheses. "(a resident, a resident and a resident)" and "(a resident, a resident, a resident)" hold. "a resident and a staff member were present", "one resident, two residents", and "for three of three residents reviewed" store. "This report reflects the findings", "The following deficiencies were found", and a "Based on observation, interview and record review" lead-in with no finding in the same sentence hold. "Based on observation, staff did not label two medication containers." stores. A sentence that starts with "or ", "and ", "but ", or a lowercase word then a capitalised word, holds. "or It was noted that the resident's care plan was not updated." holds. "Staff did not update the care plan, or it was not documented." stores. The same checks run on the model sentence and on the single-summary fallback.
+
+**Rejected:** Holding two different roles joined by "and". Holding every "Based on observation", which would have held the sentence that goes on to say what staff did. Holding every lowercase start, which would have held "the licensee failed to post the hours."
+
+**Source:** v12.10.
+
+---
+
 ## 2026-12-02 — A replacement in front of the noun, and a regulation heading, are not findings
 
 **Decided:** "a resident" or "a staff member" directly in front of a plural or "reviewed" or "staff" holds, including "for one of three a resident residents reviewed". So does "of" plus a number plus "a resident" or "a staff member", including "of one a resident". "was", "is", "has", and "does" after the role are verbs, so "a resident was" stays. "for one of three residents reviewed" stays. A sentence that contains "corrected 9/22/2026)" or "corrected N/A)", or that is a rule number (OAR 411-, 411-051-0130, 144G., 4626.) plus an all-caps heading, holds as a statute fragment. "No finding description provided", "No description provided", and "not provided in inspection narrative" hold in the model sentence and in the single-summary fallback.
