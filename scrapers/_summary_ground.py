@@ -697,7 +697,8 @@ _NAME_OK = frozenset(
 def check_person_name(description: str, source: str, facility: str | None) -> str | None:
     """Two consecutive capitalized words that are not a role, a term, or the facility name."""
     fac = set(re.findall(r"[a-z']+", (facility or "").lower()))
-    for match in re.finditer(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b", description or ""):
+    scanned = _OFFICIAL_NAME.sub(" ", description or "")
+    for match in re.finditer(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b", scanned):
         first, second = match.group(1), match.group(2)
         if first.lower() in _NOT_A_NAME or second.lower() in _NOT_A_NAME:
             continue
@@ -898,7 +899,7 @@ def _duty_sentence(sentence: str) -> bool:
     """A statute or rule duty, not a finding that happens to name Title 22."""
     if not sentence or not _RULE_DUTY.search(sentence):
         return False
-    if _OBSERVED.search(sentence):
+    if _OBSERVED.search(sentence) or _label_discard(sentence):
         return False
     return True
 
@@ -919,6 +920,10 @@ def rule_as_finding(description: str, evidence: str, source: str) -> str | None:
 
     described = [sentence for sentence in _split(description) if sentence.strip()]
     if described and all(_quoted_contract(sentence, evidence) for sentence in described):
+        return None
+    # The facility's fire or evacuation plan "lacked" something is what was
+    # observed. The rule's own "must" wording, without that observation, still holds.
+    if described and all(_fire_plan_lacked(sentence) for sentence in described):
         return None
     observation = " ".join(sentence for sentence in _split(evidence) if not _duty_sentence(sentence))
     rule_bits: list[str] = []
@@ -1211,6 +1216,53 @@ _OUTCOME_WORDS = (
     "fall",
 )
 _OUTCOME_PHRASES = ("over a year",)
+# The outcome word is the name of a thing, not a claim that it happened.
+_OUTCOME_COMPOUND = re.compile(
+    r"\bfire\s+doors?\b"
+    r"|\bfire\s+extinguishers?\b"
+    r"|\bfire\s+safety\s+plan\b"
+    r"|\bfall\s+prevention\b"
+    r"|\bfall\s+below\b"
+    r"|\bhospital\s+bed\s+rails?\b"
+    r"|\bliability\s+for\s+damage\s+or\s+injury\b"
+    r"|\bdischarged\s+resident(?:'s|’s)\s+record\b"
+    r"|\bminnesota\s+adult\s+abuse\s+reporting\s+center\b"
+    r"|\badult\s+abuse\s+reporting\s+center\b",
+    re.I,
+)
+_LABEL_DISCARD = re.compile(
+    r"\b(?:labeled|labelled|labels?|policy)\b[^.]{0,80}\bmust be discarded\b",
+    re.I,
+)
+_FIRE_PLAN = re.compile(
+    r"\b(?:fire(?:\s+safety)?(?:\s+and)?\s+)?evacuation\s+plan\b"
+    r"|\bfire(?:\s+safety)?(?:\s+and\s+evacuation)?\s+plan\b",
+    re.I,
+)
+# An agency, a reporting center, or a record title. Not a person.
+_OFFICIAL_NAME = re.compile(
+    r"\bCenters for Disease Control and Prevention\b"
+    r"|\bMinnesota Adult Abuse Reporting Center\b"
+    r"|\bAdult Abuse Reporting Center\b"
+    r"|\bMinnesota Department of Health\b"
+    r"|\bDepartment of Human Services\b"
+    r"|\bOffice of Health Facility Complaints\b"
+    r"|\bOmbudsman for Long-Term Care\b"
+    r"|\bDirector of Record(?:\s+findings)?\b"
+    r"|\bCDC\b",
+    re.I,
+)
+
+
+def _label_discard(sentence: str) -> bool:
+    """A date mark the facility printed, such as 'labeled must be discarded after 28 days'."""
+    return _LABEL_DISCARD.search(sentence or "") is not None
+
+
+def _fire_plan_lacked(sentence: str) -> bool:
+    """The fire or evacuation plan was missing something. That is the observation."""
+    text = sentence or ""
+    return _FIRE_PLAN.search(text) is not None and re.search(r"\blacked\b", text, re.I) is not None
 
 
 def _norm_ws(text: str) -> str:
@@ -1400,7 +1452,16 @@ def repeated_boilerplate(text: str, sources: list[str], header: str | None = Non
 
 
 def _split_sentences(text: str) -> list[str]:
-    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text or "") if part.strip()]
+    """Split on sentence ends. The period in a.m. or p.m. is not one."""
+    raw = text or ""
+    protected = re.sub(
+        r"\b([ap])\.m\.?",
+        lambda match: match.group(0).replace(".", "\u0001"),
+        raw,
+        flags=re.I,
+    )
+    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", protected) if part.strip()]
+    return [part.replace("\u0001", ".") for part in parts]
 
 
 def is_withdrawn_text(text: str) -> bool:
@@ -1583,6 +1644,8 @@ def duty_problem(description: str, evidence: str, state_code: str) -> str | None
     for sentence in _split_sentences(description):
         if not _DUTY_MODAL.search(sentence):
             continue
+        if _label_discard(sentence):
+            continue
         if _POLICY_ATTR.search(sentence):
             continue
         if _quoted_contract(sentence, evidence):
@@ -1592,8 +1655,13 @@ def duty_problem(description: str, evidence: str, state_code: str) -> str | None
 
 
 def outcome_problem(description: str, evidence: str) -> str | None:
-    """A severity or outcome word the finding's span does not use."""
-    desc = description or ""
+    """A severity or outcome word this finding's own span does not use.
+
+    Only the evidence passed in counts. That is the finding's tag span. A word
+    that appears in some other finding does not make this one true. A fixed
+    compound such as "fire door" or "fall below" is not an outcome.
+    """
+    desc = _OUTCOME_COMPOUND.sub(" ", description or "")
     ev = evidence or ""
     for phrase in _OUTCOME_PHRASES:
         if re.search(re.escape(phrase), desc, re.I) and not re.search(re.escape(phrase), ev, re.I):
@@ -1773,7 +1841,7 @@ def dangling_connector(text: str) -> str | None:
     raw = (text or "").strip()
     if not raw:
         return None
-    for part in re.split(r"(?<=[.!?])\s+", raw):
+    for part in _split_sentences(raw):
         sentence = part.strip()
         if not sentence:
             continue
@@ -1818,19 +1886,20 @@ def named_person(text: str, facility: str | None = None, *, names: bool = False)
     on a copied fallback. The model gate already holds a name that is not in
     the report, and it still stores 'Minnesota Food Code'.
     """
+    text = _OFFICIAL_NAME.sub(" ", text or "")
     fac = set(re.findall(r"[a-z']+", (facility or "").lower()))
 
     def _skip(word: str) -> bool:
         low = word.lower()
         return low in fac or low in _NOT_A_NAME or low in _NAME_OK or low in _ORG_WORDS
 
-    for match in _PERSON_TITLE.finditer(text or ""):
+    for match in _PERSON_TITLE.finditer(text):
         if _skip(match.group(1)):
             continue
         return "named person"
     if not names:
         return None
-    for match in _TWO_CAPS.finditer(text or ""):
+    for match in _TWO_CAPS.finditer(text):
         if _skip(match.group(1)) or _skip(match.group(2)):
             continue
         return "named person"

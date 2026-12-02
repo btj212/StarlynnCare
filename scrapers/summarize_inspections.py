@@ -53,8 +53,8 @@ from _summary_assemble import (
     latest_assessed_penalty,
     parse_descriptions,
     regulator_sentence,
+    clean_model_sentence,
     scrub_person_codes,
-    strip_survey_lead,
 )
 from _summary_ground import (
     dangling_connector,
@@ -86,6 +86,7 @@ from _summary_ground import (
     tag_span,
     text_around,
     visit_type_conflict,
+    _split_sentences,
 )
 from mn_defs import tag_codes
 
@@ -846,7 +847,7 @@ def append_warning_record(path: str | None, record: dict) -> None:
 
 
 def _sentences(text: str) -> list[str]:
-    return [part.strip() for part in re.split(r"(?<=[.!?])\s+", (text or "").strip()) if part.strip()]
+    return _split_sentences(text)
 
 
 _HEADER_COUNT = re.compile(
@@ -1440,7 +1441,7 @@ def _prepare_fallback(
     )
     if why:
         return "", why
-    stripped, emptied = strip_survey_lead(sentence)
+    stripped, emptied = clean_model_sentence(sentence)
     if emptied:
         if not strict:
             return "", "drop: boilerplate sentence"
@@ -1692,7 +1693,7 @@ def _describe_each_finding(
         parsed = parse_descriptions(raw or "")
         if not parsed:
             return "", ["model did not return finding descriptions"], []
-        description, emptied = strip_survey_lead(str(parsed[0]["description"] or ""))
+        description, emptied = clean_model_sentence(str(parsed[0]["description"] or ""))
         if emptied:
             return "", ["boilerplate sentence"], []
         holds, warns = _grade(description, span)
@@ -1848,7 +1849,7 @@ def _descriptions_for_cap(items: list[dict] | None) -> list[str]:
     """The model sentences as they will be stored, survey lead-in removed."""
     kept: list[str] = []
     for item in items or []:
-        stripped, emptied = strip_survey_lead(str(item.get("description") or ""))
+        stripped, emptied = clean_model_sentence(str(item.get("description") or ""))
         if stripped and not emptied:
             kept.append(stripped)
     return kept

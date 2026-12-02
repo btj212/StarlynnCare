@@ -18,6 +18,7 @@ from _summary_ground import (
     check_outcome,
     dangling_connector,
     deficiency_rows,
+    _split_sentences,
     duty_problem,
     empty_boilerplate,
     garbled_replacement,
@@ -384,6 +385,32 @@ _DATE_IN_TEXT = re.compile(
 _MIXED_TOKEN = re.compile(
     r"[A-Za-z][A-Za-z0-9+\-]*\d[A-Za-z0-9+\-]*|\d+[A-Za-z][A-Za-z0-9+\-]*"
 )
+_CLOCK_TIME = re.compile(r"\b(\d{1,2}:\d{2}\s*[ap]\.m\.?)\b", re.I)
+_DISCARD_DAYS = re.compile(
+    r"\b(?:labeled|labelled)\b[^.]{0,60}\bmust be discarded after\s+(\d+)\s+days\b",
+    re.I,
+)
+
+
+def _clock_or_label_digit(
+    description: str,
+    evidence: str | None,
+    start: int,
+    end: int,
+    digits: str,
+) -> bool:
+    """A clock time, or the day count printed on a discard label, when the finding says it."""
+    if not evidence:
+        return False
+    for clock in _CLOCK_TIME.finditer(description):
+        if clock.start() <= start and end <= clock.end():
+            return re.search(re.escape(clock.group(1)), evidence, re.I) is not None
+    for label in _DISCARD_DAYS.finditer(description):
+        if label.group(1) != digits:
+            continue
+        if label.start(1) <= start and end <= label.end(1):
+            return re.search(re.escape(label.group(0)), evidence, re.I) is not None
+    return False
 
 
 def digit_problem(description: str, evidence: str | None) -> str | None:
@@ -410,6 +437,8 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
             return "digit or dollar sign"
     for match in re.finditer(r"\d+", description):
         if any(start <= match.start() < end for start, end in mixed):
+            continue
+        if _clock_or_label_digit(description, evidence, match.start(), match.end(), match.group(0)):
             continue
         if _COUNT_AFTER.match(description[match.end(): match.end() + 24]):
             return "digit or dollar sign"
@@ -448,7 +477,7 @@ def narrative_hold(
     if not raw:
         return None
     state = (state_code or "").upper()
-    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", raw) if part.strip()]
+    sentences = _split_sentences(raw)
     for sentence in sentences or [raw]:
         modal_state = state if state in {"OR", "MN"} else "MN"
         why = (
@@ -861,7 +890,7 @@ def strip_survey_lead(text: str) -> tuple[str, bool]:
     original = (text or "").strip()
     if not original:
         return "", False
-    parts = [part.strip() for part in re.split(r"(?<=[.!?])\s+", original) if part.strip()]
+    parts = _split_sentences(original)
     if not parts:
         return original, False
     kept: list[str] = []
@@ -881,6 +910,54 @@ def strip_survey_lead(text: str) -> tuple[str, bool]:
     if not removed:
         return original, False
     return " ".join(kept), False
+
+
+# A visit-type sentence repeated as a lead is not a finding. A sentence that
+# also says what was observed is kept. The header's visit type is untouched,
+# and a visit-type contradiction on that header still holds.
+_VISIT_LEAD = re.compile(
+    r"^(?:this was an?\s+(?:full\s+)?(?:licensing\s+)?(?:survey|inspection|investigation)\b"
+    r"|th(?:e|is)\s+(?:full\s+)?(?:licensing\s+)?survey was conducted\b"
+    r"|the survey was conducted\b)",
+    re.I,
+)
+_VISIT_HAS_FINDING = re.compile(r"\b(?:failed to|did not|was not|were not|lacked)\b", re.I)
+
+
+def _visit_lead_only(sentence: str) -> bool:
+    text = (sentence or "").strip()
+    if not text or _VISIT_HAS_FINDING.search(text):
+        return False
+    return _VISIT_LEAD.match(text) is not None
+
+
+def strip_visit_lead(text: str) -> tuple[str, bool]:
+    """Drop a leading visit-type sentence. (sentence, emptied).
+
+    'This was a full licensing survey.' and 'The survey was conducted on…'
+    are the method, not the finding. A contradiction between the code header
+    and the inspection row is not this, and is not removed.
+    """
+    original = (text or "").strip()
+    if not original:
+        return "", False
+    parts = _split_sentences(original)
+    if not parts:
+        return original, False
+    kept = [part for part in parts if not _visit_lead_only(part)]
+    if len(kept) == len(parts):
+        return original, False
+    if not kept:
+        return "", True
+    return " ".join(kept), False
+
+
+def clean_model_sentence(text: str) -> tuple[str, bool]:
+    """Strip a survey-method lead and a visit-type lead. (sentence, emptied)."""
+    stripped, emptied = strip_survey_lead(text)
+    if emptied:
+        return "", True
+    return strip_visit_lead(stripped)
 
 
 def assemble_summary(
@@ -982,7 +1059,7 @@ def assemble_summary(
             if item["tag"] and not re.fullmatch(r"[1-9]\d?", item["tag"])
         ]
     for item in ordered_items:
-        stripped, emptied = strip_survey_lead(str(item.get("description") or ""))
+        stripped, emptied = clean_model_sentence(str(item.get("description") or ""))
         if emptied:
             return None, "boilerplate sentence"
         item["description"] = stripped

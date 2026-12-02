@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — Agency names, compounds, and a clock period were read as findings
+
+**What went wrong:** "Centers for Disease Control and Prevention" was held as a person's name. "fire doors" and "fall below" were held as outcomes. An outcome word anywhere in the report was enough for a different finding. "7:30 a.m." was split into two sentences and the time was held as a digit. "This was a full licensing survey." held the row. A label that said "must be discarded after 28 days" was held as the rule. "The fire plan lacked the meeting place" was held as rule text because it shared the rule's wording.
+
+**What worked instead:** Those names are an allowlist. The compounds are not outcomes, and an outcome word has to be in that finding's own span. a.m. and p.m. are not sentence ends, and a clock time the finding states is kept. A visit-type lead is removed; a header that contradicts the row still holds. The discard label is the observation. A fire or evacuation plan that lacked something is the observation. A title plus a surname, and a must that is not that label, still hold.
+
+**Source:** v12.13. `test_v12_13_official_name_stores_and_a_surname_holds` and `test_v12_13_outcome_word_must_be_in_the_same_finding`.
+
+---
+
 ## 2026-12-02 — Dropping every failing sentence on a long report hid a fine
 
 **What went wrong:** Once a long report was allowed to drop a failing sentence, the same path would drop a fine, a substantiated maltreatment, or an immediate-jeopardy finding and store the rest. Scanning the whole finding for "harm" or "serious injury" also held the 25-finding row, because the level-two definition says the violation did not harm anyone and was not likely to cause serious injury. Stripping every "Based on observation" would have removed "Based on observation, staff did not label two medication containers."

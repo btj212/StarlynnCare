@@ -3696,6 +3696,190 @@ def test_v12_12_strips_record_review_lead_in() -> None:
     assert "Based on record review" not in stored
 
 
+def _v12_13_mn(
+    descriptions: list[dict],
+    narrative: str,
+    *,
+    count: int | None = None,
+) -> tuple[str | None, str]:
+    """One Minnesota summary. The warning is empty when the row stores."""
+    import tempfile
+
+    tags = [str(item["tag"]) for item in descriptions]
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        stored = si.summarize(
+            _json_client(json.dumps(descriptions)),
+            "survey",
+            False,
+            None,
+            narrative,
+            state_code="MN",
+            deficiency_count=count if count is not None else len(descriptions),
+            d_tags=tags,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="v1213",
+        )
+        warning = "" if stored else _last_warning(path)["warnings"][-1]
+        return stored, warning
+
+
+_V12_13_OPENING = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+
+
+def test_v12_13_official_name_stores_and_a_surname_holds() -> None:
+    """An agency name is not a person. A title plus a surname still is."""
+    sentence = "Staff did not follow Centers for Disease Control and Prevention guidance."
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+    )
+    assert stored and sentence in stored
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": "Nurse Johnson did not document."}],
+        _V12_13_OPENING + "0510 not met as evidenced by Nurse Johnson did not document the medication.",
+    )
+    assert held is None and reason and "named person" in reason
+
+
+def test_v12_13_fire_doors_and_fall_below_store() -> None:
+    """'fire doors' and 'fall below' name a thing. They are not outcome claims."""
+    doors = "The facility did not inspect two fire doors."
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": doors}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + doors,
+    )
+    assert stored and doors in stored
+    balance = "The resident's account was allowed to fall below the minimum balance."
+    kept, _reason = _v12_13_mn(
+        [{"tag": "0510", "description": balance}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + balance,
+    )
+    assert kept and balance in kept
+    from _summary_ground import outcome_problem
+
+    assert outcome_problem(doors, "The facility did not inspect two doors.") is None
+    assert outcome_problem(balance, "The balance was under the minimum.") is None
+
+
+def test_v12_13_outcome_word_must_be_in_the_same_finding() -> None:
+    """Abuse in finding A does not license the word on finding B."""
+    opening = _V12_13_OPENING
+    narrative = (
+        opening
+        + "0510 not met as evidenced by the resident spoke of emotional abuse and a knife. "
+        + "0520 not met as evidenced by the licensee failed to document the hours."
+    )
+    stored, _warning = _v12_13_mn(
+        [
+            {"tag": "0510", "description": "The resident spoke of emotional abuse and a knife."},
+            {"tag": "0520", "description": "The licensee failed to document the hours."},
+        ],
+        narrative,
+    )
+    assert stored and "emotional abuse" in stored and "knife" in stored
+    held, reason = _v12_13_mn(
+        [
+            {"tag": "0510", "description": "The resident spoke of emotional abuse and a knife."},
+            {"tag": "0520", "description": "The licensee failed to document the abuse."},
+        ],
+        narrative,
+    )
+    assert held is None and reason and "unsupported outcome" in reason
+
+
+def test_v12_13_clock_time_stays_one_sentence() -> None:
+    """The period in a.m. is not the end of the sentence."""
+    sentence = "At 7:30 a.m. staff did not administer the medication."
+    assert si._sentences(sentence) == [sentence]
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+    )
+    assert stored and sentence in stored
+    assert not any(part.startswith("staff did not") for part in si._sentences(stored))
+
+
+def test_v12_13_visit_lead_is_stripped_and_a_contradiction_holds() -> None:
+    """A repeated visit-type lead is removed. A header that contradicts the row still holds."""
+    import tempfile
+
+    sentence = "This was a full licensing survey. Staff did not label two containers."
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        _V12_13_OPENING + "0510 not met as evidenced by staff did not label two containers.",
+    )
+    assert stored and "Staff did not label two containers." in stored
+    assert "This was a full licensing survey" not in stored
+    assert "licensing survey" not in stored.lower()
+    conducted = "The survey was conducted on March 10, 2024. The licensee failed to post the hours."
+    kept, _reason = _v12_13_mn(
+        [{"tag": "0510", "description": conducted}],
+        _V12_13_OPENING + "0510 not met as evidenced by the licensee failed to post the hours.",
+    )
+    assert kept and "failed to post the hours" in kept
+    assert "The survey was conducted" not in kept
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        contradicted = si.summarize(
+            _json_client(json.dumps([{
+                "tag": "0510",
+                "description": "The licensee failed to post the hours.",
+            }])),
+            "survey",
+            False,
+            None,
+            "On March 10, 2024, the Minnesota Department of Health completed a complaint investigation. "
+            "0510 not met as evidenced by the licensee failed to post the hours.",
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="v1213-visit",
+        )
+        assert contradicted is None
+        assert "visit type contradicts" in _last_warning(path)["warnings"][0]
+
+
+def test_v12_13_discard_label_stores_and_other_must_holds() -> None:
+    """A printed 'must be discarded' date mark is the label. Any other must still holds."""
+    sentence = "The container was labeled must be discarded after 28 days."
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+    )
+    assert stored and "must be discarded after 28 days" in stored
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": "The licensee must discard the medication."}],
+        _V12_13_OPENING + "0510 not met as evidenced by the licensee did not discard the medication.",
+    )
+    assert held is None and reason and ("rule text" in reason or "invented requirement" in reason)
+
+
+def test_v12_13_fire_plan_lacked_stores_and_the_rule_holds() -> None:
+    """The plan lacked something is the observation. The rule's own must still holds."""
+    lacked = "The facility's written fire safety and evacuation plan lacked the meeting place."
+    rule = "The licensee must have a written fire safety and evacuation plan that includes the meeting place."
+    narrative = (
+        _V12_13_OPENING
+        + "0510 not met as evidenced by "
+        + rule
+        + " The facility plan lacked the meeting place."
+    )
+    stored, _warning = _v12_13_mn(
+        [{"tag": "0510", "description": lacked}],
+        narrative,
+    )
+    assert stored and "lacked the meeting place" in stored
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": "The licensee must have a written fire safety and evacuation plan."}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + rule,
+    )
+    assert held is None and reason and "rule text" in reason
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

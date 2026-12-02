@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — Official names, fixed compounds, and the same finding
+
+**Decided:** An agency or office name is not a person: Centers for Disease Control and Prevention, CDC, Minnesota Department of Health, Department of Human Services, Adult Abuse Reporting Center, Minnesota Adult Abuse Reporting Center, Office of Health Facility Complaints, Ombudsman for Long-Term Care, and Director of Record. A title plus a surname still holds. An outcome word (abuse, injury, hospital, fire, fall, and the rest) counts only inside that finding's own span. "fire door", "fire extinguisher", "fire safety plan", "fall prevention", "fall below", "hospital bed rail", "liability for damage or injury", "discharged resident's record", and Adult Abuse Reporting Center are not outcomes. The period in a.m. or p.m. is not a sentence end. A lead that only names the visit ("This was a full licensing survey.", "The survey was conducted on…") is removed. The header visit type is unchanged, and a visit-type contradiction still holds. "labeled must be discarded" is the facility's own date mark. Any other must or shall still holds. A fire or evacuation plan that "lacked" something is the observation. The rule's own requirement wording still holds.
+
+**Rejected:** Letting a word in another finding excuse this one. Treating the level-two definition, a person code, a plan of correction, a repeated sentence, a header mismatch, "a resident reviewed", a garbled replacement, or a statute fragment as one of these exceptions.
+
+**Source:** v12.13.
+
+---
+
 ## 2026-12-02 — A protected finding is never dropped, and a survey lead-in is not stored
 
 **Decided:** A failing sentence is dropped only on a report with more than 20 findings, and only when that finding is ordinary. A maltreatment determination (substantiated or the word maltreatment), a fine or penalty (a dollar amount, fine, penalty, civil money, or fine assessed), and an immediate-jeopardy or harm finding (immediate jeopardy, IJ, imminent risk, serious injury, harm, level 3, or level 4) hold the row. Twenty or fewer findings always hold a failing sentence. The header count stays the kept sentences plus the dropped ones, and the closing "N further" is the header count minus the sentences actually printed. Each drop is a record on the row's JSONL: dropped_tag, dropped_reason, and replacement_tag, the next finding in report order. A leading "Based on observation(s), interview(s), and record review(s),", "Based on interview and record review,", or "Based on record review," is removed and the rest of the sentence is capitalised, on the model sentence and in the assembler. If nothing meaningful is left, the sentence is boilerplate and the row is held. The level-two definition parenthetical ("a violation that did not harm... serious injury") is not a harm finding.
