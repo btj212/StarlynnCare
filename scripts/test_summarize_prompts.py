@@ -2287,6 +2287,109 @@ def test_v12_3_withdrawn_advice_instructions_and_paraphrase() -> None:
     assert other_state is None
 
 
+def test_v12_4_interleaved_column_and_oregon_must() -> None:
+    """A plan-of-correction line woven into a sentence holds, on the description and on the fallback.
+
+    In Oregon, 'the facility must' or 'the licensee shall' holds even when the
+    sentence is copied from the span. The same words inside a policy quoted from
+    the span still store, and a plain 'failed to' finding still stores.
+    """
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    fragment = (
+        "one of three No plan of correction is required for this resident(s) "
+        "reviewed (R1) was free from tag."
+    )
+    oregon = "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+    duty = "The facility must review and update each resident's care plan every six months."
+    policy = (
+        "The facility's policy indicated the facility must review and update "
+        "each resident's care plan every six months."
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+
+        described = si.summarize(
+            _json_client(json.dumps([{"tag": "0510", "description": fragment}])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by " + fragment,
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="fragment",
+        )
+        assert described is None
+        assert "garbled column text" in _last_warning(path)["warnings"][0]
+
+        fallen = si.summarize(
+            _json_client(json.dumps([{
+                "tag": "0510",
+                "description": "The licensee failed to post 3 hours.",
+            }])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by " + fragment,
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="fragment-fallback",
+        )
+        assert fallen is None
+        assert "garbled column text" in _last_warning(path)["warnings"][0]
+
+        clean = si.summarize(
+            _json_client(json.dumps([{
+                "tag": "0510",
+                "description": "The licensee failed to post the hours.",
+            }])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by the licensee failed to post the hours.",
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+        )
+        assert clean and "failed to post the hours" in clean
+
+        copied = si.summarize(
+            _json_client(json.dumps([{"tag": None, "description": duty}])),
+            "survey",
+            False,
+            None,
+            oregon + " " + duty,
+            state_code="OR",
+            deficiency_count=1,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="or-must",
+        )
+        assert copied is None
+        assert "rule text" in _last_warning(path)["warnings"][0]
+
+        quoted = si.summarize(
+            _json_client(json.dumps([{"tag": "0510", "description": policy}])),
+            "survey",
+            False,
+            None,
+            oregon + " 0510 not met as evidenced by " + policy,
+            state_code="OR",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+        )
+        assert quoted and "policy indicated" in quoted
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

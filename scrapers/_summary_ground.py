@@ -1165,15 +1165,50 @@ def _norm_ws(text: str) -> str:
     return re.sub(r"\s+", " ", text or "").strip().lower()
 
 
+_POC_PHRASES = (
+    "no plan of correction is required",
+    "no plan of correction (poc) required",
+)
+_DANGLING_COLUMN = re.compile(r"reviewed\s*\(\s*r1\s*\)|\btag\.", re.I)
+_OR_DUTY = re.compile(
+    r"\b(?:the\s+)?(?:facility|licensee)\s+(?:must|shall)\b",
+    re.I,
+)
+
+
+def column_fragment(sentence: str) -> bool:
+    """A sentence with a plan-of-correction line or a dangling column word woven in."""
+    flat = _norm_ws(sentence)
+    if not flat:
+        return False
+    if any(phrase in flat for phrase in _POC_PHRASES):
+        return True
+    if "plan of correction" in flat and re.search(r"\btag\b", flat):
+        return True
+    for match in _DANGLING_COLUMN.finditer(flat):
+        if match.start() > 0:
+            return True
+    return False
+
+
+def _contiguous_copy(sentence: str, evidence: str) -> bool:
+    probe = re.sub(r"[.!?]+$", "", _norm_ws(sentence)).strip()
+    return bool(probe) and probe in _norm_ws(evidence)
+
+
 def fallback_problem(sentence: str, span: str) -> str | None:
     """A regulator sentence that is column bleed, or not copied from this finding.
 
-    Page-chrome tokens count when they sit mid-sentence. The sentence, aside from
-    a period added at the end, has to be a contiguous run of the finding's span.
+    Page-chrome tokens count when they sit mid-sentence. A plan-of-correction
+    line or a dangling column word holds the sentence even when it was copied.
+    The sentence, aside from a period added at the end, has to be a contiguous
+    run of the finding's span.
     """
     flat = _norm_ws(sentence)
     if not flat:
         return None
+    if column_fragment(sentence):
+        return "garbled column text"
     for token in _PAGE_CHROME:
         idx = flat.find(token)
         if idx > 0:
@@ -1240,6 +1275,8 @@ def chrome_problem(description: str) -> str | None:
         flat = _norm_ws(sentence)
         if not flat:
             continue
+        if column_fragment(sentence):
+            return "garbled column text"
         for token in _DESC_CHROME:
             if token in flat:
                 return "garbled column text"
@@ -1332,6 +1369,23 @@ def instruction_problem(description: str) -> str | None:
     return None
 
 
+def or_duty_problem(description: str, evidence: str, state_code: str) -> str | None:
+    """Oregon rule text whose subject is the facility or the licensee.
+
+    'The facility must' and 'the licensee shall' hold even when copied from the
+    span. A policy quoted as such, and contiguous in the span, is kept.
+    """
+    if (state_code or "").upper() != "OR":
+        return None
+    for sentence in _split_sentences(description):
+        if not _OR_DUTY.search(sentence):
+            continue
+        if _POLICY_QUOTE.search(sentence) and _contiguous_copy(sentence, evidence):
+            continue
+        return "rule text presented as a finding"
+    return None
+
+
 def outcome_problem(description: str, evidence: str) -> str | None:
     """A severity or outcome word the finding's span does not use."""
     desc = description or ""
@@ -1358,6 +1412,7 @@ def output_problem(
         or instruction_problem(description)
         or invented_requirement(description, evidence)
         or regulation_as_finding(description, state_code, evidence)
+        or or_duty_problem(description, evidence, state_code)
         or outcome_problem(description, evidence)
     )
 
@@ -1482,6 +1537,7 @@ def ground_problems(
         lambda: tag_dump_problem(description),
         lambda: directive_problem(description, evidence),
         lambda: invented_requirement(description, evidence),
+        lambda: or_duty_problem(description, evidence, state_code),
         lambda: chrome_problem(description),
         lambda: advisory_only_problem(description, evidence, source),
         lambda: instruction_problem(description),
