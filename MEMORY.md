@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — A fallback sentence has to say what was observed
+
+**Decided:** Boilerplate is not a finding. It is dropped from the single-summary fallback, and it holds when the model writes it: "did not comply with the section(s) cited above", "failed to meet this rule", "not met by evidence", "as evidenced by:" with nothing after it, a "Based on observation / interview / record review" line including the bracketed form, a level or severity/scope line, and "The licensee must submit" or "Plan of correction due". After that drop, one finding needs one real sentence and a longer report needs three, or the row is held as `no_per_finding_text`. After a staff or resident code is replaced, "a resident, a resident", "for one of one resident a resident", "two of three staff a staff member", and a leftover `[ULP]`, `[RN]`, or `[R1]` hold. A title plus a surname (LPA Mendivil, Administrator Smith, Nurse Jones) holds, and so does a first and last name on a copied fallback, unless the words are the facility name. Two sentences at 90 percent token overlap hold, unless they are the exact finding under two tags or the header still counts findings the cap did not keep. A fallback scrap under six words, with no verb, or starting with punctuation, holds. A lowercase observation that already has a verb and at least six words stays.
+
+**Rejected:** Holding every repeated sentence, which dropped the long-report cap. Treating "the licensee failed to post the hours." as a fragment because it starts with a lowercase letter. Letting one scrubbed sentence on a 25-finding report drop the other 24.
+
+**Source:** v12.8 hand-check of v12.7 fallbacks. The production line was "for one of one resident (R4)".
+
+---
+
 ## 2026-12-02 — California counts the visit, and a form line is not a finding
 
 **Decided:** The header tally strips an optional "at this visit" or "during this visit" before the noun lookup. The cap is unchanged, and the closing noun stays "citations". California has no printed tags: each citation's section, or its 1-based row order when the section is blank, is the tag list, and the describe step writes one description per citation. A California fallback copies the inspector's observed sentence. It never copies the cited regulation. No observed sentence holds as `no_per_finding_text`. A severity banner still holds as a tag or metadata dump, and the visit line in front of that banner is not the observation. A summary holds when it contains "This Rule is not met as evidenced by", "is not met as evidenced by", "corrected N/A", a plan of correction, or a short stretch of rule numbers. A Minnesota sentence that says "not met as evidenced by" without "is" still stores. Staff and resident codes in the model's sentence hold. In a fallback they are replaced with "a resident" or "a staff member" after the copy check, and the row holds only if a code remains. A column fragment still holds as garbled column text when it also contains a code. The same form sentence repeated twice, at 80 percent token overlap, holds, unless that sentence is the exact finding text under two tags or inside one long finding.

@@ -1604,6 +1604,216 @@ def outcome_problem(description: str, evidence: str) -> str | None:
     return None
 
 
+_EMPTY_BOILER = (
+    (re.compile(r"did not comply with the sections? cited above", re.I), "boilerplate sentence"),
+    (re.compile(r"failed to meet this rule", re.I), "boilerplate sentence"),
+    (re.compile(r"not met by evidence", re.I), "boilerplate sentence"),
+    (re.compile(r"as evidenced by:\s*(?:[.!?]+)?\s*$", re.I), "boilerplate sentence"),
+    (re.compile(
+        r"\bbased on\b[^.]{0,80}\[\s*\(?\s*(?:observation|interview|record review)",
+        re.I,
+    ), "boilerplate sentence"),
+    (re.compile(
+        r"\bbased on\s+(?:\(\s*)?(?:observation|interview|record review)\b",
+        re.I,
+    ), "boilerplate sentence"),
+    (re.compile(r"\[\s*\(?\s*observation\b", re.I), "boilerplate sentence"),
+    (re.compile(r"\blevel\s+(?:one|two|three|four|five|\d+)\b", re.I), "boilerplate sentence"),
+    (re.compile(
+        r"\b(?:severity|scope)\b[^.]{0,60}\b(?:widespread|isolated|pattern|level)\b",
+        re.I,
+    ), "boilerplate sentence"),
+    (re.compile(r"\bthe licensee must submit\b", re.I), "boilerplate sentence"),
+    (re.compile(r"\bplan of correction due\b", re.I), "boilerplate sentence"),
+)
+_DOUBLED_ROLE = re.compile(
+    r"\b(a resident|a staff member)\b(?:\s*,\s*|\s+)\1\b",
+    re.I,
+)
+_DANGLING_ROLE = re.compile(
+    r"\b(?:resident|staff member|caregiver|staff)\s*,?\s+a\s+(?:resident|staff member)\b",
+    re.I,
+)
+_BRACKET_ROLE = re.compile(r"\[(?:[A-Z]{2,4}|R\d+)\]")
+_PERSON_TITLE = re.compile(
+    r"\b(?:LPA|LVN|RN|CNA|ULP|Administrator|Director|Nurse|Dr|Mr|Mrs|Ms)\.?\s+"
+    r"([A-Z][a-z]{2,})\b"
+)
+_TWO_CAPS = re.compile(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b")
+_ORG_WORDS = frozenset(
+    "minnesota oregon california department health social services human licensing "
+    "program analyst office ombudsman food code state administrative rules initial "
+    "comments care long term survey inspection".split()
+)
+_VERB = re.compile(
+    r"\b(?:is|are|was|were|be|been|being|has|have|had|do|does|did|done|"
+    r"failed|fails|fail|observed|found|left|posted|locked|recorded|stated|"
+    r"noted|kept|missing|shall|must|may|can|could|would|should|"
+    r"need|needs|needed|reported|reviewed|provided|maintained|"
+    r"completed|conducted|issued|assessed|submitted|corrected|met|"
+    r"saw|said|told|made|took|came|went|got|gave)\b|"
+    r"\b[a-z]{3,}(?:ed|ing)\b",
+    re.I,
+)
+
+
+def empty_boilerplate(text: str) -> str | None:
+    """A form sentence that says nothing about what the inspector observed.
+
+    A severity banner the tag-dump check already owns is left to that hold.
+    'not met as evidenced by' with the observation after it is not this.
+    """
+    flat = (text or "").strip()
+    if not flat or tag_dump_problem(flat):
+        return None
+    for pattern, reason in _EMPTY_BOILER:
+        if pattern.search(flat):
+            return reason
+    return None
+
+
+def garbled_replacement(text: str) -> str | None:
+    """A staff or resident code was replaced into a phrase that no longer reads.
+
+    'a resident, a resident', 'for one of one resident a resident', and
+    'two of three staff a staff member' are this. A leftover [ULP], [RN], or
+    [R1] is too. 'for one of one resident.' is not.
+    """
+    flat = text or ""
+    if _BRACKET_ROLE.search(flat) or _DOUBLED_ROLE.search(flat) or _DANGLING_ROLE.search(flat):
+        return "garbled replacement"
+    return None
+
+
+def named_person(text: str, facility: str | None = None, *, names: bool = False) -> str | None:
+    """A title plus a surname, or a first and last name, is not stored.
+
+    The facility's own name is not a person. First and last names are checked
+    on a copied fallback. The model gate already holds a name that is not in
+    the report, and it still stores 'Minnesota Food Code'.
+    """
+    fac = set(re.findall(r"[a-z']+", (facility or "").lower()))
+
+    def _skip(word: str) -> bool:
+        low = word.lower()
+        return low in fac or low in _NOT_A_NAME or low in _NAME_OK or low in _ORG_WORDS
+
+    for match in _PERSON_TITLE.finditer(text or ""):
+        if _skip(match.group(1)):
+            continue
+        return "named person"
+    if not names:
+        return None
+    for match in _TWO_CAPS.finditer(text or ""):
+        if _skip(match.group(1)) or _skip(match.group(2)):
+            continue
+        return "named person"
+    return None
+
+
+def fragment_sentence(text: str) -> str | None:
+    """A fallback scrap: under six words, no verb, or starting mid-sentence.
+
+    A lowercase observation such as 'the licensee failed to post the hours.'
+    is the finding and is kept. A sentence that starts with punctuation is not.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    if raw[0] in ".,;:)]}>":
+        return "fragment"
+    words = re.findall(r"[A-Za-z']+", raw)
+    verb = _VERB.search(raw) is not None
+    if raw[0].islower() and len(words) >= 6 and verb:
+        return None
+    if len(words) < 6 or not verb:
+        return "fragment"
+    return None
+
+
+def _ordered_coverage(wanted: list[str], other: list[str]) -> float:
+    if not wanted:
+        return 0.0
+    cursor = 0
+    got = 0
+    for token in wanted:
+        while cursor < len(other) and other[cursor] != token:
+            cursor += 1
+        if cursor < len(other):
+            got += 1
+            cursor += 1
+    return got / len(wanted)
+
+
+def token_overlap(left: str, right: str) -> float:
+    """Share of tokens, in order, each sentence covers in the other.
+
+    The lower of the two directions is the overlap, so a short sentence inside
+    a long one is not a 90 percent match.
+    """
+    a = _word_tokens(re.sub(r"[.!?]+$", "", left or ""))
+    b = _word_tokens(re.sub(r"[.!?]+$", "", right or ""))
+    if not a or not b:
+        return 0.0
+    return min(_ordered_coverage(a, b), _ordered_coverage(b, a))
+
+
+def _issued_count(header: str | None) -> int | None:
+    match = re.search(r"\bissued\s+(\d+)\b", header or "", re.I)
+    if not match:
+        return None
+    return int(match.group(1))
+
+
+def repeated_sentences(
+    text: str,
+    sources: list[str],
+    header: str | None = None,
+) -> str | None:
+    """Two sentences at 90 percent token overlap hold.
+
+    The exact finding text under two different tags, or repeated inside one
+    long finding, is kept. A capped report whose header still counts every
+    finding may repeat the same accepted description; that is the long-report
+    cap, not a second copy of one finding.
+    """
+    body = text or ""
+    if header and body.startswith(header):
+        body = body[len(header):].strip()
+    sentences = [
+        sentence for sentence in _split_sentences(body)
+        if sentence
+        and not sentence.lower().startswith("the report lists ")
+        and not sentence.lower().startswith("the report describes this finding")
+    ]
+    if len(sentences) < 2:
+        return None
+    seen = [False] * len(sentences)
+    issued = _issued_count(header)
+    for index, sentence in enumerate(sentences):
+        if seen[index]:
+            continue
+        group = [sentence]
+        seen[index] = True
+        for other_index in range(index + 1, len(sentences)):
+            if seen[other_index]:
+                continue
+            if token_overlap(sentence, sentences[other_index]) >= 0.9:
+                group.append(sentences[other_index])
+                seen[other_index] = True
+        if len(group) < 2:
+            continue
+        if any(empty_boilerplate(part) for part in group):
+            return "repeated sentence"
+        exact = all(_bare_sentence(group[0]) == _bare_sentence(other) for other in group[1:])
+        if exact and _real_copies(group[0], sources) >= len(group):
+            continue
+        if issued is not None and issued > len(sentences):
+            continue
+        return "repeated sentence"
+    return None
+
+
 def output_problem(
     description: str,
     evidence: str,
@@ -1616,6 +1826,9 @@ def output_problem(
     return (
         chrome_problem(description)
         or identifier_problem(description)
+        or empty_boilerplate(description)
+        or garbled_replacement(description)
+        or named_person(description)
         or advisory_only_problem(description, evidence, source)
         or instruction_problem(description)
         or invented_requirement(description, evidence)

@@ -17,10 +17,13 @@ from _summary_ground import (
     _RULE_SENT,
     check_outcome,
     deficiency_rows,
+    empty_boilerplate,
+    garbled_replacement,
     ground_problems,
     header_date_allowed,
     is_factual_hold,
     mn_evidence,
+    named_person,
     tag_span,
 )
 
@@ -469,6 +472,15 @@ def description_problems(
         problems.append("the report says")
     if identifier_problem(description):
         problems.append("resident or staff identifier")
+    boilerplate = empty_boilerplate(description)
+    if boilerplate:
+        problems.append(boilerplate)
+    garbled = garbled_replacement(description)
+    if garbled:
+        problems.append(garbled)
+    person = named_person(description, facility)
+    if person:
+        problems.append(person)
     if _EVAL.search(description):
         problems.append("evaluative adjective")
     if _BANNED.search(description):

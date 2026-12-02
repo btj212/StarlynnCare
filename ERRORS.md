@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — Fallback hygiene held a 25-finding report and a real observation
+
+**What went wrong:** The new garbled-name and boilerplate checks ran on the per-finding fallback. Finding 01060 copies "Based on interview..." and "for one of one resident (R4)", which scrubs into "for one of one resident a resident", and that one sentence held all 25 findings. A fragment rule that held every lowercase start also held "the licensee failed to post the hours." Holding every 90 percent overlap held the long-report cap, which repeats one short description while the header still counts every finding.
+
+**What worked instead:** Those checks hold the single-summary fallback, which is the path that was publishing the glaring rows. A report with more than 20 findings still copies that one scrubbed sentence so the rest of the findings store. A lowercase sentence with a verb and at least six words is the observation. A 90 percent overlap holds unless it is the exact finding text, or the header count is higher than the sentences the cap kept.
+
+**Source:** v12.8. `test_v11_retry_falls_back_per_finding_and_warnings_are_logged`, `test_forced_chunk_merge_on_long_row`, and `test_long_report_counts_equal_d_rows`.
+
+---
+
 ## 2026-12-02 — A visit tail, a repeated sentence, and a person code each held the wrong row
 
 **What went wrong:** The header regex treated "citations at this visit" as the noun, so every capped California report was a false count mismatch. Holding every near-copy cluster held the long report that stores "The licensee failed to." three times. Rewriting a Title 22 cite to the row code made the digit exemption fail, because the evidence became the narrative and no longer contained "Title 22". Checking a resident code before the column check made the plan-of-correction fragment hold as "resident or staff identifier" instead of "garbled column text". Splitting on the decimal missed a dump of "144G.45" and "4658.0520". "This Rule" was read as a person name, so the not-met line fell through to a fallback that stores. The first non-rule sentence of a California narrative was the visit line in front of a severity banner, and that line was stored.

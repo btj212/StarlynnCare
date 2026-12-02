@@ -70,7 +70,12 @@ from _summary_ground import (
     output_problem,
     rank_by_severity,
     regulation_as_finding,
+    empty_boilerplate,
+    fragment_sentence,
+    garbled_replacement,
+    named_person,
     repeated_boilerplate,
+    repeated_sentences,
     summary_boilerplate,
     tag_dump_problem,
     tag_span,
@@ -1261,6 +1266,10 @@ def _release(
     if repeat:
         _hold(warning_log, inspection_id, repeat)
         return None
+    near = repeated_sentences(capped or "", sources or [], header=header)
+    if near:
+        _hold(warning_log, inspection_id, near)
+        return None
     phrase = summary_boilerplate(capped or "")
     if phrase:
         _hold(warning_log, inspection_id, phrase)
@@ -1344,11 +1353,35 @@ def _regulator_for_span(span: str, row: dict | None, state_code: str) -> str:
     return regulator_sentence(span, row=row)
 
 
-def _prepare_fallback(sentence: str, span: str, state_code: str) -> tuple[str, str | None]:
+_DROP_BOILER = "drop boilerplate"
+
+
+def _informative_floor(count: int) -> int:
+    """One observed sentence is enough when the report has one finding.
+
+    A longer report needs three. Boilerplate sentences do not count.
+    """
+    if count <= 1:
+        return 1
+    return min(3, count)
+
+
+def _prepare_fallback(
+    sentence: str,
+    span: str,
+    state_code: str,
+    facility: str | None = None,
+    *,
+    strict: bool = True,
+) -> tuple[str, str | None]:
     """Keep a fallback sentence, with staff and resident codes replaced.
 
     The copy check uses the sentence as the report wrote it. Codes are replaced
-    after that. A code that is still there holds the row.
+    after that. A code that is still there holds the row. A boilerplate sentence
+    is dropped. A garbled replacement, a person's name, or a fragment holds.
+
+    A long report copies one finding at a time. One scrubbed sentence there does
+    not drop the other findings, so those checks stay on the single-summary path.
     """
     if not sentence:
         if (state_code or "").upper() == "CA":
@@ -1364,6 +1397,17 @@ def _prepare_fallback(sentence: str, span: str, state_code: str) -> tuple[str, s
     cleaned = scrub_person_codes(sentence)
     if identifier_problem(cleaned):
         return "", "resident or staff identifier"
+    if not strict:
+        return cleaned, None
+    if garbled_replacement(cleaned):
+        return "", "garbled replacement"
+    person = named_person(cleaned, facility, names=True)
+    if person:
+        return "", person
+    if empty_boilerplate(cleaned):
+        return "", _DROP_BOILER
+    if fragment_sentence(cleaned):
+        return "", "fragment"
     return cleaned, None
 
 
@@ -1449,10 +1493,14 @@ def _regulator_summary(
             blocked.append("tag or metadata dump")
         return None, []
     cleaned_pairs: list[tuple[str, str]] = []
+    considered = 0
     for sentence, span in pairs:
         if not sentence:
             continue
+        considered += 1
         cleaned, why = _prepare_fallback(sentence, span, state_code)
+        if why == _DROP_BOILER:
+            continue
         if why:
             if blocked is not None:
                 blocked.append(why)
@@ -1460,6 +1508,10 @@ def _regulator_summary(
         if cleaned:
             cleaned_pairs.append((cleaned, span))
     sentences = [sentence for sentence, _span in cleaned_pairs]
+    if considered and len(sentences) < _informative_floor(considered):
+        if blocked is not None:
+            blocked.append("no_per_finding_text")
+        return None, []
     if followup_amount and followup_letter_date:
         penalty = None
     else:
@@ -1583,11 +1635,16 @@ def _describe_each_finding(
                 description = ""
             else:
                 description = _regulator_for_span(span, rows_by_code.get(code), state_code)
-                description, why = _prepare_fallback(description, span, state_code)
-                if why:
+                description, why = _prepare_fallback(
+                    description, span, state_code, facility, strict=False,
+                )
+                if why == _DROP_BOILER:
+                    description = ""
+                elif why:
                     blocked = why
-                warns = [f"fallback to regulator wording: {code}"]
-                print(f"    fallback: {code}: {holds2[0] if holds2 else reason}")
+                else:
+                    warns = [f"fallback to regulator wording: {code}"]
+                    print(f"    fallback: {code}: {holds2[0] if holds2 else reason}")
         else:
             bad = _output_hold(description, span, narrative, state_code)
             if bad:
@@ -1598,6 +1655,9 @@ def _describe_each_finding(
         warnings.extend(warns)
     if blocked:
         _hold(warning_log, inspection_id, blocked)
+        return None, []
+    if len(pieces) < _informative_floor(len(jobs)):
+        _hold(warning_log, inspection_id, "no_per_finding_text")
         return None, []
     if not pieces:
         print("    held: nothing to store")

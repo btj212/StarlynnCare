@@ -3102,6 +3102,156 @@ def test_v12_7_repeated_boilerplate_and_prior_holds() -> None:
         assert _last_warning(path)["warnings"][0] == "held: state_rule_header_counted"
 
 
+def test_v12_8_fallback_hygiene() -> None:
+    """Boilerplate, a garbled name, a person's name, and a near-copy do not store.
+
+    A clean observation stores. The same finding under two tags still stores.
+    'for one of one resident.' stores. The doubled phrase does not.
+    """
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+
+    def held_reason(description: str, narrative: str, state: str = "MN", **kw) -> str | None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/warnings.jsonl"
+            stored = si.summarize(
+                _json_client(json.dumps([{"tag": kw.get("tag", "0510"), "description": description}])),
+                "survey",
+                False,
+                None,
+                narrative,
+                state_code=state,
+                deficiency_count=1,
+                d_tags=None if state == "CA" else ["0510"],
+                record_date="2024-03-10",
+                warning_log=path,
+                inspection_id="v128",
+                defs=kw.get("defs"),
+            )
+            if stored:
+                return None
+            warning = _last_warning(path)
+            return warning["warnings"][0] if warning else ""
+
+    comply = "The facility did not comply with the section cited above."
+    reason = held_reason(
+        comply,
+        survey + "0510 not met as evidenced by " + comply,
+    )
+    assert reason and ("boilerplate" in reason or "no_per_finding_text" in reason)
+
+    doubled = held_reason(
+        "The licensee left (a resident, a resident) without medication.",
+        survey + "0510 not met as evidenced by ULP-K left (R1), (R2) without medication.",
+    )
+    assert doubled and "garbled" in doubled
+
+    one_resident = held_reason(
+        "for one of one resident a resident",
+        survey + "0510 not met as evidenced by for one of one resident a resident.",
+    )
+    assert one_resident and "garbled" in one_resident
+
+    staff_member = held_reason(
+        "two of three staff a staff member",
+        survey + "0510 not met as evidenced by two of three staff a staff member.",
+    )
+    assert staff_member and "garbled" in staff_member
+
+    clean_count = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "1",
+            "description": "for one of one resident.",
+        }])),
+        "visit",
+        False,
+        None,
+        "for one of one resident.",
+        state_code="CA",
+        deficiency_count=1,
+        defs=[{
+            "code": None,
+            "description": "",
+            "inspector_narrative": "for one of one resident.",
+        }],
+        record_date="2024-03-10",
+    )
+    assert clean_count and "for one of one resident." in clean_count
+    assert "a resident" not in clean_count
+
+    named = held_reason(
+        "LPA Mendivil observed the unlocked medications.",
+        survey + "0510 not met as evidenced by LPA Mendivil observed the unlocked medications.",
+    )
+    assert named and "named person" in named
+
+    based = held_reason(
+        "Based on [(observation)...] the licensee failed to lock the medications.",
+        survey + "0510 not met as evidenced by Based on [(observation)...] the licensee failed to lock the medications.",
+    )
+    assert based and ("boilerplate" in based or "no_per_finding_text" in based)
+
+    observed = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "87465",
+            "description": "The facility failed to lock the cleaning solutions away from the residents.",
+        }])),
+        "visit",
+        False,
+        None,
+        "The facility failed to lock the cleaning solutions away from the residents.",
+        state_code="CA",
+        deficiency_count=1,
+        defs=[{
+            "code": "87465",
+            "description": "(a) Cleaning solutions shall be locked.",
+            "inspector_narrative": "The facility failed to lock the cleaning solutions away from the residents.",
+        }],
+        record_date="2024-03-10",
+    )
+    assert observed and "failed to lock the cleaning solutions" in observed
+
+    sentence = "The licensee failed to post the hours and lock the cabinet."
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        duplicate = si.summarize(
+            _json_client(json.dumps([{
+                "tag": "0510",
+                "description": sentence + " " + sentence,
+            }])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by " + sentence,
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="dup",
+        )
+        assert duplicate is None
+        assert "repeated sentence" in _last_warning(path)["warnings"][0]
+
+    same = "The licensee failed to post the hours."
+    two_tags = si.summarize(
+        _json_client(json.dumps([
+            {"tag": "0510", "description": same},
+            {"tag": "0520", "description": same},
+        ])),
+        "survey",
+        False,
+        None,
+        survey + f"0510 not met as evidenced by {same} 0520 not met as evidenced by {same}",
+        state_code="MN",
+        deficiency_count=2,
+        d_tags=["0510", "0520"],
+        record_date="2024-03-10",
+    )
+    assert two_tags and two_tags.count(same) == 2
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):
