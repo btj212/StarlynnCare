@@ -698,21 +698,25 @@ def check_person_name(description: str, source: str, facility: str | None) -> st
     """Two consecutive capitalized words that are not a role, a term, or the facility name."""
     fac = set(re.findall(r"[a-z']+", (facility or "").lower()))
     scanned = _OFFICIAL_NAME.sub(" ", description or "")
-    for match in re.finditer(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b", scanned):
-        first, second = match.group(1), match.group(2)
-        if first.lower() in _NOT_A_NAME or second.lower() in _NOT_A_NAME:
-            continue
-        if first.lower() in _NAME_OK and second.lower() in _NAME_OK:
-            continue
-        if first.lower() in fac or second.lower() in fac:
-            continue
-        # The report's own words, in either case. "Residency Agreement" is a
-        # document. An inspector's name is still caught by check_inspector_name.
-        if re.search(rf"\b{first.lower()}\b", source or "", re.I) or re.search(
-            rf"\b{second.lower()}\b", source or "", re.I
-        ):
-            continue
-        return f"possible person name '{first} {second}'"
+    for sentence in _split_sentences(scanned) or [scanned]:
+        sentence = sentence.strip()
+        for match in re.finditer(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b", sentence):
+            if _allowed_name_pair(sentence, match):
+                continue
+            first, second = match.group(1), match.group(2)
+            if first.lower() in _NOT_A_NAME or second.lower() in _NOT_A_NAME:
+                continue
+            if first.lower() in _NAME_OK and second.lower() in _NAME_OK:
+                continue
+            if first.lower() in fac or second.lower() in fac:
+                continue
+            # The report's own words, in either case. "Residency Agreement" is a
+            # document. An inspector's name is still caught by check_inspector_name.
+            if re.search(rf"\b{first.lower()}\b", source or "", re.I) or re.search(
+                rf"\b{second.lower()}\b", source or "", re.I
+            ):
+                continue
+            return f"possible person name '{first} {second}'"
     return None
 
 
@@ -1239,7 +1243,9 @@ _FIRE_PLAN = re.compile(
     r"|\bfire(?:\s+safety)?(?:\s+and\s+evacuation)?\s+plan\b",
     re.I,
 )
-# An agency, a reporting center, or a record title. Not a person.
+# An agency, a drug, a product, a program, or a record title. Not a person.
+# Longer phrases come first so "Uniform Disclosure Statement" is not left as
+# "Statement" after the shorter phrase is removed.
 _OFFICIAL_NAME = re.compile(
     r"\bCenters for Disease Control and Prevention\b"
     r"|\bMinnesota Adult Abuse Reporting Center\b"
@@ -1248,7 +1254,13 @@ _OFFICIAL_NAME = re.compile(
     r"|\bDepartment of Human Services\b"
     r"|\bOffice of Health Facility Complaints\b"
     r"|\bOmbudsman for Long-Term Care\b"
+    r"|\bNational Healthcare Safety Network\b"
+    r"|\bProviding Inclusive Care\b"
     r"|\bDirector of Record(?:\s+findings)?\b"
+    r"|\bUniform Disclosure Statement\b"
+    r"|\bUniform Disclosure\b"
+    r"|\bPolyethylene Glycol\b"
+    r"|\bBisacodyl Suppository\b"
     r"|\bCDC\b",
     re.I,
 )
@@ -1752,6 +1764,26 @@ _PERSON_TITLE = re.compile(
     r"([A-Z][a-z]{2,})\b"
 )
 _TWO_CAPS = re.compile(r"\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b")
+# A pair that starts a sentence is still a name, unless the first word is one
+# of these. A single capitalised word at the start is not a name by itself.
+_SENTENCE_OPENER = frozenset(
+    "the a an this that staff residents during on at in when based facility licensee".split()
+)
+# The pair is the drug. The word after it is the dose or the form.
+_DOSE_FORM = re.compile(
+    r"\s+(?:mg|ml|tablet|suppository|capsule|solution)\b",
+    re.I,
+)
+# '(ULP' in any form, and a doubled open parenthesis, are a broken code.
+_OPEN_ULP = re.compile(r"\(ULP", re.I)
+_DOUBLE_OPEN = re.compile(r"\(\(")
+# 'residents a resident' and 'resident a resident', either order.
+_RESIDENT_SWAP = re.compile(
+    r"\b(?:residents?\s+a\s+residents?|a\s+residents?\s+residents?)\b",
+    re.I,
+)
+# 'Rule 4659.' with nothing after the dot, or only a closing parenthesis.
+_TRUNCATED_RULE = re.compile(r"\brule\s+\d+\.(?=\s*(?:\)|$))", re.I)
 _ORG_WORDS = frozenset(
     "minnesota oregon california department health social services human licensing "
     "program analyst office ombudsman food code state administrative rules initial "
@@ -1815,12 +1847,17 @@ def garbled_replacement(text: str) -> str | None:
     'two of three staff a staff member' are this. So is 'a resident' or
     'a staff member' written in front of the noun ('a resident residents',
     'a resident reviewed', 'of three a resident', 'of one a resident').
-    A leftover [ULP], [RN], or [R1] is too. 'for one of three residents
-    reviewed' is the sentence with the code left out, and it is not this.
+    A leftover [ULP], [RN], or [R1] is too, and so is '(ULP' in any form,
+    '((' anywhere, and 'residents a resident' or 'resident a resident' in
+    either order. 'for one of three residents reviewed' is the sentence with
+    the code left out, and it is not this.
     """
     flat = text or ""
     if (
         _BRACKET_ROLE.search(flat)
+        or _OPEN_ULP.search(flat)
+        or _DOUBLE_OPEN.search(flat)
+        or _RESIDENT_SWAP.search(flat)
         or _DOUBLED_ROLE.search(flat)
         or _ROLE_LIST.search(flat)
         or _DANGLING_ROLE.search(flat)
@@ -1852,15 +1889,25 @@ def dangling_connector(text: str) -> str | None:
     return None
 
 
-def statute_fragment(text: str) -> str | None:
-    """A column stub or a regulation heading copied as the finding.
+def _unclosed_paren(text: str) -> bool:
+    """A sentence whose '(' is never closed."""
+    for sentence in _split_sentences(text) or [text]:
+        if sentence.count("(") > sentence.count(")"):
+            return True
+    return False
 
-    'corrected 9/22/2026)' and 'corrected N/A)' are the stub. A sentence that
-    is a rule number (OAR 411-, 411-051-0130, 144G., 4626.) plus an all-caps
-    heading is the heading, not what the inspector observed.
+
+def statute_fragment(text: str) -> str | None:
+    """A column stub, a cut-off rule cite, or a regulation heading copied as the finding.
+
+    'corrected 9/22/2026)' and 'corrected N/A)' are the stub. An unclosed
+    parenthesis, or 'Rule 4659.' with nothing after the dot, is a cite that
+    was cut off. A sentence that is a rule number (OAR 411-, 411-051-0130,
+    144G., 4626.) plus an all-caps heading is the heading, not what the
+    inspector observed.
     """
     flat = text or ""
-    if _CORRECTED_STUB.search(flat):
+    if _CORRECTED_STUB.search(flat) or _unclosed_paren(flat) or _TRUNCATED_RULE.search(flat):
         return "statute fragment"
     if _REG_CITE.search(flat) and _CAPS_HEADING.search(flat) and not _OBSERVED.search(flat):
         return "statute fragment"
@@ -1879,12 +1926,26 @@ def placeholder_sentence(text: str) -> str | None:
     return None
 
 
+def _allowed_name_pair(sentence: str, match: re.Match[str]) -> bool:
+    """A capitalised pair that is a dose, or a sentence opener plus a word.
+
+    A pair that starts the sentence still counts, unless its first word is a
+    common opener. A single capitalised word at the start is not a pair, so it
+    is not a name. The dose or form word has to follow the pair immediately.
+    """
+    if match.start() == 0 and match.group(1).lower() in _SENTENCE_OPENER:
+        return True
+    return _DOSE_FORM.match(sentence[match.end():]) is not None
+
+
 def named_person(text: str, facility: str | None = None, *, names: bool = False) -> str | None:
     """A title plus a surname, or a first and last name, is not stored.
 
-    The facility's own name is not a person. First and last names are checked
-    on a copied fallback. The model gate already holds a name that is not in
-    the report, and it still stores 'Minnesota Food Code'.
+    The facility's own name is not a person. A drug, a product, a program, or
+    an agency on the allowlist is not a person. First and last names are
+    checked on a copied fallback and on the finished summary. The model gate
+    already holds a name that is not in the report, and it still stores
+    'Minnesota Food Code'.
     """
     text = _OFFICIAL_NAME.sub(" ", text or "")
     fac = set(re.findall(r"[a-z']+", (facility or "").lower()))
@@ -1899,10 +1960,14 @@ def named_person(text: str, facility: str | None = None, *, names: bool = False)
         return "named person"
     if not names:
         return None
-    for match in _TWO_CAPS.finditer(text):
-        if _skip(match.group(1)) or _skip(match.group(2)):
-            continue
-        return "named person"
+    for sentence in _split_sentences(text) or [text.strip()]:
+        sentence = sentence.strip()
+        for match in _TWO_CAPS.finditer(sentence):
+            if _allowed_name_pair(sentence, match):
+                continue
+            if _skip(match.group(1)) or _skip(match.group(2)):
+                continue
+            return "named person"
     return None
 
 

@@ -856,17 +856,18 @@ def regulator_sentence(text: str, *, row: dict | None = None) -> str:
     return cleaned
 
 
-# A survey method is not the finding. The clause has to lead the sentence, and
-# the shorter forms are matched on their own so "Based on observation, staff
-# did not..." stays. That sentence names what staff did.
-_SURVEY_LEAD = re.compile(
-    r"^based on\s+"
-    r"(?:"
-    r"observations?\s*,\s*interviews?\s*,?\s*and\s+record reviews?"
-    r"|interviews?\s+and\s+record reviews?"
-    r"|record reviews?"
-    r")"
-    r"\s*,\s*",
+# A survey method is not the finding. One method word, then another joined by
+# "and" or a comma, is the lead. "Based on observation, staff did not..." is
+# one method and then the finding, so it stays. "Based on record review," is
+# the method even on its own.
+_SURVEY_METHOD = re.compile(
+    r"(?:review\s+of\s+records|record\s+reviews?|observations?|interviews?)\b",
+    re.I,
+)
+_SURVEY_METHOD_ONLY = frozenset({"record review", "record reviews", "review of records"})
+_SURVEY_SUBJECT = re.compile(
+    r"(?:the\s+|a\s+)?(?:licensee|facility|staff(?:\s+member)?|residents?|"
+    r"administrator|caregiver|surveyor|home|provider)\b",
     re.I,
 )
 
@@ -880,12 +881,56 @@ def _capitalise_sentence(text: str) -> str:
     return "".join(chars)
 
 
+def _survey_lead_end(sentence: str) -> int | None:
+    """Index where the finding starts, after a based-on method list.
+
+    The list has to be followed by a subject ('the licensee', 'the facility',
+    'staff', and the same kind of word). A list with nothing after it is left
+    alone. One 'observation' or 'interview' in front of the subject is the
+    finding's own lead and is left alone. 'record review' on its own is the
+    method.
+    """
+    text = (sentence or "").strip()
+    opened = re.match(r"based on\s+", text, re.I)
+    if not opened:
+        return None
+    pos = opened.end()
+    methods: list[str] = []
+    while True:
+        method = _SURVEY_METHOD.match(text[pos:])
+        if not method:
+            break
+        methods.append(method.group(0).lower())
+        pos += method.end()
+        joined = re.match(r"\s*(?:,\s*and\s+|\band\s+|,\s+)", text[pos:], re.I)
+        if not joined:
+            break
+        if not _SURVEY_METHOD.match(text[pos + joined.end():]):
+            break
+        pos += joined.end()
+    if not methods:
+        return None
+    comma = re.match(r"\s*,\s*", text[pos:])
+    if comma:
+        pos += comma.end()
+    else:
+        space = re.match(r"\s+", text[pos:])
+        if space:
+            pos += space.end()
+    if not _SURVEY_SUBJECT.match(text[pos:]):
+        return None
+    if len(methods) == 1 and methods[0] not in _SURVEY_METHOD_ONLY:
+        return None
+    return pos
+
+
 def strip_survey_lead(text: str) -> tuple[str, bool]:
     """Drop a leading survey-method clause and capitalise what remains.
 
     Returns (sentence, emptied). emptied is true when the clause was the whole
     sentence, which is boilerplate and must not be stored. A sentence that does
-    not start with one of these clauses is returned unchanged.
+    not start with one of these clauses, or that has no subject after the
+    methods, is returned unchanged.
     """
     original = (text or "").strip()
     if not original:
@@ -896,12 +941,13 @@ def strip_survey_lead(text: str) -> tuple[str, bool]:
     kept: list[str] = []
     removed = False
     for part in parts:
-        match = _SURVEY_LEAD.match(part)
-        if not match:
+        sentence = part.strip()
+        end = _survey_lead_end(sentence)
+        if end is None:
             kept.append(part)
             continue
         removed = True
-        rest = part[match.end():].strip()
+        rest = sentence[end:].strip()
         if not re.search(r"[A-Za-z]{3,}", rest):
             continue
         kept.append(_capitalise_sentence(rest))

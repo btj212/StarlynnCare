@@ -1446,6 +1446,14 @@ def _prepare_fallback(
         if not strict:
             return "", "drop: boilerplate sentence"
         return "", "boilerplate sentence"
+    # '(ULP' is still the code before the letters are replaced. A cut-off cite
+    # is still the cite. Both have to be seen on this copy, and again on the
+    # finished summary.
+    raw_hit = garbled_replacement(stripped) or statute_fragment(stripped)
+    if raw_hit:
+        if not strict:
+            return "", "drop: " + raw_hit
+        return "", raw_hit
     cleaned = scrub_person_codes(stripped)
     if identifier_problem(cleaned):
         return "", "resident or staff identifier"

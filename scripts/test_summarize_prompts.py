@@ -3880,6 +3880,96 @@ def test_v12_13_fire_plan_lacked_stores_and_the_rule_holds() -> None:
     assert held is None and reason and "rule text" in reason
 
 
+def test_v12_14_drug_program_and_agency_names_store() -> None:
+    """A drug, a program, or a disclosure form is not a person."""
+    sentences = (
+        "Staff gave Polyethylene Glycol daily.",
+        "Staff did not give the Bisacodyl Suppository.",
+        "The facility participates in Providing Inclusive Care.",
+        "Data was not reported to the National Healthcare Safety Network.",
+        "The Uniform Disclosure was not provided.",
+    )
+    for sentence in sentences:
+        stored, warning = _v12_13_mn(
+            [{"tag": "0510", "description": sentence}],
+            _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+        )
+        assert stored and sentence in stored, warning or sentence
+
+
+def test_v12_14_a_real_name_holds() -> None:
+    """A title plus a surname, and a first and last name, still hold."""
+    sentences = (
+        "Nurse Johnson did not document.",
+        "LPA Mendivil reviewed the record.",
+        "Jane Smith administered the medication.",
+        "Staff said Jane Smith administered the medication.",
+    )
+    for sentence in sentences:
+        held, reason = _v12_13_mn(
+            [{"tag": "0510", "description": sentence}],
+            _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+        )
+        assert held is None and reason and "named person" in reason, sentence
+
+
+def test_v12_14_broken_code_and_cut_off_cite_hold() -> None:
+    """'(ULP', a doubled parenthesis, a swapped resident, and a cut-off rule hold."""
+    sentences = (
+        "(ULP)-A and a staff member) .",
+        "((ULP)-F)",
+        "one of three residents a resident",
+        "(as indicated in Minnesota Administrative Rule 4659.",
+    )
+    for sentence in sentences:
+        held, reason = _v12_13_mn(
+            [{"tag": "0510", "description": sentence}],
+            _V12_13_OPENING + "0510 not met as evidenced by the licensee failed to document the medication.",
+        )
+        assert held is None and reason and "held:" in reason, sentence
+        assert "garbled" in reason or "statute" in reason, reason
+
+
+def test_v12_14_strips_a_method_list_when_a_subject_follows() -> None:
+    """A based-on list is the method. One observation in front of staff stays."""
+    listed = "Based on observation, interview, and record review the licensee failed to X."
+    stored = _v12_10_stored(listed)
+    assert stored and "The licensee failed to X." in stored
+    assert "Based on observation" not in stored
+    joined = "Based on observation and interview, the licensee failed to X."
+    kept = _v12_10_stored(joined)
+    assert kept and "The licensee failed to X." in kept
+    assert "Based on observation" not in kept
+    alone = "Based on observation, interview, and record review."
+    unchanged, emptied = asm.strip_survey_lead(alone)
+    assert not emptied and unchanged == alone
+    staff = "Based on observation, staff did not label two medication containers."
+    still = _v12_10_stored(staff)
+    assert still and "Based on observation, staff did not label two medication containers." in still
+
+
+def test_v12_14_fallback_holds_the_production_strings() -> None:
+    """7724e363 and 40ba85d1 hold when the regulator's own sentence is the bad one.
+
+    The model says a count that is not in the finding, so the copy is the
+    report's sentence. That copy is checked, and it does not store.
+    """
+    phrases = (
+        "(ULP)-A and a staff member) .",
+        "((ULP)-F)",
+        "one of three residents a resident",
+        "(as indicated in Minnesota Administrative Rule 4659.",
+    )
+    for phrase in phrases:
+        stored, reason = _v12_13_mn(
+            [{"tag": "0510", "description": "The count was ninety."}],
+            _V12_13_OPENING + "0510 not met as evidenced by " + phrase,
+        )
+        assert stored is None and reason and "held:" in reason, phrase
+        assert "count word" not in reason, reason
+        assert "garbled" in reason or "statute" in reason, reason
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

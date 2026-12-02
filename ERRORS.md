@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — A drug name, a broken code, and a cut-off rule were stored
+
+**What went wrong:** "Polyethylene Glycol", "Bisacodyl Suppository", "Providing Inclusive Care", "National Healthcare Safety Network", and "Uniform Disclosure" were held as a person's name. "(ULP)-A and a staff member) .", "((ULP)-F)", and "one of three residents a resident" were stored, including when the sentence was the regulator's own wording after the model missed. "(as indicated in Minnesota Administrative Rule 4659." was stored the same way. "Based on observation, interview, and record review the licensee failed" kept the method list because the comma before the subject was missing.
+
+**What worked instead:** Those names are an allowlist, and so is a capitalised pair followed by a dose or a form. A pair that starts a sentence still holds unless the first word is a common opener. '(ULP', '((', a swapped 'resident', an unclosed parenthesis, and a rule number that ends in a dot all hold, on the model sentence and on the copied regulator sentence. The method list is removed when a subject follows. A list with no subject, and a lone "Based on observation, staff did…", stay.
+
+**Source:** v12.14. `test_v12_14_drug_program_and_agency_names_store` and `test_v12_14_fallback_holds_the_production_strings`.
+
+---
+
 ## 2026-12-02 — Agency names, compounds, and a clock period were read as findings
 
 **What went wrong:** "Centers for Disease Control and Prevention" was held as a person's name. "fire doors" and "fall below" were held as outcomes. An outcome word anywhere in the report was enough for a different finding. "7:30 a.m." was split into two sentences and the time was held as a digit. "This was a full licensing survey." held the row. A label that said "must be discarded after 28 days" was held as the rule. "The fire plan lacked the meeting place" was held as rule text because it shared the rule's wording.
