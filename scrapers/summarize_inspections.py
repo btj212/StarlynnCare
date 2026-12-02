@@ -47,6 +47,7 @@ from _summary_assemble import (
     assemble_summary,
     build_header,
     ca_citation_tags,
+    narrative_hold,
     description_problems,
     identifier_problem,
     latest_assessed_penalty,
@@ -934,13 +935,16 @@ def cap_summary(
     *,
     header: str | None,
     findings: list[str] | None,
+    dropped: int = 0,
 ) -> tuple[str | None, str | None]:
     """Keep whole findings inside about six sentences.
 
     The closing number is the header's finding count minus the findings whose
     full text was kept. A finding that runs to several sentences is kept or
     dropped together. One finding that is longer than the cap keeps its first
-    whole sentences and a fixed detail line. Returns (summary, hold reason).
+    whole sentences and a fixed detail line. `dropped` counts findings left
+    out before this cap, so the header still matches kept plus dropped.
+    Returns (summary, hold reason).
     """
     if findings is None:
         return None, "header count unknown does not match the finding list unknown"
@@ -957,7 +961,7 @@ def cap_summary(
     if tally is None:
         return None, f"header count unknown does not match the finding list {len(findings)}"
     total, noun = tally
-    if len(findings) != total:
+    if len(findings) + dropped != total:
         return None, f"header count {total} does not match the finding list {len(findings)}"
     header_n = _sentence_count(header)
     all_n = header_n + sum(_sentence_count(item) for item in findings)
@@ -1236,6 +1240,7 @@ def _release(
     header: str | None = None,
     findings: list[str] | None = None,
     sources: list[str] | None = None,
+    dropped: int = 0,
 ) -> str | None:
     """Visit and penalty checks, then the finding cap. A hold stores nothing."""
     if not text:
@@ -1261,7 +1266,7 @@ def _release(
     rows = _real_rows(defs) if defs else None
     if findings is not None and rows and len(rows) == len(findings):
         ordered = rank_by_severity(list(findings), rows)
-    capped, reason = cap_summary(text, header=header, findings=ordered)
+    capped, reason = cap_summary(text, header=header, findings=ordered, dropped=dropped)
     if reason:
         _hold(warning_log, inspection_id, reason)
         return None
@@ -1383,8 +1388,9 @@ def _prepare_fallback(
     after that. A code that is still there holds the row. A boilerplate sentence
     is dropped. A garbled replacement, a person's name, or a fragment holds.
 
-    A long report copies one finding at a time. One scrubbed sentence there does
-    not drop the other findings, so those checks stay on the single-summary path.
+    A long report copies one finding at a time. A sentence that fails the
+    summary check is dropped, not kept. It does not by itself hold the other
+    findings. The finished summary is checked again with the same function.
     """
     if not sentence:
         if (state_code or "").upper() == "CA":
@@ -1401,6 +1407,11 @@ def _prepare_fallback(
     if identifier_problem(cleaned):
         return "", "resident or staff identifier"
     if not strict:
+        hit = narrative_hold(
+            cleaned, state_code=state_code, evidence=span, facility=facility,
+        )
+        if hit:
+            return "", "drop: " + hit
         return cleaned, None
     if garbled_replacement(cleaned):
         return "", "garbled replacement"
@@ -1562,7 +1573,7 @@ def _describe_each_finding(
     facility: str | None,
     warning_log: str | None = None,
     inspection_id: str | None = None,
-) -> tuple[str | None, list[str]]:
+) -> tuple[str | None, list[str], int]:
     """One call per finding. A bad finding is retried once, then copied from the report.
 
     A California or Oregon fallback that is rule text, or any tag dump, holds the row.
@@ -1577,6 +1588,7 @@ def _describe_each_finding(
     pieces: list[str] = []
     warnings: list[str] = []
     blocked: str | None = None
+    dropped_reasons: list[str] = []
 
     def _grade(description: str, span: str) -> tuple[list[str], list[str]]:
         if (state_code or "").upper() == "MN":
@@ -1647,8 +1659,12 @@ def _describe_each_finding(
                 description, why = _prepare_fallback(
                     description, span, state_code, facility, strict=False,
                 )
-                if why == _DROP_BOILER:
+                if why and why.startswith("drop:"):
+                    dropped_reasons.append(why.split(": ", 1)[1])
                     description = ""
+                elif why == _DROP_BOILER:
+                    description = ""
+                    dropped_reasons.append("boilerplate sentence")
                 elif why:
                     blocked = why
                 else:
@@ -1660,17 +1676,23 @@ def _describe_each_finding(
                 blocked = bad
                 description = ""
         if description:
-            pieces.append(description)
+            hit = narrative_hold(
+                description, state_code=state_code, evidence=span, facility=facility,
+            )
+            if hit:
+                dropped_reasons.append(hit)
+            else:
+                pieces.append(description)
         warnings.extend(warns)
     if blocked:
         _hold(warning_log, inspection_id, blocked)
-        return None, []
+        return None, [], 0
+    if not pieces:
+        _hold(warning_log, inspection_id, dropped_reasons[0] if dropped_reasons else "no_per_finding_text")
+        return None, [], 0
     if len(pieces) < _informative_floor(len(jobs)):
         _hold(warning_log, inspection_id, "no_per_finding_text")
-        return None, []
-    if not pieces:
-        print("    held: nothing to store")
-        return None, []
+        return None, [], 0
     if followup_amount and followup_letter_date:
         penalty = None
     else:
@@ -1678,7 +1700,7 @@ def _describe_each_finding(
     header = build_header(
         state_code=state_code,
         source=narrative,
-        finding_count=len(pieces),
+        finding_count=len(pieces) + len(dropped_reasons),
         penalty=penalty,
         followup_amount=followup_amount,
         followup_letter_date=followup_letter_date,
@@ -1689,7 +1711,7 @@ def _describe_each_finding(
     text = " ".join(part for part in (header, *pieces) if part and part.strip()).strip()
     if warnings:
         append_warning_record(warning_log, {"id": inspection_id, "warnings": warnings})
-    return (text or None), pieces
+    return (text or None), pieces, len(dropped_reasons)
 
 
 def _is_stub_or_error(narrative: str) -> bool:
@@ -1782,8 +1804,12 @@ def summarize(
             defs=defs,
         )
 
-    def _finish(text: str | None, findings: list[str] | None = None) -> str | None:
-        return _release(
+    def _finish(
+        text: str | None,
+        findings: list[str] | None = None,
+        dropped: int = 0,
+    ) -> str | None:
+        released = _release(
             text,
             is_complaint=is_complaint,
             inspection_type=inspection_type,
@@ -1795,7 +1821,17 @@ def summarize(
             header=_header_for(text),
             findings=findings,
             sources=_finding_sources(narrative, state_code, defs, d_tags),
+            dropped=dropped,
         )
+        if not released:
+            return None
+        why = narrative_hold(
+            released, state_code=state_code, evidence=narrative, facility=facility,
+        )
+        if why:
+            _hold(warning_log, inspection_id, why)
+            return None
+        return released
     if deficiency_count == 0 and not d_tags:
         # The fixed line is only for a published, non-Texas report that says so.
         # Texas, a stub, and an unpublished report that says nothing was cited
@@ -1871,7 +1907,7 @@ def summarize(
     budget = _narrative_budget(system, overhead)
     jobs = _jobs_over_limit(narrative, defs)
     if jobs:
-        described, found = _describe_each_finding(
+        described, found, dropped = _describe_each_finding(
             client,
             jobs,
             system=system,
@@ -1893,7 +1929,7 @@ def summarize(
             warning_log=warning_log,
             inspection_id=inspection_id,
         )
-        return _finish(described, found)
+        return _finish(described, found, dropped)
 
     def _gate(raw: str | None, notes: list[str]) -> tuple[str | None, str | None]:
         if not raw:

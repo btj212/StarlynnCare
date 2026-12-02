@@ -18,6 +18,7 @@ from _summary_ground import (
     check_outcome,
     dangling_connector,
     deficiency_rows,
+    duty_problem,
     empty_boilerplate,
     garbled_replacement,
     ground_problems,
@@ -428,6 +429,42 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
 # Staff role codes as printed: ULP-K, LA-L, RN-A. Upper case, so ordinary
 # words with a hyphen are not codes.
 _ROLE_CODE = re.compile(r"\b[A-Z]{2,4}-[A-Z]\b")
+
+
+def narrative_hold(
+    text: str,
+    *,
+    state_code: str = "",
+    evidence: str = "",
+    facility: str | None = None,
+) -> str | None:
+    """A stored summary that still contains a rejected sentence.
+
+    One function for a single finding and for a long report. A hit holds the
+    whole row. The header is checked with the findings, one sentence at a time,
+    so a lead-in is not excused by a later sentence.
+    """
+    raw = (text or "").strip()
+    if not raw:
+        return None
+    state = (state_code or "").upper()
+    sentences = [part.strip() for part in re.split(r"(?<=[.!?])\s+", raw) if part.strip()]
+    for sentence in sentences or [raw]:
+        modal_state = state if state in {"OR", "MN"} else "MN"
+        why = (
+            garbled_replacement(sentence)
+            or dangling_connector(sentence)
+            or statute_fragment(sentence)
+            or placeholder_sentence(sentence)
+            or empty_boilerplate(sentence)
+            or identifier_problem(sentence)
+            or named_person(sentence, facility, names=True)
+            or duty_problem(sentence, evidence or "", modal_state)
+            or ("banned wording" if _BANNED.search(sentence) else None)
+        )
+        if why:
+            return why
+    return None
 
 
 def identifier_problem(text: str) -> str | None:

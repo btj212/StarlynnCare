@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — The long-report copy skipped the sentence checks
+
+**What went wrong:** A report with more than 20 findings copied each fallback with the strict checks turned off, and nothing read the finished summary. "(a resident, a resident and a resident)", "(a resident, a resident, a resident)", and a "Based on observation, interview and record review" lead-in were stored. Turning those checks into a hold of the whole report would have dropped the other findings on the 25-finding row.
+
+**What worked instead:** The same `narrative_hold` function reads every finished summary. On the long report a failing sentence is dropped and counted, so the header still matches. If none remain, the row is held with that sentence's reason. The 25-finding row still stores, without the garbled sentence.
+
+**Source:** v12.11. `test_v12_11_per_finding_role_and_list_holds` and `test_v12_11_per_finding_drops_one_garbled_sentence`.
+
+---
+
 ## 2026-12-02 — A based-on line and a lowercase start each held a real finding
 
 **What went wrong:** The v12.8 check held every sentence that said "based on observation", including "Based on observation, staff did not label two medication containers." A repeated-role check that treated any two role phrases as the same list would hold "a resident and a staff member were present." Holding every sentence that starts with a lowercase word would hold "the licensee failed to post the hours."

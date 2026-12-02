@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — The finished summary is checked on every path
+
+**Decided:** `narrative_hold` is the check for a stored summary, on a single finding and on a long report. It rejects a repeated role, a dangling sentence, a statute fragment, a placeholder, report boilerplate, a resident or staff code, a person's name, must or shall, and a banned word. A hit holds the row and the reason is recorded. On a report with more than 20 findings, a sentence that fails is dropped and is not kept. The header count stays the kept sentences plus the dropped ones. If nothing is left, or that count does not match the header, the row is held.
+
+**Rejected:** Leaving the long-report copy unchecked, which stored "(a resident, a resident and a resident)" and a "Based on observation, interview and record review" lead-in. Holding every other finding because one copied sentence failed.
+
+**Source:** v12.11.
+
+---
+
 ## 2026-12-02 — A repeated role, a report introduction, and a sentence that starts mid-thought do not store
 
 **Decided:** Two or more of the same role ("a resident", "a staff member", or "a client") joined by a comma or by "and" hold, with or without parentheses. "(a resident, a resident and a resident)" and "(a resident, a resident, a resident)" hold. "a resident and a staff member were present", "one resident, two residents", and "for three of three residents reviewed" store. "This report reflects the findings", "The following deficiencies were found", and a "Based on observation, interview and record review" lead-in with no finding in the same sentence hold. "Based on observation, staff did not label two medication containers." stores. A sentence that starts with "or ", "and ", "but ", or a lowercase word then a capitalised word, holds. "or It was noted that the resident's care plan was not updated." holds. "Staff did not update the care plan, or it was not documented." stores. The same checks run on the model sentence and on the single-summary fallback.

@@ -3438,6 +3438,133 @@ def test_v12_10_store_or_mid_sentence() -> None:
     assert stored and sentence in stored
 
 
+def _v12_11_per_finding(phrase: str, *, bad_tags: set[str] | None = None) -> tuple[str | None, str]:
+    """Twenty-one findings. A tag in bad_tags falls back to phrase. Others are a clean sentence.
+
+    None means every finding falls back to phrase. The model miss is a count word, so the
+    copied sentence is what the summary would store.
+    """
+    import tempfile
+
+    clean = "The licensee failed to post the hours."
+    count = 21
+    defs = []
+    bits = []
+    for i in range(count):
+        code = f"{1000 + i:04d}"
+        core = phrase if bad_tags is None or code in bad_tags else clean
+        span = core if core.endswith(".") else core + "."
+        if len(span) < 40:
+            span = span + " The inspector wrote this finding down."
+        defs.append({"code": code, "inspector_narrative": span, "description": ""})
+        bits.append(f"{code} not met as evidenced by {span}")
+    narrative = (
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        + " ".join(bits)
+    )
+
+    class _Client:
+        def create(self, **kw):
+            user = kw["messages"][0]["content"]
+            tag = re.search(r"Tag: (\S+)", user).group(1).rstrip(".")
+            sentence = "The count was ninety." if bad_tags is None or tag in bad_tags else clean
+            return types.SimpleNamespace(content=[types.SimpleNamespace(
+                text=json.dumps([{"tag": tag, "description": sentence}])
+            )])
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        stored = si.summarize(
+            types.SimpleNamespace(messages=_Client()),
+            "survey",
+            False,
+            None,
+            narrative,
+            state_code="MN",
+            deficiency_count=count,
+            defs=defs,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="v1211",
+        )
+        warning = _last_warning(path)["warnings"][-1] if stored is None else ""
+        return stored, warning
+
+
+def test_v12_11_per_finding_role_and_list_holds() -> None:
+    """A long report whose copied sentence repeats a resident holds the row."""
+    stored, warning = _v12_11_per_finding("(a resident, a resident and a resident)")
+    assert stored is None and "garbled" in warning
+
+
+def test_v12_11_per_finding_role_comma_list_holds() -> None:
+    """A long report whose copied sentence is a comma list of the same role holds the row."""
+    stored, warning = _v12_11_per_finding("(a resident, a resident, a resident)")
+    assert stored is None and "garbled" in warning
+
+
+def test_v12_11_per_finding_report_boilerplate_holds() -> None:
+    """A long report whose copied sentence is the report's introduction holds the row."""
+    stored, warning = _v12_11_per_finding(
+        "This report reflects the findings of the licensing survey."
+    )
+    assert stored is None and "boilerplate" in warning
+
+
+def test_v12_11_per_finding_dangling_or_holds() -> None:
+    """A long report whose copied sentence starts mid-thought holds the row."""
+    stored, warning = _v12_11_per_finding(
+        "or It was noted that the resident's care plan was not updated."
+    )
+    assert stored is None and "dangling connector" in warning
+
+
+def test_v12_11_per_finding_clean_report_stores() -> None:
+    """A long report of one clean sentence still stores that sentence and the full count."""
+    clean = "The licensee failed to post the hours."
+    count = 21
+    defs = []
+    bits = []
+    for i in range(count):
+        code = f"{1000 + i:04d}"
+        span = clean + " The inspector wrote this finding down."
+        defs.append({"code": code, "inspector_narrative": span, "description": ""})
+        bits.append(f"{code} not met as evidenced by {span}")
+    narrative = (
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        + " ".join(bits)
+    )
+    described = [{"tag": code, "description": clean} for code in (row["code"] for row in defs)]
+    stored = si.summarize(
+        _json_client(json.dumps(described)),
+        "survey",
+        False,
+        None,
+        narrative,
+        state_code="MN",
+        deficiency_count=count,
+        defs=defs,
+        record_date="2024-03-10",
+    )
+    assert stored == (
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        "It issued 21 correction orders. "
+        + " ".join([clean] * 3)
+        + " The report lists 18 further correction orders."
+    )
+
+
+def test_v12_11_per_finding_drops_one_garbled_sentence() -> None:
+    """One copied role list is left out. The other findings store, and the count still adds up."""
+    phrase = "(a resident, a resident and a resident)"
+    stored, _warning = _v12_11_per_finding(phrase, bad_tags={"1000"})
+    assert stored and phrase not in stored
+    assert "21 correction orders" in stored
+    kept = stored.count("The licensee failed to post the hours.")
+    closing = re.search(r"The report lists (\d+) further correction orders\.", stored)
+    assert closing and kept + int(closing.group(1)) == 21
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):
