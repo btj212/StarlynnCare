@@ -20,6 +20,8 @@ from _summary_ground import (
     empty_boilerplate,
     garbled_replacement,
     ground_problems,
+    placeholder_sentence,
+    statute_fragment,
     header_date_allowed,
     is_factual_hold,
     mn_evidence,
@@ -478,6 +480,12 @@ def description_problems(
     garbled = garbled_replacement(description)
     if garbled:
         problems.append(garbled)
+    statute = statute_fragment(description)
+    if statute:
+        problems.append(statute)
+    placeholder = placeholder_sentence(description)
+    if placeholder:
+        problems.append(placeholder)
     person = named_person(description, facility)
     if person:
         problems.append(person)

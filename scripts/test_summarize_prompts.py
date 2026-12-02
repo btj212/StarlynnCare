@@ -3252,6 +3252,86 @@ def test_v12_8_fallback_hygiene() -> None:
     assert two_tags and two_tags.count(same) == 2
 
 
+def test_v12_9_garbled_noun_statute_and_placeholder() -> None:
+    """A code written in front of the noun, a regulation heading, and an empty template hold.
+
+    893a0e93 is 'for one of three a resident residents reviewed'.
+    68a7ed83 is the corrected-date regulation heading.
+    'for one of three residents reviewed' is that sentence with the code left out.
+    """
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+
+    def held_reason(description: str, narrative: str, state: str = "MN") -> str | None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/warnings.jsonl"
+            stored = si.summarize(
+                _json_client(json.dumps([{"tag": "0510", "description": description}])),
+                "survey",
+                False,
+                None,
+                narrative,
+                state_code=state,
+                deficiency_count=1,
+                d_tags=["0510"],
+                record_date="2024-03-10",
+                warning_log=path,
+                inspection_id="v129",
+            )
+            if stored:
+                return None
+            warning = _last_warning(path)
+            return warning["warnings"][0] if warning else ""
+
+    garbled = "for one of three a resident residents reviewed"
+    reason = held_reason(
+        garbled,
+        survey + "0510 not met as evidenced by " + garbled + ".",
+    )
+    assert reason and "garbled" in reason
+
+    of_one = held_reason(
+        "of one a resident",
+        survey + "0510 not met as evidenced by of one a resident.",
+    )
+    assert of_one and "garbled" in of_one
+
+    statute = (
+        "corrected 9/22/2026): 411-051-0130(10) Medications/Supplies: "
+        "Disposal (10) DISPOSAL OF MEDICATION."
+    )
+    statute_reason = held_reason(statute, survey + "0510 not met as evidenced by " + statute)
+    assert statute_reason and "statute fragment" in statute_reason
+
+    placeholder = held_reason(
+        "No finding description provided",
+        survey + "0510 not met as evidenced by No finding description provided.",
+    )
+    assert placeholder and "placeholder" in placeholder
+
+    clean = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "1",
+            "description": "for one of three residents reviewed",
+        }])),
+        "visit",
+        False,
+        None,
+        "for one of three residents reviewed",
+        state_code="CA",
+        deficiency_count=1,
+        defs=[{
+            "code": None,
+            "description": "",
+            "inspector_narrative": "for one of three residents reviewed",
+        }],
+        record_date="2024-03-10",
+    )
+    assert clean and "for one of three residents reviewed" in clean
+    assert "a resident" not in clean
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

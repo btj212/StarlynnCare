@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — A replacement in front of the noun, and a regulation heading, are not findings
+
+**Decided:** "a resident" or "a staff member" directly in front of a plural or "reviewed" or "staff" holds, including "for one of three a resident residents reviewed". So does "of" plus a number plus "a resident" or "a staff member", including "of one a resident". "was", "is", "has", and "does" after the role are verbs, so "a resident was" stays. "for one of three residents reviewed" stays. A sentence that contains "corrected 9/22/2026)" or "corrected N/A)", or that is a rule number (OAR 411-, 411-051-0130, 144G., 4626.) plus an all-caps heading, holds as a statute fragment. "No finding description provided", "No description provided", and "not provided in inspection narrative" hold in the model sentence and in the single-summary fallback.
+
+**Rejected:** Treating every word after "a resident" as the garble, which would hold "in a resident apartment". Running these holds on a report with more than 20 findings, which is the path that dropped the 25-finding report.
+
+**Source:** v12.9 hand-check, Batch 20. 893a0e93 and 68a7ed83.
+
+---
+
 ## 2026-12-02 — A fallback sentence has to say what was observed
 
 **Decided:** Boilerplate is not a finding. It is dropped from the single-summary fallback, and it holds when the model writes it: "did not comply with the section(s) cited above", "failed to meet this rule", "not met by evidence", "as evidenced by:" with nothing after it, a "Based on observation / interview / record review" line including the bracketed form, a level or severity/scope line, and "The licensee must submit" or "Plan of correction due". After that drop, one finding needs one real sentence and a longer report needs three, or the row is held as `no_per_finding_text`. After a staff or resident code is replaced, "a resident, a resident", "for one of one resident a resident", "two of three staff a staff member", and a leftover `[ULP]`, `[RN]`, or `[R1]` hold. A title plus a surname (LPA Mendivil, Administrator Smith, Nurse Jones) holds, and so does a first and last name on a copied fallback, unless the words are the facility name. Two sentences at 90 percent token overlap hold, unless they are the exact finding under two tags or the header still counts findings the cap did not keep. A fallback scrap under six words, with no verb, or starting with punctuation, holds. A lowercase observation that already has a verb and at least six words stays.

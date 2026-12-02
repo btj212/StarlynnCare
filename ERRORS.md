@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — "a resident" plus any following word held a real observation
+
+**What went wrong:** Holding every word after "a resident" would hold "Hot water temperature in a resident apartment was tested." Holding every word that ends in s would hold "a resident was", which is the observation. The regulation heading was stored because the date rejected the model sentence and the fallback then copied the heading.
+
+**What worked instead:** Hold the role when the next word is a plural, "reviewed", or "staff", and when the phrase is "of" plus a number plus the role. Leave "was", "is", "has", and "does". Hold the corrected-date stub and a rule number plus an all-caps heading on the model sentence and on the single-summary fallback, so the fallback cannot copy the heading back in.
+
+**Source:** v12.9. `test_v12_9_garbled_noun_statute_and_placeholder` and the hot-water sentence in `test_grounding_catches_the_pilot_errors`.
+
+---
+
 ## 2026-12-02 — Fallback hygiene held a 25-finding report and a real observation
 
 **What went wrong:** The new garbled-name and boilerplate checks ran on the per-finding fallback. Finding 01060 copies "Based on interview..." and "for one of one resident (R4)", which scrubs into "for one of one resident a resident", and that one sentence held all 25 findings. A fragment rule that held every lowercase start also held "the licensee failed to post the hours." Holding every 90 percent overlap held the long-report cap, which repeats one short description while the header still counts every finding.

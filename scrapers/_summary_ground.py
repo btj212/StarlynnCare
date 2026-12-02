@@ -1635,6 +1635,34 @@ _DANGLING_ROLE = re.compile(
     re.I,
 )
 _BRACKET_ROLE = re.compile(r"\[(?:[A-Z]{2,4}|R\d+)\]")
+# The word after the replacement. "was" and "is" are verbs, not the noun the
+# code was written in front of. "reviewed" and "staff" do not end in s.
+_ROLE_THEN_WORD = re.compile(
+    r"\b(?:a resident|a staff member)\s+([A-Za-z]+)\b",
+    re.I,
+)
+_FOLLOWING_NOT_NOUN = frozenset("was is has does this as his its".split())
+_OF_NUMBER_ROLE = re.compile(
+    r"\bof\s+(?:\d+|one|two|three|four|five|six|seven|eight|nine|ten)\s+"
+    r"a\s+(?:resident|staff member)\b",
+    re.I,
+)
+_CORRECTED_STUB = re.compile(
+    r"\bcorrected\s+(?:\d{1,2}/\d{1,2}/\d{2,4}|N/A)\)",
+    re.I,
+)
+_REG_CITE = re.compile(
+    r"\bOAR\s+411-\d|\b411-\d{3}-\d{4}|\b144G\.\d|\b4626\.\d",
+    re.I,
+)
+_CAPS_HEADING = re.compile(r"\b[A-Z]{4,}(?:\s+[A-Z]{2,})+\b")
+_PLACEHOLDER_SENTENCE = re.compile(
+    r"\bno\s+(?:finding\s+)?description\s+provided\b"
+    r"|\bnot\s+provided\s+in\s+(?:the\s+)?inspection\s+narrative\b"
+    r"|\b(?:finding\s+)?description\s+(?:was\s+)?not\s+provided\b"
+    r"|\bno\s+(?:inspection\s+)?narrative\s+(?:was\s+)?provided\b",
+    re.I,
+)
 _PERSON_TITLE = re.compile(
     r"\b(?:LPA|LVN|RN|CNA|ULP|Administrator|Director|Nurse|Dr|Mr|Mrs|Ms)\.?\s+"
     r"([A-Z][a-z]{2,})\b"
@@ -1672,16 +1700,63 @@ def empty_boilerplate(text: str) -> str | None:
     return None
 
 
+def _role_then_noun(text: str) -> bool:
+    """'a resident residents', 'a resident reviewed', or 'a staff member records'."""
+    for match in _ROLE_THEN_WORD.finditer(text or ""):
+        word = match.group(1).lower()
+        if word in {"reviewed", "staff"}:
+            return True
+        if word.endswith("s") and word not in _FOLLOWING_NOT_NOUN:
+            return True
+    return False
+
+
 def garbled_replacement(text: str) -> str | None:
     """A staff or resident code was replaced into a phrase that no longer reads.
 
     'a resident, a resident', 'for one of one resident a resident', and
-    'two of three staff a staff member' are this. A leftover [ULP], [RN], or
-    [R1] is too. 'for one of one resident.' is not.
+    'two of three staff a staff member' are this. So is 'a resident' or
+    'a staff member' written in front of the noun ('a resident residents',
+    'a resident reviewed', 'of three a resident', 'of one a resident').
+    A leftover [ULP], [RN], or [R1] is too. 'for one of three residents
+    reviewed' is the sentence with the code left out, and it is not this.
     """
     flat = text or ""
-    if _BRACKET_ROLE.search(flat) or _DOUBLED_ROLE.search(flat) or _DANGLING_ROLE.search(flat):
+    if (
+        _BRACKET_ROLE.search(flat)
+        or _DOUBLED_ROLE.search(flat)
+        or _DANGLING_ROLE.search(flat)
+        or _OF_NUMBER_ROLE.search(flat)
+        or _role_then_noun(flat)
+    ):
         return "garbled replacement"
+    return None
+
+
+def statute_fragment(text: str) -> str | None:
+    """A column stub or a regulation heading copied as the finding.
+
+    'corrected 9/22/2026)' and 'corrected N/A)' are the stub. A sentence that
+    is a rule number (OAR 411-, 411-051-0130, 144G., 4626.) plus an all-caps
+    heading is the heading, not what the inspector observed.
+    """
+    flat = text or ""
+    if _CORRECTED_STUB.search(flat):
+        return "statute fragment"
+    if _REG_CITE.search(flat) and _CAPS_HEADING.search(flat) and not _OBSERVED.search(flat):
+        return "statute fragment"
+    return None
+
+
+def placeholder_sentence(text: str) -> str | None:
+    """A template that says the finding text was never written.
+
+    'No finding description provided', 'No description provided', and
+    'not provided in inspection narrative' are this. A sentence that says
+    care was not provided is the finding.
+    """
+    if _PLACEHOLDER_SENTENCE.search(text or ""):
+        return "placeholder sentence"
     return None
 
 
@@ -1828,6 +1903,8 @@ def output_problem(
         or identifier_problem(description)
         or empty_boilerplate(description)
         or garbled_replacement(description)
+        or statute_fragment(description)
+        or placeholder_sentence(description)
         or named_person(description)
         or advisory_only_problem(description, evidence, source)
         or instruction_problem(description)

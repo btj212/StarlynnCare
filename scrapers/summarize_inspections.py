@@ -74,6 +74,8 @@ from _summary_ground import (
     fragment_sentence,
     garbled_replacement,
     named_person,
+    placeholder_sentence,
+    statute_fragment,
     repeated_boilerplate,
     repeated_sentences,
     summary_boilerplate,
@@ -1401,6 +1403,10 @@ def _prepare_fallback(
         return cleaned, None
     if garbled_replacement(cleaned):
         return "", "garbled replacement"
+    if statute_fragment(cleaned):
+        return "", "statute fragment"
+    if placeholder_sentence(cleaned):
+        return "", "placeholder sentence"
     person = named_person(cleaned, facility, names=True)
     if person:
         return "", person
