@@ -685,7 +685,7 @@ def check_markdown(description: str) -> str | None:
 _NOT_A_NAME = frozenset(
     "operator licensee director administrator surveyor department resident staff caregiver "
     "licensor analyst facility january february march april may june july august september "
-    "october november december recordkeeping emergency certification plan the".split()
+    "october november december recordkeeping emergency certification plan the rule".split()
 )
 # Both words must be on this list. A real first-and-last name is not.
 _NAME_OK = frozenset(
@@ -1282,6 +1282,123 @@ def fallback_problem(sentence: str, span: str) -> str | None:
     return None
 
 
+_SUMMARY_BOILER = (
+    (re.compile(r"this rule is not met as evidenced by", re.I), "not met as evidenced by"),
+    (re.compile(r"is not met as evidenced by", re.I), "not met as evidenced by"),
+    (re.compile(r"corrected\s+N/A", re.I), "corrected N/A"),
+    (re.compile(r"plan of correction", re.I), "plan of correction"),
+)
+_RULE_NUMBER = re.compile(
+    r"\b\d{2,4}[A-Z]?\.\d{2,4}\b|\b[A-Z]{1,4}\d{2,4}\.\d{2,4}\b",
+    re.I,
+)
+
+
+def summary_boilerplate(text: str) -> str | None:
+    """Form text that is not a finding, wherever it sits in the summary.
+
+    'This Rule is not met as evidenced by', 'corrected N/A', a plan of
+    correction line, and a sentence that is mostly rule numbers all hold.
+    A Minnesota finding that says 'not met as evidenced by' without 'is'
+    is the observation and is not this hold.
+    """
+    flat = text or ""
+    for pattern, reason in _SUMMARY_BOILER:
+        if pattern.search(flat):
+            return reason
+    # Decimals are not sentence ends. A short stretch with two rule numbers
+    # and almost no words is a rule-number dump.
+    for match in _RULE_NUMBER.finditer(flat):
+        window = flat[match.start(): match.start() + 80]
+        if len(_RULE_NUMBER.findall(window)) < 2:
+            continue
+        prose = re.findall(r"\b[A-Za-z]{4,}\b", window)
+        if len(prose) < 4:
+            return "rule-number dump"
+    return None
+
+
+def _bare_sentence(text: str) -> str:
+    return re.sub(r"[.!?]+$", "", _norm_ws(text)).strip()
+
+
+def _observed_clause(text: str) -> str:
+    """The finding sentence after a tag and a not-met lead-in."""
+    flat = _norm_ws(text)
+    flat = re.sub(r"^[a-z]\d{3,5}\s+", "", flat)
+    flat = re.sub(r"^\d{3,5}\s+", "", flat)
+    flat = re.sub(
+        r"^(?:this\s+(?:mn\s+|minnesota\s+|licensure\s+)?(?:rule|requirement)\s+)?"
+        r"(?:is\s+)?not met as evidenced by:?\s*",
+        "",
+        flat,
+        flags=re.I,
+    )
+    return re.sub(r"[.!?]+$", "", flat).strip()
+
+
+def _real_copies(sentence: str, sources: list[str]) -> int:
+    """How many times the source findings state this exact sentence."""
+    wanted = _bare_sentence(sentence)
+    if not wanted:
+        return 0
+    hits = 0
+    for source in sources:
+        parts = _split_sentences(source)
+        if not parts:
+            parts = [source]
+        for part in parts:
+            if wanted in {_bare_sentence(part), _observed_clause(part)}:
+                hits += 1
+    return hits
+
+
+def repeated_boilerplate(text: str, sources: list[str], header: str | None = None) -> str | None:
+    """The same boilerplate sentence twice in one summary.
+
+    Over 80 percent token overlap is the same sentence. The exact finding
+    text, including the same sentence under two different tags or repeated
+    inside one long finding, is kept. A visit with more than 20 findings
+    keeps a repeated observation the per-finding gate already accepted,
+    unless that sentence is form boilerplate.
+    """
+    body = text or ""
+    if header and body.startswith(header):
+        body = body[len(header):].strip()
+    sentences = [
+        sentence for sentence in _split_sentences(body)
+        if sentence
+        and not sentence.lower().startswith("the report lists ")
+        and not sentence.lower().startswith("the report describes this finding")
+    ]
+    if len(sentences) < 2:
+        return None
+    seen = [False] * len(sentences)
+    for index, sentence in enumerate(sentences):
+        if seen[index]:
+            continue
+        group = [sentence]
+        seen[index] = True
+        for other_index in range(index + 1, len(sentences)):
+            if seen[other_index]:
+                continue
+            other = sentences[other_index]
+            if near_copy(sentence, other) or near_copy(other, sentence):
+                group.append(other)
+                seen[other_index] = True
+        if len(group) < 2:
+            continue
+        # Only form boilerplate. A repeated observation such as "The licensee
+        # failed to." is still the finding, and the long-report tests store it.
+        if not any(summary_boilerplate(part) for part in group):
+            continue
+        exact = all(_bare_sentence(group[0]) == _bare_sentence(other) for other in group[1:])
+        if exact and _real_copies(group[0], sources) >= len(group):
+            continue
+        return "repeated boilerplate"
+    return None
+
+
 def _split_sentences(text: str) -> list[str]:
     return [part.strip() for part in re.split(r"(?<=[.!?])\s+", text or "") if part.strip()]
 
@@ -1494,8 +1611,11 @@ def output_problem(
     state_code: str,
 ) -> str | None:
     """A model sentence that must not be stored, even as a regulator fallback."""
+    from _summary_assemble import identifier_problem
+
     return (
         chrome_problem(description)
+        or identifier_problem(description)
         or advisory_only_problem(description, evidence, source)
         or instruction_problem(description)
         or invented_requirement(description, evidence)

@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-02 — A visit tail, a repeated sentence, and a person code each held the wrong row
+
+**What went wrong:** The header regex treated "citations at this visit" as the noun, so every capped California report was a false count mismatch. Holding every near-copy cluster held the long report that stores "The licensee failed to." three times. Rewriting a Title 22 cite to the row code made the digit exemption fail, because the evidence became the narrative and no longer contained "Title 22". Checking a resident code before the column check made the plan-of-correction fragment hold as "resident or staff identifier" instead of "garbled column text". Splitting on the decimal missed a dump of "144G.45" and "4658.0520". "This Rule" was read as a person name, so the not-met line fell through to a fallback that stores. The first non-rule sentence of a California narrative was the visit line in front of a severity banner, and that line was stored.
+
+**What worked instead:** Strip "at this visit" and "during this visit" before the noun lookup. Hold a repeated cluster only when it is form boilerplate and it is not the exact source sentence. Map a section cite for the count and keep the cite as the tag. Check column text before the identifier. Scan an 80-character window for two rule numbers. Treat "rule" as not a person name, so the form line reaches the summary hold. Skip a visit lead-in when the same text contains a banner, and hold that row as a tag dump.
+
+**Source:** v12.7. `test_forced_chunk_merge_on_long_row`, `test_v10_false_rejections_now_pass` (68459116), `test_v12_4_interleaved_column_and_oregon_must`, and the California severity-block hold.
+
+---
+
 ## 2026-12-02 — Oregon "no real tags" held a policy quote, and an identifier check held a long report
 
 **What went wrong:** Treating every Oregon report with no `[A-Z]dddd` tag as `no_per_finding_text` dropped the tag span for a row whose tag is `0510`. The policy sentence that used to store from that span was held. Checking the identifier pattern on the per-finding fallback then held a 25-finding report because one regulator sentence matched it.

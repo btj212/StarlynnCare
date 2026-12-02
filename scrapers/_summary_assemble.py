@@ -419,11 +419,33 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
     return None
 
 
+# Staff role codes as printed: ULP-K, LA-L, RN-A. Upper case, so ordinary
+# words with a hyphen are not codes.
+_ROLE_CODE = re.compile(r"\b[A-Z]{2,4}-[A-Z]\b")
+
+
 def identifier_problem(text: str) -> str | None:
     """A numbered resident, staff member, or caregiver is not stored."""
-    if _IDENT.search(text or ""):
+    if _IDENT.search(text or "") or _ROLE_CODE.search(text or ""):
         return "resident or staff identifier"
     return None
+
+
+def scrub_person_codes(text: str) -> str:
+    """Replace a staff or resident code before a fallback sentence is stored.
+
+    R1, (R1), and Resident #2 become 'a resident'. ULP-K, RN-A, and
+    Caregiver #1 become 'a staff member'. A code that is still there after
+    this is a hold.
+    """
+    cleaned = text or ""
+    cleaned = re.sub(r"\bCaregiver\s+#?\s*\d+\b", "a staff member", cleaned, flags=re.I)
+    cleaned = re.sub(r"\bStaff\s+#?\s*\d+\b", "a staff member", cleaned, flags=re.I)
+    cleaned = re.sub(r"\bResident\s+#?\s*\d+\b", "a resident", cleaned, flags=re.I)
+    cleaned = re.sub(r"\(\s*R\d+\s*\)", "a resident", cleaned, flags=re.I)
+    cleaned = re.sub(r"\bR\d+\b", "a resident", cleaned)
+    cleaned = _ROLE_CODE.sub("a staff member", cleaned)
+    return re.sub(r"[ \t]{2,}", " ", cleaned).strip()
 
 
 def description_problems(
@@ -499,6 +521,32 @@ def _evidence_for(
     # that same block, and the v9 cut dropped the rule the description quoted.
     # Minnesota still uses the parser text after the not-met marker, above.
     return span, "tag span"
+
+
+def ca_citation_tags(rows: list[dict]) -> list[str]:
+    """One tag per California citation. A row with no code uses its row order."""
+    tags: list[str] = []
+    for index, row in enumerate(rows, start=1):
+        code = "" if row.get("code") is None else str(row.get("code")).strip()
+        tags.append(code if code else str(index))
+    return tags
+
+
+def _section_code(tag: str | None, rows: list[dict]) -> str | None:
+    """A section number maps to the one citation row that prints it."""
+    sections = re.findall(r"\d{4,5}", str(tag or ""))
+    if not sections:
+        return None
+    hits: list[str] = []
+    for row in rows:
+        code = "" if row.get("code") is None else str(row.get("code")).strip()
+        if not code or sections[0] not in re.findall(r"\d{4,5}", code):
+            continue
+        if code not in hits:
+            hits.append(code)
+    if len(hits) == 1:
+        return hits[0]
+    return None
 
 
 def _plain_tag(code: str) -> bool:
@@ -594,10 +642,15 @@ def _fit_descriptions(
         key = tag_key(tag)
         if key not in buckets:
             code = _oar_code(tag, rows)
-            mapped = tag_key(code) if code else None
+            # A section cite claims the one matching citation, but the tag text
+            # stays as written. Replacing it with the row code would hide the
+            # report text the cite was checked against.
+            section = None if code else _section_code(tag, rows)
+            mapped = tag_key(code or section) if (code or section) else None
             if mapped in buckets:
                 key = mapped
-                item = {**item, "tag": norm_tag(code)}
+                if code:
+                    item = {**item, "tag": norm_tag(code)}
             else:
                 unmatched.append(item)
                 continue
@@ -748,7 +801,12 @@ def assemble_summary(
         if rows or _subst:
             finding_count = len(rows)
             codes = ["" if row.get("code") is None else str(row.get("code")).strip() for row in rows]
-            if rows and all(_plain_tag(code) for code in codes):
+            if (state_code or "").upper() == "CA" and rows:
+                # California reports do not print tags. Each citation row's section,
+                # or its row order when the section is blank, is the tag list.
+                d_tags = ca_citation_tags(rows)
+                plain_rows = rows
+            elif rows and all(_plain_tag(code) for code in codes):
                 d_tags = codes
                 plain_rows = rows
             else:
@@ -766,6 +824,13 @@ def assemble_summary(
         wanted_keys = [tag_key(tag) for tag in wanted]
         if any(key is None for key in wanted_keys) or len(wanted_keys) != len(set(wanted_keys)):
             return None, "duplicate tag"
+        if (state_code or "").upper() == "CA" and plain_rows:
+            for item in descriptions:
+                tag = "" if item.get("tag") is None else str(item.get("tag"))
+                if not tag or not _is_reg_cite(tag) or tag_key(tag) in wanted_keys:
+                    continue
+                if not _cite_matches(tag, plain_rows):
+                    return None, "regulation cite does not match this visit"
         ordered_items, drop, fit_err = _fit_descriptions(descriptions, wanted, plain_rows)
         if fit_err or not ordered_items:
             return None, fit_err or "description count does not match D rows"

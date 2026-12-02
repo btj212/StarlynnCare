@@ -2771,6 +2771,337 @@ def test_v12_6_year_and_contract_clause() -> None:
     assert bare is None
 
 
+def test_v12_7_ca_header_citation_count() -> None:
+    """'citations at this visit' is the noun citation, so a capped header stores.
+
+    Nine citations and a one-sentence header keep four findings. The closing
+    line uses citations, and the two numbers add up to nine.
+    """
+    assert si._header_tally("It issued 9 citations at this visit.") == (9, "citations")
+    assert si._header_tally("It issued 9 citations during this visit.") == (9, "citations")
+    words = [
+        "medications", "meals", "water", "linen", "doors",
+        "records", "training", "menus", "exits",
+    ]
+    findings = [f"The facility failed to secure the {word}." for word in words]
+    narrative = " ".join(findings)
+    defs = [
+        {"code": None, "description": "", "inspector_narrative": sentence}
+        for sentence in findings
+    ]
+    described = [
+        {"tag": str(index), "description": sentence}
+        for index, sentence in enumerate(findings, start=1)
+    ]
+    stored = si.summarize(
+        _json_client(json.dumps(described)),
+        "visit",
+        False,
+        None,
+        narrative,
+        state_code="CA",
+        deficiency_count=9,
+        defs=defs,
+        record_date="2024-03-10",
+    )
+    assert stored
+    assert "issued 9 citations at this visit" in stored
+    kept = sum(1 for sentence in findings if sentence in stored)
+    match = re.search(r"The report lists (\d+) further citations\.", stored)
+    assert match and kept + int(match.group(1)) == 9
+    assert "citations at this visit" in stored
+    assert "does not match" not in stored
+
+
+def test_v12_7_ca_citation_tags() -> None:
+    """A California citation's section is the tag. A blank code uses row order.
+
+    The describe step is given one tag per citation, and both descriptions store.
+    """
+    sent: dict = {}
+
+    class _Messages:
+        def create(self, **kw):
+            sent["user"] = kw["messages"][0]["content"]
+            text = json.dumps([
+                {"tag": "87465(a)", "description": "The facility failed to lock the medications."},
+                {"tag": "2", "description": "The facility failed to post the hours."},
+            ])
+            return types.SimpleNamespace(content=[types.SimpleNamespace(text=text)])
+
+    narrative = (
+        "The facility failed to lock the medications. "
+        "The facility failed to post the hours."
+    )
+    stored = si.summarize(
+        types.SimpleNamespace(messages=_Messages()),
+        "visit",
+        False,
+        None,
+        narrative,
+        state_code="CA",
+        deficiency_count=2,
+        defs=[
+            {
+                "code": "87465(a)",
+                "description": "(a) Medications shall be locked.",
+                "inspector_narrative": "The facility failed to lock the medications.",
+            },
+            {
+                "code": None,
+                "description": "Section 87202. The licensee shall post the hours.",
+                "inspector_narrative": "The facility failed to post the hours.",
+            },
+        ],
+    )
+    assert "87465(a)" in sent["user"]
+    assert "Citation tags, one description each, in this order: 87465(a), 2." in sent["user"]
+    assert stored and "2 citations" in stored
+    assert "lock the medications" in stored and "post the hours" in stored
+
+
+def test_v12_7_ca_fallback_uses_the_narrative() -> None:
+    """A California fallback copies what was observed, not the cited regulation.
+
+    When the citation has no observed sentence, the row is held.
+    """
+    import tempfile
+
+    regulation = "(a) Disinfectants, cleaning solutions and poisons shall be stored in a locked compartment."
+    observation = "The facility failed to lock the cleaning solutions away from the residents."
+    stored = si.summarize(
+        _json_client(json.dumps([{"tag": "87465", "description": "The facility failed to post 3 hours."}])),
+        "visit",
+        False,
+        None,
+        observation,
+        state_code="CA",
+        deficiency_count=1,
+        defs=[{
+            "code": "87465",
+            "description": regulation,
+            "inspector_narrative": observation,
+        }],
+    )
+    assert stored and "failed to lock the cleaning solutions" in stored
+    assert "shall" not in stored.lower()
+
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        held = si.summarize(
+            _json_client(json.dumps([{"tag": "87465", "description": "The facility failed to post 3 hours."}])),
+            "visit",
+            False,
+            None,
+            regulation,
+            state_code="CA",
+            deficiency_count=1,
+            defs=[{
+                "code": "87465",
+                "description": regulation,
+                "inspector_narrative": regulation,
+            }],
+            warning_log=path,
+            inspection_id="ca-reg",
+        )
+        assert held is None
+        assert _last_warning(path)["warnings"][0] == "held: no_per_finding_text"
+
+
+def test_v12_7_mn_form_boilerplate() -> None:
+    """A summary that copies the not-met line, corrected N/A, or a rule dump holds."""
+    import tempfile
+
+    import _summary_ground as ground
+
+    assert ground.summary_boilerplate("corrected N/A") == "corrected N/A"
+    assert ground.summary_boilerplate("Plan of correction 144G.91") == "plan of correction"
+    assert ground.summary_boilerplate("144G.45 Subd. 2 4658.0520") == "rule-number dump"
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    phrase = "This Rule is not met as evidenced by the licensee failed to post the hours."
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        held = si.summarize(
+            _json_client(json.dumps([{"tag": "0510", "description": phrase}])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by the licensee failed to post the hours.",
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="not-met",
+        )
+        assert held is None
+        assert "not met as evidenced by" in _last_warning(path)["warnings"][0]
+
+
+def test_v12_7_person_codes_scrubbed_on_fallback() -> None:
+    """ULP-K and (R1) in a fallback become a staff member and a resident.
+
+    The same codes in the model's sentence hold the row.
+    """
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    coded = "ULP-K left (R1) without a medication."
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        held = si.summarize(
+            _json_client(json.dumps([{
+                "tag": "0510",
+                "description": "ULP-K left (R1) without a medication.",
+            }])),
+            "survey",
+            False,
+            None,
+            survey + "0510 not met as evidenced by " + coded,
+            state_code="MN",
+            deficiency_count=1,
+            d_tags=["0510"],
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="codes",
+        )
+        assert held is None
+        assert "resident or staff identifier" in _last_warning(path)["warnings"][0]
+
+    fallback = si.summarize(
+        _json_client(json.dumps([{
+            "tag": "0510",
+            "description": "The licensee failed to post 3 hours.",
+        }])),
+        "survey",
+        False,
+        None,
+        survey + "0510 not met as evidenced by " + coded,
+        state_code="MN",
+        deficiency_count=1,
+        d_tags=["0510"],
+        record_date="2024-03-10",
+    )
+    assert fallback
+    assert "a staff member" in fallback and "a resident" in fallback
+    assert "ULP-K" not in fallback and "(R1)" not in fallback and "R1" not in fallback
+
+
+def test_v12_7_repeated_boilerplate_and_prior_holds() -> None:
+    """The same boilerplate sentence three times holds. A real duplicate stores.
+
+    The c533c73f, 10feb6b3, 27eeec72, and state-rule header holds still hold.
+    """
+    import tempfile
+
+    survey = "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+    boilerplate = "This Rule is not met as evidenced by the licensee failed to document the care."
+    codes = ["0510", "0520", "0530"]
+    observations = [
+        "The licensee failed to lock the medications.",
+        "The licensee failed to post the hours.",
+        "The licensee failed to record the temperature.",
+    ]
+    narrative = survey + " ".join(
+        f"{code} not met as evidenced by {sentence}"
+        for code, sentence in zip(codes, observations)
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        held = si.summarize(
+            _json_client(json.dumps([
+                {"tag": code, "description": boilerplate} for code in codes
+            ])),
+            "survey",
+            False,
+            None,
+            narrative,
+            state_code="MN",
+            deficiency_count=3,
+            d_tags=codes,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="repeat",
+        )
+        assert held is None
+        assert "repeated boilerplate" in _last_warning(path)["warnings"][0]
+
+    same = "The licensee failed to post the hours."
+    duplicate = si.summarize(
+        _json_client(json.dumps([
+            {"tag": "0510", "description": same},
+            {"tag": "0520", "description": same},
+        ])),
+        "survey",
+        False,
+        None,
+        survey + f"0510 not met as evidenced by {same} 0520 not met as evidenced by {same}",
+        state_code="MN",
+        deficiency_count=2,
+        d_tags=["0510", "0520"],
+        record_date="2024-03-10",
+    )
+    assert duplicate and duplicate.count(same) == 2
+
+    oregon = "On March 10, 2024, the Oregon Department of Human Services completed a full survey. "
+
+    def hold(description: str, text: str, state: str) -> str:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = f"{tmp}/warnings.jsonl"
+            stored = si.summarize(
+                _json_client(json.dumps([{"tag": None, "description": description}])),
+                "survey",
+                False,
+                None,
+                text,
+                state_code=state,
+                deficiency_count=1,
+                record_date="2024-03-10",
+                warning_log=path,
+                inspection_id="prior",
+            )
+            assert stored is None
+            return _last_warning(path)["warnings"][0]
+
+    assert "rule text" in hold(
+        "must review and update each resident's care plan every six months.",
+        oregon + "must review and update each resident's care plan every six months.",
+        "OR",
+    )
+    assert "rule text" in hold(
+        "The licensee shall maintain a record of the medication.",
+        oregon + "The licensee shall maintain a record of the medication.",
+        "OR",
+    )
+    fragment = (
+        "one of three No plan of correction is required for this resident(s) "
+        "reviewed (R1) was free from tag."
+    )
+    assert hold(fragment, survey + "0510 not met as evidenced by " + fragment, "MN")
+
+    header = (
+        "F0550: The facility failed to record the medication. "
+        "M9999: STATE OF OREGON ADMINISTRATIVE RULES Severity Level: N/A"
+    )
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        counted = si.summarize(
+            _json_client(json.dumps([{"tag": "F0550", "description": "The facility failed to record the medication."}])),
+            "State Licensure",
+            False,
+            None,
+            header,
+            state_code="OR",
+            deficiency_count=2,
+            record_date="2024-03-10",
+            warning_log=path,
+            inspection_id="header",
+        )
+        assert counted is None
+        assert _last_warning(path)["warnings"][0] == "held: state_rule_header_counted"
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — California counts the visit, and a form line is not a finding
+
+**Decided:** The header tally strips an optional "at this visit" or "during this visit" before the noun lookup. The cap is unchanged, and the closing noun stays "citations". California has no printed tags: each citation's section, or its 1-based row order when the section is blank, is the tag list, and the describe step writes one description per citation. A California fallback copies the inspector's observed sentence. It never copies the cited regulation. No observed sentence holds as `no_per_finding_text`. A severity banner still holds as a tag or metadata dump, and the visit line in front of that banner is not the observation. A summary holds when it contains "This Rule is not met as evidenced by", "is not met as evidenced by", "corrected N/A", a plan of correction, or a short stretch of rule numbers. A Minnesota sentence that says "not met as evidenced by" without "is" still stores. Staff and resident codes in the model's sentence hold. In a fallback they are replaced with "a resident" or "a staff member" after the copy check, and the row holds only if a code remains. A column fragment still holds as garbled column text when it also contains a code. The same form sentence repeated twice, at 80 percent token overlap, holds, unless that sentence is the exact finding text under two tags or inside one long finding.
+
+**Rejected:** Treating "citations at this visit" as an unknown noun. Holding every repeated sentence. Rewriting a Title 22 cite tag to the row code. Holding "(R1)" ahead of garbled column text. Copying the regulation as the California fallback. Checking the identifier pattern on the fallback sentence before the codes are replaced.
+
+**Source:** v12.7. California batch C1 held 50 of 50 on v12.6. Minnesota batches 17 and 18 stored the form lines and the person codes.
+
+---
+
 ## 2026-12-02 — An Oregon 9999 line is a header, and a quoted contract is not a restated rule
 
 **Decided:** `[A-Z]9999` is a state-rule header, the same kind of non-finding as `[A-Z]0000`. It is left out of the real-tag count. When the stored deficiency count includes that header, the row is held as `state_rule_header_counted` and the header is not rewritten to one fewer finding. An Oregon report with no deficiency table is one span per real tag; with no real tag the hold is `no_per_finding_text`. A year from 1900 to 2099 that is in the span, and the words for that year, are not a digit or count-word hold. In Oregon and Minnesota, a near-copy of a contract or agreement clause the span attributes ("the contract stated", "the agreement indicated") is not a duty hold. `should` and `should have` are duty modals, with the same policy-quote exemption.

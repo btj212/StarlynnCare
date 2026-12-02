@@ -46,11 +46,13 @@ from _extractive_merge import EXTRACT_SYSTEM_PROMPT, merge_items, parse_items, r
 from _summary_assemble import (
     assemble_summary,
     build_header,
+    ca_citation_tags,
     description_problems,
     identifier_problem,
     latest_assessed_penalty,
     parse_descriptions,
     regulator_sentence,
+    scrub_person_codes,
 )
 from _summary_ground import (
     directive_problem,
@@ -58,6 +60,7 @@ from _summary_ground import (
     duty_problem,
     fallback_problem,
     is_factual_hold,
+    is_regulation_text,
     is_withdrawn_text,
     mn_evidence,
     or_real_tag_count,
@@ -67,6 +70,8 @@ from _summary_ground import (
     output_problem,
     rank_by_severity,
     regulation_as_finding,
+    repeated_boilerplate,
+    summary_boilerplate,
     tag_dump_problem,
     tag_span,
     text_around,
@@ -595,8 +600,9 @@ def _user_message(
     record_date: str | None,
     narrative: str,
     deficiency_instruction: str,
+    citation_tags: list[str] | None = None,
 ) -> str:
-    return USER_TEMPLATE.format(
+    text = USER_TEMPLATE.format(
         inspection_type=inspection_type or "visit",
         is_complaint="Yes" if is_complaint else "No",
         outcome=outcome or "N/A",
@@ -606,6 +612,13 @@ def _user_message(
         narrative=narrative,
         deficiency_instruction=deficiency_instruction,
     )
+    if citation_tags:
+        listed = ", ".join(citation_tags)
+        text += (
+            f"\nCitation tags, one description each, in this order: {listed}.\n"
+            "Reply with one JSON object per tag. A tag that is only a number is that citation's row order."
+        )
+    return text
 
 
 def _complete_summary(
@@ -848,12 +861,20 @@ _NOUN_SINGULAR = {
 }
 
 
+_VISIT_TAIL = re.compile(r"(?:\s+(?:at|during)\s+this\s+visit)+$", re.I)
+
+
 def _header_tally(header: str) -> tuple[int, str] | None:
-    """The finding count and noun written in the code header."""
+    """The finding count and noun written in the code header.
+
+    'issued 9 citations at this visit' is 9 citations. The visit tail is not
+    part of the noun, and neither is 'during this visit'.
+    """
     match = _HEADER_COUNT.search(header or "") or _HEADER_COUNT_BARE.search(header or "")
     if not match:
         return None
-    return int(match.group(1)), match.group(2).strip().lower()
+    noun = _VISIT_TAIL.sub("", match.group(2).strip()).strip().lower()
+    return int(match.group(1)), noun
 
 
 def _noun_for_count(header_noun: str, count: int) -> str | None:
@@ -1055,6 +1076,52 @@ def _guess_header(
     return best
 
 
+def _citation_tags(state_code: str, defs: list[dict] | None) -> list[str] | None:
+    """California citation sections, one per row. Other states are unchanged."""
+    if (state_code or "").upper() != "CA" or not defs:
+        return None
+    from _summary_ground import deficiency_rows
+
+    rows, _subst = deficiency_rows(defs)
+    if not rows:
+        return None
+    return ca_citation_tags(rows)
+
+
+def _finding_sources(
+    narrative: str,
+    state_code: str,
+    defs: list[dict] | None,
+    d_tags: list[str] | None,
+) -> list[str]:
+    """The report's own finding text, one blob per tag, for the repeat check."""
+    from _summary_ground import deficiency_rows
+
+    state = (state_code or "").upper()
+    rows, _subst = deficiency_rows(defs)
+    blobs: list[str] = []
+    if rows:
+        codes = ["" if row.get("code") is None else str(row.get("code")).strip() for row in rows]
+        for row, code in zip(rows, codes):
+            narr = str(row.get("inspector_narrative") or "").strip()
+            if narr:
+                blobs.append(narr)
+                continue
+            found = mn_evidence(narrative, code) if state == "MN" and code else None
+            span = found or (tag_span(narrative, code, codes) if code else "") or ""
+            blobs.append(span or str(row.get("description") or ""))
+        return [blob for blob in blobs if blob]
+    tags = [str(tag) for tag in (d_tags or []) if tag]
+    for tag in tags:
+        found = mn_evidence(narrative, tag) if state == "MN" else None
+        span = found or tag_span(narrative, tag, tags) or ""
+        if span:
+            blobs.append(span)
+    if not blobs and (narrative or "").strip():
+        blobs.append(narrative)
+    return blobs
+
+
 def _real_rows(defs: list[dict] | None) -> list[dict] | None:
     if not defs:
         return None
@@ -1160,6 +1227,7 @@ def _release(
     inspection_id: str | None,
     header: str | None = None,
     findings: list[str] | None = None,
+    sources: list[str] | None = None,
 ) -> str | None:
     """Visit and penalty checks, then the finding cap. A hold stores nothing."""
     if not text:
@@ -1189,6 +1257,14 @@ def _release(
     if reason:
         _hold(warning_log, inspection_id, reason)
         return None
+    repeat = repeated_boilerplate(capped or "", sources or [], header=header)
+    if repeat:
+        _hold(warning_log, inspection_id, repeat)
+        return None
+    phrase = summary_boilerplate(capped or "")
+    if phrase:
+        _hold(warning_log, inspection_id, phrase)
+        return None
     return capped
 
 
@@ -1203,15 +1279,92 @@ def _split_problems(problems: list[str]) -> tuple[list[str], list[str]]:
     return holds, warns
 
 
+_CA_RULE = re.compile(r"\b(?:must|shall|Title 22)\b|\bSection\s+\d{4,}", re.I)
+_CA_BANNER = re.compile(r"Inspection Details:|Severity Level|Scope:|Visits:", re.I)
+_VISIT_LEAD = re.compile(r"\bconducted\b.{0,80}\binspection\b", re.I)
+_OBSERVED_ACT = re.compile(
+    r"\b(?:failed|did not|was not|were not|without|missing|unlocked|expired)\b",
+    re.I,
+)
+
+
+def _usable_observation(text: str) -> str:
+    """One observed sentence. A regulation or section sentence is not one.
+
+    A visit line in front of a severity banner is not the observation.
+    """
+    sentence = regulator_sentence(text)
+    if not sentence:
+        return ""
+    if is_regulation_text(sentence) or _CA_RULE.search(sentence):
+        return ""
+    if (
+        _CA_BANNER.search(text or "")
+        and _VISIT_LEAD.search(sentence)
+        and not _OBSERVED_ACT.search(sentence)
+    ):
+        return ""
+    return sentence
+
+
+def _ca_observed_pair(row: dict | None) -> tuple[str, str]:
+    """The inspector's narrative, or deficiency text that is not the regulation.
+
+    Returns (sentence, source). Empty when the citation has no observed sentence.
+    """
+    if not row:
+        return "", ""
+    candidates: list[str] = []
+    narrative = str(row.get("inspector_narrative") or "").strip()
+    if narrative:
+        candidates.append(narrative)
+    description = str(row.get("description") or "").strip()
+    if description and not is_regulation_text(description) and not _CA_RULE.search(description):
+        candidates.append(description)
+    for text in candidates:
+        sentence = _usable_observation(text)
+        if sentence:
+            return sentence, text
+    return "", ""
+
+
 def _regulator_for_span(span: str, row: dict | None, state_code: str) -> str:
-    """Copy the regulator's sentence for one finding. California uses the deficiency text."""
+    """Copy the regulator's sentence for one finding.
+
+    California uses the inspector's narrative or the deficiency text, never the
+    cited regulation. No observed sentence means there is nothing to copy.
+    """
     state = (state_code or "").upper()
-    if state == "CA" and row and str(row.get("description") or "").strip():
-        return regulator_sentence(str(row["description"]), row=row)
+    if state == "CA":
+        sentence, _source = _ca_observed_pair(row)
+        return sentence
     if state == "MN":
         evidence, _how = evidence_text(span)
         return regulator_sentence(evidence or span, row=row)
     return regulator_sentence(span, row=row)
+
+
+def _prepare_fallback(sentence: str, span: str, state_code: str) -> tuple[str, str | None]:
+    """Keep a fallback sentence, with staff and resident codes replaced.
+
+    The copy check uses the sentence as the report wrote it. Codes are replaced
+    after that. A code that is still there holds the row.
+    """
+    if not sentence:
+        if (state_code or "").upper() == "CA":
+            return "", "no_per_finding_text"
+        return "", None
+    why = (
+        fallback_problem(sentence, span)
+        or duty_problem(sentence, span, state_code)
+        or _finding_block(sentence, state_code, span)
+    )
+    if why:
+        return "", why
+    cleaned = scrub_person_codes(sentence)
+    if identifier_problem(cleaned):
+        return "", "resident or staff identifier"
+    return cleaned, None
 
 
 def _regulator_summary(
@@ -1236,6 +1389,22 @@ def _regulator_summary(
     if rows:
         for row in rows:
             code = "" if row.get("code") is None else str(row.get("code")).strip()
+            if (state_code or "").upper() == "CA":
+                sentence, source = _ca_observed_pair(row)
+                if not sentence:
+                    if blocked is not None:
+                        blob = " ".join(
+                            str(row.get(key) or "")
+                            for key in ("inspector_narrative", "description", "status")
+                        )
+                        blocked.append(
+                            "tag or metadata dump"
+                            if tag_dump_problem(blob)
+                            else "no_per_finding_text"
+                        )
+                    return None, []
+                pairs.append((sentence, source))
+                continue
             span = (row.get("inspector_narrative") or "").strip()
             if len(span) < 40:
                 span = (mn_evidence(narrative, code) or tag_span(narrative, code) or span)
@@ -1279,19 +1448,18 @@ def _regulator_summary(
         if blocked is not None and any(tag_dump_problem(span) for _sentence, span in pairs):
             blocked.append("tag or metadata dump")
         return None, []
+    cleaned_pairs: list[tuple[str, str]] = []
     for sentence, span in pairs:
         if not sentence:
             continue
-        why = (
-            fallback_problem(sentence, span)
-            or duty_problem(sentence, span, state_code)
-            or identifier_problem(sentence)
-            or _finding_block(sentence, state_code, span)
-        )
+        cleaned, why = _prepare_fallback(sentence, span, state_code)
         if why:
             if blocked is not None:
                 blocked.append(why)
             return None, []
+        if cleaned:
+            cleaned_pairs.append((cleaned, span))
+    sentences = [sentence for sentence, _span in cleaned_pairs]
     if followup_amount and followup_letter_date:
         penalty = None
     else:
@@ -1344,6 +1512,7 @@ def _describe_each_finding(
         code = "" if row.get("code") is None else str(row.get("code")).strip()
         if code:
             rows_by_code[code] = row
+    citation_tags = _citation_tags(state_code, defs)
     pieces: list[str] = []
     warnings: list[str] = []
     blocked: str | None = None
@@ -1393,6 +1562,7 @@ def _describe_each_finding(
             record_date,
             span,
             deficiency_instruction,
+            citation_tags,
         )
         user = user + "\n\nThis call covers one finding only. Tag: " + code + ". Reply with a JSON list of one object."
         description, holds, warns = _one_call(user, span)
@@ -1413,11 +1583,7 @@ def _describe_each_finding(
                 description = ""
             else:
                 description = _regulator_for_span(span, rows_by_code.get(code), state_code)
-                why = (
-                    fallback_problem(description, span)
-                    or duty_problem(description, span, state_code)
-                    or _finding_block(description, state_code, span)
-                )
+                description, why = _prepare_fallback(description, span, state_code)
                 if why:
                     blocked = why
                 warns = [f"fallback to regulator wording: {code}"]
@@ -1559,6 +1725,7 @@ def summarize(
             inspection_id=inspection_id,
             header=_header_for(text),
             findings=findings,
+            sources=_finding_sources(narrative, state_code, defs, d_tags),
         )
     if deficiency_count == 0 and not d_tags:
         # The fixed line is only for a published, non-Texas report that says so.
@@ -1621,6 +1788,7 @@ def summarize(
     else:
         deficiency_instruction = ""
     system = DESCRIBE_SYSTEM_PROMPT
+    citation_tags = _citation_tags(state_code, defs)
     overhead = _user_message(
         inspection_type,
         is_complaint,
@@ -1770,6 +1938,7 @@ def summarize(
                 record_date,
                 narrative,
                 deficiency_instruction,
+                citation_tags,
             )
         )
     # Long report: every character goes to some chunk. Code merges verbatim quotes,
@@ -1800,6 +1969,7 @@ def summarize(
             record_date,
             _MERGED_PREFIX + render_items(merged),
             deficiency_instruction,
+            citation_tags,
         )
     )
 
