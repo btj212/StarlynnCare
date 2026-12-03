@@ -1,0 +1,889 @@
+[
+  {
+    "license": "0000001739",
+    "this_letter_date": "2026-08-14",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-25",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-78A-2471",
+      "388-78A-2474",
+      "388-78A-2484"
+    ],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Follow-up on 2026-08-14 found no deficiencies. The statement it closes was completed 2026-06-25, after on-site data collection on 2026-06-16, 2026-06-17, and 2026-06-18. The three assisted-living requirements are the corrected list."
+  },
+  {
+    "license": "0000753898",
+    "this_letter_date": "2026-03-25",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-02-04",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10135",
+      "388-76-10198",
+      "388-76-10506",
+      "388-76-10532"
+    ],
+    "back_in_compliance_date": "2026-03-21",
+    "older_statement_sections": [],
+    "note": "The cover list and the statement name the same four requirements. 388-/6 in the scan is 388-76."
+  },
+  {
+    "license": "0000754022",
+    "this_letter_date": "2026-04-30",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-03-09",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10290",
+      "388-76-10685"
+    ],
+    "back_in_compliance_date": "2026-03-21",
+    "older_statement_sections": [
+      "388-76-10146",
+      "388-76-10198",
+      "388-76-10380",
+      "388-76-10530",
+      "388-76-10650",
+      "388-76-10750",
+      "388-76-10780",
+      "388-76-10810",
+      "388-76-10845"
+    ],
+    "note": "This letter closes the follow-up report dated 2026-03-09. Both open requirements were previously cited on 2026-01-22. The longer parse is the original statement, compliance determination 70927. 388-112A-0610 is named beside 388-76-10146 and is not on the corrected list."
+  },
+  {
+    "license": "0000754347",
+    "this_letter_date": "2026-01-12",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2025-11-17",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10463",
+      "388-76-10650"
+    ],
+    "back_in_compliance_date": "2026-01-02",
+    "older_statement_sections": [],
+    "note": "Both codes are on the cover, and each has a not-met finding in the statement."
+  },
+  {
+    "license": "0000754358",
+    "this_letter_date": "2026-07-10",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-12",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10400"
+    ],
+    "back_in_compliance_date": "2026-06-30",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-06-12. The corrected line is 388-76-10400."
+  },
+  {
+    "license": "0000754466",
+    "this_letter_date": "2024-12-06",
+    "letter_kind": "consultation",
+    "letter_count": 0,
+    "cited_report_date": "2024-12-06",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Full inspection on 2024-12-06. The letter says these were consultations and were not cited: 388-76-10530, 388-76-10198, 388-76-10191."
+  },
+  {
+    "license": "0000754541",
+    "this_letter_date": "2024-08-12",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2024-06-17",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10475"
+    ],
+    "back_in_compliance_date": "2024-06-25",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2024-06-17. One requirement, 388-76-10475."
+  },
+  {
+    "license": "0000754652",
+    "this_letter_date": "2024-01-22",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2023-10-05",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-112A-0200",
+      "388-76-10161",
+      "388-76-10165",
+      "388-76-10191",
+      "388-76-10198",
+      "388-76-10265",
+      "388-76-10320",
+      "388-76-10380",
+      "388-76-10430",
+      "388-76-10530",
+      "388-76-10750",
+      "388-76-10810",
+      "388-76-10895"
+    ],
+    "back_in_compliance_date": "2023-11-10",
+    "older_statement_sections": [],
+    "note": "Thirteen distinct requirements on the 2023-10-05 full report, each with its own not-met finding. 388-112A-0200 is one of them. A count of 12 leaves that code out."
+  },
+  {
+    "license": "0000754690",
+    "this_letter_date": "2024-10-17",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2024-09-18",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10475",
+      "388-76-10485",
+      "388-76-10490",
+      "388-76-10750"
+    ],
+    "back_in_compliance_date": "2024-08-30",
+    "older_statement_sections": [],
+    "note": "Cover list and the statement agree on these four requirements."
+  },
+  {
+    "license": "0000754760",
+    "this_letter_date": "2026-02-18",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-02-03",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10485"
+    ],
+    "back_in_compliance_date": "2026-02-12",
+    "older_statement_sections": [
+      "388-76-10490",
+      "388-76-10805",
+      "388-76-10810"
+    ],
+    "note": "Closes the follow-up report dated 2026-02-03. The other parsed codes are in the earlier statement. 388-76-10885 is a misread."
+  },
+  {
+    "license": "0000754835",
+    "this_letter_date": "2026-03-30",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-02-12",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10015",
+      "388-76-10750"
+    ],
+    "back_in_compliance_date": "2026-03-29",
+    "older_statement_sections": [
+      "388-76-10198",
+      "388-76-10201",
+      "388-76-10315",
+      "388-76-10320",
+      "388-76-10380",
+      "388-76-10430",
+      "388-76-10490",
+      "388-76-10895"
+    ],
+    "note": "Closes the follow-up report dated 2026-02-12. The cover lists 388-76-10015 and 388-76-10750. The other codes are in the earlier statement."
+  },
+  {
+    "license": "0000754922",
+    "this_letter_date": "2023-12-11",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2023-10-13",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10225"
+    ],
+    "back_in_compliance_date": "2023-11-08",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2023-10-13."
+  },
+  {
+    "license": "0000754935",
+    "this_letter_date": "2026-05-26",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-04-07",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10430"
+    ],
+    "back_in_compliance_date": "2026-05-18",
+    "older_statement_sections": [
+      "388-76-10181",
+      "388-76-10310",
+      "388-76-10895"
+    ],
+    "note": "Closes the follow-up report dated 2026-04-07. The other parsed codes are in the earlier statement."
+  },
+  {
+    "license": "0000754984",
+    "this_letter_date": "2026-07-20",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-01",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10350",
+      "388-76-10375",
+      "388-76-10380"
+    ],
+    "back_in_compliance_date": "2026-07-14",
+    "older_statement_sections": [],
+    "note": "The complaint report date on the statement and in the sentence is 2026-06-01. The compliance-determination completion date printed beside it is 2026-06-04. 388-78-10375 is a misread of 388-76-10375. 388-/6-10350 is 388-76-10350."
+  },
+  {
+    "license": "0000755113",
+    "this_letter_date": "2026-09-11",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-07-31",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10198",
+      "388-76-10360"
+    ],
+    "back_in_compliance_date": "2026-08-31",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-07-31."
+  },
+  {
+    "license": "0000755190",
+    "this_letter_date": "2026-08-04",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-05-06",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10225"
+    ],
+    "back_in_compliance_date": "2026-05-14",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-05-06."
+  },
+  {
+    "license": "0000755227",
+    "this_letter_date": "2026-09-21",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-08-06",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10340"
+    ],
+    "back_in_compliance_date": "2026-07-24",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-08-06."
+  },
+  {
+    "license": "0000755382",
+    "this_letter_date": "2025-09-10",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2025-09-10",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "One-page letter. Full inspection on 2025-09-10. The department found no deficiencies."
+  },
+  {
+    "license": "0000755429",
+    "this_letter_date": "2026-09-28",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-08-19",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10485"
+    ],
+    "back_in_compliance_date": "2026-08-20",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-08-19."
+  },
+  {
+    "license": "0000755464",
+    "this_letter_date": "2026-07-14",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-05-19",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10205",
+      "388-76-10530"
+    ],
+    "back_in_compliance_date": "2026-06-01",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-05-19. Corrected requirements are 388-76-10205 and 388-76-10530."
+  },
+  {
+    "license": "0000755477",
+    "this_letter_date": "2026-02-25",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-01-06",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10475"
+    ],
+    "back_in_compliance_date": "2026-01-15",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-01-06."
+  },
+  {
+    "license": "0000755514",
+    "this_letter_date": "2025-09-19",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2025-08-22",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10485"
+    ],
+    "back_in_compliance_date": "2025-08-24",
+    "older_statement_sections": [],
+    "note": "License on the letter is 755514. One statement header read 755512."
+  },
+  {
+    "license": "0000755587",
+    "this_letter_date": "2025-07-29",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2025-07-29",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "The header, compliance determination 63121, and the inspection sentence all say 2025-07-29. An earlier read of 2025-07-23 does not match the page. The department found no deficiencies."
+  },
+  {
+    "license": "0000755641",
+    "this_letter_date": "2025-10-10",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2025-10-10",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "The queued file 64892-ew.pdf is a 404. The forms page now posts the same compliance determination 64892 as 64892 - ec.pdf. That letter is a full inspection on 2025-10-10 and the department found no deficiencies."
+  },
+  {
+    "license": "0000755689",
+    "this_letter_date": "2026-10-06",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-08-31",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10225"
+    ],
+    "back_in_compliance_date": "2026-10-03",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-08-31."
+  },
+  {
+    "license": "0000755723",
+    "this_letter_date": "2026-06-16",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-04-24",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10355",
+      "388-76-10463"
+    ],
+    "back_in_compliance_date": "2026-05-05",
+    "older_statement_sections": [
+      "388-76-10490",
+      "388-76-10810"
+    ],
+    "note": "Closes the follow-up report dated 2026-04-24. The other parsed codes are in the earlier statement."
+  },
+  {
+    "license": "0000755875",
+    "this_letter_date": null,
+    "letter_kind": null,
+    "letter_count": null,
+    "cited_report_date": null,
+    "cited_report_kind": null,
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Source file missing at DSHS. The forms page still links 68809 71636-ew.pdf and that address returns the DSHS 404 page."
+  },
+  {
+    "license": "0000755924",
+    "this_letter_date": "2024-10-22",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2024-10-22",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "One-page letter. Full inspection on 2024-10-22. The department found no deficiencies."
+  },
+  {
+    "license": "0000755954",
+    "this_letter_date": "2026-03-18",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-02-24",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10025"
+    ],
+    "back_in_compliance_date": "2026-03-10",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-02-24."
+  },
+  {
+    "license": "0000756148",
+    "this_letter_date": "2026-05-26",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-04-08",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10146",
+      "388-76-10161",
+      "388-76-10165",
+      "388-76-10181",
+      "388-76-10198",
+      "388-76-10221",
+      "388-76-10265",
+      "388-76-10320",
+      "388-76-10375",
+      "388-76-10430",
+      "388-76-10522",
+      "388-76-10532",
+      "388-76-10650",
+      "388-76-10750",
+      "388-76-10810",
+      "388-76-10840"
+    ],
+    "back_in_compliance_date": "2026-05-01",
+    "older_statement_sections": [],
+    "note": "The corrected list on the letter is these sixteen requirements for the full report dated 2026-04-08."
+  },
+  {
+    "license": "0000756166",
+    "this_letter_date": "2024-12-31",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2024-12-31",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Header, compliance determination 51872, and the inspection sentence all say 2024-12-31. License 756166. The department found no deficiencies. A read of 12/9/2024 does not match the page."
+  },
+  {
+    "license": "0000754896",
+    "this_letter_date": "2024-02-08",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2023-11-27",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-112A-0200",
+      "388-112A-0610",
+      "388-76-10135",
+      "388-76-10165",
+      "388-76-10285",
+      "388-76-10380",
+      "388-76-10415",
+      "388-76-10895"
+    ],
+    "back_in_compliance_date": "2023-12-29",
+    "older_statement_sections": [],
+    "note": "Cover list for the full report dated 2023-11-27. 388-112A-0619 in the statement text is a misread of 388-112A-0610."
+  },
+  {
+    "license": "0000756250",
+    "this_letter_date": "2025-01-17",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2024-12-18",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10485"
+    ],
+    "back_in_compliance_date": "2024-12-24",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2024-12-18."
+  },
+  {
+    "license": "0000756205",
+    "this_letter_date": "2026-07-20",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-01",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10375",
+      "388-76-10650"
+    ],
+    "back_in_compliance_date": "2026-07-11",
+    "older_statement_sections": [
+      "388-76-10161",
+      "388-76-10165",
+      "388-76-10198",
+      "388-76-10800",
+      "388-76-10805",
+      "388-76-10810",
+      "388-76-10895",
+      "388-76-10900"
+    ],
+    "note": "Closes the follow-up report dated 2026-06-01. The other parsed codes are in the earlier statement. 388-76-10808 is a misread."
+  },
+  {
+    "license": "0000756307",
+    "this_letter_date": "2026-07-17",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-05-29",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10161",
+      "388-76-10375",
+      "388-76-10650",
+      "388-76-10750",
+      "388-76-10810"
+    ],
+    "back_in_compliance_date": "2026-07-13",
+    "older_statement_sections": [
+      "388-76-10015",
+      "388-76-10198",
+      "388-76-10230",
+      "388-76-10320"
+    ],
+    "note": "Closes the follow-up report dated 2026-05-29. The cover lists these five requirements. The other parsed codes are in the earlier statement."
+  },
+  {
+    "license": "0000756517",
+    "this_letter_date": "2026-01-27",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2025-11-17",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10430"
+    ],
+    "back_in_compliance_date": "2025-11-24",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2025-11-17."
+  },
+  {
+    "license": "0000756715",
+    "this_letter_date": "2026-09-23",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-08-25",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10750",
+      "388-76-10805"
+    ],
+    "back_in_compliance_date": "2026-08-16",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2026-08-25. 388-76-40759 in the statement text is a misread of 388-76-10750."
+  },
+  {
+    "license": "0000756718",
+    "this_letter_date": "2026-09-23",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-08-24",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10315",
+      "388-76-10585",
+      "388-76-10730"
+    ],
+    "back_in_compliance_date": "2026-09-21",
+    "older_statement_sections": [],
+    "note": "388-76-10888 is a misread of 388-76-10585. On-site data collection was 2026-08-19. The full report date is 2026-08-24."
+  },
+  {
+    "license": "0000757011",
+    "this_letter_date": "2026-03-09",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-02-19",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10285",
+      "388-76-10650",
+      "388-76-10900"
+    ],
+    "back_in_compliance_date": "2026-02-14",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2026-02-19."
+  },
+  {
+    "license": "0000757028",
+    "this_letter_date": "2024-09-19",
+    "letter_kind": "full",
+    "letter_count": 0,
+    "cited_report_date": "2024-09-19",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "One-page letter. Full inspection on 2024-09-19. The department found no deficiencies."
+  },
+  {
+    "license": "0000757256",
+    "this_letter_date": "2025-06-11",
+    "letter_kind": "consultation",
+    "letter_count": 0,
+    "cited_report_date": "2025-06-11",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Full inspection on 2025-06-11. The letter says these were consultations and were not cited: 388-112A-0118, 388-76-10198, 388-112A-0720, 388-76-10135, 388-76-10315, 388-76-10320."
+  },
+  {
+    "license": "0000757326",
+    "this_letter_date": "2025-08-28",
+    "letter_kind": "consultation",
+    "letter_count": 0,
+    "cited_report_date": "2025-08-28",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Full inspection on 2025-08-28. Consultation on 388-76-10265. The letter says it was not cited. The home corrected it during the visit."
+  },
+  {
+    "license": "0000757339",
+    "this_letter_date": "2026-07-20",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-18",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10485",
+      "388-76-10750"
+    ],
+    "back_in_compliance_date": "2026-07-20",
+    "older_statement_sections": [
+      "388-76-10350",
+      "388-76-10375",
+      "388-76-10506"
+    ],
+    "note": "Closes the follow-up report dated 2026-06-18. 388-78-10350 is a misread of 388-76-10350, which is in the earlier statement."
+  },
+  {
+    "license": "0000757379",
+    "this_letter_date": "2025-08-20",
+    "letter_kind": "consultation",
+    "letter_count": 0,
+    "cited_report_date": "2025-08-20",
+    "cited_report_kind": "full",
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Full inspection on 2025-08-20. Consultation on 388-76-10380. The letter says it was not cited."
+  },
+  {
+    "license": "0000757554",
+    "this_letter_date": "2025-06-30",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2025-05-21",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-112A-0400",
+      "388-76-10130",
+      "388-76-10191"
+    ],
+    "back_in_compliance_date": "2025-07-05",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2025-05-21. The cover also names 388-112A-0400."
+  },
+  {
+    "license": "0000757826",
+    "this_letter_date": "2026-07-24",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-05-26",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10225"
+    ],
+    "back_in_compliance_date": "2026-06-04",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-05-26."
+  },
+  {
+    "license": "0000758002",
+    "this_letter_date": "2026-04-24",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-03-04",
+    "cited_report_kind": "follow_up",
+    "cited_report_sections": [
+      "388-76-10198",
+      "388-76-10430"
+    ],
+    "back_in_compliance_date": "2026-03-11",
+    "older_statement_sections": [
+      "388-76-10360",
+      "388-76-10375",
+      "388-76-10475",
+      "388-76-10532",
+      "388-76-10540",
+      "388-76-10895"
+    ],
+    "note": "Closes the follow-up report dated 2026-03-04. The other parsed codes are in the earlier statement."
+  },
+  {
+    "license": "0000758036",
+    "this_letter_date": "2025-10-08",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2025-09-17",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10225"
+    ],
+    "back_in_compliance_date": "2025-09-15",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2025-09-17."
+  },
+  {
+    "license": "0000758254",
+    "this_letter_date": "2026-06-03",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-03-20",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10545"
+    ],
+    "back_in_compliance_date": "2026-04-10",
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-03-20."
+  },
+  {
+    "license": "0000758268",
+    "this_letter_date": "2026-02-11",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-01-22",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10650"
+    ],
+    "back_in_compliance_date": "2026-02-06",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2026-01-22."
+  },
+  {
+    "license": "0000758271",
+    "this_letter_date": "2026-07-06",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-04-24",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10191",
+      "388-76-10198",
+      "388-76-10201",
+      "388-76-10360",
+      "388-76-10430",
+      "388-76-10522",
+      "388-76-10532",
+      "388-76-10750",
+      "388-76-10810",
+      "388-76-10840",
+      "388-76-10845",
+      "388-76-10850"
+    ],
+    "back_in_compliance_date": "2026-06-05",
+    "older_statement_sections": [],
+    "note": "The cover list is these twelve requirements. The parse added 388-76-10890 and dropped 388-76-10191, 388-76-10360, 388-76-10522, 388-76-10845, and 388-76-10850."
+  },
+  {
+    "license": "0000758291",
+    "this_letter_date": "2026-08-13",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-07-23",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10805"
+    ],
+    "back_in_compliance_date": "2026-07-27",
+    "older_statement_sections": [],
+    "note": "Closes the full report dated 2026-07-23."
+  },
+  {
+    "license": "0000758443",
+    "this_letter_date": "2026-07-21",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-06-22",
+    "cited_report_kind": "complaint",
+    "cited_report_sections": [
+      "388-76-10430"
+    ],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Closes the complaint report dated 2026-06-22. The sentence says the home is back in compliance as of, and no date follows."
+  },
+  {
+    "license": "0000758587",
+    "this_letter_date": null,
+    "letter_kind": null,
+    "letter_count": null,
+    "cited_report_date": null,
+    "cited_report_kind": null,
+    "cited_report_sections": [],
+    "back_in_compliance_date": null,
+    "older_statement_sections": [],
+    "note": "Source file missing at DSHS. The forms page still links the amended investigation PDF and that address returns the DSHS 404 page."
+  },
+  {
+    "license": "0000755665",
+    "this_letter_date": "2026-05-06",
+    "letter_kind": "follow_up",
+    "letter_count": 0,
+    "cited_report_date": "2026-03-06",
+    "cited_report_kind": "full",
+    "cited_report_sections": [
+      "388-76-10165",
+      "388-76-10265",
+      "388-76-10285",
+      "388-76-10350",
+      "388-76-10380",
+      "388-76-10430",
+      "388-76-10490",
+      "388-76-10522",
+      "388-76-10532",
+      "388-76-10650",
+      "388-76-10715",
+      "388-76-10750"
+    ],
+    "back_in_compliance_date": "2026-04-19",
+    "older_statement_sections": [],
+    "note": "The cover list is these twelve requirements. The parse dropped 388-76-10285. 388-76-10522 continues on the next line of the cover list."
+  }
+]
