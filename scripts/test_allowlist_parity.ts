@@ -8,7 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { listingBucket, LICENSE_TYPE_ALLOWLIST } from "../src/lib/facility/productionAllowList.ts";
-import { eligibleUnderNewGate, cohortSeverityStats } from "../src/lib/facility/peerCohort.ts";
+import { eligibleUnderNewGate, cohortSeverityStats, valueRulePasses } from "../src/lib/facility/peerCohort.ts";
 import {
   ANY_INSPECTION_EXISTS_SQL,
   hasAnyInspection,
@@ -78,6 +78,45 @@ const live = {
   licenseType: "Assisted Living Home",
   name: "Sakina Assisted Living Care LLC",
 };
+const complete = {
+  phone: "555-0100",
+  street: "1 Main St",
+  latitude: 33.4,
+  longitude: -112,
+  freshVisit: true,
+  reportOrDeficiency: true,
+};
+const mc = {
+  id: "mc-new",
+  beds: 12,
+  servesMemoryCare: true,
+  licenseStatus: "LICENSED",
+  mcReviewStatus: "auto_published",
+  fresh: true,
+  publishable: false,
+  stateCode: "CA",
+  licenseType: "RCFE",
+  name: "Pasadena Villa",
+  inspectionCount: 1,
+};
+assert.equal(valueRulePasses({ ...complete, phone: null }), false);
+assert.equal(valueRulePasses({ ...complete, reportOrDeficiency: false }), false);
+assert.equal(valueRulePasses({ ...complete, latitude: null }), false);
+assert.equal(valueRulePasses({ ...complete, street: "  " }), false);
+assert.equal(valueRulePasses({ ...complete, freshVisit: false }), false);
+assert.equal(valueRulePasses(complete), true);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses({ ...complete, phone: " " }) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses({ ...complete, reportOrDeficiency: false }) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses({ ...complete, longitude: null }) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses({ ...complete, street: "" }) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, fresh: false, passesValue: valueRulePasses(complete) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses({ ...complete, freshVisit: false }) }), false);
+assert.equal(eligibleUnderNewGate({ ...mc, passesValue: valueRulePasses(complete) }), true);
+assert.equal(
+  eligibleUnderNewGate({ ...mc, publishable: true, passesValue: valueRulePasses({ ...complete, phone: null }) }),
+  true,
+);
+assert.equal(sql.includes("COALESCE(serves_memory_care, false)"), false);
 assert.equal(eligibleUnderNewGate({ ...live, inspectionCount: 0 }), true);
 assert.equal(eligibleUnderNewGate({ ...live, inspectionCount: 1 }), false);
 assert.equal(eligibleUnderNewGate({ ...live, publishable: false, inspectionCount: 0 }), false);

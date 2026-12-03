@@ -398,24 +398,19 @@ def new_home_rule_sql() -> str:
             )
           )
         )
-        AND (
-          COALESCE(serves_memory_care, false)
-          OR (
-            EXISTS (
-              SELECT 1 FROM inspections i
-              WHERE i.facility_id = facilities.id
-                AND i.inspection_date >= (CURRENT_DATE - make_interval(months => ({value_months})))
-                AND (
-                  inspection_has_real_narrative(i.id)
-                  OR EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id)
-                )
+        AND EXISTS (
+          SELECT 1 FROM inspections i
+          WHERE i.facility_id = facilities.id
+            AND i.inspection_date >= (CURRENT_DATE - make_interval(months => ({value_months})))
+            AND (
+              inspection_has_real_narrative(i.id)
+              OR EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id)
             )
-            AND nullif(btrim(coalesce(phone_override, phone, '')), '') IS NOT NULL
-            AND nullif(btrim(coalesce(street, '')), '') IS NOT NULL
-            AND latitude IS NOT NULL
-            AND longitude IS NOT NULL
-          )
         )
+        AND nullif(btrim(coalesce(phone_override, phone, '')), '') IS NOT NULL
+        AND nullif(btrim(coalesce(street, '')), '') IS NOT NULL
+        AND latitude IS NOT NULL
+        AND longitude IS NOT NULL
       )
     )"""
 
@@ -438,6 +433,27 @@ def license_type_sql(
         return ""
     listed = ", ".join(f"'{code}'" for code in states)
     return "AND (state_code NOT IN (" + listed + ") OR " + " OR ".join(clauses) + ")"
+
+
+def value_rule_passes(
+    *,
+    phone: str | None = None,
+    phone_override: str | None = None,
+    street: str | None = None,
+    latitude: float | None = None,
+    longitude: float | None = None,
+    fresh_visit: bool = False,
+    report_or_deficiency: bool = False,
+) -> bool:
+    """Phone, street, lat/lng, a fresh visit, and report text or a deficiency.
+
+    Same pieces as the SQL in new_home_rule_sql. A memory-care label is not
+    one of the pieces.
+    """
+    phone_ok = (phone_override or phone or "").strip() != ""
+    street_ok = (street or "").strip() != ""
+    located = latitude is not None and longitude is not None
+    return phone_ok and street_ok and located and fresh_visit and report_or_deficiency
 
 
 def publishable_from_signals(
@@ -463,9 +479,9 @@ def publishable_from_signals(
     """Mirror of the publishable UPDATE.
 
     A home that is already publishable keeps the previous checks only.
-    A newly added home must be on the license list. A newly added home
-    that is not memory-care labeled also needs the value rule. Texas
-    stays as it is. A CLOSED row that names a successor keeps its flag.
+    A newly added home must be on the license list and pass the value
+    rule, including a memory-care home. Texas stays as it is. A CLOSED
+    row that names a successor keeps its flag.
     """
     if (state_code or "").upper() == "TX":
         return publishable
@@ -497,8 +513,6 @@ def publishable_from_signals(
         ) != "out"
     if not type_ok:
         return False
-    if serves_memory_care:
-        return True
     return bool(passes_value)
 
 

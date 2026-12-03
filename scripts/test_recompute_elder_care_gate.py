@@ -2,9 +2,9 @@
 """The publish gate lists a licensed elder-care or nursing home.
 
 A home that is already published keeps the previous checks. A newly added
-home must be on the approved list. A newly added home that is not labeled
-memory care also needs the value rule. Closed, rejected, and stale homes
-still fail. A CLOSED row that names a successor keeps its flag.
+home, including a memory-care home, must be on the approved list and pass
+the value rule. Closed, rejected, and stale homes still fail. A CLOSED
+row that names a successor keeps its flag.
 """
 
 from __future__ import annotations
@@ -26,6 +26,7 @@ from scrapers.recompute_publishable import (  # noqa: E402
     listing_bucket,
     new_home_rule_sql,
     publishable_from_signals,
+    value_rule_passes,
 )
 
 FAKE = {"CA": ("RESIDENTIAL CARE ELDERLY",)}
@@ -113,7 +114,7 @@ def test_exclude_reasons_mn_exception_or1_and_nursing() -> None:
     assert listing_bucket(state_code="CO", license_type="ALR/BISL", name="Plain Home") == "out"
     assert listing_bucket(state_code="CA", license_type="RCFE", name="A Grand Home Care") == "elder"
     assert _gate(passes_value=False) is False
-    assert _gate(serves_memory_care=True, passes_value=False) is True
+    assert _gate(serves_memory_care=True, passes_value=False) is False
     assert _gate(publishable=True, license_type="PSYCHIATRIC HEALTH FACILITY", passes_value=False) is True
     sql = new_home_rule_sql()
     assert "inspection_has_real_narrative" in sql
@@ -211,6 +212,48 @@ def test_live_home_with_no_inspection_row_keeps_publishable() -> None:
     assert migration.count(ANY_INSPECTION_EXISTS_SQL) >= 3
 
 
+def _complete_value(**overrides: object) -> bool:
+    fields = dict(
+        phone="555-0100",
+        phone_override=None,
+        street="1 Main St",
+        latitude=33.4,
+        longitude=-112.0,
+        fresh_visit=True,
+        report_or_deficiency=True,
+    )
+    fields.update(overrides)
+    return value_rule_passes(**fields)  # type: ignore[arg-type]
+
+
+def test_unpublished_memory_care_needs_the_value_rule() -> None:
+    """A memory-care label does not replace a phone, a report, or a location."""
+    assert _gate(serves_memory_care=True, passes_value=_complete_value(phone=None)) is False
+    assert _gate(
+        serves_memory_care=True,
+        passes_value=_complete_value(report_or_deficiency=False),
+    ) is False
+    assert _gate(serves_memory_care=True, passes_value=_complete_value(latitude=None)) is False
+    assert _gate(serves_memory_care=True, passes_value=_complete_value(street="  ")) is False
+    assert _gate(serves_memory_care=True, fresh=False, passes_value=_complete_value()) is False
+    assert _gate(serves_memory_care=True, passes_value=_complete_value(fresh_visit=False)) is False
+    assert _gate(serves_memory_care=True, passes_value=_complete_value()) is True
+    assert _gate(
+        serves_memory_care=True,
+        publishable=True,
+        passes_value=_complete_value(phone=None),
+    ) is True
+    sql = new_home_rule_sql()
+    assert "COALESCE(serves_memory_care, false)" not in sql
+    assert "inspection_has_real_narrative" in sql
+    assert "deficiencies d" in sql
+    assert "phone_override, phone" in sql
+    assert "street" in sql
+    assert "latitude IS NOT NULL" in sql
+    assert "longitude IS NOT NULL" in sql
+    assert "WHEN 'CA' THEN 36" in sql
+
+
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
     assert license_type_allowed("CA", "GENERAL ACUTE CARE HOSPITAL", FAKE) is False
     assert license_type_allowed("CA", "RESIDENTIAL CARE ELDERLY", FAKE) is True
@@ -238,5 +281,6 @@ if __name__ == "__main__":
     test_home_care_name_is_by_license_type()
     test_az_center_named_home_care_is_synthetic()
     test_live_home_with_no_inspection_row_keeps_publishable()
+    test_unpublished_memory_care_needs_the_value_rule()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

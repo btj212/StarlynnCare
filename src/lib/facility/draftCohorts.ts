@@ -8,6 +8,7 @@ import {
   draftNamedCohortSentence,
   inDraftCohort,
   sizeBand,
+  valueRulePasses,
   type DraftLayerFigures,
   type GateHome,
 } from "@/lib/facility/peerCohort";
@@ -74,9 +75,15 @@ const VALUE_MONTHS: Record<string, number> = {
 };
 
 function contactComplete(row: FacilityRow): boolean {
-  const phone = (row.phone_override || row.phone || "").trim();
-  const street = (row.street || "").trim();
-  return phone.length > 0 && street.length > 0 && row.latitude != null && row.latitude !== "" && row.longitude != null && row.longitude !== "";
+  return valueRulePasses({
+    phone: row.phone,
+    phoneOverride: row.phone_override,
+    street: row.street,
+    latitude: row.latitude,
+    longitude: row.longitude,
+    freshVisit: true,
+    reportOrDeficiency: true,
+  });
 }
 
 function narrativeOk(raw: unknown): boolean {
@@ -88,8 +95,8 @@ function narrativeOk(raw: unknown): boolean {
 }
 
 /**
- * Homes that need the value rule and pass all three tests.
- * Memory-care homes and homes already published are not in this set.
+ * Homes that are not already published and pass the value rule.
+ * A memory-care label does not skip this set.
  */
 async function valuePassIds(
   supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
@@ -101,7 +108,7 @@ async function valuePassIds(
   since.setUTCMonth(since.getUTCMonth() - months);
   const iso = since.toISOString().slice(0, 10);
   const candidates = rows.filter((row) => {
-    if (row.publishable === true || row.serves_memory_care === true) return false;
+    if (row.publishable === true) return false;
     if (!contactComplete(row)) return false;
     const bucket = listingBucket({
       id: row.id,

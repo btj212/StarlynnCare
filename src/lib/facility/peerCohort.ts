@@ -187,7 +187,7 @@ export type GateHome = {
   orFacilityType?: string | null;
   waFacilityType?: string | null;
   moLevelOfCare?: string | null;
-  /** Value rule for a new home that is not memory-care labeled. */
+  /** Value rule for a home that is not already published, including memory care. */
   passesValue?: boolean;
   /**
    * Inspection rows ever. `0` keeps a live home through the freshness check.
@@ -225,8 +225,27 @@ export function eligibleUnderNewGate(
         (allowlist[home.stateCode.toUpperCase()] ?? []).includes((home.licenseType ?? "").trim())
       : listingBucket(home) !== "out";
   if (!typeOk) return false;
-  if (home.servesMemoryCare) return true;
   return home.passesValue === true;
+}
+
+/**
+ * Phone, street, lat/lng, a fresh visit, and report text or a deficiency.
+ * Same pieces as new_home_rule_sql. A memory-care label is not one of them.
+ */
+export function valueRulePasses(input: {
+  phone?: string | null;
+  phoneOverride?: string | null;
+  street?: string | null;
+  latitude?: number | string | null;
+  longitude?: number | string | null;
+  freshVisit: boolean;
+  reportOrDeficiency: boolean;
+}): boolean {
+  const phone = (input.phoneOverride || input.phone || "").trim();
+  const street = (input.street || "").trim();
+  const located =
+    input.latitude != null && input.latitude !== "" && input.longitude != null && input.longitude !== "";
+  return phone.length > 0 && street.length > 0 && located && input.freshVisit && input.reportOrDeficiency;
 }
 
 /**

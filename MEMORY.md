@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
+
+**Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.
+
+**Rejected:** Dropping a live memory-care home that is missing a phone. Leaving a not-yet-listed memory-care home off the value rule. Copying the value rule into the snapshot, which only groups homes that are already listed.
+
+**Source:** Blake, Dec 3 2026, relayed by the Reviewer on PR 289 round 14. No database write.
+
+---
+
 ## 2026-12-03 — A known license code on a sibling card uses the state's name
 
 **Decided:** This replaces the round 12 rule that every short code says "Licensed home". `listLicenseLabel` is still unchanged. On the card only, a known code is the license's plain name, before any "Licensed home" fallback. "Licensed home" is an empty type, Texas TYPE B, or a code that still has no name. Minnesota ALDC says "Assisted living with dementia care license". Minnesota AL or ALF says "Assisted living", and when `mn_dementia_care_licensed` is false the card keeps the chip's sentence "Assisted living (no dementia care license)". AL, ALF, and Illinois ALE say "Assisted living". Washington BH, ALF, and BH/ALF say "Assisted living", not "boarding home". Oregon and Washington AFH say "Adult family home". Oregon RCF and Missouri RCF / RCF* say "Residential care facility". Arizona ALC and ALH say "Assisted Living Center" and "Assisted Living Home". California RCFE, RCFE-CCRC, and RESIDENTIAL CARE ELDERLY say "RCFE" (the chip for the long form still says "RCF"). Pennsylvania special care says "Assisted living - special care". When the chip already names the license in words, the card uses those words, including an Arizona Personal or Supervisory care level. "RCFE" is the only all-caps card label. A card label does not say "memory care".

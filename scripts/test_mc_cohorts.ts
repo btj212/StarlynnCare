@@ -92,7 +92,7 @@ assert.equal(legacy[0]?.kind, "legacy");
 assert.doesNotMatch(legacy[0]?.line ?? "", /memory-care/);
 
 const peers = [
-  home({ id: "mc", servesMemoryCare: true, licenseType: "ALF", name: "Memory ALF" }),
+  home({ id: "mc", servesMemoryCare: true, licenseType: "ALF", name: "Memory ALF", passesValue: true }),
   home({ id: "other", servesMemoryCare: false, licenseType: "ALF", name: "Other ALF", passesValue: true }),
   home({ id: "closed", servesMemoryCare: false, licenseStatus: "CLOSED", licenseType: "ALF" }),
   home({ id: "nf", servesMemoryCare: false, licenseType: "NF", name: "Nursing Home", passesValue: true }),
@@ -505,6 +505,7 @@ const unpublishedAfh = home({
   waFacilityType: "AFH",
   licenseType: null,
   publishable: false,
+  passesValue: true,
   fresh: draftRowIsFresh(waAfh, false, false, 48),
 });
 assert.equal(eligibleUnderNewGate(unpublishedAfh), true);
@@ -578,6 +579,7 @@ async function unapprovedFlagIsNotFresh(): Promise<void> {
         waFacilityType: "AFH",
         licenseType: null,
         publishable: false,
+        passesValue: true,
         fresh: clearFresh,
       }),
     ),
