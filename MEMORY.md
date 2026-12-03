@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — The older-visit count is the loaded list, and the cap is not a client export
+
+**Decided:** The "Show N older visits" control counts `olderVisitCount`: the exact number of visits loaded for that list, minus the visits already rendered. A missing or non-finite head count or rendered count uses the loaded visits that are not shown. The result is an integer at or above 0. Zero hides the control. `PROFILE_VISIBLE_VISITS` is read from `citationWindow.ts`. Window visits the profile did not load stay on the full-record link (`olderWindowVisits`).
+
+**Rejected:** Importing `VISIBLE_VISITS` from `OlderVisits.tsx`. That file is a client component, so the server received a value that is not 25. Subtracting it was NaN, and `slice` treated it as 0, which hid every visit behind the control. Also rejected: adding `olderWindowVisits` into this count. Those rows are not in the list the button opens.
+
+**Source:** Production facility pages, including Lebanon Veterans Home, rendered "Show NaN older visits". No database write.
+
+---
+
 ## 2026-11-30 — The photo caption uses the same visit label
 
 **Decided:** The desktop photo caption on a facility page uses `lastInspectionKindNote`. A complaint-only visit stays "(complaint)". A visit whose official type names another kind uses that full label, lowercased, in the parentheses.

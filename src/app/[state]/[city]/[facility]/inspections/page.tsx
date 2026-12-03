@@ -22,7 +22,8 @@ import { profileRobotsNoindex } from "@/lib/quality/gate";
 import { buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { stateFromSlug } from "@/lib/states";
-import { OlderVisits, VISIBLE_VISITS } from "@/components/facility/profile/OlderVisits";
+import { OlderVisits } from "@/components/facility/profile/OlderVisits";
+import { listedOlderVisits } from "@/lib/facility/olderVisits";
 
 export const revalidate = 3600;
 export const maxDuration = 60;
@@ -104,6 +105,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
 
   const profile = result;
   const { facility, state, cfg, inspections, deficienciesByInspection } = profile;
+  const visitList = listedOlderVisits(inspections);
   const name = facilityDisplayName(facility);
   const legalName = formatFacilityName(facility.name);
   const city = displayCityName(facility.city, facility.city_slug) || state.name;
@@ -187,7 +189,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                 }
               />
               <div className="space-y-6">
-                {inspections.slice(0, VISIBLE_VISITS).map((insp) => {
+                {visitList.shown.map((insp) => {
                   const defs = deficienciesByInspection.get(insp.id) ?? [];
                   return (
                     <section
@@ -212,8 +214,8 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                     </section>
                   );
                 })}
-                <OlderVisits count={Math.max(0, inspections.length - VISIBLE_VISITS)}>
-                  {inspections.slice(VISIBLE_VISITS).map((insp) => {
+                <OlderVisits count={visitList.count}>
+                  {visitList.older.map((insp) => {
                     const defs = deficienciesByInspection.get(insp.id) ?? [];
                     return (
                       <section
