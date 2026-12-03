@@ -1,4 +1,5 @@
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import {
   TEXAS_RECENT_RESULTS,
   texasRecentResultsUnpublished,
@@ -44,7 +45,9 @@ export function formatCopyDate(iso: string): string {
  * Texas keeps its unpublished / not-published sentences.
  */
 export function citationRecordPhrase(input: CitationRecordInput): string {
-  if (input.inspectionRows === 0) return NO_INSPECTION_DATA_AVAILABLE;
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
+    return NO_INSPECTION_DATA_AVAILABLE;
+  }
   const state = input.stateCode ?? "";
   if (texasRecentResultsUnpublished(state, input.inspectionCount, input.windowCount)) {
     return TEXAS_RECENT_RESULTS;

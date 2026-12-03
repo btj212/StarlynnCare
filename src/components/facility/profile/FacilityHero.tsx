@@ -45,6 +45,7 @@ import {
   NO_INSPECTION_DATA_AVAILABLE,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { FacilityPhotoGrid } from "./FacilityPhotoGrid";
@@ -135,7 +136,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
   const sevMetric = snapshot?.metrics.severity ?? null;
-  const noInspectionData = profile.totals.inspectionRows === 0;
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
   const peerPhrase = noInspectionData
     ? null
     : profile.draftCohorts
@@ -179,7 +180,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
           ? "CMS nursing home"
           : "CDPHE assisted living residence"
         : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
-    if (totals.inspectionRows === 0) {
+    if (!hasAnyInspection(totals.inspectionRows)) {
       return `${beds} ${licType}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
     }
     if (texasRecentResultsUnpublished(facility.state_code, totals.inspections, totals.deficiencies)) {
@@ -363,7 +364,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
       ? formatRecordDate(profile.latestComplaint.date, profile.latestComplaint.precision)
       : null;
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
-  const noInspectionData = profile.totals.inspectionRows === 0;
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
   const noReportsPosted =
     !noInspectionData &&
     facility.state_code === "WA" &&

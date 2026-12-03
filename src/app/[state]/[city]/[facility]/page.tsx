@@ -13,6 +13,7 @@ import { displayCityName } from "@/lib/resolveListingRegion";
 import { stateFromSlug } from "@/lib/states";
 
 import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
 import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
@@ -192,7 +193,7 @@ export async function generateFacilityMetadata(
   });
 
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
-  const noInspectionData = profile.totals.inspectionRows === 0;
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
   const noReportsPosted =
     !noInspectionData &&
     facility.state_code === "WA" &&
@@ -402,7 +403,7 @@ export async function FacilityProfilePage(
           </div>
 
           {/* § 02 · Peer comparison — dark band */}
-          {profile.totals.inspectionRows === 0 ? null : (
+          {!hasAnyInspection(profile.totals.inspectionRows) ? null : (
           <div className="order-2 md:order-none">
             <FacilityPeerRank profile={profile} />
           </div>

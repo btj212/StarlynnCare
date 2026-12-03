@@ -18,6 +18,7 @@ import {
   buildFacilitySnippet,
 } from "../src/lib/seo/meta.ts";
 import { withoutZeroInspectionHomes } from "../src/lib/sitemap/buildSitemapEntries.ts";
+import { inspectionCountFromQuery } from "../src/lib/facility/inspectionPresence.ts";
 
 const BANNED = /0 citations|no citations|clean record|no violations|compared to|percentile|citations per bed/i;
 
@@ -115,5 +116,49 @@ const older = citationRecordPhrase({
 });
 assert.match(older, /records we hold/);
 assert.doesNotMatch(older, /No inspection data available/);
+
+let errorMarkup = "not rendered";
+try {
+  inspectionCountFromQuery({ count: null, error: { message: "canceling statement due to statement timeout" } });
+  errorMarkup = renderToStaticMarkup(
+    createElement(InspectionSummary, {
+      lastInspected: null,
+      inspectionCount: 0,
+      citationCount: 0,
+      noInspectionData: true,
+    }),
+  );
+} catch {
+  errorMarkup = "error";
+}
+assert.equal(errorMarkup, "error");
+assert.doesNotMatch(errorMarkup, /No inspection data available/);
+
+const waAnswer = buildFacilityDirectAnswer({
+  name: "Example Adult Family Home",
+  city: "Seattle",
+  stateName: "Washington",
+  stateCode: "WA",
+  regulatorAbbr: "DSHS",
+  licenseNumber: "AFH123",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: null,
+  beds: 6,
+  inspectionRows: 0,
+});
+assert.match(waAnswer ?? "", /No inspection data available/);
+assert.doesNotMatch(waAnswer ?? "", /no DSHS reports posted/i);
+const waSitemap = withoutZeroInspectionHomes(
+  [
+    { id: "wa-afh", slug: "example-adult-family-home" },
+    { id: "wa-visited", slug: "visited-home" },
+  ],
+  new Set(["wa-visited"]),
+);
+assert.deepEqual(
+  waSitemap.map((row) => row.id),
+  ["wa-visited"],
+);
 
 console.log("test_no_inspection_page: ok");

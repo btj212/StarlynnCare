@@ -5,6 +5,7 @@ import { gateApplies, isIndexable, rowsForSitemap, type GateHome, type GateInspe
 import { regionsForState } from "@/lib/regions";
 import { COVERED_STATES } from "@/lib/states";
 import { RESEARCH_INDEX } from "@/lib/content/research";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
 export type SitemapUrlRow = {
   loc: string;
@@ -105,7 +106,7 @@ export function withoutZeroInspectionHomes<T extends { id: string }>(
   rows: T[],
   idsWithAnInspection: ReadonlySet<string>,
 ): T[] {
-  return rows.filter((row) => idsWithAnInspection.has(row.id));
+  return rows.filter((row) => hasAnyInspection(idsWithAnInspection.has(row.id) ? 1 : 0));
 }
 
 async function facilityIdsWithAnInspection(

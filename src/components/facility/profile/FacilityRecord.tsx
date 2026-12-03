@@ -4,6 +4,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { citationRecordPhrase, NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
@@ -292,7 +293,7 @@ function ScopeSeverityGrid({
 
 function recordDeck(profile: FacilityProfile): string {
   const { facility, totals, cfg } = profile;
-  if (totals.inspectionRows === 0) return NO_INSPECTION_DATA_AVAILABLE;
+  if (!hasAnyInspection(totals.inspectionRows)) return NO_INSPECTION_DATA_AVAILABLE;
   const phrase = citationRecordPhrase({
     stateCode: facility.state_code,
     regulatorAbbr: cfg.agencyShort,
@@ -391,7 +392,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           label="The Record"
           title="Reviews & inspection record"
           deck={
-            totals.inspectionRows === 0
+            !hasAnyInspection(totals.inspectionRows)
               ? NO_INSPECTION_DATA_AVAILABLE
               : texasRecentResultsUnpublished(
               profile.facility.state_code,
@@ -412,7 +413,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           }
         />
 
-        {totals.inspectionRows === 0 ? null : (
+        {!hasAnyInspection(totals.inspectionRows) ? null : (
         <>
         {/* Top row: timeline rail (left) + scope×severity grid (right) */}
         <div className={showSeverityGrid ? "grid gap-7 md:grid-cols-[1.6fr_1fr]" : ""}>

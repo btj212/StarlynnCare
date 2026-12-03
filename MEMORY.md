@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — An empty inspection file is not a peer
+
+**Decided:** A home with zero inspection rows stays listed, says "No inspection data available," and stays out of the sitemap. Blake confirmed that for the 351 Washington adult family homes as well as the 12 Arizona homes. Those homes are not peers. They are out of the elder, memory-care, and nursing sets, including the count N, the median, and the percentile. Any `inspections` row counts, dated or not. The same predicate is `hasAnyInspection` / `ANY_INSPECTION_EXISTS_SQL` in `src/lib/facility/inspectionPresence.ts` and `has_any_inspection` / `ANY_INSPECTION_EXISTS_SQL` in `scrapers/recompute_publishable.py`. A failed inspection-count query throws. It does not render the empty-file sentence. This adds to the entry below. It does not unpublish the homes.
+
+**Rejected:** Counting an empty file as severity 0. Treating a query error as zero inspections. Limiting the sentence and the sitemap to Arizona after Blake confirmed Washington.
+
+**Source:** Data Pipeline check of PR 289 at `2e87d98`, and Blake, Dec 3 2026, 9:52 AM PT. No database write.
+
+---
+
 ## 2026-12-03 — A live home with no inspection row stays listed
 
 **Decided:** Freshness does not unpublish a home that is already publishable and has zero inspection rows. A home with any inspection, including one older than the window, gets no such hold. The hold does not publish a home that is not already live. License status, a rejection, the closed-successor hold, and the Texas hold still apply. The page says "No inspection data available" and shows no comparison, chart, or citation count. The sitemap omits that URL. The page stays reachable and is not given a noindex tag. Migration 0089 reads `publishable` and does not recompute it, so the hold is not copied into that file. This replaces the round-6 note that the 12 Arizona homes stay on the freshness drop.

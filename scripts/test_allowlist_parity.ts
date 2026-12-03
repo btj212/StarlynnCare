@@ -8,7 +8,12 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { listingBucket, LICENSE_TYPE_ALLOWLIST } from "../src/lib/facility/productionAllowList.ts";
-import { eligibleUnderNewGate } from "../src/lib/facility/peerCohort.ts";
+import { eligibleUnderNewGate, cohortSeverityStats } from "../src/lib/facility/peerCohort.ts";
+import {
+  ANY_INSPECTION_EXISTS_SQL,
+  hasAnyInspection,
+  inspectionCountFromQuery,
+} from "../src/lib/facility/inspectionPresence.ts";
 
 const python = readFileSync("scrapers/recompute_publishable.py", "utf8");
 const dict = python.slice(
@@ -43,7 +48,11 @@ assert.equal(
   "elder",
 );
 assert.equal(
-  listingBucket({ stateCode: "AZ", licenseType: "Assisted Living Center", name: "Advantage Home Care LLC" }),
+  listingBucket({
+    stateCode: "AZ",
+    licenseType: "Assisted Living Center",
+    name: "Synthetic Plaza Home Care",
+  }),
   "out",
 );
 assert.equal(listingBucket({ stateCode: "WA", waFacilityType: "AFH", name: "A Home Care" }), "elder");
@@ -76,6 +85,34 @@ assert.equal(
   eligibleUnderNewGate({ ...live, licenseStatus: "CLOSED", inspectionCount: 0 }),
   false,
 );
-assert.ok(python.includes("inspections never_inspected"));
+assert.ok(python.includes(ANY_INSPECTION_EXISTS_SQL));
+assert.equal(
+  ANY_INSPECTION_EXISTS_SQL,
+  "EXISTS (SELECT 1 FROM inspections any_inspection WHERE any_inspection.facility_id = facilities.id)",
+);
+assert.equal(ANY_INSPECTION_EXISTS_SQL.includes("inspection_date"), false);
+assert.ok(migration.split(ANY_INSPECTION_EXISTS_SQL).length - 1 >= 3);
+assert.equal(hasAnyInspection(0), false);
+assert.equal(hasAnyInspection(1), true);
+assert.equal(hasAnyInspection(null), false);
+assert.throws(
+  () => inspectionCountFromQuery({ count: 0, error: { message: "canceling statement due to statement timeout" } }),
+  /statement timeout/,
+);
+
+const inspected = [
+  { id: "a", inspectionCount: 1, severity: 1 },
+  { id: "b", inspectionCount: 2, severity: 3 },
+  { id: "c", inspectionCount: 4, severity: 5 },
+];
+const withEmpty = [...inspected, { id: "empty", inspectionCount: 0, severity: 0 }];
+const withoutEmpty = cohortSeverityStats(inspected);
+const includingEmpty = cohortSeverityStats(withEmpty);
+assert.equal(includingEmpty.n, withoutEmpty.n);
+assert.equal(includingEmpty.median, withoutEmpty.median);
+assert.deepEqual(includingEmpty.percentileById, withoutEmpty.percentileById);
+assert.equal(includingEmpty.ids.includes("empty"), false);
+assert.equal(withoutEmpty.n, 3);
+assert.equal(withoutEmpty.median, 3);
 
 console.log("test_allowlist_parity: ok");

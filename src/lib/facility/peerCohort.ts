@@ -5,6 +5,7 @@
  * and do not claim a memory-care-only cohort.
  */
 
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { listingBucket } from "@/lib/facility/productionAllowList";
 
 export type SizeBand = "small" | "medium" | "large" | "xl";
@@ -214,7 +215,8 @@ export function eligibleUnderNewGate(
   if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
   const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
   const reviewOk = home.mcReviewStatus !== "reviewed_reject";
-  const neverInspected = home.publishable && home.inspectionCount === 0;
+  const neverInspected =
+    home.publishable && home.inspectionCount != null && !hasAnyInspection(home.inspectionCount);
   if (!(licensed && reviewOk && (home.fresh || neverInspected))) return false;
   if (home.publishable) return true;
   const typeOk =
@@ -241,7 +243,9 @@ export function draftCohortSizes(
   homes: GateHome[],
   band: SizeBand,
 ): { overall: number; memoryCare: number; nursing: number } {
-  const eligible = homes.filter((home) => inDraftCohort(home) && sizeBand(home.beds) === band);
+  const eligible = homes.filter(
+    (home) => inDraftCohort(home) && sizeBand(home.beds) === band && hasAnyInspection(home.inspectionCount),
+  );
   const nursing = eligible.filter((home) => listingBucket(home) === "nursing");
   const elder = eligible.filter((home) => listingBucket(home) === "elder");
   return {
@@ -327,12 +331,67 @@ export function draftNamedCohortSentence(input: {
   return `Weighted citations per bed: ${value}, against a median of ${median.toFixed(2)} among ${n.toLocaleString("en-US")} ${who}`;
 }
 
+export type CohortMember = {
+  id: string;
+  inspectionCount: number | null;
+  /** Weighted citations per bed. An empty file is not scored as zero. */
+  severity: number;
+};
+
+function medianOf(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid] ?? null;
+  const left = sorted[mid - 1];
+  const right = sorted[mid];
+  if (left == null || right == null) return null;
+  return (left + right) / 2;
+}
+
+/**
+ * Peer N, median, and severity percentile. A home with zero inspection rows
+ * is left out of all three. Percentile matches the snapshot: lower severity
+ * is better, and (1 - percent_rank) * 100. Ties share the lower rank.
+ */
+export function cohortSeverityStats(members: CohortMember[]): {
+  ids: string[];
+  n: number;
+  median: number | null;
+  percentileById: Record<string, number | null>;
+} {
+  const peers = members.filter((member) => hasAnyInspection(member.inspectionCount));
+  const values = peers.map((peer) => peer.severity);
+  const n = peers.length;
+  const percentileById: Record<string, number | null> = {};
+  const distinct = new Set(values);
+  for (const peer of peers) {
+    if (n < 2 || distinct.size < 2) {
+      percentileById[peer.id] = null;
+      continue;
+    }
+    const rank = 1 + values.filter((value) => value < peer.severity).length;
+    percentileById[peer.id] = Math.round((1 - (rank - 1) / (n - 1)) * 100);
+  }
+  return {
+    ids: peers.map((peer) => peer.id),
+    n,
+    median: medianOf(values),
+    percentileById,
+  };
+}
+
 export function cohortSizes(
   homes: GateHome[],
   band: SizeBand,
   allowlist?: Record<string, readonly string[]>,
 ): { overall: number; memoryCare: number; nursing: number } {
-  const eligible = homes.filter((home) => eligibleUnderNewGate(home, allowlist) && sizeBand(home.beds) === band);
+  const eligible = homes.filter(
+    (home) =>
+      eligibleUnderNewGate(home, allowlist) &&
+      sizeBand(home.beds) === band &&
+      hasAnyInspection(home.inspectionCount),
+  );
   const nursing = eligible.filter((home) => listingBucket(home) === "nursing");
   const elder = eligible.filter((home) => listingBucket(home) === "elder");
   return {

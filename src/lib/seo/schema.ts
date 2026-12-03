@@ -17,6 +17,7 @@ import {
 } from "@/lib/seo/editor";
 import { SITE_ORIGIN, canonicalFor } from "@/lib/seo/canonical";
 import { buildFacilitySnippet } from "@/lib/seo/meta";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
@@ -152,7 +153,7 @@ function facilityDescription(
   extras?: FacilitySchemaExtras,
   memoryCare?: MemoryCareBasis,
 ): string {
-  if (extras?.inspectionRows === 0) {
+  if (extras?.inspectionRows != null && !hasAnyInspection(extras.inspectionRows)) {
     return `${facility.name}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
   }
   if (facility.content?.what_families_should_know) {
@@ -1281,7 +1282,7 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   if (secured) pairs.push(secured);
 
   const peer =
-    input.inspectionRows === 0
+    input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)
       ? null
       : input.peerSentence ??
     weightedCitationsPerBedPhrase({

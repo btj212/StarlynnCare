@@ -119,6 +119,18 @@ def get_after_counts(conn: psycopg.Connection, state_code: str) -> dict[str, int
     }
 
 
+# Any inspections row counts, including a row with no date. The TypeScript
+# copy is ANY_INSPECTION_EXISTS_SQL in src/lib/facility/inspectionPresence.ts.
+ANY_INSPECTION_EXISTS_SQL = (
+    "EXISTS (SELECT 1 FROM inspections any_inspection WHERE any_inspection.facility_id = facilities.id)"
+)
+
+
+def has_any_inspection(inspection_count: int | None) -> bool:
+    """A loaded count above zero. None is unknown, not an empty file."""
+    return inspection_count is not None and inspection_count > 0
+
+
 # Same expression the UPDATE writes. Dry-run previews use it too, so a
 # preview does not depend on step 1 having already been committed.
 SERVES_MEMORY_CARE_EXPR = """
@@ -465,7 +477,7 @@ def publishable_from_signals(
     # A live home with no inspection row is not dropped for freshness.
     # One inspection, even an old one, gets no hold. A home that is not
     # live yet is not published by this.
-    never_inspected = publishable and inspection_count == 0
+    never_inspected = publishable and inspection_count is not None and not has_any_inspection(inspection_count)
     if not (licensed and (True or kept) and review_ok and (fresh or never_inspected)):
         return False
     if publishable:
@@ -507,10 +519,7 @@ def _freshness_with_never_inspected_hold(freshness_clause: str) -> str:
             {inner}
             OR (
               publishable = true
-              AND NOT EXISTS (
-                SELECT 1 FROM inspections never_inspected
-                WHERE never_inspected.facility_id = facilities.id
-              )
+              AND NOT {ANY_INSPECTION_EXISTS_SQL}
             )
           )"""
 

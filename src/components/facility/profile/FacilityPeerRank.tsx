@@ -1,4 +1,5 @@
 import type { FacilityProfile, SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { metricCellDisplay, peerPercentileNote } from "@/lib/facility/peerScore";
 import { SectionHead } from "@/components/editorial/SectionHead";
 import {
@@ -134,7 +135,7 @@ function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCel
 }
 
 export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
-  if (profile.totals.inspectionRows === 0) return null;
+  if (!hasAnyInspection(profile.totals.inspectionRows)) return null;
   const { facility, snapshot, state, cfg } = profile;
   const careLabel =
     state.code === "CO" && facility.care_category === "alf_memory_care"

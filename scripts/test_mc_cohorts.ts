@@ -48,6 +48,7 @@ function home(partial: Partial<GateHome> & Pick<GateHome, "id" | "servesMemoryCa
     fresh: true,
     publishable: false,
     stateCode: "OR",
+    inspectionCount: 1,
     ...partial,
   };
 }

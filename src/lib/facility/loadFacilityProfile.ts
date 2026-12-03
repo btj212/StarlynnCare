@@ -17,6 +17,7 @@
 
 import { notFound } from "next/navigation";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import { hasAnyInspection, inspectionCountFromQuery } from "@/lib/facility/inspectionPresence";
 import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
@@ -644,12 +645,15 @@ async function fetchInspectionsAndDeficiencies(
     let query = db
       .from("inspections")
       .select("id", { count: "exact", head: true })
-      .eq("facility_id", facilityId)
-      .lte("inspection_date", today)
-      .not("inspection_date", "is", null);
+      .eq("facility_id", facilityId);
+    // The all-time count is "any row", dated or not. A window count stays dated.
+    if (windowed || complaintsOnly) {
+      query = query.lte("inspection_date", today).not("inspection_date", "is", null);
+    }
     if (windowed) query = query.gte("inspection_date", windowStart);
     if (complaintsOnly) query = query.eq("is_complaint", true);
     const { count, error } = await query;
+    if (!windowed && !complaintsOnly) return inspectionCountFromQuery({ count, error });
     if (error || count == null) {
       console.error("[loadFacilityProfile] inspection count:", error?.message);
       return 0;
@@ -1454,18 +1458,18 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         ? degradedSnapshot?.grade?.composite_percentile ?? null
         : null,
     severityValue:
-      bundle.allTimeInspections === 0 || draftCohorts
+      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
         ? null
         : (degradedSnapshot?.peer_set.n ?? 0) >= 10
           ? degradedSnapshot?.metrics.severity.value ?? null
           : null,
     severityPeerMedian:
-      bundle.allTimeInspections === 0 || draftCohorts
+      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
         ? null
         : (degradedSnapshot?.peer_set.n ?? 0) >= 10
           ? degradedSnapshot?.metrics.severity.peer_median ?? null
           : null,
-    peerSentence: bundle.allTimeInspections === 0 ? null : draftCohorts?.peerSentence ?? null,
+    peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
     memoryCareRecorded: nursingHome ? false : careBasis.recorded,
@@ -1518,7 +1522,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
         inspectionRows: bundle.allTimeInspections,
-        severityValue: bundle.allTimeInspections === 0 ? null : draftCohorts
+        severityValue: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts
           ? null
           : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.value ?? null
@@ -1528,7 +1532,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
           : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.peer_median ?? null
             : null,
-        peerSentence: bundle.allTimeInspections === 0 ? null : draftCohorts?.peerSentence ?? null,
+        peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },
       memoryCare: careBasis,

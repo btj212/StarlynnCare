@@ -18,7 +18,9 @@ sys.path.insert(0, str(ROOT))
 
 from scrapers.mn_elder_exception_ids import MN_ELDER_EXCEPTION_IDS  # noqa: E402
 from scrapers.recompute_publishable import (  # noqa: E402
+    ANY_INSPECTION_EXISTS_SQL,
     LICENSE_TYPE_ALLOWLIST,
+    has_any_inspection,
     license_type_allowed,
     license_type_sql,
     listing_bucket,
@@ -173,6 +175,16 @@ def test_home_care_name_is_by_license_type() -> None:
     assert migration.count(needle) >= 2
 
 
+def test_az_center_named_home_care_is_synthetic() -> None:
+    """No database row is an Assisted Living Center with Home Care in the name."""
+    assert listing_bucket(
+        state_code="AZ",
+        name="Synthetic Plaza Home Care",
+        license_type="Assisted Living Center",
+        facility_id="00000000-0000-0000-0000-000000000000",
+    ) == "out"
+
+
 def test_live_home_with_no_inspection_row_keeps_publishable() -> None:
     """Freshness does not unpublish a live home that has never been inspected."""
     kept = dict(
@@ -184,13 +196,19 @@ def test_live_home_with_no_inspection_row_keeps_publishable() -> None:
         license_type="Assisted Living Home",
         name="Sakina Assisted Living Care LLC",
     )
+    assert has_any_inspection(None) is False
+    assert has_any_inspection(0) is False
+    assert has_any_inspection(1) is True
+    assert "inspection_date" not in ANY_INSPECTION_EXISTS_SQL
     assert _gate(**kept, inspection_count=0) is True
     assert _gate(**kept, inspection_count=1) is False
+    assert _gate(**kept) is False
     assert _gate(**{**kept, "publishable": False}, inspection_count=0) is False
     assert _gate(**{**kept, "license_status": "CLOSED"}, inspection_count=0) is False
     source = (ROOT / "scrapers" / "recompute_publishable.py").read_text()
-    assert "inspections never_inspected" in source
-    assert source.count("publishable = true\n              AND NOT EXISTS") >= 1
+    assert "NOT {ANY_INSPECTION_EXISTS_SQL}" in source
+    migration = (ROOT / "supabase" / "migrations" / "0089_peer_cohort_by_memory_care.sql").read_text()
+    assert migration.count(ANY_INSPECTION_EXISTS_SQL) >= 3
 
 
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
@@ -218,6 +236,7 @@ if __name__ == "__main__":
     test_exclude_reasons_mn_exception_or1_and_nursing()
     test_six_license_strings_and_ts_parity()
     test_home_care_name_is_by_license_type()
+    test_az_center_named_home_care_is_synthetic()
     test_live_home_with_no_inspection_row_keeps_publishable()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

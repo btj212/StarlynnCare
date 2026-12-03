@@ -1,4 +1,5 @@
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
   citationRecordPhrase,
@@ -363,7 +364,7 @@ export function buildFacilityRecordSentence(input: {
   /** Inspection rows ever. Zero is an empty file, not a clean record. */
   inspectionRows?: number | null;
 }): string | null {
-  if (input.inspectionRows === 0) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
   if (
     input.stateCode &&
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
@@ -427,7 +428,7 @@ export function buildFacilityDescription(f: {
   /** Inspection rows ever. Zero omits the peer sentence and any citation count. */
   inspectionRows?: number | null;
 }): string {
-  if (f.inspectionRows === 0) {
+  if (f.inspectionRows != null && !hasAnyInspection(f.inspectionRows)) {
     const sentence = `${f.name} in ${f.city}, ${f.stateName}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
     const full = `${sentence} View the home on StarlynnCare. No referral fees.`;
     return full.length >= MIN_DESC
@@ -536,7 +537,7 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
     regulatorAbbr,
   } = args;
 
-  if (args.inspectionRows === 0) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
+  if (args.inspectionRows != null && !hasAnyInspection(args.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
   const reg = regulatorAbbr?.trim() || REGULATOR_ABBR[stateCode] || "state";
   const citeFrag = citationRecordPhrase({
     stateCode,
@@ -615,7 +616,7 @@ export function buildFacilityDirectAnswer(input: {
     input.earliestInspectionDate != null;
 
   let record: string;
-  if (input.inspectionRows === 0) {
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
     record = `${NO_INSPECTION_DATA_AVAILABLE}.`;
   } else if (
     input.stateCode &&
@@ -664,7 +665,7 @@ export function buildFacilityDirectAnswer(input: {
           basisRecorded: input.basisRecorded,
         }));
 
-  if (input.inspectionRows === 0) {
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
     const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record} StarlynnCare does not take referral fees.`;
     return wordCount(empty) < 40 ? `${empty} The license record is on this page.` : empty;
   }

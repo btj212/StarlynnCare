@@ -1,7 +1,9 @@
 import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { listingBucket } from "@/lib/facility/productionAllowList";
 import {
+  cohortSeverityStats,
   draftCohortSizes,
   draftNamedCohortSentence,
   inDraftCohort,
@@ -155,7 +157,12 @@ async function valuePassIds(
   return passed;
 }
 
-function gateHome(row: FacilityRow, fresh: boolean, passesValue: boolean): GateHome {
+function gateHome(
+  row: FacilityRow,
+  fresh: boolean,
+  passesValue: boolean,
+  inspectionCount: number,
+): GateHome {
   return {
     id: row.id,
     beds: row.beds,
@@ -173,7 +180,34 @@ function gateHome(row: FacilityRow, fresh: boolean, passesValue: boolean): GateH
     waFacilityType: row.wa_facility_type,
     moLevelOfCare: row.mo_level_of_care,
     passesValue,
+    inspectionCount,
   };
+}
+
+/** Any inspections row, with or without a date. A query error throws. */
+async function idsWithAnyInspection(
+  supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
+  ids: string[],
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  const chunk = 150;
+  for (let index = 0; index < ids.length; index += chunk) {
+    const slice = ids.slice(index, index + chunk);
+    const visits = await pageAll<{ facility_id: string }>((from, to) =>
+      supabase
+        .from("inspections")
+        .select("facility_id")
+        .in("facility_id", slice)
+        .order("id")
+        .range(from, to)
+        .then((result) => ({
+          data: (result.data ?? null) as { facility_id: string }[] | null,
+          error: result.error,
+        })),
+    );
+    for (const visit of visits) found.add(visit.facility_id);
+  }
+  return found;
 }
 
 async function pageAll<T>(
@@ -272,6 +306,10 @@ export async function loadDraftCohortCounts(input: {
   }
 
   const valued = await valuePassIds(supabase, facilities, state);
+  const inspectedIds = await idsWithAnyInspection(
+    supabase,
+    facilities.map((row) => row.id),
+  );
   const homes: GateHome[] = facilities.map((row) => {
     let fresh = months == null;
     if (state === "WA" && (row.wa_facility_type ?? "") === "AFH") {
@@ -279,30 +317,38 @@ export async function loadDraftCohortCounts(input: {
     } else if (months != null) {
       fresh = freshIds.has(row.id);
     }
-    return gateHome(row, fresh, valued.has(row.id));
+    return gateHome(row, fresh, valued.has(row.id), inspectedIds.has(row.id) ? 1 : 0);
   });
 
   const band = sizeBand(input.beds);
   const layer = input.nursing ? "nursing" : "elder";
   const members = homes.filter(
-    (home) => inDraftCohort(home) && sizeBand(home.beds) === band && listingBucket(home) === layer,
+    (home) =>
+      inDraftCohort(home) &&
+      sizeBand(home.beds) === band &&
+      listingBucket(home) === layer &&
+      hasAnyInspection(home.inspectionCount),
   );
   const counts = draftCohortSizes(homes, band);
   const scores = await severityByFacility(supabase, members);
   const severityValue = input.facilityId ? scores.get(input.facilityId) ?? null : null;
-  const overallValues = members.map((home) => scores.get(home.id) ?? 0);
-  const memoryValues = members
-    .filter((home) => home.servesMemoryCare)
-    .map((home) => scores.get(home.id) ?? 0);
+  const asMembers = (rows: GateHome[]) =>
+    rows.map((home) => ({
+      id: home.id,
+      inspectionCount: home.inspectionCount ?? 0,
+      severity: scores.get(home.id) ?? 0,
+    }));
+  const overallStats = cohortSeverityStats(asMembers(members));
+  const memoryStats = cohortSeverityStats(asMembers(members.filter((home) => home.servesMemoryCare)));
   const figures: DraftLayerFigures = {
     overallN: counts.overall,
     memoryCareN: counts.memoryCare,
     nursing: input.nursing === true,
     nursingN: counts.nursing,
     severityValue,
-    overallMedian: input.nursing ? null : median(overallValues),
-    memoryCareMedian: input.nursing ? null : median(memoryValues),
-    nursingMedian: input.nursing ? median(overallValues) : null,
+    overallMedian: input.nursing ? null : overallStats.median,
+    memoryCareMedian: input.nursing ? null : memoryStats.median,
+    nursingMedian: input.nursing ? overallStats.median : null,
   };
   return {
     ...figures,
@@ -338,17 +384,6 @@ function severityWeight(severity: number): number {
   if (severity === 2) return 3;
   if (severity === 3) return 10;
   return 25;
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  if (sorted.length % 2 === 1) return sorted[mid] ?? null;
-  const left = sorted[mid - 1];
-  const right = sorted[mid];
-  if (left == null || right == null) return null;
-  return (left + right) / 2;
 }
 
 function bedsForScore(beds: number | null): number {
@@ -482,12 +517,16 @@ export async function loadDraftCityHomes(input: {
     }
   }
   const valued = await valuePassIds(supabase, facilities, state);
+  const inspectedIds = await idsWithAnyInspection(
+    supabase,
+    facilities.map((row) => row.id),
+  );
 
   const listed: DraftCityHome[] = [];
   for (const row of facilities) {
     let fresh = months == null;
     if (months != null) fresh = freshIds.has(row.id);
-    const home = gateHome(row, fresh, valued.has(row.id));
+    const home = gateHome(row, fresh, valued.has(row.id), inspectedIds.has(row.id) ? 1 : 0);
     if (!inDraftCohort(home) || !row.slug || !row.name) continue;
     listed.push({
       id: row.id,
