@@ -42,6 +42,7 @@ import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import {
   citationRecordPhrase,
   facilityPageNoun,
+  NO_INSPECTION_DATA_AVAILABLE,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
@@ -134,7 +135,10 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
   const sevMetric = snapshot?.metrics.severity ?? null;
-  const peerPhrase = profile.draftCohorts
+  const noInspectionData = profile.totals.inspectionRows === 0;
+  const peerPhrase = noInspectionData
+    ? null
+    : profile.draftCohorts
     ? profile.draftCohorts.peerSentence
     : (snapshot?.peer_set.n ?? 0) >= 10
       ? weightedCitationsPerBedPhrase({
@@ -175,6 +179,9 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
           ? "CMS nursing home"
           : "CDPHE assisted living residence"
         : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
+    if (totals.inspectionRows === 0) {
+      return `${beds} ${licType}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
+    }
     if (texasRecentResultsUnpublished(facility.state_code, totals.inspections, totals.deficiencies)) {
       return `${beds} ${licType}. ${TEXAS_RECENT_RESULTS}`;
     }
@@ -356,7 +363,9 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
       ? formatRecordDate(profile.latestComplaint.date, profile.latestComplaint.precision)
       : null;
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
+  const noInspectionData = profile.totals.inspectionRows === 0;
   const noReportsPosted =
+    !noInspectionData &&
     facility.state_code === "WA" &&
     checkedOn != null &&
     profile.totals.inspections === 0 &&
@@ -366,10 +375,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const formsUrl = noReportsPosted
     ? dshsFormsUrl(facility.license_number, facility.wa_facility_type)
     : null;
-  const peersReady = (profile.snapshot?.peer_set.n ?? 0) >= 10 && !profile.draftCohorts;
+  const peersReady = !noInspectionData && (profile.snapshot?.peer_set.n ?? 0) >= 10 && !profile.draftCohorts;
   const severityValue = peersReady ? profile.snapshot?.metrics.severity.value ?? null : null;
   const severityPeerMedian = peersReady ? profile.snapshot?.metrics.severity.peer_median ?? null : null;
-  const draftPeerSentence = profile.draftCohorts?.peerSentence ?? null;
+  const draftPeerSentence = noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null;
   const heroPeerPhrase = weightedCitationsPerBedPhrase({
     value: severityValue,
     peerMedian: severityPeerMedian,
@@ -381,6 +390,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
     olderCitation: profile.totals.olderCitation,
     lastCitationDate: profile.totals.lastCitationAllTime,
     earliestInspectionDate: profile.totals.earliestInspectionDate,
+    inspectionRows: profile.totals.inspectionRows,
   };
   const recordSentence = noReportsPosted
     ? null
@@ -484,6 +494,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               lastInspected={lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
+              noInspectionData={noInspectionData}
               complaintCount={facility.state_code === "WA" ? profile.windowComplaints : 0}
               lastComplaintInvestigated={lastComplaintInvestigated}
               distribution={
@@ -719,7 +730,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
 
             {/* Limited inspection history badge */}
-            {profile.limitedHistory && (
+            {profile.limitedHistory && !noInspectionData && (
               <div className="mt-3">
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-[family-name:var(--font-sans)] text-[11px] font-medium uppercase tracking-[0.08em] text-amber-700">
                   Limited Inspection History · fewer than 4 records in 3 years
@@ -728,7 +739,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
 
             {/* PDF-links-only badge — shown when no inspection narrative has been parsed */}
-            {!profile.hasRealInspectionText && (
+            {!profile.hasRealInspectionText && !noInspectionData && (
               <div className="mt-3">
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-[family-name:var(--font-sans)] text-[11px] font-medium uppercase tracking-[0.08em] text-amber-700">
                   Inspection text not parsed · PDF links only

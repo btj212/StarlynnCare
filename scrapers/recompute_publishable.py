@@ -446,6 +446,7 @@ def publishable_from_signals(
     mo_level_of_care: str | None = None,
     facility_id: str | None = None,
     passes_value: bool = False,
+    inspection_count: int | None = None,
 ) -> bool:
     """Mirror of the publishable UPDATE.
 
@@ -461,7 +462,11 @@ def publishable_from_signals(
     licensed = license_status in ("LICENSED", "ON PROBATION")
     kept = (state_code == "WA" and publishable) or (state_code == "AZ" and publishable)
     review_ok = mc_review_status != "reviewed_reject"
-    if not (licensed and (True or kept) and review_ok and fresh):
+    # A live home with no inspection row is not dropped for freshness.
+    # One inspection, even an old one, gets no hold. A home that is not
+    # live yet is not published by this.
+    never_inspected = publishable and inspection_count == 0
+    if not (licensed and (True or kept) and review_ok and (fresh or never_inspected)):
         return False
     if publishable:
         return True
@@ -483,6 +488,31 @@ def publishable_from_signals(
     if serves_memory_care:
         return True
     return bool(passes_value)
+
+
+def _freshness_with_never_inspected_hold(freshness_clause: str) -> str:
+    """A currently published home with zero inspection rows keeps its flag.
+
+    Freshness still drops a home that has any inspection, including one
+    older than the window. A home that is not publishable yet does not
+    become publishable from an empty inspection table.
+    """
+    inner = freshness_clause.strip()
+    if not inner:
+        return ""
+    if inner.startswith("AND"):
+        inner = inner[3:].strip()
+    return f"""
+          AND (
+            {inner}
+            OR (
+              publishable = true
+              AND NOT EXISTS (
+                SELECT 1 FROM inspections never_inspected
+                WHERE never_inspected.facility_id = facilities.id
+              )
+            )
+          )"""
 
 
 def recompute_serves_memory_care(
@@ -632,6 +662,7 @@ def recompute_publishable(
           )"""
     else:
         freshness_clause = ""
+    freshness_clause = _freshness_with_never_inspected_hold(freshness_clause)
 
     # Geocode gate removed for OR: the CSV has addresses but not lat/lng.
     # Geocoding runs as a separate pass; we publish state-endorsed facilities

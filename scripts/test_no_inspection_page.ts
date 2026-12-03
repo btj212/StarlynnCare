@@ -1,0 +1,119 @@
+/**
+ * A home with no inspection row says so, and does not get a citation
+ * count, a clean-record claim, or a comparison. The sitemap leaves it out.
+ *
+ * Run: npx tsx scripts/test_no_inspection_page.ts
+ */
+import assert from "node:assert/strict";
+import { renderToStaticMarkup } from "react-dom/server";
+import { createElement } from "react";
+import { InspectionSummary } from "../src/components/facility/profile/InspectionSummary.tsx";
+import {
+  NO_INSPECTION_DATA_AVAILABLE,
+  citationRecordPhrase,
+} from "../src/lib/facility/pageCopy.ts";
+import {
+  buildFacilityDescription,
+  buildFacilityDirectAnswer,
+  buildFacilitySnippet,
+} from "../src/lib/seo/meta.ts";
+import { withoutZeroInspectionHomes } from "../src/lib/sitemap/buildSitemapEntries.ts";
+
+const BANNED = /0 citations|no citations|clean record|no violations|compared to|percentile|citations per bed/i;
+
+const html = renderToStaticMarkup(
+  createElement(InspectionSummary, {
+    lastInspected: null,
+    inspectionCount: 0,
+    citationCount: 0,
+    noInspectionData: true,
+  }),
+);
+assert.match(html, /No inspection data available/);
+assert.doesNotMatch(html, BANNED);
+assert.doesNotMatch(html, /compared to/i);
+
+const phrase = citationRecordPhrase({
+  stateCode: "AZ",
+  regulatorAbbr: "ADHS",
+  windowCount: 0,
+  inspectionCount: 0,
+  heldCount: 0,
+  inspectionRows: 0,
+});
+assert.equal(phrase, NO_INSPECTION_DATA_AVAILABLE);
+assert.doesNotMatch(phrase, BANNED);
+
+const description = buildFacilityDescription({
+  name: "Sakina Assisted Living Care LLC",
+  percentile: 90,
+  stateName: "Arizona",
+  stateCode: "AZ",
+  city: "Chandler",
+  citationCount: 0,
+  inspectionCount: 0,
+  agency: "ADHS",
+  lastInspected: null,
+  inspectionRows: 0,
+  peerSentence: "compared to 1,621 Arizona memory-care facilities",
+  severityValue: 0.2,
+  severityPeerMedian: 0.4,
+});
+assert.match(description, /No inspection data available/);
+assert.doesNotMatch(description, BANNED);
+
+const answer = buildFacilityDirectAnswer({
+  name: "Sakina Assisted Living Care LLC",
+  city: "Chandler",
+  stateName: "Arizona",
+  stateCode: "AZ",
+  regulatorAbbr: "ADHS",
+  licenseNumber: "AL1234",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: null,
+  beds: 10,
+  inspectionRows: 0,
+});
+assert.ok(answer);
+assert.match(answer ?? "", /No inspection data available/);
+assert.doesNotMatch(answer ?? "", BANNED);
+
+const snippet = buildFacilitySnippet({
+  facilityName: "Sakina Assisted Living Care LLC",
+  stateName: "Arizona",
+  stateCode: "AZ",
+  grade: "A",
+  percentile: 90,
+  citationCount: 0,
+  inspectionCount: 0,
+  lastInspectionDate: null,
+  inspectionRows: 0,
+  peerSentence: "compared to 28 Arizona licensed facilities",
+});
+assert.match(snippet, /No inspection data available/);
+assert.doesNotMatch(snippet, BANNED);
+
+const kept = withoutZeroInspectionHomes(
+  [
+    { id: "has", slug: "has-one" },
+    { id: "none", slug: "none" },
+  ],
+  new Set(["has"]),
+);
+assert.deepEqual(kept.map((row) => row.id), ["has"]);
+
+// A window with no visit, and older visits on file, keeps the records sentence.
+const older = citationRecordPhrase({
+  stateCode: "AZ",
+  regulatorAbbr: "ADHS",
+  windowCount: 0,
+  inspectionCount: 0,
+  heldCount: 0,
+  earliestInspectionDate: "2020-01-01",
+  inspectionRows: 4,
+});
+assert.match(older, /records we hold/);
+assert.doesNotMatch(older, /No inspection data available/);
+
+console.log("test_no_inspection_page: ok");

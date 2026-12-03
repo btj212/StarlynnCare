@@ -173,6 +173,26 @@ def test_home_care_name_is_by_license_type() -> None:
     assert migration.count(needle) >= 2
 
 
+def test_live_home_with_no_inspection_row_keeps_publishable() -> None:
+    """Freshness does not unpublish a live home that has never been inspected."""
+    kept = dict(
+        state_code="AZ",
+        license_status="LICENSED",
+        publishable=True,
+        fresh=False,
+        serves_memory_care=True,
+        license_type="Assisted Living Home",
+        name="Sakina Assisted Living Care LLC",
+    )
+    assert _gate(**kept, inspection_count=0) is True
+    assert _gate(**kept, inspection_count=1) is False
+    assert _gate(**{**kept, "publishable": False}, inspection_count=0) is False
+    assert _gate(**{**kept, "license_status": "CLOSED"}, inspection_count=0) is False
+    source = (ROOT / "scrapers" / "recompute_publishable.py").read_text()
+    assert "inspections never_inspected" in source
+    assert source.count("publishable = true\n              AND NOT EXISTS") >= 1
+
+
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
     assert license_type_allowed("CA", "GENERAL ACUTE CARE HOSPITAL", FAKE) is False
     assert license_type_allowed("CA", "RESIDENTIAL CARE ELDERLY", FAKE) is True
@@ -198,5 +218,6 @@ if __name__ == "__main__":
     test_exclude_reasons_mn_exception_or1_and_nursing()
     test_six_license_strings_and_ts_parity()
     test_home_care_name_is_by_license_type()
+    test_live_home_with_no_inspection_row_keeps_publishable()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

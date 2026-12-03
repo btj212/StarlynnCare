@@ -17,6 +17,7 @@ import {
 } from "@/lib/seo/editor";
 import { SITE_ORIGIN, canonicalFor } from "@/lib/seo/canonical";
 import { buildFacilitySnippet } from "@/lib/seo/meta";
+import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
 import { regulatorFor } from "@/lib/states/regulators";
@@ -62,6 +63,8 @@ export type FacilitySchemaExtras = {
   windowMonths?: number | null;
   /** Draft view only. Names the cohort and its count. Production leaves this unset. */
   peerSentence?: string | null;
+  /** Inspection rows ever. Zero replaces a citation or peer description. */
+  inspectionRows?: number | null;
 };
 
 export type BreadcrumbItem = { name: string; url?: string };
@@ -149,6 +152,9 @@ function facilityDescription(
   extras?: FacilitySchemaExtras,
   memoryCare?: MemoryCareBasis,
 ): string {
+  if (extras?.inspectionRows === 0) {
+    return `${facility.name}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
+  }
   if (facility.content?.what_families_should_know) {
     return facility.content.what_families_should_know.slice(0, 5000);
   }
@@ -1049,6 +1055,8 @@ export type FacilityFaqInput = {
   peerWindowMonths?: number | null;
   /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
   peerSentence?: string | null;
+  /** Inspection rows ever. Zero omits the comparison answer. */
+  inspectionRows?: number | null;
   memoryCareLabel: string;
   /** When false, the page does not ask whether the home provides memory care. */
   memoryCareRecorded?: boolean;
@@ -1273,7 +1281,9 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   if (secured) pairs.push(secured);
 
   const peer =
-    input.peerSentence ??
+    input.inspectionRows === 0
+      ? null
+      : input.peerSentence ??
     weightedCitationsPerBedPhrase({
       value: input.severityValue,
       peerMedian: input.severityPeerMedian,

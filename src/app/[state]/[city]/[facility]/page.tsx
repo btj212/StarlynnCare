@@ -192,7 +192,9 @@ export async function generateFacilityMetadata(
   });
 
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
+  const noInspectionData = profile.totals.inspectionRows === 0;
   const noReportsPosted =
+    !noInspectionData &&
     facility.state_code === "WA" &&
     checkedOn != null &&
     profile.totals.inspections === 0 &&
@@ -217,6 +219,7 @@ export async function generateFacilityMetadata(
           olderCitation: profile.totals.olderCitation,
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
+          inspectionRows: profile.totals.inspectionRows,
           basisRecorded: profile.memoryCareBasis.recorded,
           nursingHome: isNursingHome({
             id: facility.id,
@@ -228,17 +231,17 @@ export async function generateFacilityMetadata(
             waFacilityType: facility.wa_facility_type,
             moLevelOfCare: facility.mo_level_of_care,
           }),
-          severityValue: profile.draftCohorts
+          severityValue: noInspectionData || profile.draftCohorts
             ? null
             : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.value ?? null
               : null,
-          severityPeerMedian: profile.draftCohorts
+          severityPeerMedian: noInspectionData || profile.draftCohorts
             ? null
             : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.peer_median ?? null
               : null,
-          peerSentence: profile.draftCohorts?.peerSentence ?? null,
+          peerSentence: noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null,
           windowMonths: profile.cfg.inspectionWindowMonths,
         }),
   );
@@ -399,9 +402,11 @@ export async function FacilityProfilePage(
           </div>
 
           {/* § 02 · Peer comparison — dark band */}
+          {profile.totals.inspectionRows === 0 ? null : (
           <div className="order-2 md:order-none">
             <FacilityPeerRank profile={profile} />
           </div>
+          )}
 
           {/* Shortlist save */}
           <div className="order-5 md:order-none border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>

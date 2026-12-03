@@ -134,6 +134,7 @@ function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCel
 }
 
 export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
+  if (profile.totals.inspectionRows === 0) return null;
   const { facility, snapshot, state, cfg } = profile;
   const careLabel =
     state.code === "CO" && facility.care_category === "alf_memory_care"

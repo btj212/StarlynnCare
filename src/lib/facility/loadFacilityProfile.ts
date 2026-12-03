@@ -346,6 +346,8 @@ export interface FacilityProfile {
     olderCitation: boolean;
     /** Oldest inspection we hold. Set when that list has no deficiency row. */
     earliestInspectionDate: string | null;
+    /** Inspection rows with a date. Zero means the file is empty. */
+    inspectionRows: number;
   };
   /** Released state enforcement flag. Pending Tier 1 is not public. */
   complianceFlag: ComplianceFlag | null;
@@ -1451,17 +1453,19 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
       (degradedSnapshot?.peer_set.n ?? 0) >= 10
         ? degradedSnapshot?.grade?.composite_percentile ?? null
         : null,
-    severityValue: draftCohorts
-      ? null
-      : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.metrics.severity.value ?? null
-        : null,
-    severityPeerMedian: draftCohorts
-      ? null
-      : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.metrics.severity.peer_median ?? null
-        : null,
-    peerSentence: draftCohorts?.peerSentence ?? null,
+    severityValue:
+      bundle.allTimeInspections === 0 || draftCohorts
+        ? null
+        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
+          ? degradedSnapshot?.metrics.severity.value ?? null
+          : null,
+    severityPeerMedian:
+      bundle.allTimeInspections === 0 || draftCohorts
+        ? null
+        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
+          ? degradedSnapshot?.metrics.severity.peer_median ?? null
+          : null,
+    peerSentence: bundle.allTimeInspections === 0 ? null : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
     memoryCareRecorded: nursingHome ? false : careBasis.recorded,
@@ -1479,6 +1483,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     waMemoryCareCertified: facility.wa_memory_care_certified,
     mcProgramQuote: facility.mc_program_quote,
     mcReviewNotes: facility.mc_review_notes,
+    inspectionRows: bundle.allTimeInspections,
     licenseNumber: facility.license_number,
     licenseUrl: careBasis.sourceUrl,
     previousLicenseUrl:
@@ -1512,7 +1517,8 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         olderCitation,
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
-        severityValue: draftCohorts
+        inspectionRows: bundle.allTimeInspections,
+        severityValue: bundle.allTimeInspections === 0 ? null : draftCohorts
           ? null
           : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.value ?? null
@@ -1522,7 +1528,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
           : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.peer_median ?? null
             : null,
-        peerSentence: draftCohorts?.peerSentence ?? null,
+        peerSentence: bundle.allTimeInspections === 0 ? null : draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },
       memoryCare: careBasis,
@@ -1580,6 +1586,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
       lastCitationAllTime,
       olderCitation,
       earliestInspectionDate: bundle.earliestInspectionDate,
+      inspectionRows: bundle.allTimeInspections,
     },
     complianceFlag,
     hiddenOlderCount,

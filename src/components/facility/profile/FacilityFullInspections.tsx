@@ -15,6 +15,7 @@ import {
 import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { OlderVisits } from "./OlderVisits";
 
 function ExpandedRow({
@@ -237,6 +238,7 @@ function fullRecordDeck(profile: FacilityProfile): string {
   if (inspections.length > 0 && !hasRealInspectionText) {
     return "Inspection reports for this home have not been parsed yet.";
   }
+  if (profile.totals.inspectionRows === 0) return NO_INSPECTION_DATA_AVAILABLE;
   if (inspections.length === 0) {
     if (holdsInspectionVisit(profile)) {
       return "The inspection visits we hold are older than the last 3 years.";
@@ -331,7 +333,7 @@ export function FacilityFullInspections({
           </div>
         )}
 
-        {inspections.length === 0 ? (
+        {profile.totals.inspectionRows === 0 ? null : inspections.length === 0 ? (
           holdsInspectionVisit(profile) ? null : (
           <div className="border border-paper-rule bg-paper-2 px-6 py-8 text-center">
             <p className="font-[family-name:var(--font-mono)] text-[12px] text-ink-3 tracking-wide">

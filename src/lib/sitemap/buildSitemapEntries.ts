@@ -97,6 +97,44 @@ ${body}
 </sitemapindex>`;
 }
 
+/**
+ * Live pages with no inspection row stay reachable and linked. They are
+ * not sitemap URLs. A home with any inspection row stays listed.
+ */
+export function withoutZeroInspectionHomes<T extends { id: string }>(
+  rows: T[],
+  idsWithAnInspection: ReadonlySet<string>,
+): T[] {
+  return rows.filter((row) => idsWithAnInspection.has(row.id));
+}
+
+async function facilityIdsWithAnInspection(
+  supabase: SupabaseClient,
+  ids: string[],
+): Promise<Set<string>> {
+  const found = new Set<string>();
+  for (let index = 0; index < ids.length; index += 80) {
+    const chunk = ids.slice(index, index + 80);
+    let lastId = "";
+    for (;;) {
+      let query = supabase
+        .from("inspections")
+        .select("id, facility_id")
+        .in("facility_id", chunk)
+        .order("id")
+        .limit(1000);
+      if (lastId) query = query.gt("id", lastId);
+      const { data, error } = await query;
+      if (error) throw new Error(`Failed to read inspection rows for the sitemap: ${error.message}`);
+      const page = (data ?? []) as Array<{ id: string; facility_id: string }>;
+      for (const row of page) found.add(row.facility_id);
+      if (page.length < 1000) break;
+      lastId = page[page.length - 1]?.id ?? lastId;
+    }
+  }
+  return found;
+}
+
 /** Marketing + editorial URLs (no county/city hubs, no facility profiles). */
 export function collectStaticSitemapEntries(): SitemapUrlRow[] {
   const paths: Array<{ path: string; priority: string; changefreq: SitemapUrlRow["changefreq"] }> = [
@@ -370,9 +408,8 @@ export async function collectFacilityEntriesForState(
   stateCode: string,
   stateSlug: string,
 ): Promise<SitemapUrlRow[]> {
-  // Every publishable profile. An inner join on inspections dropped 613
-  // Washington adult family homes with no inspection row; the Arizona small-home
-  // filter dropped 369 Directed Care homes with no citations.
+  // Every publishable profile is loaded. A home with zero inspection rows
+  // is then left out of the sitemap. The page stays linked from the city list.
   type FacilitySitemapRow = {
     id: string;
     city_slug: string;
@@ -409,6 +446,13 @@ export async function collectFacilityEntriesForState(
     const passing = await indexableFacilityIds(supabase, stateCode, stateSlug, facilities);
     indexed = rowsForSitemap(facilities, stateCode, (row) => passing.has(row.id));
   }
+  indexed = withoutZeroInspectionHomes(
+    indexed,
+    await facilityIdsWithAnInspection(
+      supabase,
+      indexed.map((row) => row.id),
+    ),
+  );
 
   const withFindings = await facilitiesWithRecentFindings(supabase, stateCode);
   const sorted = [...indexed].sort(

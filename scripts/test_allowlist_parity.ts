@@ -8,6 +8,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { listingBucket, LICENSE_TYPE_ALLOWLIST } from "../src/lib/facility/productionAllowList.ts";
+import { eligibleUnderNewGate } from "../src/lib/facility/peerCohort.ts";
 
 const python = readFileSync("scrapers/recompute_publishable.py", "utf8");
 const dict = python.slice(
@@ -55,5 +56,26 @@ const homeCareKeep = "(state_code = 'AZ' AND btrim(license_type) = 'Assisted Liv
 assert.ok(python.includes(homeCareKeep));
 assert.ok(sql.includes("_HOME_CARE_SQL"));
 assert.ok(migration.split(homeCareKeep).length - 1 >= 2);
+
+const live = {
+  id: "live",
+  beds: 10,
+  servesMemoryCare: true,
+  licenseStatus: "LICENSED",
+  mcReviewStatus: null,
+  fresh: false,
+  publishable: true,
+  stateCode: "AZ",
+  licenseType: "Assisted Living Home",
+  name: "Sakina Assisted Living Care LLC",
+};
+assert.equal(eligibleUnderNewGate({ ...live, inspectionCount: 0 }), true);
+assert.equal(eligibleUnderNewGate({ ...live, inspectionCount: 1 }), false);
+assert.equal(eligibleUnderNewGate({ ...live, publishable: false, inspectionCount: 0 }), false);
+assert.equal(
+  eligibleUnderNewGate({ ...live, licenseStatus: "CLOSED", inspectionCount: 0 }),
+  false,
+);
+assert.ok(python.includes("inspections never_inspected"));
 
 console.log("test_allowlist_parity: ok");

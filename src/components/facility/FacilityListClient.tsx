@@ -125,7 +125,7 @@ function TrustBadge({ signal }: { signal: TrustSignal }) {
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted">
         <span className="h-1.5 w-1.5 rounded-full bg-muted/50 shrink-0" />
-        No inspections on file yet
+        No inspection data available
       </span>
     );
   if (signal.type === "clean")

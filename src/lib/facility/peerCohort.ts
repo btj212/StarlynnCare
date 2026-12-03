@@ -188,6 +188,11 @@ export type GateHome = {
   moLevelOfCare?: string | null;
   /** Value rule for a new home that is not memory-care labeled. */
   passesValue?: boolean;
+  /**
+   * Inspection rows ever. `0` keeps a live home through the freshness check.
+   * Omit when the count is unknown; that does not publish a new home.
+   */
+  inspectionCount?: number;
 };
 
 const SUCCESSOR_NOTE =
@@ -209,7 +214,8 @@ export function eligibleUnderNewGate(
   if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
   const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
   const reviewOk = home.mcReviewStatus !== "reviewed_reject";
-  if (!(licensed && reviewOk && home.fresh)) return false;
+  const neverInspected = home.publishable && home.inspectionCount === 0;
+  if (!(licensed && reviewOk && (home.fresh || neverInspected))) return false;
   if (home.publishable) return true;
   const typeOk =
     allowlist !== undefined

@@ -29,6 +29,8 @@ export type CitationRecordInput = {
   lastCitationDate?: string | null;
   /** Oldest inspection date we hold, ISO yyyy-mm-dd. */
   earliestInspectionDate?: string | null;
+  /** Inspection rows ever. `0` is an empty file, not a clean one. */
+  inspectionRows?: number | null;
 };
 
 export function formatCopyDate(iso: string): string {
@@ -42,6 +44,7 @@ export function formatCopyDate(iso: string): string {
  * Texas keeps its unpublished / not-published sentences.
  */
 export function citationRecordPhrase(input: CitationRecordInput): string {
+  if (input.inspectionRows === 0) return NO_INSPECTION_DATA_AVAILABLE;
   const state = input.stateCode ?? "";
   if (texasRecentResultsUnpublished(state, input.inspectionCount, input.windowCount)) {
     return TEXAS_RECENT_RESULTS;
@@ -110,6 +113,9 @@ export const BASIS_NOT_RECORDED_SENTENCE =
  * Measured severity against the peer median. Null when either number is missing,
  * so the caller renders nothing.
  */
+/** A home with no inspection row. Not a citation count and not a clean record. */
+export const NO_INSPECTION_DATA_AVAILABLE = "No inspection data available";
+
 /** A missing inspection date. This is not a citation count. */
 export const NO_INSPECTION_DATE_WE_HOLD = "No inspection date in the records we hold";
 

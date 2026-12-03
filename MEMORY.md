@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A live home with no inspection row stays listed
+
+**Decided:** Freshness does not unpublish a home that is already publishable and has zero inspection rows. A home with any inspection, including one older than the window, gets no such hold. The hold does not publish a home that is not already live. License status, a rejection, the closed-successor hold, and the Texas hold still apply. The page says "No inspection data available" and shows no comparison, chart, or citation count. The sitemap omits that URL. The page stays reachable and is not given a noindex tag. Migration 0089 reads `publishable` and does not recompute it, so the hold is not copied into that file. This replaces the round-6 note that the 12 Arizona homes stay on the freshness drop.
+
+**Rejected:** Unpublishing those 12. A noindex tag. Treating a stale inspection the same as no inspection. Publishing a not-yet-live home because its inspection table is empty.
+
+**Source:** Blake, Dec 3 2026, 9:23 AM PT. No database write.
+
+---
+
 ## 2026-12-03 — Home-care names stay in for two residential licenses
 
 **Decided:** The outside-California home-care and home-health name rule does not exclude Arizona `license_type` `Assisted Living Home` or Washington `wa_facility_type` `AFH`. The exception is the license type, never an id list. Arizona Assisted Living Center and every other type with that name stay out. Group-home, behavioral, and the other name exclusions still run first, including on those two licenses. This replaces the "home-care name rule was not loosened" sentence in the entry below.
