@@ -1,4 +1,5 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
 
@@ -186,10 +187,11 @@ function FindingFollowUp({
 
 /** Values both the profile row and the full-report page derive from one visit. */
 export function inspectionFacts(insp: InspectionRow, defs: DeficiencyRow[]) {
+  const cited = defs.filter((row) => isCountableCitation(row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
-    defs.length === 0;
+    cited.length === 0;
   const rawNarrative = (insp.raw_data?.narrative ?? "")
     .replace(/^(\d+\s+)+/, "")
     .replace(/^\*\*\*report continues from LIC9099\*\*\*\s*/i, "")
@@ -204,7 +206,7 @@ export function inspectionFacts(insp: InspectionRow, defs: DeficiencyRow[]) {
     inspector,
     duration,
     hasSummary: summaryIsUsable(insp.narrative_summary),
-    hasFullCitationBody: defs.length > 0 || isSubGap || !!rawNarrative,
+    hasFullCitationBody: cited.length > 0 || isSubGap || !!rawNarrative,
   };
 }
 
@@ -280,12 +282,13 @@ export function InspectionFullText({
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
 }) {
-  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, defs);
+  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited);
   return (
     <div>
       <InspectionMetaRow inspector={inspector} duration={duration} />
       {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
-      {defs.map((def) => (
+      {cited.map((def) => (
         <DeficiencyBlock key={def.id} def={def} cfg={cfg} />
       ))}
       {isSubGap && <SubstantiatedNote />}

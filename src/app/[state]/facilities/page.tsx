@@ -14,6 +14,7 @@ import type { CareCategory } from "@/lib/types";
 import { contentAliasFields } from "@/lib/facility/aliases";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 
 export const revalidate = 3600;
@@ -168,17 +169,23 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
 
         // Deficiencies — chunked to avoid URL-length limits
         const DEF_CHUNK = 150;
-        const allDefs: Array<{ inspection_id: string; class: string | null; severity: number | null }> = [];
+        const allDefs: Array<{
+          inspection_id: string;
+          class: string | null;
+          severity: number | null;
+          code: string | null;
+        }> = [];
         for (let ci = 0; ci < inspIds.length; ci += DEF_CHUNK) {
           const chunk = inspIds.slice(ci, ci + DEF_CHUNK);
           const defPage = await collectInPages<{
             inspection_id: string;
             class: string | null;
             severity: number | null;
+            code: string | null;
           }>((from, to) =>
             supabase
               .from("deficiencies")
-              .select("inspection_id, class, severity")
+              .select("inspection_id, class, severity, code")
               .in("inspection_id", chunk)
               .order("id", { ascending: true })
               .range(from, to),
@@ -195,7 +202,9 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
         for (const d of allDefs) {
           const fid = inspFacMap.get(d.inspection_id);
           if (!fid) continue;
-          totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
+          if (isCountableCitation(d.code)) {
+            totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
+          }
           const isSerious = d.class === "Type A" || (d.severity ?? 0) >= 3;
           if (isSerious) seriousCitByFac.set(fid, (seriousCitByFac.get(fid) ?? 0) + 1);
         }

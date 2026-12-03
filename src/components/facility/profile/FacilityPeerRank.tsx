@@ -1,4 +1,5 @@
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import { metricCellDisplay, peerPercentileNote } from "@/lib/facility/peerScore";
 import { SectionHead } from "@/components/editorial/SectionHead";
 
 const CARE_LABEL: Record<string, string> = {
@@ -17,23 +18,32 @@ type MetricCellProps = {
   value: number | null | undefined;
   peerMedian: number | null | undefined;
   caption: string;
+  percentile: number | null | undefined;
 };
 
-function MetricCell({ label, value, peerMedian, caption }: MetricCellProps) {
-  if (value == null || peerMedian == null) return null;
-  if (!Number.isFinite(value) || !Number.isFinite(peerMedian)) return null;
+function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCellProps) {
+  const display = metricCellDisplay({ label, value, peerMedian, caption, percentile });
 
   return (
     <div className="bg-paper-2 p-7 pb-6">
       <div className="mb-4 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-ink-3">
-        {label}
+        {display.label}
       </div>
-      <div className="font-[family-name:var(--font-display)] text-[64px] leading-[0.9] tracking-[-0.04em] text-ink">
-        {value.toFixed(2)}
-      </div>
-      <div className="mt-4 font-[family-name:var(--font-display)] text-[16px] italic leading-[1.3] text-ink-2">
-        {caption} {peerMedian.toFixed(2)}
-      </div>
+      {display.value ? (
+        <div className="font-[family-name:var(--font-display)] text-[64px] leading-[0.9] tracking-[-0.04em] text-ink">
+          {display.value}
+        </div>
+      ) : null}
+      {display.caption ? (
+        <div className="mt-4 font-[family-name:var(--font-display)] text-[16px] italic leading-[1.3] text-ink-2">
+          {display.caption}
+        </div>
+      ) : null}
+      {display.note ? (
+        <div className="mt-4 font-[family-name:var(--font-mono)] text-[13px] tracking-[0.04em] text-ink-2">
+          {display.note}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -56,6 +66,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   // Illinois does not publish bed counts, so that group is not a bed match.
   const bedNormalized = fallbackLevel === 0 && facility.beds != null;
 
+  const trajectoryNote = snapshot ? peerPercentileNote(snapshot.metrics.trajectory.percentile) : null;
   const peerNLabel = peerN > 0 ? peerN.toLocaleString() : "similar";
   const peerTitle = bedNormalized
     ? <><em>{peerNLabel} {state.name} facilities with a similar number of beds.</em></>
@@ -91,21 +102,29 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                 label="Severity"
                 value={snapshot.metrics.severity.value}
                 peerMedian={snapshot.metrics.severity.peer_median}
+                percentile={snapshot.metrics.severity.percentile}
                 caption="weighted citations per bed · peer median"
               />
               <MetricCell
                 label="Repeat share"
                 value={snapshot.metrics.repeats.value}
                 peerMedian={snapshot.metrics.repeats.peer_median}
+                percentile={snapshot.metrics.repeats.percentile}
                 caption="repeat deficiencies as a share of total · peer median"
               />
               <MetricCell
                 label="Frequency"
                 value={snapshot.metrics.frequency.value}
                 peerMedian={snapshot.metrics.frequency.peer_median}
+                percentile={snapshot.metrics.frequency.percentile}
                 caption="deficiencies per inspection · peer median"
               />
             </div>
+            {trajectoryNote ? (
+              <p className="mt-5 font-[family-name:var(--font-mono)] text-[13px] tracking-[0.04em] text-paper/70">
+                {trajectoryNote}
+              </p>
+            ) : null}
             <p className="mt-5 font-[family-name:var(--font-mono)] text-[11px] text-paper/50 tracking-[0.06em] leading-relaxed">
               {snapshot.severity_measured === false
                 ? `${cfg.agencyShort} does not record a severity on these findings. The other figures are this home's measure against the similar-size peer median over ${cfg.inspectionWindowMonths} months.`

@@ -29,6 +29,10 @@ import {
 } from "@/lib/facility/citationWindow";
 import { hiddenVisitYearSpan } from "@/lib/facility/olderInspectionNote";
 import {
+  COUNTABLE_CITATION_OR_FILTER,
+  isCountableCitation,
+} from "@/lib/facility/countableCitation";
+import {
   ID_CHUNK,
   chunkIds,
   isUsableInspectionDate,
@@ -643,7 +647,10 @@ async function fetchInspectionsAndDeficiencies(
       let query = db
         .from("deficiencies")
         .select("id", { count: "exact", head: true })
-        .in("inspection_id", chunk);
+        .in("inspection_id", chunk)
+        // Same set as isCountableCitation. The or() keeps a null code,
+        // which NOT IN would drop.
+        .or(COUNTABLE_CITATION_OR_FILTER);
       if (klass) query = query.eq("class", klass);
       const { count, error } = await query;
       if (error || count == null) {
@@ -674,7 +681,7 @@ async function fetchInspectionsAndDeficiencies(
       for (let from = 0; ; from += INSPECTION_PAGE) {
         const { data, error } = await db
           .from("deficiencies")
-          .select("inspection_id")
+          .select("inspection_id, code")
           .in(
             "inspection_id",
             chunk.map((row) => row.id),
@@ -685,8 +692,10 @@ async function fetchInspectionsAndDeficiencies(
           console.error("[loadFacilityProfile] older citation date:", error.message);
           break;
         }
-        const page = (data ?? []) as Array<{ inspection_id: string }>;
-        for (const row of page) cited.add(row.inspection_id);
+        const page = (data ?? []) as Array<{ inspection_id: string; code: string | null }>;
+        for (const row of page) {
+          if (isCountableCitation(row.code)) cited.add(row.inspection_id);
+        }
         if (page.length < INSPECTION_PAGE) break;
       }
       const hit = newestCitedDate(chunk, cited);
@@ -733,7 +742,7 @@ async function fetchInspectionsAndDeficiencies(
     for (let from = 0; ; from += INSPECTION_PAGE) {
       const { data, error } = await db
         .from("deficiencies")
-        .select("inspection_id")
+        .select("inspection_id, code")
         .in("inspection_id", chunk)
         .order("id", { ascending: true })
         .range(from, from + INSPECTION_PAGE - 1);
@@ -741,8 +750,10 @@ async function fetchInspectionsAndDeficiencies(
         console.error("[loadFacilityProfile] substantiated rows:", error.message);
         break;
       }
-      const page = (data ?? []) as Array<{ inspection_id: string }>;
-      for (const row of page) withDeficiency.add(row.inspection_id);
+      const page = (data ?? []) as Array<{ inspection_id: string; code: string | null }>;
+      for (const row of page) {
+        if (isCountableCitation(row.code)) withDeficiency.add(row.inspection_id);
+      }
       if (page.length < INSPECTION_PAGE) break;
     }
   }
@@ -762,9 +773,10 @@ async function fetchInspectionsAndDeficiencies(
           console.error("[loadFacilityProfile] deficiencies:", error.message);
           break;
         }
-        const page = (data ?? []) as DeficiencyRow[];
-        deficiencies.push(...page);
-        if (page.length < INSPECTION_PAGE) break;
+        const raw = (data ?? []) as DeficiencyRow[];
+        // Page on the raw length. A page of header rows must not end the walk.
+        deficiencies.push(...raw.filter((row) => isCountableCitation(row.code)));
+        if (raw.length < INSPECTION_PAGE) break;
       }
     }
     return deficiencies;
@@ -1159,9 +1171,10 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
   })();
   // ─────────────────────────────────────────────────────────────────────────
 
-  // Build deficiency map
+  // Build deficiency map. Header and comment-only codes are not findings.
   const deficienciesByInspection = new Map<string, DeficiencyRow[]>();
   for (const d of deficiencies) {
+    if (!isCountableCitation(d.code)) continue;
     const list = deficienciesByInspection.get(d.inspection_id) ?? [];
     list.push(d);
     deficienciesByInspection.set(d.inspection_id, list);

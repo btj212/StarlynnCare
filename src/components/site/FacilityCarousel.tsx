@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import type { CareCategory } from "@/lib/types";
 import { peerMedianLines } from "@/lib/facility/pageCopy";
+import { cardScoreLines } from "@/lib/facility/peerScore";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 
 const CATEGORY_LABEL: Partial<Record<CareCategory, string>> = {
@@ -107,15 +108,18 @@ export function FacilityCarousel({ facilities }: { facilities: CarouselFacility[
 }
 
 function CardInner({ f }: { f: CarouselFacility }) {
-  const lines = peerMedianLines({
-    agencyShort: REGULATOR_ABBR[f.state_code ?? "CA"] ?? "CDSS",
-    windowMonths: 36,
-    severityValue: f.severityValue,
-    severityPeerMedian: f.severityPeerMedian,
-    repeatsValue: f.repeatsValue,
-    repeatsPeerMedian: f.repeatsPeerMedian,
-    frequencyValue: f.frequencyValue,
-    frequencyPeerMedian: f.frequencyPeerMedian,
+  const lines = cardScoreLines({
+    lines: peerMedianLines({
+      agencyShort: REGULATOR_ABBR[f.state_code ?? "CA"] ?? "CDSS",
+      windowMonths: 36,
+      severityValue: f.severityValue,
+      severityPeerMedian: f.severityPeerMedian,
+      repeatsValue: f.repeatsValue,
+      repeatsPeerMedian: f.repeatsPeerMedian,
+      frequencyValue: f.frequencyValue,
+      frequencyPeerMedian: f.frequencyPeerMedian,
+    }),
+    percentiles: [f.sev_pct, f.rep_pct, f.freq_pct],
   });
 
   return (

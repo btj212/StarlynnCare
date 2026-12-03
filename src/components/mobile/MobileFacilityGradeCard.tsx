@@ -1,6 +1,7 @@
 import type { CareCategory } from "@/lib/types";
 import { TrackedProfileLink } from "@/components/analytics/TrackedProfileLink";
 import { peerMedianLines } from "@/lib/facility/pageCopy";
+import { cardScoreLines } from "@/lib/facility/peerScore";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 import { stateFromCode } from "@/lib/states";
 
@@ -31,15 +32,18 @@ export function MobileFacilityGradeCard({ facility }: { facility: MobileGradeFac
   const stateInfo = stateFromCode(facility.state_code);
   const stateSlug = stateInfo?.slug ?? facility.state_code.toLowerCase();
   const profileUrl = `/${stateSlug}/${facility.city_slug}/${facility.slug}`;
-  const lines = peerMedianLines({
-    agencyShort: REGULATOR_ABBR[facility.state_code] ?? "state",
-    windowMonths: 36,
-    severityValue: facility.severityValue,
-    severityPeerMedian: facility.severityPeerMedian,
-    repeatsValue: facility.repeatsValue,
-    repeatsPeerMedian: facility.repeatsPeerMedian,
-    frequencyValue: facility.frequencyValue,
-    frequencyPeerMedian: facility.frequencyPeerMedian,
+  const lines = cardScoreLines({
+    lines: peerMedianLines({
+      agencyShort: REGULATOR_ABBR[facility.state_code] ?? "state",
+      windowMonths: 36,
+      severityValue: facility.severityValue,
+      severityPeerMedian: facility.severityPeerMedian,
+      repeatsValue: facility.repeatsValue,
+      repeatsPeerMedian: facility.repeatsPeerMedian,
+      frequencyValue: facility.frequencyValue,
+      frequencyPeerMedian: facility.frequencyPeerMedian,
+    }),
+    percentiles: [facility.sev_pct, facility.rep_pct, facility.freq_pct],
   });
 
   return (

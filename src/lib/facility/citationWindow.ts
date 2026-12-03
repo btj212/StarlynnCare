@@ -1,3 +1,4 @@
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { topTierLabel } from "@/lib/states/severityScale";
 
 /**
@@ -119,7 +120,10 @@ export function summarizeCitationWindow(args: {
     inspectionInProfileWindow(row.inspection_date, args.today),
   );
   const ids = new Set(inWindow.map((row) => row.id));
-  const defs = args.deficiencies.filter((row) => ids.has(row.inspection_id));
+  // A header or comment-only code is not a citation. A null code still is.
+  const defs = args.deficiencies.filter(
+    (row) => ids.has(row.inspection_id) && isCountableCitation(row.code),
+  );
   const typeA = defs.filter((row) => row.class === "Type A").length;
   const typeB = defs.filter((row) => row.class === "Type B").length;
   const other = defs.length - typeA - typeB;
@@ -163,11 +167,17 @@ export type CitationWindowCountInput = {
   windowInspections: number;
   /** Of those, rows stored with is_complaint true. */
   windowComplaints: number;
-  /** Deficiency rows whose parent visit is in the window. */
+  /**
+   * Countable deficiency rows whose parent visit is in the window.
+   * The caller applies isCountableCitation. A header row is not included.
+   */
   windowDeficiencies: number;
   windowTypeA: number;
   windowTypeB: number;
-  /** Window complaint visits marked Substantiated that have no deficiency row. */
+  /**
+   * Window complaint visits marked Substantiated that have no countable
+   * deficiency row. isCountableCitation decides "has a row".
+   */
   substantiatedWithoutRows: number;
 };
 
