@@ -174,11 +174,59 @@ def citation_text_unparsed(text: str, citation_count: int | None) -> bool:
     return bool(_NOT_MET.search(body) or _WAC_388.search(body))
 
 
-def _cited_wacs(text: str) -> tuple[tuple[str, str], ...]:
+# OCR often reads the SOD header as "VAC". Only the follow-up path uses this.
+_SOD_HEADER = re.compile(
+    r"^[WV]AC\s+(\d{3}-\d{2}[A-Za-z]?-\d+)\b\s*(.*)$",
+    re.IGNORECASE,
+)
+_FULL_REPORT_DATED = re.compile(
+    r"corrected the violations listed in the Full report dated\s+(\d{2}/\d{2}/\d{4})",
+    re.IGNORECASE,
+)
+_SOD_HEADING = re.compile(r"Statement of Deficiencies", re.IGNORECASE)
+
+
+def full_report_date(text: str) -> date | None:
+    """Date Y in "corrected the violations listed in the Full report dated Y".
+
+    That is the full inspection attached to a follow-up letter. The follow-up
+    day in "inspection of your ... on" is a different date and is not used.
+    """
+    match = _FULL_REPORT_DATED.search(_flat(text))
+    if not match:
+        return None
+    return _parse_us_date(match.group(1))
+
+
+def statement_license_digits(text: str) -> str | None:
+    """The license printed on the attached Statement of Deficiencies."""
+    heading = _SOD_HEADING.search(text or "")
+    if heading is None:
+        return None
+    window = (text or "")[heading.start() : heading.start() + 600]
+    labeled = _LICENSE_LABEL.search(window)
+    if labeled:
+        return labeled.group(1)
+    named = _RE_LICENSE.search(window)
+    if named:
+        return named.group(1)
+    return None
+
+
+def followup_citations(text: str) -> tuple[tuple[str, str], ...]:
+    """Cited WAC rows in a follow-up bundle, allowing an OCR "VAC" header."""
+    return _cited_wacs(text, _SOD_HEADER)
+
+
+def _cited_wacs(
+    text: str,
+    header: re.Pattern[str] | None = None,
+) -> tuple[tuple[str, str], ...]:
+    pattern = header or _WAC_HEADER
     lines = text.splitlines()
     headers: list[tuple[int, str, str]] = []
     for index, line in enumerate(lines):
-        match = _WAC_HEADER.match(line.strip())
+        match = pattern.match(line.strip())
         if match:
             headers.append((index, match.group(1), match.group(2).strip()))
     cited: list[tuple[str, str]] = []

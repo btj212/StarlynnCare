@@ -394,28 +394,14 @@ class GroupAndCacheTests(unittest.TestCase):
         self.assertEqual(found["citations"], [{"code": "WAC 388-76-10220", "description": "from the newer pdf"}])
         self.assertNotIn("used_older_report", found)
 
-    def test_an_older_report_is_logged_when_the_newer_file_was_skipped(self) -> None:
-        """The third saved report is a fallback. The log has to say the newer file was skipped."""
+    def test_an_older_report_is_not_used_when_the_newer_file_was_skipped(self) -> None:
+        """A skipped newest file hides nothing by borrowing an older clean letter."""
         calls: list[str] = []
 
         def fake(row: dict) -> tuple[dict | None, str | None]:
             calls.append(row["source_url"])
             if row["source_url"].endswith("newer.pdf"):
                 return None, "unreadable"
-            if row["source_url"].endswith("middle.pdf"):
-                return (
-                    {
-                        "license_number": row["license_number"],
-                        "source_url": row["source_url"],
-                        "inspection_date": "2024-05-01",
-                        "citation_count": 3,
-                        "doc_type": "inspection",
-                        "citations": [],
-                        "date_source": "report",
-                        "source_text": "text",
-                    },
-                    None,
-                )
             raise AssertionError(row["source_url"])
 
         reports = [
@@ -424,17 +410,14 @@ class GroupAndCacheTests(unittest.TestCase):
             {"source_url": "https://example.test/older.pdf", "posted_month": "2023-01"},
             {"source_url": "https://example.test/fourth.pdf", "posted_month": "2022-01"},
         ]
-        with mock.patch.object(gate, "read_report_result", side_effect=fake), contextlib_stderr() as logged:
+        with mock.patch.object(gate, "read_report_result", side_effect=fake):
             found = gate.passing_for_license("0000754329", reports)
-        self.assertEqual(
-            calls,
-            ["https://example.test/newer.pdf", "https://example.test/middle.pdf"],
+        self.assertEqual(calls, ["https://example.test/newer.pdf"])
+        self.assertIsNone(found)
+        self.assertIn(
+            "newest_report_skipped:unreadable",
+            [item["reason"] for item in gate.skipped],
         )
-        assert found is not None
-        self.assertTrue(found["used_older_report"])
-        self.assertIn("older report", logged.getvalue())
-        self.assertIn("skipped", logged.getvalue())
-        self.assertIn("unreadable", logged.getvalue())
 
     def test_plan_output_splits_text_layer_ocr_citations_and_ocr_clean(self) -> None:
         """OCR counted as clean is its own list so a person can read those letters before any write."""
@@ -734,6 +717,135 @@ REGENCY_URL = (
 )
 
 
+class NewestReportTests(unittest.TestCase):
+    def setUp(self) -> None:
+        gate.skipped.clear()
+
+    def tearDown(self) -> None:
+        gate.skipped.clear()
+
+    def test_a_skipped_newest_report_does_not_keep_an_older_clean_visit(self) -> None:
+        """These three homes were stored as clean on an older letter after the newer cited report was skipped."""
+        cases = (
+            ("0000753956", "2026-08", "2026-08-04", 2, "2024-12", "2024-12-17", "citations_unparsed"),
+            ("0000755429", "2026-09", "2026-09-28", 1, "2025-05", "2025-05-28", "no_visit_date_in_text"),
+            ("0000755464", "2026-07", "2026-07-14", 2, "2025-08", "2025-08-07", "consultation_letter"),
+        )
+        rows: list[dict] = []
+        reasons = {}
+        for license_number, new_month, _new_day, _count, old_month, old_day, reason in cases:
+            reasons[license_number] = (reason, old_day)
+            rows.append(
+                {
+                    "license_number": license_number,
+                    "source_url": f"https://example.test/{license_number}-newest.pdf",
+                    "posted_month": new_month,
+                    "doc_type": "inspection",
+                }
+            )
+            rows.append(
+                {
+                    "license_number": license_number,
+                    "source_url": f"https://example.test/{license_number}-older.pdf",
+                    "posted_month": old_month,
+                    "doc_type": "inspection",
+                }
+            )
+
+        def fake(row: dict) -> tuple[dict | None, str | None]:
+            if row["source_url"].endswith("-older.pdf"):
+                raise AssertionError(row["source_url"])
+            reason, _old_day = reasons[row["license_number"]]
+            return None, reason
+
+        with mock.patch.object(gate, "read_report_result", side_effect=fake):
+            found = gate.plan(rows, workers=1)
+        self.assertEqual(found, [])
+        recorded = {item["license_number"]: item["reason"] for item in gate.skipped}
+        self.assertEqual(recorded["0000753956"], "newest_report_skipped:citations_unparsed")
+        self.assertEqual(recorded["0000755429"], "newest_report_skipped:no_visit_date_in_text")
+        self.assertEqual(recorded["0000755464"], "newest_report_skipped:consultation_letter")
+
+    def test_an_html_error_page_uses_the_next_file_only_for_the_same_posting(self) -> None:
+        """A broken download is not a reason to keep an older inspection from another month."""
+        calls: list[str] = []
+
+        def fake(row: dict) -> tuple[dict | None, str | None]:
+            calls.append(row["source_url"])
+            if row["source_url"].endswith("broken.pdf"):
+                return None, "file is not a PDF"
+            if row["source_url"].endswith("same-month.pdf"):
+                return (
+                    {
+                        "license_number": row["license_number"],
+                        "source_url": row["source_url"],
+                        "inspection_date": "2026-08-04",
+                        "citation_count": 2,
+                        "doc_type": "inspection",
+                        "citations": [],
+                        "date_source": "report",
+                        "source_text": "text",
+                    },
+                    None,
+                )
+            raise AssertionError(row["source_url"])
+
+        same = [
+            {"source_url": "https://example.test/broken.pdf", "posted_month": "2026-08"},
+            {"source_url": "https://example.test/same-month.pdf", "posted_month": "2026-08"},
+            {"source_url": "https://example.test/older-month.pdf", "posted_month": "2024-12"},
+        ]
+        with mock.patch.object(gate, "read_report_result", side_effect=fake):
+            found = gate.passing_for_license("0000753956", same)
+        self.assertEqual(
+            calls,
+            ["https://example.test/broken.pdf", "https://example.test/same-month.pdf"],
+        )
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2026-08-04")
+        self.assertEqual(found["citation_count"], 2)
+
+        calls.clear()
+        gate.skipped.clear()
+        different = [
+            {"source_url": "https://example.test/broken.pdf", "posted_month": "2026-08"},
+            {"source_url": "https://example.test/older-month.pdf", "posted_month": "2024-12"},
+        ]
+        with mock.patch.object(gate, "read_report_result", side_effect=fake):
+            missed = gate.passing_for_license("0000753956", different)
+        self.assertEqual(calls, ["https://example.test/broken.pdf"])
+        self.assertIsNone(missed)
+        self.assertIn(
+            "newest_report_skipped:file is not a PDF",
+            [item["reason"] for item in gate.skipped],
+        )
+
+    def test_the_same_license_and_full_report_date_is_written_once(self) -> None:
+        """A follow-up bundle and the original file for that day are one visit. The original file is the one kept."""
+        bundle = {
+            "license_number": "0000754268",
+            "inspection_date": "2024-11-13",
+            "citation_count": 2,
+            "source_url": "https://example.test/bundle.pdf",
+            "pdf_path": "/tmp/bundle.pdf",
+            "followup_bundle": True,
+            "doc_type": "inspection",
+        }
+        original = {
+            "license_number": "0000754268",
+            "inspection_date": "2024-11-13",
+            "citation_count": 2,
+            "source_url": "https://example.test/original.pdf",
+            "pdf_path": "/tmp/original.pdf",
+            "followup_bundle": False,
+            "doc_type": "inspection",
+        }
+        kept = gate._dedupe_visits([bundle, original])
+        self.assertEqual(len(kept), 1)
+        self.assertEqual(kept[0]["source_url"], "https://example.test/original.pdf")
+        self.assertFalse(kept[0]["followup_bundle"])
+
+
 class CleanRuleTests(unittest.TestCase):
     def test_is_clean_is_true_only_when_every_part_of_the_rule_holds(self) -> None:
         """A zero is a clean visit. One contradicting phrase is enough to refuse it."""
@@ -939,23 +1051,25 @@ class RoundTwoReportTests(unittest.TestCase):
         self.assertEqual(recorded["page_count"], 3)
         self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
 
-    def test_blessings_followup_bundle_creates_no_visit_for_either_date(self) -> None:
-        """Page 1 says the 11/13/2024 violations were corrected. That statement is attached in the same PDF."""
+    def test_blessings_followup_bundle_stores_the_attached_inspection_only(self) -> None:
+        """The follow-up day is 01/08/2025. The visit is the attached full report, 11/13/2024."""
         _ocr_tools_ready()
         self.assertEqual(
             _sha256(BLESSINGS_PDF),
             "1003d833473e0740717332099f758fd873302582ed419e137d12ada03f9b28ae",
         )
         found = self._read(BLESSINGS_URL, BLESSINGS_PDF, "0000754268", "2025-01")
-        self.assertIsNone(found)
-        self.assertEqual(self._reasons("0000754268"), ["followup_bundle"])
-        recorded = gate.skipped[0]
-        self.assertEqual(recorded["inspection_date"], "2025-01-08")
-        self.assertNotEqual(recorded["inspection_date"], "2024-11-13")
-        self.assertEqual(recorded["page_count"], 5)
-        self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
-        dates = [item.get("inspection_date") for item in gate.skipped]
-        self.assertNotIn("2024-11-13", dates)
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2024-11-13")
+        self.assertNotEqual(found["inspection_date"], "2025-01-08")
+        self.assertGreater(found["citation_count"], 0)
+        self.assertTrue(found["followup_bundle"])
+        self.assertEqual(found["page_count"], 5)
+        self.assertTrue(str(found["pdf_path"]).endswith(".pdf"))
+        self.assertEqual(gate.skipped, [])
+        dates = [item.get("inspection_date") for item in [found]]
+        self.assertNotIn("2025-01-08", dates)
 
     def test_brook_visit_date_is_the_date_in_the_letter(self) -> None:
         """The letter says 03/21/2025. The posted month is March, which used to become 2025-03-01."""

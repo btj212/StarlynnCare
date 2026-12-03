@@ -13,10 +13,17 @@ license and a visit date. A file that still cannot be read is skipped.
 It is not stored as zero.
 
 A visit is stored with zero citations only when is_clean is true. A
-consultation letter, a follow-up that still attaches the earlier statement,
-a report with no inspection date in the text, and a report whose citations
-could not be parsed are skipped. The visit day is the date in "inspection
-of your ... on [date]". The posted month and the file date are not used.
+consultation letter, a report with no inspection date in the text, and a
+report whose citations could not be parsed are skipped. The visit day is
+the date in "inspection of your ... on [date]". The posted month and the
+file date are not used.
+
+Each home is decided from its newest posted report only. A skipped newest
+report does not fall through to an older clean letter. The one exception
+is an HTML error page, and only when the next file is the same posting.
+A follow-up bundle is not a visit on the follow-up day. It is the attached
+full inspection: the date in "Full report dated ...", with that statement's
+citations. The 36-month gate then sees that earlier date, not the follow-up.
 
 Group A is a publishable Washington adult family home with no inspection.
 Group B is any publishable Washington home whose newest visit is older
@@ -57,6 +64,8 @@ from wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     _readable_body,
     citation_text_unparsed,
+    followup_citations,
+    full_report_date,
     inspection_sentence_date,
     is_clean,
     is_consultation_letter,
@@ -64,6 +73,7 @@ from wa_report_parse import (  # noqa: E402
     license_in_pdf_url,
     parse_wa_report,
     same_license,
+    statement_license_digits,
 )
 
 CACHE = Path("/tmp/wa-gate-pdfs")
@@ -486,10 +496,44 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
-    # A bundled follow-up would otherwise become a visit for the wrong day,
-    # or a clean visit, because the attached statement is in the same file.
+    # A follow-up letter is not a full inspection. The visit is the attached
+    # statement: date Y from "Full report dated Y", with that statement's
+    # citations. The follow-up day itself is never stored.
     if is_followup_bundle(text):
-        return skip("followup_bundle", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+        full_date = full_report_date(text)
+        sod_license = statement_license_digits(text)
+        bundle_citations = followup_citations(text)
+        if (
+            full_date is not None
+            and sod_license
+            and same_license(license_number, sod_license)
+            and len(bundle_citations) > 0
+        ):
+            result = {
+                "license_number": license_number,
+                "inspection_date": full_date.isoformat(),
+                "citation_count": len(bundle_citations),
+                "source_url": url,
+                "doc_type": row.get("doc_type"),
+                "citations": [
+                    {"code": code, "description": title} for code, title in bundle_citations
+                ],
+                "date_source": "full_report",
+                "source_text": read.source,
+                "page_count": pages,
+                "pdf_path": pdf_path,
+                "followup_bundle": True,
+            }
+            if row.get("cohort"):
+                result["cohort"] = row["cohort"]
+            return result, None
+        recorded = full_date.isoformat() if full_date else None
+        return skip(
+            "followup_bundle_unparsed",
+            visit_date=recorded,
+            page_count=pages,
+            pdf_path=pdf_path,
+        )
     if is_consultation_letter(text):
         return skip("consultation_letter", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if sentence is None:
@@ -536,27 +580,81 @@ def group_reports(rows: list[dict[str, Any]]) -> dict[str, list[dict[str, Any]]]
     return grouped
 
 
-def passing_for_license(license_number: str, reports: list[dict[str, Any]]) -> dict[str, Any] | None:
-    """The newest posted report whose text yields a date, URL, and count.
+def _posting_stamp(row: dict[str, Any]) -> str:
+    """The posting index date. The inventory stores a month, YYYY-MM."""
+    raw = row.get("posted_date") or row.get("posted_month") or ""
+    return str(raw)
 
-    At most three reports are opened, newest first. An older file is read
-    only when the newer one was skipped, and the log line says so. Citations
-    come from that one PDF.
+
+def _skip_fields(license_number: str, url: str) -> dict[str, Any]:
+    with _SKIP_LOCK:
+        for item in reversed(skipped):
+            if item["license_number"] != license_number or item["source_url"] != url:
+                continue
+            if str(item.get("reason") or "").startswith("newest_report_skipped:"):
+                continue
+            return item
+    return {}
+
+
+def _prefer_visit(left: dict[str, Any], right: dict[str, Any]) -> dict[str, Any]:
+    """One license and one inspection day is one visit.
+
+    The file that is the inspection itself wins over a follow-up bundle
+    that only attaches that same day.
     """
-    newer_skips: list[str] = []
-    for report in reports[:3]:
-        found, reason = read_report_result({**report, "license_number": license_number})
-        if found:
-            if newer_skips:
-                detail = "; ".join(newer_skips)
-                print(
-                    f"  {license_number}: using an older report {report.get('source_url')} "
-                    f"because the newer file was skipped ({detail})",
-                    file=sys.stderr,
-                )
-                found = {**found, "used_older_report": True}
-            return found
-        newer_skips.append(reason or "unreadable or mismatched")
+    if bool(left.get("followup_bundle")) != bool(right.get("followup_bundle")):
+        return right if left.get("followup_bundle") else left
+    if int(right["citation_count"]) > int(left["citation_count"]):
+        return right
+    return left
+
+
+def _dedupe_visits(found: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    chosen: dict[tuple[str, str], dict[str, Any]] = {}
+    order: list[tuple[str, str]] = []
+    for item in found:
+        key = (item["license_number"], item["inspection_date"])
+        current = chosen.get(key)
+        if current is None:
+            chosen[key] = item
+            order.append(key)
+            continue
+        chosen[key] = _prefer_visit(current, item)
+    return [chosen[key] for key in order]
+
+
+def passing_for_license(license_number: str, reports: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The newest posted report, and nothing older.
+
+    A skipped newest file is not replaced by an older clean letter. An HTML
+    error page is the exception: the next file is read only when the posting
+    index gives it the same date. Any other skip writes nothing for the home.
+    """
+    if not reports:
+        return None
+    newest = reports[0]
+    found, reason = read_report_result({**newest, "license_number": license_number})
+    if found:
+        return found
+    reason = reason or "unreadable or mismatched"
+    if reason == "file is not a PDF" and len(reports) > 1:
+        nxt = reports[1]
+        same_posting = _posting_stamp(newest) != "" and _posting_stamp(newest) == _posting_stamp(nxt)
+        if same_posting:
+            found, next_reason = read_report_result({**nxt, "license_number": license_number})
+            if found:
+                return found
+            reason = next_reason or reason
+    prior = _skip_fields(license_number, str(newest.get("source_url") or ""))
+    note_skip(
+        license_number,
+        str(newest.get("source_url") or ""),
+        f"newest_report_skipped:{reason}",
+        visit_date=prior.get("inspection_date"),
+        page_count=prior.get("page_count"),
+        pdf_path=prior.get("pdf_path"),
+    )
     return None
 
 
@@ -577,6 +675,7 @@ def plan(rows: list[dict[str, Any]], workers: int) -> list[dict[str, Any]]:
                 found.append(result)
             if done % 25 == 0:
                 print(f"  read {done} of {len(futures)} homes", file=sys.stderr)
+    found = _dedupe_visits(found)
     found.sort(key=lambda item: item["license_number"])
     return found
 
@@ -639,12 +738,34 @@ def print_plan(
     _print_visits("Text-layer results", text_layer)
     _print_visits("OCR results with citations", ocr_cited)
     _print_visits("OCR results counted clean", ocr_clean)
+    bundles = [item for item in found if item.get("followup_bundle")]
+    print(f"Follow-up bundles written as the earlier inspection ({len(bundles)}):")
+    for item in bundles:
+        print(
+            f"  {item['license_number']}  {item['inspection_date']}  "
+            f"citations={item['citation_count']}  {_plan_path(item)}"
+        )
     rows = skipped if skipped_rows is None else skipped_rows
+    newest_skipped = [
+        item
+        for item in rows
+        if str(item.get("reason") or "").startswith("newest_report_skipped:")
+    ]
+    newest_counts = Counter(
+        str(item["reason"]).split(":", 1)[1] for item in newest_skipped
+    )
+    print(f"Homes whose newest report was skipped ({len(newest_skipped)}):")
+    if newest_counts:
+        for reason in sorted(newest_counts):
+            print(f"  {reason}: {newest_counts[reason]}")
+    else:
+        print("  none")
     counts = Counter(str(item.get("reason") or "unknown") for item in rows)
     print("Skipped reason counts:")
     named = (
         "consultation_letter",
         "followup_bundle",
+        "followup_bundle_unparsed",
         "no_visit_date_in_text",
         "citations_unparsed",
     )
