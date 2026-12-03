@@ -13,7 +13,8 @@ import {
 } from "./inspectionBlocks";
 import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
-import { OlderVisits, VISIBLE_VISITS } from "./OlderVisits";
+import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { OlderVisits } from "./OlderVisits";
 
 function ExpandedRow({
   insp,
@@ -253,7 +254,8 @@ export function FacilityFullInspections({
   profile,
   showPaidWatch = false,
 }: FacilityFullInspectionsProps) {
-  const { inspections, deficienciesByInspection, totals, cfg, hiddenOlderCount, oldestHiddenYear, hasRealInspectionText } = profile;
+  const { inspections, deficienciesByInspection, totals, cfg, hiddenOlderCount, hiddenOldestYear, hiddenNewestYear, hasRealInspectionText } = profile;
+  const visitList = listedOlderVisits(inspections);
 
   // Prefer the first inspection that has a usable plain-language summary; else first row.
   const premiumInspectionId = (() => {
@@ -336,7 +338,7 @@ export function FacilityFullInspections({
           )
         ) : (
           <div className="overflow-hidden rounded-[18px] border border-clearing-rule-2 bg-clearing-card shadow-[var(--shadow-card)]">
-            {inspections.slice(0, VISIBLE_VISITS).map((insp) => (
+            {visitList.shown.map((insp) => (
               <InspectionItem
                 key={insp.id}
                 insp={insp}
@@ -358,8 +360,8 @@ export function FacilityFullInspections({
                 </a>
               </p>
             ) : null}
-            <OlderVisits count={Math.max(0, inspections.length - VISIBLE_VISITS)}>
-              {inspections.slice(VISIBLE_VISITS).map((insp) => (
+            <OlderVisits count={visitList.count}>
+              {visitList.older.map((insp) => (
                 <InspectionItem
                   key={insp.id}
                   insp={insp}
@@ -388,13 +390,14 @@ export function FacilityFullInspections({
           </div>
         )}
 
-        {hiddenOlderCount > 0 && oldestHiddenYear !== null && (
+        {hiddenOlderCount > 0 && hiddenOldestYear !== null && hiddenNewestYear !== null && (
           <FullHistoryWaitlist
             facilityId={profile.facility.id}
             facilityName={profile.facility.name}
             stateCode={profile.facility.state_code}
             hiddenCount={hiddenOlderCount}
-            oldestYear={oldestHiddenYear}
+            oldestYear={hiddenOldestYear}
+            newestYear={hiddenNewestYear}
           />
         )}
       </div>
