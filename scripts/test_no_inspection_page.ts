@@ -20,6 +20,7 @@ import {
 import { withoutZeroInspectionHomes } from "../src/lib/sitemap/buildSitemapEntries.ts";
 import { readFileSync } from "node:fs";
 import { inspectionCountFromQuery, inspectionListFromQuery } from "../src/lib/facility/inspectionPresence.ts";
+import { freshenTourQuestions } from "../src/lib/facility/tourQuestions.ts";
 
 const BANNED = /0 citations|no citations|clean record|no violations|compared to|percentile|citations per bed/i;
 
@@ -240,5 +241,52 @@ assert.equal(head.includes("inspectionCountFromQuery"), true);
 assert.equal(loader.includes("inspectionListFromQuery"), true);
 assert.equal(loader.includes('console.error("[loadFacilityProfile] light inspection list:"'), false);
 assert.equal(loader.includes('console.error("[loadFacilityProfile] inspection count:"'), false);
+
+const NEUTRAL_TOUR =
+  "Has the state inspected this home yet, and can you share any report you receive?";
+const emptyLive = {
+  lastVisitLabel: null,
+  lastVisitIsComplaint: false,
+  complaintsInWindow: 0,
+  windowCitations: 0,
+  basisRecorded: false,
+};
+for (const [stateCode, agencyShort] of [
+  ["AZ", "ADHS"],
+  ["WA", "DSHS"],
+  ["CA", "CDSS"],
+] as const) {
+  const questions = freshenTourQuestions([], {
+    ...emptyLive,
+    stateCode,
+    agencyShort,
+    inspectionRows: 0,
+  });
+  assert.equal(questions[2], NEUTRAL_TOUR, stateCode);
+  assert.equal(questions.some((question) => question.includes(agencyShort)), false, stateCode);
+  assert.doesNotMatch(questions.join(" "), /best|top-rated|does not offer memory care|0 citations|clean record/i);
+}
+const inspectedTour = freshenTourQuestions([], {
+  ...emptyLive,
+  stateCode: "AZ",
+  agencyShort: "ADHS",
+  inspectionRows: 2,
+});
+assert.equal(
+  inspectedTour[2],
+  "Can you walk through the latest ADHS report with a family before a move-in?",
+);
+assert.equal(inspectedTour.includes(NEUTRAL_TOUR), false);
+const omittedCount = freshenTourQuestions([], {
+  ...emptyLive,
+  stateCode: "WA",
+  agencyShort: "DSHS",
+});
+assert.equal(
+  omittedCount[2],
+  "Can you walk through the latest DSHS report with a family before a move-in?",
+);
+const tourCall = loader.slice(loader.indexOf("freshenTourQuestions(storedTourQuestions"));
+assert.equal(tourCall.includes("inspectionRows: bundle.allTimeInspections"), true);
 
 console.log("test_no_inspection_page: ok");

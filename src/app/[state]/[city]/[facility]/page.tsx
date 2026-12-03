@@ -486,7 +486,7 @@ export async function FacilityProfilePage(
         <FacilitySiblings profile={profile} />
 
         {/* Sticky Watch bar — fixed position, shown at 40% scroll or 20s */}
-        <FacilityOfferBar />
+        <FacilityOfferBar inspectionRows={profile.totals.inspectionRows} />
 
         {/* Reviews, discovery, and correction form */}
         <div className="mx-auto max-w-[1280px] space-y-14 px-4 pb-20 pt-14 md:px-8">

@@ -3,6 +3,7 @@
  * claim in that text goes stale. Drop those sentences at render time and
  * fill from the live profile until three questions are ready to show.
  */
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
 const MONTHS =
   "January|February|March|April|May|June|July|August|September|October|November|December";
@@ -28,6 +29,11 @@ export type TourQuestionLive = {
   combinedAlsoSingular?: string | null;
   windowCitations: number;
   basisRecorded: boolean;
+  /**
+   * Loaded inspection-row count. When it is a known zero, the walk-through
+   * question does not name a report. Omitted keeps the report question.
+   */
+  inspectionRows?: number | null;
 };
 
 /** True when a stored question states a date, a count, or a zero/none claim. */
@@ -95,7 +101,12 @@ function liveReplacements(live: TourQuestionLive): string[] {
     pool.push("Does the home hold a written dementia-care program, and can you share it?");
   }
   pool.push("How does the home record a family complaint, and what changed after the last one it logged?");
-  pool.push(`Can you walk through the latest ${agency} report with a family before a move-in?`);
+  const noInspectionFile = live.inspectionRows != null && !hasAnyInspection(live.inspectionRows);
+  pool.push(
+    noInspectionFile
+      ? "Has the state inspected this home yet, and can you share any report you receive?"
+      : `Can you walk through the latest ${agency} report with a family before a move-in?`,
+  );
   return pool;
 }
 

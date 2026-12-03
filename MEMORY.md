@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — An empty file does not link to a record, and draft flags use the service role
+
+**Decided:** A page whose loaded inspection count is zero hides the links that open a record: the inspection-record and citation-report links, both "Get the full record" buttons, the sticky bar, and the peer, record, and full-record nav anchors. "Compare homes in [city]" stays. A page with any inspection row keeps those links as they are. The third tour question on that empty page asks whether the state has inspected the home yet. It does not name an agency or a report. A page with inspections keeps the report question, including the agency name. The draft Washington adult-family-home check reads `facility_compliance_flags` with the existing service-role client, because the public policy hides an unapproved Tier 1 flag. That query throws on error. It does not treat a failure as "no flags." This adds to the empty-file and fail-closed entries. It does not change who is published.
+
+**Rejected:** Reading those flags with the anon client. Leaving "View inspection record" and "Get the full record" on a page that has no inspection row. Naming ADHS, DSHS, or CDSS in the tour question when no report is on file.
+
+**Source:** Review of PR 289, round 10. No database write.
+
+---
+
 ## 2026-12-03 — A failed window, complaint, or list read is not a zero
 
 **Decided:** The window count, the complaint count, and the short inspection list throw when the query errors, the same way the all-time count throws. A zero or an empty list is shown only when that query succeeded. The peer band and the full-record deck use the empty-file sentence only when that loaded count is zero. An omitted count is not that sentence. Draft city pages use the Washington adult-family-home records check (`state_records_checked_at`, and no unapproved Tier 1 flag) instead of the 48-month inspection window. That is the same check production and the draft cohort count already use. This adds to the empty-file entry. It does not change who is published. No live home changes cohort because of it.

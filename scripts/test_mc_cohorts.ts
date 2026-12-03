@@ -36,7 +36,7 @@ import { GOVERNANCE_24_WORDS } from "../src/lib/seo/governance.ts";
 import { footerCareHomesSentence } from "../src/lib/states.ts";
 import { buildFacilityDirectAnswer } from "../src/lib/seo/meta.ts";
 import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
-import { draftRowIsFresh, loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
+import { draftRowIsFresh, loadDraftCohortCounts, unapprovedTier1FlagIds } from "../src/lib/facility/draftCohorts.ts";
 
 const BANNED = /does not offer memory care|clean record|top-rated|\bbest\b/i;
 
@@ -532,6 +532,67 @@ const cityLoader = readFileSync("src/lib/facility/draftCohorts.ts", "utf8");
 const cityFn = cityLoader.slice(cityLoader.indexOf("export async function loadDraftCityHomes"));
 assert.equal(cityFn.includes("draftRowIsFresh"), true);
 assert.equal(cityFn.includes("unapprovedTier1Ids"), true);
+const flagsFn = cityLoader.slice(
+  cityLoader.indexOf("async function unapprovedTier1Ids"),
+  cityLoader.indexOf("async function idsWithAnyInspection"),
+);
+assert.equal(flagsFn.includes("getServiceClient()"), true);
+assert.equal(flagsFn.includes("tryPublicSupabaseClient"), false);
+
+async function unapprovedFlagIsNotFresh(): Promise<void> {
+  const waAfh = {
+    state_code: "WA",
+    wa_facility_type: "AFH",
+    state_records_checked_at: "2026-11-01",
+  };
+  const blocked = await unapprovedTier1FlagIds(async () => ({
+    data: [{ facility_id: "wa-flagged" }],
+    error: null,
+  }));
+  const flaggedFresh = draftRowIsFresh(waAfh, false, blocked.has("wa-flagged"), 48);
+  assert.equal(flaggedFresh, false);
+  assert.equal(
+    eligibleUnderNewGate(
+      home({
+        id: "wa-flagged",
+        servesMemoryCare: true,
+        stateCode: "WA",
+        waFacilityType: "AFH",
+        licenseType: null,
+        publishable: false,
+        fresh: flaggedFresh,
+      }),
+    ),
+    false,
+  );
+
+  const clear = await unapprovedTier1FlagIds(async () => ({ data: [], error: null }));
+  const clearFresh = draftRowIsFresh(waAfh, false, clear.has("wa-clear"), 48);
+  assert.equal(clearFresh, true);
+  assert.equal(
+    eligibleUnderNewGate(
+      home({
+        id: "wa-clear",
+        servesMemoryCare: true,
+        stateCode: "WA",
+        waFacilityType: "AFH",
+        licenseType: null,
+        publishable: false,
+        fresh: clearFresh,
+      }),
+    ),
+    true,
+  );
+
+  await assert.rejects(
+    () =>
+      unapprovedTier1FlagIds(async () => ({
+        data: null,
+        error: { message: "permission denied for table facility_compliance_flags" },
+      })),
+    /permission denied for table facility_compliance_flags/,
+  );
+}
 
 async function draftStaysOff(): Promise<void> {
   const saved = process.env.VERCEL_ENV;
@@ -543,7 +604,7 @@ async function draftStaysOff(): Promise<void> {
   else process.env.VERCEL_ENV = saved;
 }
 
-void draftStaysOff().then(() => {
+void unapprovedFlagIsNotFresh().then(() => draftStaysOff()).then(() => {
 
 const draftRoute = readFileSync("src/app/draft/[state]/[city]/[facility]/page.tsx", "utf8");
 assert.match(draftRoute, /draftPreviewEnabled/);

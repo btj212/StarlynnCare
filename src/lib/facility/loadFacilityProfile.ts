@@ -1395,6 +1395,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     combinedAlsoSingular: splitVisitKinds ? visitKinds.alsoSingular : null,
     windowCitations: totalDeficiencies,
     basisRecorded: careBasis.recorded,
+    inspectionRows: bundle.allTimeInspections,
   });
   const faqName = facilityDisplayName(facility);
   const nursingHome = isNursingHome({

@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — The draft flag read used the anon client
+
+**What went wrong:** The draft cohort read `facility_compliance_flags` with the public Supabase client. Row-level security only returns Tier 2 and Tier 3, or a Tier 1 flag after it is approved. An unapproved Tier 1 flag came back as no rows, so a Washington adult family home looked fresh.
+
+**What worked instead:** That one read uses `getServiceClient()` in `draftCohorts.ts`. The public client still reads facilities. A flag-query error throws through `pageAll`. The service client stays in the server module.
+
+**Source:** Review of PR 289, round 10. No database write.
+
+---
+
 ## 2026-12-03 — A window or complaint count error was shown as zero
 
 **What went wrong:** The all-time inspection count threw on a query error. The window count, the complaint count, and the short inspection list logged the error and continued with 0 or an empty list. A timeout then read as "0 inspections" or as an empty window.

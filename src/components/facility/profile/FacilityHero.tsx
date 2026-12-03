@@ -329,6 +329,51 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   );
 }
 
+const recordLinkClass =
+  "font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4";
+
+/** Next-step links under the hero. A known empty file has no record to open. */
+export function FacilityNextSteps({
+  inspectionRows,
+  inspectionsHref,
+  cityHref,
+  cityName,
+}: {
+  inspectionRows: number | null;
+  inspectionsHref: string;
+  cityHref: string;
+  cityName: string;
+}) {
+  const hideMissingRecord = inspectionRows != null && !hasAnyInspection(inspectionRows);
+  return (
+    <nav aria-label="Next steps" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+      {hideMissingRecord ? null : (
+        <a href="#record" className={recordLinkClass}>
+          View inspection record
+        </a>
+      )}
+      {hideMissingRecord ? null : (
+        <Link href={inspectionsHref} className={recordLinkClass}>
+          Full citation reports
+        </Link>
+      )}
+      <Link href={cityHref} className={recordLinkClass}>
+        Compare homes in {cityName}
+      </Link>
+    </nav>
+  );
+}
+
+/** The hero's "Get the full record" button. Hidden when no inspection row exists. */
+export function FacilityRecordOfferButton({
+  inspectionRows,
+}: {
+  inspectionRows: number | null;
+}) {
+  if (inspectionRows != null && !hasAnyInspection(inspectionRows)) return null;
+  return <OfferTriggerButton />;
+}
+
 export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const { facility, state } = profile;
   const nursingHome = isNursingHome({
@@ -546,26 +591,12 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                 {directAnswer}
               </p>
             )}
-            <nav aria-label="Next steps" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              <a
-                href="#record"
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                View inspection record
-              </a>
-              <Link
-                href={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                Full citation reports
-              </Link>
-              <Link
-                href={`/${state.slug}/${facility.city_slug}`}
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                Compare homes in {cityName}
-              </Link>
-            </nav>
+            <FacilityNextSteps
+              inspectionRows={profile.totals.inspectionRows}
+              inspectionsHref={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
+              cityHref={`/${state.slug}/${facility.city_slug}`}
+              cityName={cityName}
+            />
 
             {/* Editorial summary — same data points as the meta snippet so
                 Google has narrative prose above-the-fold to lift. */}
@@ -773,7 +804,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
 
             {/* Offer CTA — above the fold on all viewports */}
             <div className="mt-5">
-              <OfferTriggerButton />
+              <FacilityRecordOfferButton inspectionRows={profile.totals.inspectionRows} />
               <FacilityShareButton facilityName={facility.name} />
             </div>
           </div>

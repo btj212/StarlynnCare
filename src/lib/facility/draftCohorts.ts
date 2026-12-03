@@ -1,6 +1,6 @@
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
-import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { getServiceClient, tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { listingBucket } from "@/lib/facility/productionAllowList";
 import {
   cohortSeverityStats,
@@ -211,14 +211,30 @@ function gateHome(
   };
 }
 
-/** Unapproved Tier 1 flags. Washington adult family homes stay unpublished while one is open. */
-async function unapprovedTier1Ids(
-  supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
-  state: string,
+type FlagPage = {
+  data: { facility_id: string }[] | null;
+  error: { message: string } | null;
+};
+
+/**
+ * Unapproved Tier 1 flags for the draft cohort. The anon key cannot see them:
+ * the public policy only returns Tier 2/3, or Tier 1 after approval. This read
+ * uses the service-role client. A query error throws. An empty result means
+ * no open flag.
+ */
+export async function unapprovedTier1FlagIds(
+  load: (from: number, to: number) => PromiseLike<FlagPage>,
 ): Promise<Set<string>> {
+  const flags = await pageAll(load);
   const blocked = new Set<string>();
-  if (state !== "WA") return blocked;
-  const flags = await pageAll<{ facility_id: string }>((from, to) =>
+  for (const flag of flags) blocked.add(flag.facility_id);
+  return blocked;
+}
+
+async function unapprovedTier1Ids(state: string): Promise<Set<string>> {
+  if (state !== "WA") return new Set();
+  const supabase = getServiceClient();
+  return unapprovedTier1FlagIds((from, to) =>
     supabase
       .from("facility_compliance_flags")
       .select("facility_id")
@@ -231,8 +247,6 @@ async function unapprovedTier1Ids(
         error: result.error,
       })),
   );
-  for (const flag of flags) blocked.add(flag.facility_id);
-  return blocked;
 }
 
 /** Any inspections row, with or without a date. A query error throws. */
@@ -338,7 +352,7 @@ export async function loadDraftCohortCounts(input: {
     }
   }
 
-  const blockedAfh = await unapprovedTier1Ids(supabase, state);
+  const blockedAfh = await unapprovedTier1Ids(state);
 
   const valued = await valuePassIds(supabase, facilities, state);
   const inspectedIds = await idsWithAnyInspection(
@@ -551,7 +565,7 @@ export async function loadDraftCityHomes(input: {
     supabase,
     facilities.map((row) => row.id),
   );
-  const blockedAfh = await unapprovedTier1Ids(supabase, state);
+  const blockedAfh = await unapprovedTier1Ids(state);
 
   const listed: DraftCityHome[] = [];
   for (const row of facilities) {
