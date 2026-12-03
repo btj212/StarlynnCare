@@ -677,7 +677,10 @@ const NONE_PEER =
 const FEW_PEER =
   "Not enough homes in this care setting for a comparison. The inspection record below is the record.";
 const NEUTRAL_PEER_HEADING = "No recent published results to compare.";
+const OLDER_PEER_HEADING = "No inspections in the last 3 years to compare.";
 const FEW_PEER_HEADING = "A comparison needs at least 10 homes.";
+const STALE_PEER =
+  "Peer figures for this home have not been calculated for its latest inspections yet.";
 
 function visiblePeer(html: string): string {
   return html.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
@@ -732,7 +735,8 @@ const olderPeer = visiblePeer(peerMarkup({
   hiddenOlder: 3,
 }));
 assert.match(olderPeer, new RegExp(OLDER_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-assert.match(olderPeer, new RegExp(NEUTRAL_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(olderPeer, new RegExp(OLDER_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(olderPeer, /published/i);
 assert.doesNotMatch(olderPeer, /at least 10 homes/);
 assert.doesNotMatch(olderPeer, /Compared to/);
 
@@ -759,7 +763,27 @@ assert.match(fewPeer, new RegExp(FEW_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
 assert.match(fewPeer, new RegExp(FEW_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
 assert.match(fewPeer, /A comparison needs at least 10 homes in the same care setting/);
 assert.doesNotMatch(fewPeer, /still being indexed|not yet available/i);
-for (const html of [txPeer, olderPeer, nonePeer, fewPeer]) {
+
+/**
+ * A new visit can be on the page while the snapshot still says there is no
+ * in-window inspection and the peer set is already 10 or more. "Compared to"
+ * and "not enough homes" are both false then. There is no comparison heading.
+ */
+const stalePeer = visiblePeer(peerMarkup({
+  stateCode: "WA",
+  stateName: "Washington",
+  hasInspections: false,
+  peerN: 40,
+  hiddenOlder: 0,
+  windowVisits: 2,
+}));
+assert.match(stalePeer, new RegExp(STALE_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(stalePeer, /<h2/);
+assert.doesNotMatch(stalePeer, /Compared to/);
+assert.doesNotMatch(stalePeer, /Not enough homes/);
+assert.doesNotMatch(stalePeer, /at least 10 homes/);
+
+for (const html of [txPeer, olderPeer, nonePeer, fewPeer, stalePeer]) {
   assert.equal(html.includes("NaN"), false);
   assert.doesNotMatch(html, /0 citations|clean record|top-rated|does not offer memory care/i);
 }
@@ -770,7 +794,7 @@ const peerSource = readFileSync(
 );
 assert.equal(peerSource.includes("still being indexed"), false);
 assert.equal(peerSource.includes("not yet available"), false);
-for (const sentence of [TX_PEER, OLDER_PEER, NONE_PEER, FEW_PEER, NEUTRAL_PEER_HEADING]) {
+for (const sentence of [TX_PEER, OLDER_PEER, NONE_PEER, FEW_PEER, NEUTRAL_PEER_HEADING, OLDER_PEER_HEADING, STALE_PEER]) {
   assert.equal(peerSource.includes(sentence), true, sentence);
 }
 
@@ -800,6 +824,7 @@ const rendered = [
   olderPeer,
   nonePeer,
   fewPeer,
+  stalePeer,
 ].join("\n");
 
 assert.doesNotMatch(rendered, /\bon record\b/i);
