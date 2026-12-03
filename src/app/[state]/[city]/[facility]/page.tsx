@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect, permanentRedirect } from "next/navigation";
+import { notFound, redirect, permanentRedirect } from "next/navigation";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -13,6 +13,8 @@ import { displayCityName } from "@/lib/resolveListingRegion";
 import { stateFromSlug } from "@/lib/states";
 
 import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
@@ -123,12 +125,22 @@ type PageProps = {
   params: Promise<{ state: string; city: string; facility: string }>;
 };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateFacilityMetadata(
+  { params }: PageProps,
+  opts: { draft?: boolean } = {},
+): Promise<Metadata> {
+  const draft = opts.draft === true && draftPreviewEnabled();
   const { state: stateSlug, city: citySlug, facility: facilitySlug } = await params;
   const state = stateFromSlug(stateSlug);
   if (!state) return { title: "Facility | StarlynnCare" };
 
-  const result = await loadFacilityProfile({ stateSlug, regionSlug: citySlug, facilitySlug, detail: "summary" });
+  const result = await loadFacilityProfile({
+    stateSlug,
+    regionSlug: citySlug,
+    facilitySlug,
+    detail: "summary",
+    draft,
+  });
   if (result === "not_found" || result === "unconfigured") {
     return { title: "Facility | StarlynnCare" };
   }
@@ -243,7 +255,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description: desc,
     alternates: { canonical },
-    ...(isThin ? { robots: { index: false, follow: true } } : {}),
+    ...(draft
+      ? { robots: { index: false, follow: false } }
+      : isThin
+        ? { robots: { index: false, follow: true } }
+        : {}),
     openGraph: {
       title,
       description: desc,
@@ -260,10 +276,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function FacilityPage({ params }: PageProps) {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  return generateFacilityMetadata(props);
+}
+
+export async function FacilityProfilePage(
+  { params }: PageProps,
+  opts: { draft?: boolean } = {},
+) {
+  const draft = opts.draft === true && draftPreviewEnabled();
+  if (opts.draft === true && !draftPreviewEnabled()) notFound();
   const { state: stateSlug, city: regionSlug, facility: facilitySlug } = await params;
 
-  const result = await loadFacilityProfile({ stateSlug, regionSlug, facilitySlug, detail: "summary" });
+  const result = await loadFacilityProfile({
+    stateSlug,
+    regionSlug,
+    facilitySlug,
+    detail: "summary",
+    draft,
+  });
 
   // Supabase not configured — show a dev hint
   // Permanent redirect: covers two cases:
@@ -326,6 +357,11 @@ export default async function FacilityPage({ params }: PageProps) {
 
         {/* § 00 · Hero */}
         <FacilityHero profile={profile} />
+        {draft ? (
+          <p className="mx-auto max-w-[1280px] px-4 py-3 font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-3 md:px-8">
+            {COHORT_MIGRATION_NOTE}
+          </p>
+        ) : null}
         <PreviousLicenseNote licenses={previousLicenses} />
 
         {/*
@@ -384,7 +420,14 @@ export default async function FacilityPage({ params }: PageProps) {
         {/* What the home itself told us, when it has answered. Renders nothing otherwise. */}
         <FacilityHomeReported facilityId={facility.id} />
 
-        <FacilityCost rows={costRows} stateCode={facility.state_code} stateName={state.name} />
+        <FacilityCost
+          rows={costRows}
+          stateCode={facility.state_code}
+          stateName={state.name}
+          memoryCare={
+            facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+          }
+        />
 
         {/* § 04 · Rulebook accordion (hidden when state has no rules configured) */}
         <FacilityRules rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({ id, icon, question, regCite, plain, ask, citedDate } satisfies SerializableRuleCard))} />
@@ -478,4 +521,8 @@ export default async function FacilityPage({ params }: PageProps) {
       <SiteFooter />
     </>
   );
+}
+
+export default function FacilityPage(props: PageProps) {
+  return FacilityProfilePage(props);
 }

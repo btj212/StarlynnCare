@@ -34,6 +34,7 @@ import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { WaMcSignalBadges } from "./WaMcSignalBadges";
 import { OrMcSignalBadges } from "./OrMcSignalBadges";
 import { FacilityMemoryCareBasis } from "./FacilityMemoryCareBasis";
+import { basisLineVisible } from "@/lib/facility/memoryCareBasis";
 import { AzMemoryCareBadges } from "./AzMemoryCareBadges";
 import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
@@ -715,7 +716,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               </div>
             )}
 
-            {facility.state_code === "AZ" ? null : (
+            {facility.state_code === "AZ" || !basisLineVisible(profile.memoryCareBasis) ? null : (
               <FacilityMemoryCareBasis basis={profile.memoryCareBasis} />
             )}
 

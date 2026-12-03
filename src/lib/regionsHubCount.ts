@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Region } from "@/lib/regions";
+import { listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { facilityListedInSitemap } from "@/lib/seo/indexability";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
@@ -53,6 +54,10 @@ type HubRow = {
   zip?: string | null;
   city_slug?: string;
   mn_dementia_care_licensed?: boolean | null;
+  serves_memory_care?: boolean | null;
+  memory_care_disclosure_filed?: boolean | null;
+  tx_alzheimer_certified?: boolean | null;
+  az_license_level?: string | null;
   wa_county?: string | null;
   historical_city_slugs?: string[] | null;
 };
@@ -72,6 +77,10 @@ export async function loadRegionHubSummary(
   indexableFacilityCount: number;
   /** Minnesota ALDC licenses among listed homes. */
   dementiaLicenseCount: number;
+  /** Homes in the memory-care list. Titles that name memory care use this count. */
+  memoryCareCount: number;
+  /** Of those homes, how many have at least one countable citation. */
+  memoryCareWithCitation: number;
   /** Set when the facilities query failed — callers must not treat this as an empty hub. */
   fetchError: string | null;
 }> {
@@ -81,7 +90,7 @@ export async function loadRegionHubSummary(
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from("facilities")
-      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, wa_county, historical_city_slugs")
+      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level, wa_county, historical_city_slugs")
       .eq("state_code", region.state.code)
       .eq("publishable", true)
       .in("city_slug", region.citySlugs as unknown as string[])
@@ -105,6 +114,8 @@ export async function loadRegionHubSummary(
       firstPublishedAt: null,
       indexableFacilityCount: 0,
       dementiaLicenseCount: 0,
+      memoryCareCount: 0,
+      memoryCareWithCitation: 0,
       fetchError: facErr.message,
     };
   }
@@ -119,7 +130,7 @@ export async function loadRegionHubSummary(
   ) {
     const { data: extraRows } = await supabase
       .from("facilities")
-      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, wa_county, historical_city_slugs")
+      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level, wa_county, historical_city_slugs")
       .eq("state_code", "PA")
       .eq("publishable", true)
       .or(paOverrideOrFilter());
@@ -135,7 +146,7 @@ export async function loadRegionHubSummary(
   ) {
     const { data: extraRows } = await supabase
       .from("facilities")
-      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, wa_county, historical_city_slugs")
+      .select("id, updated_at, created_at, beds, name, zip, city_slug, mn_dementia_care_licensed, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level, wa_county, historical_city_slugs")
       .eq("state_code", "WA")
       .eq("publishable", true)
       .or(waOverrideOrFilter());
@@ -189,6 +200,8 @@ export async function loadRegionHubSummary(
       firstPublishedAt,
       indexableFacilityCount: 0,
       dementiaLicenseCount: 0,
+      memoryCareCount: 0,
+      memoryCareWithCitation: 0,
       fetchError: null,
     };
   }
@@ -275,6 +288,19 @@ export async function loadRegionHubSummary(
   const listedIds = new Set(quotedRows.map((row) => row.id));
   const withDeficiencyListed = [...facilitiesWithCountableDef].filter((id) => listedIds.has(id)).length;
   const dementiaLicenseCount = quotedRows.filter((row) => row.mn_dementia_care_licensed).length;
+  const memoryCareRows = quotedRows.filter((row) =>
+    listedInMemoryCareGroup({
+      stateSlug: region.state.slug,
+      servesMemoryCare: row.serves_memory_care === true,
+      memoryCareDisclosureFiled: row.memory_care_disclosure_filed === true,
+      txAlzheimerCertified: row.tx_alzheimer_certified,
+      azLicenseLevel: row.az_license_level,
+    }),
+  );
+  const memoryCareCount = memoryCareRows.length;
+  const memoryCareWithCitation = memoryCareRows.filter((row) =>
+    facilitiesWithCountableDef.has(row.id),
+  ).length;
 
   return {
     totalCount,
@@ -283,6 +309,8 @@ export async function loadRegionHubSummary(
     firstPublishedAt,
     indexableFacilityCount,
     dementiaLicenseCount,
+    memoryCareCount,
+    memoryCareWithCitation,
     fetchError: null,
   };
 }

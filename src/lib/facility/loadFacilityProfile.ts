@@ -16,6 +16,8 @@
  */
 
 import { notFound } from "next/navigation";
+import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import { loadDraftCohortCounts } from "@/lib/facility/draftCohorts";
 import { cache } from "react";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
@@ -230,7 +232,23 @@ export type SnapshotPayload = {
     definition: string;
     n: number;
     fallback_level: number;
+    /** Present after migration 0089. Absent on the live snapshot. */
+    layer?: "overall" | "memory-care" | string;
   };
+  /** Memory-care layer. Absent until 0089, and absent for a non-memory-care home. */
+  memory_care_peer_set?: {
+    definition: string;
+    n: number;
+    fallback_level: number;
+    layer?: string;
+  } | null;
+  memory_care_metrics?: {
+    severity: SnapshotMetric;
+    repeats: SnapshotMetric;
+    frequency: SnapshotMetric;
+    trajectory: SnapshotMetric;
+  } | null;
+  memory_care_severity_measured?: boolean | null;
   metrics: {
     severity: SnapshotMetric;
     repeats: SnapshotMetric;
@@ -365,6 +383,11 @@ export interface FacilityProfile {
 
   /** Raw output from facility_snapshot() RPC. null when unavailable. */
   snapshot: SnapshotPayload | null;
+  /**
+   * Draft-preview counts when the snapshot has no layer field.
+   * Null on production pages.
+   */
+  draftCohorts: { overallN: number; memoryCareN: number } | null;
   /** 24-month trajectory derived from snapshot.trajectory_series. */
   timeline: TimelinePoint[];
   /** 4×3 scope×severity grid derived from snapshot.heatmap. */
@@ -466,18 +489,19 @@ async function fetchFacility(
   stateCode: string,
   citySlug: string,
   facilitySlug: string,
+  includeUnpublished = false,
 ): Promise<{ facility: Facility | null; error: string | null; configured: boolean }> {
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return { facility: null, error: null, configured: false };
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("facilities")
     .select("*")
     .eq("state_code", stateCode)
     .eq("city_slug", citySlug)
-    .eq("slug", facilitySlug)
-    .eq("publishable", true)
-    .limit(1);
+    .eq("slug", facilitySlug);
+  if (!includeUnpublished) query = query.eq("publishable", true);
+  const { data, error } = await query.limit(1);
 
   if (error) return { facility: null, error: error.message, configured: true };
   const row = (data ?? [])[0] as Facility | undefined;
@@ -1034,9 +1058,12 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
   facilitySlug: string;
   /** summary: newest 25 visits. full: every visit in the three-year window, paged. */
   detail?: "summary" | "full";
+  /** Preview-only. Ignored unless VERCEL_ENV is preview. */
+  draft?: boolean;
 }): Promise<FacilityProfile | "not_found" | "unconfigured" | FacilityRedirect> {
   const { stateSlug, regionSlug, facilitySlug } = params;
   const detail = params.detail ?? "summary";
+  const draft = params.draft === true && draftPreviewEnabled();
 
   const state = stateFromSlug(stateSlug);
   if (!state) return "not_found";
@@ -1045,7 +1072,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     facility: rawFacility,
     error,
     configured,
-  } = await fetchFacility(state.code, regionSlug, facilitySlug);
+  } = await fetchFacility(state.code, regionSlug, facilitySlug, draft);
 
   if (!configured) return "unconfigured";
   if (error) throw new Error(error);
@@ -1412,6 +1439,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         : null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
+    memoryCareRecorded: careBasis.recorded,
     servesMemoryCare:
       facility.state_code === "WA"
         ? acceptanceTier === "memory-care"
@@ -1539,6 +1567,14 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
 
     hasRealInspectionText,
     snapshot: degradedSnapshot,
+    draftCohorts:
+      draft && degradedSnapshot?.peer_set.layer !== "overall"
+        ? await loadDraftCohortCounts({
+            stateCode: facility.state_code,
+            beds: facility.beds,
+            servesMemoryCare: facility.serves_memory_care === true,
+          })
+        : null,
     timeline,
     scopeSeverityGrid,
 

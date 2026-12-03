@@ -1,0 +1,265 @@
+/**
+ * Why these checks exist:
+ * Listing every licensed home must not water down a memory-care comparison.
+ * A labeled home is measured against memory-care homes first and against
+ * every licensed home second. A home without that label gets only the
+ * overall line, and the page does not call it memory care.
+ * The draft route that shows unpublished homes stays off in production.
+ *
+ * Run: npx tsx scripts/test_mc_cohorts.ts
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { listedInMemoryCareGroup } from "../src/lib/city-hub/careSetting.ts";
+import { draftPreviewEnabled } from "../src/lib/facility/draftPreview.ts";
+import { basisLineVisible } from "../src/lib/facility/memoryCareBasis.ts";
+import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
+import {
+  cohortSizes,
+  eligibleUnderNewGate,
+  otherLicensedSectionTitle,
+  peerComparisonLines,
+  type GateHome,
+} from "../src/lib/facility/peerCohort.ts";
+import { buildFacilityDirectAnswer } from "../src/lib/seo/meta.ts";
+import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
+import { loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
+
+const BANNED = /does not offer memory care|clean record|top-rated|\bbest\b/i;
+
+function home(partial: Partial<GateHome> & Pick<GateHome, "id" | "servesMemoryCare">): GateHome {
+  return {
+    beds: 10,
+    licenseStatus: "LICENSED",
+    mcReviewStatus: "auto_published",
+    fresh: true,
+    publishable: false,
+    stateCode: "OR",
+    ...partial,
+  };
+}
+
+const labeled = peerComparisonLines({
+  stateName: "Oregon",
+  servesMemoryCare: true,
+  beds: 10,
+  peerSet: { n: 4, fallback_level: 1 },
+  draft: { overallN: 1364, memoryCareN: 37 },
+});
+assert.equal(labeled.length, 2);
+assert.equal(labeled[0]?.kind, "memory-care");
+assert.equal(labeled[0]?.n, 37);
+assert.match(labeled[0]?.line ?? "", /compared to 37 Oregon memory-care facilities/);
+assert.equal(labeled[1]?.kind, "overall");
+assert.equal(labeled[1]?.n, 1364);
+assert.match(labeled[1]?.line ?? "", /compared to 1,364 Oregon licensed facilities/);
+assert.equal(labeled[0]?.fromSnapshot, false);
+
+const unlabeled = peerComparisonLines({
+  stateName: "California",
+  servesMemoryCare: false,
+  beds: 111,
+  peerSet: { n: 8, fallback_level: 0 },
+  draft: { overallN: 438, memoryCareN: 302 },
+});
+assert.equal(unlabeled.length, 1);
+assert.equal(unlabeled[0]?.kind, "overall");
+assert.equal(unlabeled[0]?.n, 438);
+assert.doesNotMatch(unlabeled[0]?.line ?? "", /memory care/i);
+
+const legacy = peerComparisonLines({
+  stateName: "Oregon",
+  servesMemoryCare: true,
+  beds: 20,
+  peerSet: { n: 12, fallback_level: 0 },
+});
+assert.equal(legacy.length, 1);
+assert.equal(legacy[0]?.kind, "legacy");
+assert.doesNotMatch(legacy[0]?.line ?? "", /memory-care/);
+
+const peers = [
+  home({ id: "mc", servesMemoryCare: true }),
+  home({ id: "other", servesMemoryCare: false }),
+  home({ id: "closed", servesMemoryCare: false, licenseStatus: "CLOSED" }),
+];
+const sizes = cohortSizes(peers, "small");
+assert.equal(sizes.memoryCare, 1);
+assert.equal(sizes.overall, 2);
+assert.ok(sizes.overall > sizes.memoryCare);
+
+assert.equal(
+  eligibleUnderNewGate({
+    licenseStatus: "LICENSED",
+    mcReviewStatus: "auto_published",
+    fresh: true,
+    publishable: false,
+    stateCode: "CA",
+  }),
+  true,
+);
+assert.equal(
+  eligibleUnderNewGate({
+    licenseStatus: "LICENSED",
+    mcReviewStatus: "reviewed_reject",
+    fresh: true,
+    publishable: false,
+    stateCode: "CA",
+  }),
+  false,
+);
+assert.equal(
+  eligibleUnderNewGate({
+    licenseStatus: "CLOSED",
+    mcReviewStatus: "auto_published",
+    fresh: true,
+    publishable: false,
+    stateCode: "CA",
+  }),
+  false,
+);
+assert.equal(
+  eligibleUnderNewGate({
+    licenseStatus: "LICENSED",
+    mcReviewStatus: "auto_published",
+    fresh: false,
+    publishable: false,
+    stateCode: "OR",
+  }),
+  false,
+);
+assert.equal(
+  eligibleUnderNewGate(
+    {
+      licenseStatus: "LICENSED",
+      mcReviewStatus: "auto_published",
+      fresh: true,
+      publishable: false,
+      stateCode: "CA",
+      licenseType: "GENERAL ACUTE CARE HOSPITAL",
+    },
+    {},
+  ),
+  true,
+);
+assert.equal(
+  eligibleUnderNewGate(
+    {
+      licenseStatus: "LICENSED",
+      mcReviewStatus: "auto_published",
+      fresh: true,
+      publishable: false,
+      stateCode: "CA",
+      licenseType: "GENERAL ACUTE CARE HOSPITAL",
+    },
+    { CA: ["RESIDENTIAL CARE ELDERLY"] },
+  ),
+  false,
+);
+
+const answer = buildFacilityDirectAnswer({
+  name: "Hayworth Terrace",
+  city: "Los Angeles",
+  stateName: "California",
+  stateCode: "CA",
+  regulatorAbbr: "CDSS",
+  licenseNumber: "320420",
+  inspectionCount: 4,
+  citationCount: 12,
+  lastInspected: "March 2, 2024",
+  beds: 111,
+  basisRecorded: false,
+});
+assert.ok(answer);
+assert.doesNotMatch(answer ?? "", /memory care/i);
+assert.doesNotMatch(answer ?? "", /not yet recorded/i);
+assert.equal(
+  facilityPageNoun({ stateCode: "CA", basisRecorded: false }).includes("memory care"),
+  false,
+);
+
+const faq = buildFacilityFaqPairs({
+  facilityName: "Hayworth Terrace",
+  stateName: "California",
+  stateCode: "CA",
+  pageUrl: "https://www.starlynncare.com/california/los-angeles/hayworth-terrace-320420",
+  inspectionCount: 4,
+  deficiencyCount: 12,
+  countsCoverThreeYears: true,
+  lastInspectionDate: "2024-03-02",
+  lastInspectionType: "annual",
+  lastInspectionIsComplaint: false,
+  seriousFindings: [],
+  percentile: null,
+  memoryCareLabel: "Memory-care basis not yet recorded from the state file.",
+  memoryCareRecorded: false,
+  licenseNumber: "320420",
+  licenseUrl: null,
+  regulatorName: "California Department of Social Services",
+  regulatorAbbr: "CDSS",
+});
+assert.equal(faq.some((pair) => /memory care/i.test(pair.q) || /memory care/i.test(pair.a)), false);
+
+assert.equal(
+  basisLineVisible({
+    recorded: false,
+    kind: "none",
+    label: "Memory-care basis not yet recorded from the state file.",
+    regulator: "CDSS",
+    regulatorShort: "CDSS",
+    sourceUrl: null,
+    quote: null,
+    checkedOn: null,
+  }),
+  false,
+);
+
+const cityHomes = [
+  { name: "Memory home", servesMemoryCare: true },
+  { name: "Other home", servesMemoryCare: false },
+];
+const memoryCareSection = cityHomes.filter((row) =>
+  listedInMemoryCareGroup({
+    stateSlug: "california",
+    servesMemoryCare: row.servesMemoryCare,
+    memoryCareDisclosureFiled: false,
+  }),
+);
+const otherSection = cityHomes.filter((row) => !memoryCareSection.includes(row));
+assert.deepEqual(memoryCareSection.map((row) => row.name), ["Memory home"]);
+assert.equal(otherSection.some((row) => row.servesMemoryCare), false);
+const otherTitle = otherLicensedSectionTitle("Oakland");
+assert.equal(otherTitle, "Other licensed assisted living and residential care homes in Oakland");
+assert.doesNotMatch(otherTitle, /memory care/i);
+assert.doesNotMatch(otherTitle, BANNED);
+
+assert.equal(draftPreviewEnabled({ VERCEL_ENV: "production" }), false);
+assert.equal(draftPreviewEnabled({}), false);
+assert.equal(draftPreviewEnabled({ VERCEL_ENV: undefined }), false);
+assert.equal(draftPreviewEnabled({ VERCEL_ENV: "preview" }), true);
+
+async function draftStaysOff(): Promise<void> {
+  const saved = process.env.VERCEL_ENV;
+  delete process.env.VERCEL_ENV;
+  assert.equal(await loadDraftCohortCounts({ stateCode: "CA", beds: 10, servesMemoryCare: false }), null);
+  process.env.VERCEL_ENV = "production";
+  assert.equal(await loadDraftCohortCounts({ stateCode: "OR", beds: 40, servesMemoryCare: true }), null);
+  if (saved === undefined) delete process.env.VERCEL_ENV;
+  else process.env.VERCEL_ENV = saved;
+}
+
+void draftStaysOff().then(() => {
+
+const draftRoute = readFileSync("src/app/draft/[state]/[city]/[facility]/page.tsx", "utf8");
+assert.match(draftRoute, /draftPreviewEnabled/);
+assert.match(draftRoute, /index: false, follow: false/);
+assert.doesNotMatch(draftRoute, BANNED);
+
+const cohortSrc = readFileSync("src/lib/facility/peerCohort.ts", "utf8");
+assert.doesNotMatch(cohortSrc, BANNED);
+assert.doesNotMatch(cohortSrc, /0 citations/);
+
+  console.log("test_mc_cohorts: ok");
+}).catch((err: unknown) => {
+  console.error(err);
+  process.exit(1);
+});

@@ -1,6 +1,12 @@
-import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import type { FacilityProfile, SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
 import { metricCellDisplay, peerPercentileNote } from "@/lib/facility/peerScore";
 import { SectionHead } from "@/components/editorial/SectionHead";
+import {
+  COHORT_MIGRATION_NOTE,
+  cohortMeetsMinimum,
+  peerComparisonLines,
+  type CohortLine,
+} from "@/lib/facility/peerCohort";
 
 const CARE_LABEL: Record<string, string> = {
   rcfe_memory_care: "RCFE memory care",
@@ -20,6 +26,75 @@ type MetricCellProps = {
   caption: string;
   percentile: number | null | undefined;
 };
+
+function LayerFigures({
+  line,
+  snapshot,
+  agencyShort,
+  windowMonths,
+}: {
+  line: CohortLine;
+  snapshot: SnapshotPayload | null;
+  agencyShort: string;
+  windowMonths: number;
+}) {
+  if (!cohortMeetsMinimum(line.n)) {
+    return (
+      <div className="mt-4 rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
+        A comparison needs at least 10 homes. {line.line}.
+      </div>
+    );
+  }
+  const metrics =
+    line.kind === "memory-care"
+      ? snapshot?.memory_care_metrics
+      : line.kind === "overall" && snapshot?.peer_set.layer === "overall"
+        ? snapshot.metrics
+        : null;
+  if (!line.fromSnapshot || !metrics) {
+    return (
+      <p className="mt-4 font-[family-name:var(--font-mono)] text-[13px] tracking-[0.04em] text-paper/70">
+        {COHORT_MIGRATION_NOTE}
+      </p>
+    );
+  }
+  const measured =
+    line.kind === "memory-care"
+      ? snapshot?.memory_care_severity_measured !== false
+      : snapshot?.severity_measured !== false;
+  return (
+    <>
+      <div className="mt-4 grid gap-1 md:grid-cols-3">
+        <MetricCell
+          label="Severity"
+          value={metrics.severity.value}
+          peerMedian={metrics.severity.peer_median}
+          percentile={metrics.severity.percentile}
+          caption="weighted citations per bed · peer median"
+        />
+        <MetricCell
+          label="Repeat share"
+          value={metrics.repeats.value}
+          peerMedian={metrics.repeats.peer_median}
+          percentile={metrics.repeats.percentile}
+          caption="repeat deficiencies as a share of total · peer median"
+        />
+        <MetricCell
+          label="Frequency"
+          value={metrics.frequency.value}
+          peerMedian={metrics.frequency.peer_median}
+          percentile={metrics.frequency.percentile}
+          caption="deficiencies per inspection · peer median"
+        />
+      </div>
+      <p className="mt-5 font-[family-name:var(--font-mono)] text-[11px] text-paper/50 tracking-[0.06em] leading-relaxed">
+        {measured
+          ? `Figures are this home's measure against that cohort's median over ${windowMonths} months (${agencyShort}). A lower weighted-citation figure means fewer citations per bed.`
+          : `${agencyShort} does not record a severity on these findings. The other figures are this home's measure against that cohort's median over ${windowMonths} months.`}
+      </p>
+    </>
+  );
+}
 
 function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCellProps) {
   const display = metricCellDisplay({ label, value, peerMedian, caption, percentile });
@@ -65,6 +140,20 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   // Null beds are grouped with the small bucket by the snapshot function.
   // Illinois does not publish bed counts, so that group is not a bed match.
   const bedNormalized = fallbackLevel === 0 && facility.beds != null;
+  const lines = peerComparisonLines({
+    stateName: state.name,
+    servesMemoryCare:
+      facility.serves_memory_care === true || profile.memoryCareBasis?.kind === "memory-care",
+    beds: facility.beds,
+    peerSet: snapshot?.peer_set,
+    memoryCarePeerSet: snapshot?.memory_care_peer_set,
+    draft: profile.draftCohorts,
+  });
+  const legacyOnly = lines.every((line) => line.kind === "legacy");
+  const plainCare =
+    profile.memoryCareBasis?.kind === "memory-care"
+      ? careLabel
+      : careLabel.replace(/memory care/gi, "care").replace(/\s+/g, " ").trim();
 
   const trajectoryNote = snapshot ? peerPercentileNote(snapshot.metrics.trajectory.percentile) : null;
   const peerNLabel = peerN > 0 ? peerN.toLocaleString() : "similar";
@@ -114,16 +203,20 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                 ? <>No recent published results to compare.</>
                 : olderOnly
                   ? <>No inspections in the last 3 years to compare.</>
-                  : fewPeers
+                  : fewPeers && legacyOnly
                     ? <>A comparison needs at least 10 homes.</>
-                    : <>Compared to {peerTitle}</>
+                    : legacyOnly
+                      ? <>Compared to {peerTitle}</>
+                      : <>{lines[0]?.line}</>
             }
             deck={
               txNoWindow || olderOnly
                 ? undefined
-                : fewPeers
-                  ? `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.agencyLong}. A comparison needs at least 10 homes in the same care setting.`
-                  : `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.inspectionWindowMonths}-month window. The figure is this home's measure against the similar-size peer median.` +
+                : !legacyOnly
+                  ? `${plainCare.charAt(0).toUpperCase() + plainCare.slice(1)} · ${cfg.inspectionWindowMonths}-month window. Source: ${cfg.agencyLong}.`
+                  : fewPeers
+                  ? `${plainCare.charAt(0).toUpperCase() + plainCare.slice(1)} · ${cfg.agencyLong}. A comparison needs at least 10 homes in the same care setting.`
+                  : `${plainCare.charAt(0).toUpperCase() + plainCare.slice(1)} · ${cfg.inspectionWindowMonths}-month window. The figure is this home's measure against the similar-size peer median.` +
                     ` Source: ${cfg.agencyLong}.`
             }
             invert
@@ -133,6 +226,24 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
         {emptyBody ? (
           <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
             {emptyBody}
+          </div>
+        ) : !legacyOnly ? (
+          <div className="space-y-10">
+            {lines.map((line, index) => (
+              <div key={line.kind}>
+                {index > 0 ? (
+                  <h3 className="font-[family-name:var(--font-display)] text-[28px] italic leading-tight text-paper">
+                    {line.line}
+                  </h3>
+                ) : null}
+                <LayerFigures
+                  line={line}
+                  snapshot={snapshot}
+                  agencyShort={cfg.agencyShort}
+                  windowMonths={cfg.inspectionWindowMonths}
+                />
+              </div>
+            ))}
           </div>
         ) : fewPeers ? (
           <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">

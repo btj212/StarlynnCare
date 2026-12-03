@@ -1,0 +1,196 @@
+/**
+ * Two peer layers share a state and a bed-size group.
+ * Overall is every publishable home. Memory care is serves_memory_care true.
+ * A snapshot without `layer` is the live function: show that comparison,
+ * and do not claim a memory-care-only cohort.
+ */
+
+export type SizeBand = "small" | "medium" | "large" | "xl";
+
+export type PeerSetShape = {
+  n?: number | null;
+  fallback_level?: number | null;
+  definition?: string | null;
+  layer?: string | null;
+};
+
+export type CohortLine = {
+  kind: "legacy" | "overall" | "memory-care";
+  n: number;
+  /** Sentence naming the cohort and the real count. */
+  line: string;
+  /** True when this line comes from the stored snapshot, not a draft count. */
+  fromSnapshot: boolean;
+};
+
+const MIN_PEERS = 10;
+
+export function sizeBand(beds: number | null | undefined): SizeBand {
+  if (beds == null || beds <= 24) return "small";
+  if (beds <= 60) return "medium";
+  if (beds <= 100) return "large";
+  return "xl";
+}
+
+export function cohortMeetsMinimum(n: number): boolean {
+  return n >= MIN_PEERS;
+}
+
+function countPhrase(n: number, singular: string, plural: string): string {
+  const noun = n === 1 ? singular : plural;
+  return `compared to ${n.toLocaleString()} ${noun}`;
+}
+
+export function memoryCareCohortLine(n: number, stateName: string): string {
+  return countPhrase(n, `${stateName} memory-care facility`, `${stateName} memory-care facilities`);
+}
+
+export function overallCohortLine(n: number, stateName: string): string {
+  return countPhrase(n, `${stateName} licensed facility`, `${stateName} licensed facilities`);
+}
+
+/** Today's sentence. It does not say the cohort is memory-care only. */
+export function legacyCohortLine(input: {
+  n: number;
+  stateName: string;
+  fallbackLevel: number;
+  beds: number | null;
+}): string {
+  const label = input.n > 0 ? input.n.toLocaleString() : "similar";
+  if (input.fallbackLevel === 0 && input.beds != null) {
+    return `${label} ${input.stateName} facilities with a similar number of beds.`;
+  }
+  return `${label} ${input.stateName} facilities.`;
+}
+
+export function peerComparisonLines(input: {
+  stateName: string;
+  servesMemoryCare: boolean;
+  beds: number | null;
+  peerSet: PeerSetShape | null | undefined;
+  memoryCarePeerSet?: PeerSetShape | null;
+  /** Counts computed for the draft view when the migration is not applied. */
+  draft?: { overallN: number; memoryCareN: number } | null;
+}): CohortLine[] {
+  const peer = input.peerSet;
+  const mcSet = input.memoryCarePeerSet;
+  const newShape = peer?.layer === "overall" || mcSet?.layer === "memory-care";
+
+  if (newShape) {
+    const overallN = typeof peer?.n === "number" ? peer.n : 0;
+    const lines: CohortLine[] = [];
+    if (input.servesMemoryCare && mcSet && typeof mcSet.n === "number") {
+      lines.push({
+        kind: "memory-care",
+        n: mcSet.n,
+        line: memoryCareCohortLine(mcSet.n, input.stateName),
+        fromSnapshot: true,
+      });
+    }
+    lines.push({
+      kind: "overall",
+      n: overallN,
+      line: overallCohortLine(overallN, input.stateName),
+      fromSnapshot: true,
+    });
+    return lines;
+  }
+
+  if (input.draft) {
+    const lines: CohortLine[] = [];
+    if (input.servesMemoryCare) {
+      lines.push({
+        kind: "memory-care",
+        n: input.draft.memoryCareN,
+        line: memoryCareCohortLine(input.draft.memoryCareN, input.stateName),
+        fromSnapshot: false,
+      });
+    }
+    lines.push({
+      kind: "overall",
+      n: input.draft.overallN,
+      line: overallCohortLine(input.draft.overallN, input.stateName),
+      fromSnapshot: false,
+    });
+    return lines;
+  }
+
+  const n = typeof peer?.n === "number" ? peer.n : 0;
+  return [
+    {
+      kind: "legacy",
+      n,
+      line: legacyCohortLine({
+        n,
+        stateName: input.stateName,
+        fallbackLevel: peer?.fallback_level ?? 1,
+        beds: input.beds,
+      }),
+      fromSnapshot: true,
+    },
+  ];
+}
+
+export type GateHome = {
+  id: string;
+  beds: number | null;
+  servesMemoryCare: boolean;
+  licenseStatus: string | null;
+  mcReviewStatus: string | null;
+  fresh: boolean;
+  publishable: boolean;
+  licenseStatusDetail?: string | null;
+  licenseType?: string | null;
+  stateCode: string;
+};
+
+const SUCCESSOR_NOTE =
+  /StarlynnCare row [0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}/;
+
+export function holdClosedSuccessor(status: string | null | undefined, detail: string | null | undefined): boolean {
+  return (status ?? "").trim().toUpperCase() === "CLOSED" && SUCCESSOR_NOTE.test(detail ?? "") && !/previous StarlynnCare row/i.test(detail ?? "");
+}
+
+/**
+ * Same rule as publishable_from_signals. An empty allow-list filters nothing.
+ * The default is empty until Blake approves types.
+ */
+export function eligibleUnderNewGate(
+  home: Omit<GateHome, "id" | "beds" | "servesMemoryCare">,
+  allowlist: Record<string, readonly string[]> = {},
+): boolean {
+  if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
+  const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
+  const reviewOk = home.mcReviewStatus !== "reviewed_reject";
+  const allowed = allowlist[home.stateCode.toUpperCase()] ?? [];
+  const typeOk = allowed.length === 0 || allowed.includes((home.licenseType ?? "").trim());
+  return licensed && reviewOk && home.fresh && typeOk;
+}
+
+export function cohortSizes(
+  homes: GateHome[],
+  band: SizeBand,
+  allowlist: Record<string, readonly string[]> = {},
+): { overall: number; memoryCare: number } {
+  const eligible = homes.filter((home) => eligibleUnderNewGate(home, allowlist) && sizeBand(home.beds) === band);
+  return {
+    overall: eligible.length,
+    memoryCare: eligible.filter((home) => home.servesMemoryCare).length,
+  };
+}
+
+/** Memory-care section membership for a city list. Non-members are the other list. */
+export function inMemoryCareList(input: {
+  servesMemoryCare: boolean;
+  memoryCareDisclosureFiled?: boolean;
+  txAlzheimerCertified?: boolean;
+}): boolean {
+  return input.servesMemoryCare || Boolean(input.memoryCareDisclosureFiled) || Boolean(input.txAlzheimerCertified);
+}
+
+export function otherLicensedSectionTitle(cityName: string): string {
+  return `Other licensed assisted living and residential care homes in ${cityName}`;
+}
+
+export const COHORT_MIGRATION_NOTE =
+  "Cohort counts computed from the license file. The snapshot update is not applied.";

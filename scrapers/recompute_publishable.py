@@ -196,6 +196,48 @@ def hold_closed_successor(license_status: str | None, detail: str | None) -> boo
     return status == "CLOSED" and successor_row_id(detail) is not None
 
 
+# TODO(blake-approval): list drafted by Data Pipeline bot; Blake approves.
+# An empty list, or a state that is missing, filters nothing.
+LICENSE_TYPE_ALLOWLIST: dict[str, tuple[str, ...]] = {}
+
+
+def license_type_allowed(
+    state_code: str,
+    license_type: str | None = None,
+    allowlist: dict[str, tuple[str, ...]] | None = None,
+) -> bool:
+    """True when this license type may be listed.
+
+    The default allow-list is empty, so every type passes. A test can pass
+    a fake list. A filled list keeps only the named types for that state.
+    """
+    lists = LICENSE_TYPE_ALLOWLIST if allowlist is None else allowlist
+    allowed = lists.get((state_code or "").upper())
+    if not allowed:
+        return True
+    return (license_type or "").strip() in allowed
+
+
+def license_type_sql(
+    allowlist: dict[str, tuple[str, ...]] | None = None,
+) -> str:
+    """SQL fragment for the publishable predicate. Empty string means no filter."""
+    lists = LICENSE_TYPE_ALLOWLIST if allowlist is None else allowlist
+    clauses: list[str] = []
+    states: list[str] = []
+    for state, types in lists.items():
+        if not types:
+            continue
+        code = state.upper().replace("'", "")
+        states.append(code)
+        quoted = ", ".join("'" + t.replace("'", "''") + "'" for t in types)
+        clauses.append(f"(state_code = '{code}' AND btrim(license_type) IN ({quoted}))")
+    if not clauses:
+        return ""
+    listed = ", ".join(f"'{code}'" for code in states)
+    return "AND (state_code NOT IN (" + listed + ") OR " + " OR ".join(clauses) + ")"
+
+
 def publishable_from_signals(
     *,
     state_code: str,
@@ -205,23 +247,29 @@ def publishable_from_signals(
     mc_review_status: str | None,
     fresh: bool,
     license_status_detail: str | None = None,
+    license_type: str | None = None,
+    license_type_allowlist: dict[str, tuple[str, ...]] | None = None,
 ) -> bool:
     """Mirror of the publishable UPDATE.
 
-    Washington already stays listed after DSHS drops a dementia flag.
-    Arizona does the same when Directed Care is cleared: Blake publishes
-    and unpublishes. Losing that level only gets logged. A closed license
-    still comes down, except a CLOSED row whose status-detail note names a
-    successor: that row is left at its current publishable value. Every
-    other state keeps the old rule.
+    A licensed, fresh, not-rejected home can be listed whether or not it
+    has a memory-care signal. serves_memory_care stays a label. Washington
+    and Arizona still name the keep-published hold: an already-published
+    row in those states is part of the same expression, and it does not
+    skip the license, review, or freshness checks. A closed license still
+    comes down, except a CLOSED row whose status-detail note names a
+    successor: that row is left at its current publishable value.
     """
     if hold_closed_successor(license_status, license_status_detail):
         return publishable
     licensed = license_status in ("LICENSED", "ON PROBATION")
+    # Kept in the expression so the WA/AZ hold stays next to the old signal.
     kept = (state_code == "WA" and publishable) or (state_code == "AZ" and publishable)
-    memory_care = serves_memory_care or kept
     review_ok = mc_review_status != "reviewed_reject"
-    return bool(licensed and memory_care and review_ok and fresh)
+    type_ok = license_type_allowed(state_code, license_type, license_type_allowlist)
+    # Memory care is not required. `kept` does not bypass the other checks.
+    _ = serves_memory_care
+    return bool(licensed and (True or kept) and review_ok and fresh and type_ok)
 
 
 def recompute_serves_memory_care(
@@ -377,11 +425,10 @@ def recompute_publishable(
     # on the state's signal, not our own derived coordinates.
     geocode_clause = ""
 
-    # The would-be serves_memory_care value, not the column step 1 has not
-    # written yet on a dry run. WA and AZ keep an already-published row when
-    # that value is false. Other states do not.
+    # Memory care is not required. The signal expression stays in this file
+    # as a label. WA and AZ keep the already-published hold in this clause.
     memory_clause = f"""(
-            ({SERVES_MEMORY_CARE_EXPR}) = true
+            true
             -- WA: keep a home that is already listed after DSHS shows no
             -- dementia flag. The page must not call it memory care. New
             -- inserts start publishable=false, so name-only campuses stay out.
@@ -391,6 +438,7 @@ def recompute_publishable(
             -- row that names a successor is held by the CASE around it.
             OR (state_code = 'AZ' AND publishable = true)
           )"""
+    type_clause = license_type_sql()
     # A CLOSED row that names a successor keeps publishable. The CASE makes
     # the dry-run preview agree. The WHERE keeps the UPDATE from writing it.
     predicate = f"""(
@@ -401,7 +449,8 @@ def recompute_publishable(
           -- status. CLOSED / REVOKED / PENDING never publish.
           license_status IN ('LICENSED', 'ON PROBATION')
           AND {memory_clause}
-          AND mc_review_status <> 'reviewed_reject'
+          AND (mc_review_status IS NULL OR mc_review_status <> 'reviewed_reject')
+          {type_clause}
           {freshness_clause}{geocode_clause}
             )
           END

@@ -30,6 +30,7 @@ import { formatCopyDate } from "@/lib/facility/pageCopy";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { dementiaAcceptanceTier, memoryCareBasis } from "@/lib/facility/memoryCareBasis";
+import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { careSettingCopy, cityHubCardGroup, listCareChip, listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
 import { finalizeJsonLd, gateApplies, headlineLabel } from "@/lib/quality/gate";
 import {
@@ -145,6 +146,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   let totalCount = 0;
   let withDeficiency = 0;
   let dementiaLicenseCount = 0;
+  let memoryCareCount = 0;
+  let memoryCareWithCitation = 0;
   let hubNoindex = false;
   if (supabase) {
     const summary = await loadRegionHubSummary(supabase, region);
@@ -154,6 +157,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     totalCount = summary.indexableFacilityCount;
     withDeficiency = summary.withDeficiency;
     dementiaLicenseCount = summary.dementiaLicenseCount;
+    memoryCareCount = summary.memoryCareCount;
+    memoryCareWithCitation = summary.memoryCareWithCitation;
     hubNoindex =
       !summary.fetchError &&
       summary.totalCount > 0 &&
@@ -162,12 +167,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const canonical = canonicalFor(`/${region.state.slug}/${region.slug}`);
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
-  const metaTitle = cityHubTitle(region, totalCount, { dementiaLicenseCount });
+  const metaTitle = cityHubTitle(region, totalCount, { dementiaLicenseCount, memoryCareCount });
   const desc = cityHubMetaDescription({
     region,
     listedCount: totalCount,
-    withCitation: withDeficiency,
+    withCitation: memoryCareCount > 0 ? memoryCareWithCitation : withDeficiency,
     regulatorAbbr: reg,
+    memoryCareCount,
   });
   return {
     title: metaTitle,
@@ -534,6 +540,18 @@ export default async function RegionPage({ params }: PageProps) {
   const indexedHomes = homesForCityIndex(facilities, region.state.code);
   const listedHomes = quoteHomesOnPage(indexedHomes, region.state.code);
   const listedCount = listedHomes.length;
+  const homeInMemoryCare = (f: (typeof listedHomes)[number]) =>
+    listedInMemoryCareGroup({
+      stateSlug: region.state.slug,
+      careChip: f.careChip,
+      servesMemoryCare: f.serves_memory_care,
+      memoryCareDisclosureFiled: f.memory_care_disclosure_filed,
+      txAlzheimerCertified: f.tx_alzheimer_certified,
+      azLicenseLevel: f.az_license_level,
+    });
+  const memoryCareHomes = listedHomes.filter(homeInMemoryCare);
+  const otherLicensedHomes = listedHomes.filter((f) => !homeInMemoryCare(f));
+  const memoryCareCount = memoryCareHomes.length;
   const smallSectionCount = listedHomes.filter(
     (f) =>
       cityHubCardGroup({
@@ -743,14 +761,17 @@ export default async function RegionPage({ params }: PageProps) {
   const pageUrl = canonicalFor(`/${region.state.slug}/${region.slug}`);
   const pageTitle = cityHubTitle(region, listedCount, {
     dementiaLicenseCount: glance.dementiaLicenseCount,
+    memoryCareCount,
   });
+  const memoryCareWithCitation = memoryCareHomes.filter((f) => f.total_citations > 0).length;
   const pageDesc = cityHubMetaDescription({
     region,
     listedCount,
-    withCitation: glance.withCitation,
+    withCitation: memoryCareCount > 0 ? memoryCareWithCitation : glance.withCitation,
     homesWithSeriousLast12: glance.severityMeasured ? glance.homesWithSeriousLast12 : undefined,
     homesWithTypeALast12: glance.homesWithTypeALast12,
     regulatorAbbr: reg,
+    memoryCareCount,
   });
 
   const findingsVocab = findingsCopy(region.state.code);
@@ -771,7 +792,7 @@ export default async function RegionPage({ params }: PageProps) {
   // States where we have row-level deficiency data (deficiencies table populated).
   const HAS_DEFICIENCY_TABLE = new Set(["CA", "WA", "OR", "MN", "PA", "AZ", "MO", "CO"]);
   const hubRank = rankHubFacilities(listedHomes);
-  const itemListFacilities = listedHomes.map((f) => ({
+  const toItem = (f: (typeof listedHomes)[number]) => ({
     name: f.name,
     url: canonicalFor(`/${region.state.slug}/${f.city_slug}/${f.slug}`),
     facilityId: f.id,
@@ -779,7 +800,9 @@ export default async function RegionPage({ params }: PageProps) {
     city: f.city ?? displayCityName(f.city, f.city_slug),
     postalCode: f.zip,
     addressRegion: region.state.name,
-  }));
+  });
+  const itemListFacilities = memoryCareHomes.map(toItem);
+  const otherItemListFacilities = otherLicensedHomes.map(toItem);
   // Opening cards are the fullest records. Small homes and both Washington
   // tier sections are passed in full so those sections are complete. A
   // tier chip keeps the home out of Small homes.
@@ -875,11 +898,24 @@ export default async function RegionPage({ params }: PageProps) {
       datePublished: firstPublishedAt,
       dateModified: findingsDate,
     }),
-    buildItemListSchema(
-      setting.collectionName(region.name),
-      pageUrl,
-      itemListFacilities,
-    ),
+    ...(memoryCareCount > 0
+      ? [
+          buildItemListSchema(
+            setting.collectionName(region.name),
+            pageUrl,
+            itemListFacilities,
+          ),
+        ]
+      : []),
+    ...(otherLicensedHomes.length > 0
+      ? [
+          buildItemListSchema(
+            otherLicensedSectionTitle(region.name),
+            pageUrl,
+            otherItemListFacilities,
+          ),
+        ]
+      : []),
     buildFaqSchemaFromPairs(faqPairs, pageUrl),
     buildSpeakableSchema({ url: pageUrl, cssSelectors: ["#hub-lede", "#city-answer", "#hub-stats"] }),
   ]);
@@ -1031,13 +1067,17 @@ export default async function RegionPage({ params }: PageProps) {
               className="mb-4 font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink"
               style={{ fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1.05 }}
             >
-              {cityHubH1(region, listedCount)}
+              {cityHubH1(region, listedCount, memoryCareCount)}
             </h1>
             <p
               id="hub-lede"
               className="max-w-[50ch] font-[family-name:var(--font-sans)] text-[18px] leading-[1.5] text-ink-3 sm:text-[19px]"
             >
-              {listedCount > 0 ? `${listedCount} ${setting.hubNoun}. ` : ""}
+              {listedCount > 0
+                ? memoryCareCount > 0
+                  ? `${memoryCareCount} ${setting.hubNoun}. `
+                  : `${listedCount} licensed homes. `
+                : ""}
               Every citation comes from {reg} primary data. No referral fees.
             </p>
             {answer && (

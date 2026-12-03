@@ -18,12 +18,14 @@ function clipTitle(s: string): string {
 export function cityHubTitle(
   region: Region,
   listedCount: number,
-  extras?: { dementiaLicenseCount?: number },
+  extras?: { dementiaLicenseCount?: number; memoryCareCount?: number },
 ): string {
   const code = region.state.code;
   const n = listedCount;
   const name = region.name;
   const aldc = extras?.dementiaLicenseCount ?? n;
+  const mc = extras?.memoryCareCount ?? n;
+  const mcHeading = extras?.memoryCareCount == null || mc > 0;
   const candidates =
     code === "AZ"
       ? [
@@ -44,37 +46,53 @@ export function cityHubTitle(
               `${name}, PA: ${n} Homes — Inspection Records`,
             ]
           : code === "CA"
-            ? [
-                `${name} Memory Care: CA Inspection Records for ${n} Homes`,
-                `${name}, CA: ${n} Homes — Inspection Records`,
-              ]
+            ? mcHeading
+              ? [
+                  `${name} Memory Care: CA Inspection Records for ${mc} Homes`,
+                  `${name}, CA: ${n} Homes — Inspection Records`,
+                ]
+              : [`${name}, CA: ${n} Homes — Inspection Records`]
             : code === "MN"
               ? [
                   `${name} Memory Care: MDH Records for ${aldc} Dementia Care Homes`,
                   `${name}, MN: MDH Records for ${aldc} Homes`,
                 ]
               : code === "MO"
-                ? [
-                    `${name} Memory Care: MO Inspection Records for ${n} Homes`,
-                    `${name}, MO: ${n} Homes — Inspection Records`,
-                  ]
-                : code === "OR"
-                  ? [
-                      `${name} Memory Care: Oregon Inspection Records for ${n} Homes`,
-                      `${name}, OR: ${n} Homes — Inspection Records`,
-                    ]
-                  : [
-                      `${name}, ${code}: ${n} Memory Care Homes — Inspection Records`,
-                      `${name}, ${code}: ${n} Homes — Inspection Records`,
-                      `Memory Care in ${name}, ${code}`,
-                    ];
+            ? mcHeading
+              ? [
+                  `${name} Memory Care: MO Inspection Records for ${mc} Homes`,
+                  `${name}, MO: ${n} Homes — Inspection Records`,
+                ]
+              : [`${name}, MO: ${n} Homes — Inspection Records`]
+          : code === "OR"
+            ? mcHeading
+              ? [
+                  `${name} Memory Care: Oregon Inspection Records for ${mc} Homes`,
+                  `${name}, OR: ${n} Homes — Inspection Records`,
+                ]
+              : [`${name}, OR: ${n} Homes — Inspection Records`]
+            : mcHeading
+              ? [
+                  `${name}, ${code}: ${mc} Memory Care Homes — Inspection Records`,
+                  `${name}, ${code}: ${n} Homes — Inspection Records`,
+                  `Memory Care in ${name}, ${code}`,
+                ]
+              : [`${name}, ${code}: ${n} Homes — Inspection Records`];
   return clipTitle(candidates.find((c) => c.length <= TITLE_MAX) ?? candidates.at(-1)!);
 }
 
-export function cityHubH1(region: Region, listedCount: number): string {
+export function cityHubH1(
+  region: Region,
+  listedCount: number,
+  memoryCareCount?: number,
+): string {
   const setting = careSettingCopy(region.state.code);
   const st = region.state.code;
   const city = region.name;
+  const mc = memoryCareCount ?? listedCount;
+  if (memoryCareCount === 0 && listedCount > 0) {
+    return `Licensed homes in ${city}, ${st}: state inspection records`;
+  }
   if (st === "CA") {
     return `Memory care in ${city}: California inspection records, home by home`;
   }
@@ -88,7 +106,7 @@ export function cityHubH1(region: Region, listedCount: number): string {
     return `Memory care in ${city}, OR: endorsed homes and their Oregon DHS records`;
   }
   if (listedCount > 0) {
-    return `${setting.h1Topic} in ${city}, ${st}: state inspection records for ${listedCount} homes`;
+    return `${setting.h1Topic} in ${city}, ${st}: state inspection records for ${mc} homes`;
   }
   return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
 }
@@ -100,6 +118,7 @@ export function cityHubMetaDescription(input: {
   homesWithSeriousLast12?: number;
   homesWithTypeALast12?: number;
   regulatorAbbr: string;
+  memoryCareCount?: number;
 }): string {
   const {
     region,
@@ -113,36 +132,39 @@ export function cityHubMetaDescription(input: {
   const code = region.state.code;
   const setting = careSettingCopy(code);
   const n = listedCount;
+  const mc = input.memoryCareCount ?? n;
 
   let text: string;
-  if (code === "AZ") {
+  if (input.memoryCareCount === 0 && listedCount > 0) {
+    text = `Compare ${n} licensed homes in ${city} by ${regulatorAbbr} inspection record. No referral fees.`;
+  } else if (code === "AZ") {
     const serious =
       homesWithSeriousLast12 != null
         ? `; ${homesWithSeriousLast12} had a serious citation in the last 12 months`
         : "";
-    text = `Compare ${n} Directed Care homes in ${city} by Arizona inspection record. ${withCitation} have a citation on file${serious}. No referral fees.`;
+    text = `Compare ${mc} Directed Care homes in ${city} by Arizona inspection record. ${withCitation} have a citation on file${serious}. No referral fees.`;
   } else if (code === "WA") {
-    text = `Compare ${n} ${city} assisted living and adult family homes that serve people with dementia, using ${regulatorAbbr} inspection records. No referral fees.`;
+    text = `Compare ${mc} ${city} assisted living and adult family homes that serve people with dementia, using ${regulatorAbbr} inspection records. No referral fees.`;
   } else if (code === "PA") {
     text = `Compare ${n} ${city}-area personal care and assisted living homes by PA DHS inspection record. Independent data, no referral fees.`;
   } else if (code === "TX") {
-    text = `${n} Alzheimer-certified assisted living facilities in ${city}. HHSC inspection records. No referral fees.`;
+    text = `${mc} Alzheimer-certified assisted living facilities in ${city}. HHSC inspection records. No referral fees.`;
   } else if (code === "CA") {
     const lead =
       homesWithTypeALast12 != null
-        ? `${homesWithTypeALast12} of ${n} ${city} memory care homes got a Type A citation in the past year. `
-        : `${withCitation} of ${n} ${city} memory care homes have a CDSS citation on file. `;
+        ? `${homesWithTypeALast12} of ${mc} ${city} memory care homes got a Type A citation in the past year. `
+        : `${withCitation} of ${mc} ${city} memory care homes have a CDSS citation on file. `;
     text = `${lead}Compare CDSS inspection records, citations and listed prices. No referral fees.`;
   } else if (code === "MN") {
-    const clean = Math.max(0, n - withCitation);
-    text = `Compare ${city} assisted living with dementia care by MDH license and inspection record. ${clean} of ${n} homes have no finding on file. Free, no referral fees.`;
+    const clean = Math.max(0, mc - withCitation);
+    text = `Compare ${city} assisted living with dementia care by MDH license and inspection record. ${clean} of ${mc} homes have no finding on file. Free, no referral fees.`;
   } else if (code === "MO") {
-    text = `${withCitation} of ${n} ${city} memory care homes have a Missouri DHSS citation on file. Compare citations, inspection dates and care levels. No referral fees.`;
+    text = `${withCitation} of ${mc} ${city} memory care homes have a Missouri DHSS citation on file. Compare citations, inspection dates and care levels. No referral fees.`;
   } else if (code === "OR") {
     text =
-      withCitation === n && n > 0
+      withCitation === mc && mc > 0
         ? `Every ${city} memory care endorsed home here has an Oregon DHS citation on file. Compare violations, inspection dates and license type. No referral fees.`
-        : `${withCitation} of ${n} ${city} memory care endorsed homes have an Oregon DHS citation on file. Compare violations, inspection dates and license type. No referral fees.`;
+        : `${withCitation} of ${mc} ${city} memory care endorsed homes have an Oregon DHS citation on file. Compare violations, inspection dates and license type. No referral fees.`;
   } else {
     text = `${n} ${setting.hubNoun} in ${city}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} have citations on file.` : "Includes the citation history we hold."}`;
   }

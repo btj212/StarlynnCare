@@ -1,7 +1,6 @@
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
-  BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
   facilityPageNoun,
   weightedCitationsPerBedPhrase,
@@ -634,8 +633,6 @@ export function buildFacilityDirectAnswer(input: {
           stateCode: input.stateCode ?? "",
           basisRecorded: input.basisRecorded,
         }));
-  const basisNote =
-    input.basisRecorded === false ? ` ${BASIS_NOT_RECORDED_SENTENCE}` : "";
 
   const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
   const words = wordCount(base);
@@ -646,5 +643,5 @@ export function buildFacilityDirectAnswer(input: {
   } else if (words > 60) {
     body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} The inspection record is on this page.`;
   }
-  return `${body}${basisNote}`;
+  return body;
 }

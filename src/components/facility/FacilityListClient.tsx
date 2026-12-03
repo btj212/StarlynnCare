@@ -21,6 +21,7 @@ import {
   DEMENTIA_CREDENTIAL_SECTION,
 } from "@/lib/facility/memoryCareBasis";
 import { listLicenseLabel, listSectionDeck, listSectionTitle } from "@/lib/city-hub/licenseLabel";
+import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -638,9 +639,9 @@ export function FacilityListClient({
 
           {nonMc.length > 0 && (
             <section className="mt-12">
-              <SectionHead title="Other licensed facilities" count={nonMc.length} />
+              <SectionHead title={otherLicensedSectionTitle(regionName)} count={nonMc.length} />
               <p className="mt-1.5 text-xs text-muted">
-                Licensed and inspected — no confirmed memory-care program on file.
+                Licensed assisted living and residential care homes.
               </p>
               <div className="mt-5 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
                 {nonMc.map((f) => (

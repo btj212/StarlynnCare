@@ -251,7 +251,13 @@ export function buildLocalBusinessForFacility(
       name: "License type",
       value: facility.license_type,
     });
-  if (facility.care_category)
+  if (
+    facility.care_category &&
+    !(
+      /memory/i.test(facility.care_category) &&
+      opts.memoryCare?.kind !== "memory-care"
+    )
+  )
     additionalProperty.push({
       "@type": "PropertyValue",
       name: "Care category",
@@ -1027,6 +1033,8 @@ export type FacilityFaqInput = {
   severityPeerMedian?: number | null;
   peerWindowMonths?: number | null;
   memoryCareLabel: string;
+  /** When false, the page does not ask whether the home provides memory care. */
+  memoryCareRecorded?: boolean;
   /**
    * When false, skip "Does … provide memory care?" — that question implies
    * the home might. Rank copy uses the state's peer-set phrase, not
@@ -1129,7 +1137,11 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
       q: `Does ${name} have a dementia credential?`,
       a: input.dementiaCredentialAnswer.trim(),
     });
-  } else if (input.servesMemoryCare !== false) {
+  } else if (
+    input.memoryCareRecorded !== false &&
+    input.servesMemoryCare !== false &&
+    !/not yet recorded/i.test(input.memoryCareLabel)
+  ) {
     pairs.push({
       q: `Does ${name} provide memory care?`,
       a: input.memoryCareLabel,

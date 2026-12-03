@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Arizona keeps publishable when Directed Care is cleared.
 
-Publishing is Blake's call. Losing serves_memory_care must not take an
-Arizona home down. A closed license still does. California, Oregon, and
-Texas keep the old rule: serves_memory_care false unpublishes. Washington
-already stayed listed, and that stay is unchanged.
+A licensed, fresh, not-rejected home is eligible without a memory-care
+signal. That includes Arizona homes that were not already published.
+A closed license, a stale inspection, and reviewed_reject still unpublish.
+The WA and AZ keep-published SQL stays in the predicate.
 """
 
 from __future__ import annotations
@@ -64,7 +64,7 @@ def test_arizona_stale_or_rejected_still_unpublishes() -> None:
     ) is False
 
 
-def test_arizona_does_not_newly_publish() -> None:
+def test_arizona_licensed_fresh_home_is_eligible_without_memory_care() -> None:
     assert publishable_from_signals(
         state_code="AZ",
         license_status="LICENSED",
@@ -72,19 +72,19 @@ def test_arizona_does_not_newly_publish() -> None:
         publishable=False,
         mc_review_status="auto_published",
         fresh=True,
-    ) is False
+    ) is True
 
 
-def test_other_states_still_unpublish_without_memory_care() -> None:
+def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> None:
     for state in ("CA", "OR", "TX", "CO", "PA", "IL", "MN", "MO", "UT"):
         assert publishable_from_signals(
             state_code=state,
             license_status="LICENSED",
             serves_memory_care=False,
-            publishable=True,
+            publishable=False,
             mc_review_status="auto_published",
             fresh=True,
-        ) is False, state
+        ) is True, state
         assert publishable_from_signals(
             state_code=state,
             license_status="LICENSED",
@@ -120,8 +120,8 @@ if __name__ == "__main__":
     test_arizona_loss_does_not_unpublish()
     test_arizona_closed_still_unpublishes()
     test_arizona_stale_or_rejected_still_unpublishes()
-    test_arizona_does_not_newly_publish()
-    test_other_states_still_unpublish_without_memory_care()
+    test_arizona_licensed_fresh_home_is_eligible_without_memory_care()
+    test_other_states_publish_a_licensed_fresh_home_without_memory_care()
     test_washington_keep_is_unchanged()
     test_sql_keeps_only_wa_and_az()
     print("test_recompute_az_publishable: ok")

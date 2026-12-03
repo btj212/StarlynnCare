@@ -6,9 +6,19 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — Two peer layers, and the listing gate is no longer pending
+
+**Decided:** Blake's decision replaces the "pending" sentence in the 2026-12-02 listing-goal entry. A licensed, fresh, not-rejected home can be listed without a memory-care signal. `serves_memory_care` stays a label. Peer comparison is two layers in the same state and size group: overall is every home the new gate would list, and memory care is only `serves_memory_care`. A labeled home shows memory care first, then overall. Each layer needs 10 peers on its own. Migration `0089_peer_cohort_by_memory_care.sql` is in the repo and is not applied. The live snapshot stays the old cohort until Blake runs it. Draft pages under `/draft` render only when `VERCEL_ENV` is `preview`. There is no reliable field for standalone versus mixed memory care, so none was invented. The license-type allow-list is empty until Blake approves types.
+
+**Rejected:** Treating the old snapshot's single cohort as the memory-care layer. Inventing a standalone-versus-mixed flag. Applying the migration or running `recompute_publishable` in this change.
+
+**Source:** Blake, 2026-12-02, listing every licensed home and seeing draft pages before either category goes live.
+
+---
+
 ## 2026-12-02 — Listing goal
 
-**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. The 2026-12-03 entry above is the decision. This sentence is no longer the gate.
 
 **Source:** Owner, 2026-12-02.
 
