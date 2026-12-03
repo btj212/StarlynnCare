@@ -1823,6 +1823,16 @@ def _shows_no_deficiencies(narrative: str) -> bool:
     ) is not None
 
 
+_COMPLAINT_VISIT_TYPE = re.compile(r"\b(?:complaint|investigation)\b", re.I)
+
+
+def _is_complaint_row(is_complaint: bool, inspection_type: str | None) -> bool:
+    """A complaint or an investigation, from the flag or the visit type."""
+    if is_complaint:
+        return True
+    return _COMPLAINT_VISIT_TYPE.search(inspection_type or "") is not None
+
+
 def _published_zero_visit(
     narrative: str,
     *,
@@ -1845,7 +1855,15 @@ def _zero_citation_summary(
     state_code: str,
     inspection_type: str | None,
     inspection_date: str | None,
-) -> str:
+    is_complaint: bool = False,
+) -> str | None:
+    """The fixed zero line, or nothing when the row is a complaint.
+
+    A complaint or an investigation never gets 'No deficiencies were cited at
+    this visit.', in any state. The caller holds the row instead.
+    """
+    if _is_complaint_row(is_complaint, inspection_type):
+        return None
     header = build_header(
         state_code=state_code,
         source=narrative,
@@ -1954,11 +1972,17 @@ def summarize(
         published=published,
         d_tags=d_tags,
     ):
+        # The fixed line is for a routine visit. A complaint or an investigation
+        # with nothing cited gets no summary and no model call.
+        if _is_complaint_row(is_complaint, inspection_type):
+            _hold(warning_log, inspection_id, "complaint has no zero-citation line")
+            return None
         return _finish(_zero_citation_summary(
             narrative,
             state_code=state_code,
             inspection_type=inspection_type,
             inspection_date=record_date,
+            is_complaint=is_complaint,
         ), [])
     if (state_code or "").upper() == "OR" and defs:
         defs = _real_rows(defs) or []

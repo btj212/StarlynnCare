@@ -1092,7 +1092,10 @@ def test_v10_shape_rules_still_reject_a_real_miss() -> None:
 
 
 def test_v10_zero_line_uses_the_body_not_the_form_header() -> None:
-    """1f13c4d3 is a complaint. The only 'SURVEY' is the form header, so it is not the visit."""
+    """1f13c4d3 is a complaint. The only 'SURVEY' is the form header, so it is not the visit.
+
+    A complaint with nothing cited does not get the zero line.
+    """
     row = _v9("1f13c4d3")
     old = "The Minnesota Department of Health completed a SURVEY. No deficiencies were cited at this visit."
     assert "survey" in old.lower()
@@ -1109,12 +1112,7 @@ def test_v10_zero_line_uses_the_body_not_the_form_header() -> None:
         published=True,
         record_date=str(row["inspection_date"]),
     )
-    assert out and "survey" not in out.lower()
-    assert "complaint investigation" in out.lower()
-    assert "No deficiencies were cited at this visit." in out
-    assert "0 citations" not in out and "clean record" not in out.lower()
-    # The old line names a visit the body does not name.
-    assert out != old
+    assert out is None
 
 
 def test_v10_dry_run_is_the_default_and_defs_are_passed() -> None:
@@ -4110,6 +4108,66 @@ def test_v12_15_surveyor_on_a_complaint_stores() -> None:
         is_complaint=True,
     )
     assert stored and sentence in stored, warning
+
+
+def test_v12_15_complaint_gets_no_zero_line() -> None:
+    """The fixed zero line is for a routine visit. A complaint gets no summary.
+
+    The flag and the visit type each block the line, in California and in
+    Minnesota. A published California visit that is not a complaint still
+    gets the line, and the model is not called.
+    """
+    import tempfile
+
+    called: list[dict] = []
+
+    class _Messages:
+        def create(self, **kw):
+            called.append(kw)
+            return types.SimpleNamespace(content=[types.SimpleNamespace(text=si._NO_FINDINGS)])
+
+    client = types.SimpleNamespace(messages=_Messages())
+    california = (
+        "On March 10, 2024, the California Department of Social Services completed a full survey. "
+        "No deficiencies were cited during this visit at the home."
+    )
+    minnesota = (
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        "No deficiencies were cited during this visit at the home."
+    )
+    routine = si.summarize(
+        client, "survey", False, None, california,
+        state_code="CA", deficiency_count=0, published=True, record_date="2024-03-10",
+    )
+    assert routine and "No deficiencies were cited at this visit." in routine
+    assert called == []
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        minnesota_complaint = si.summarize(
+            client, "survey", True, None, minnesota,
+            state_code="MN", deficiency_count=0, published=True, record_date="2024-03-10",
+            warning_log=path, inspection_id="mn-zero",
+        )
+        assert minnesota_complaint is None
+        assert "zero-citation" in _last_warning(path)["warnings"][-1]
+        california_complaint = si.summarize(
+            client, "survey", True, None, california,
+            state_code="CA", deficiency_count=0, published=True, record_date="2024-03-10",
+            warning_log=path, inspection_id="ca-zero",
+        )
+        assert california_complaint is None
+        assert "zero-citation" in _last_warning(path)["warnings"][-1]
+        by_type = si.summarize(
+            client, "investigation", False, None, california,
+            state_code="CA", deficiency_count=0, published=True, record_date="2024-03-10",
+            warning_log=path, inspection_id="ca-type",
+        )
+        assert by_type is None
+    assert called == []
+    assert all(
+        item is None or "No deficiencies were cited at this visit." not in item
+        for item in (minnesota_complaint, california_complaint, by_type)
+    )
 
 
 if __name__ == "__main__":
