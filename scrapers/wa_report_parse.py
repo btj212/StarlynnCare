@@ -5,11 +5,13 @@ The citation count is the number of distinct WAC requirements the letter
 cites. One requirement is one citation row, even when "This requirement was
 not met" appears twice under that rule or the same rule is restated later
 in the report. The day is inside the PDF. A scanned page with no text is
-left unknown. A consultation that the letter says was not cited is a count
-of zero. A letter that says "found no deficiencies" is a count of zero only
-when that letter has no "This requirement was not met" block and no WAC 388-
-citation. The other clean phrases are unchanged. A guessed zero is not used
-for a file we could not read.
+left unknown. is_clean is the only count of zero the loader may store: the
+letter says "found no deficiencies", and it has no not-met block, no WAC 388-
+match, no "does not meet", and no "Consultation:". A consultation the letter
+says was not cited is still a parser count of zero; the loader skips that
+letter and does not store a visit. The older clean phrases still return zero
+from this parser when nothing was cited. A guessed zero is not used for a
+file we could not read.
 """
 
 from __future__ import annotations
@@ -19,8 +21,24 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 
-_WAC_HEADER = re.compile(r"^WAC\s+(\d{3}-\d{2}-\d+)\b\s*(.*)$", re.IGNORECASE)
+# Adult family home codes look like 388-76-10220. Assisted-living codes
+# look like 388-78A-2484. A 388-112A training header stays inside the
+# previous requirement, which is how the Asis reports are already counted.
+_WAC_HEADER = re.compile(
+    r"^WAC\s+(\d{3}-\d{2}[A-Za-z]?-\d+)\b\s*(.*)$",
+    re.IGNORECASE,
+)
 _NOT_MET = re.compile(r"This requirement was not met", re.IGNORECASE)
+_NOT_MET_WORDS = re.compile(r"not\s+met", re.IGNORECASE)
+_DOES_NOT_MEET = re.compile(r"\bdoes\s+not\s+meet\b", re.IGNORECASE)
+_CONSULTATION = re.compile(r"Consultation\s*:", re.IGNORECASE)
+_FOLLOWUP_INSPECTION = re.compile(r"follow[\s-]*up inspection", re.IGNORECASE)
+_CORRECTED_LISTED = re.compile(r"corrected the violations listed in", re.IGNORECASE)
+# "completed" is often garbled by OCR. The visit day is the date in this sentence.
+_INSPECTION_SENTENCE = re.compile(
+    r"inspection of your .{0,240}? on\s+(\d{2}/\d{2}/\d{4})",
+    re.IGNORECASE | re.DOTALL,
+)
 _LICENSE_LABEL = re.compile(r"License\s*#\s*:?\s*(\d{4,10})", re.IGNORECASE)
 _RE_LICENSE = re.compile(r"\bRE:.*#\s*(\d{4,10})")
 _INSPECTION_ON = re.compile(
@@ -82,6 +100,80 @@ def _readable_body(text: str) -> str:
     return re.sub(r"\s+", " ", body).strip()
 
 
+def _flat(text: str) -> str:
+    return re.sub(r"\s+", " ", text or "")
+
+
+def is_clean(text: str) -> bool:
+    """True only when the letter itself says the inspection found nothing to cite.
+
+    Whitespace and line breaks may sit between the words. Any not-met block,
+    any WAC 388- match, "does not meet", or "Consultation:" keeps it out.
+    """
+    flat = _flat(text)
+    if _FOUND_NO_DEFICIENCIES.search(flat) is None:
+        return False
+    if _NOT_MET_WORDS.search(flat):
+        return False
+    if _WAC_388.search(text or ""):
+        return False
+    if _DOES_NOT_MEET.search(flat):
+        return False
+    if _CONSULTATION.search(text or ""):
+        return False
+    return True
+
+
+def is_consultation_letter(text: str) -> bool:
+    """A consultation lists items and is not a scored Statement of Deficiencies.
+
+    A real statement that also mentions a consult still has a not-met block.
+    That file is a citation visit, not a consultation letter.
+    """
+    body = text or ""
+    if _NOT_MET.search(body) or _FOUND_NO_DEFICIENCIES.search(_flat(body)):
+        return False
+    if _CONSULTATION.search(body) is None:
+        return False
+    return _DOES_NOT_MEET.search(_flat(body)) is not None
+
+
+def is_followup_bundle(text: str) -> bool:
+    """A follow-up letter with the earlier Statement of Deficiencies attached.
+
+    The first page says the violations were corrected. The same file then
+    reprints the report that contains "This requirement was not met".
+    """
+    body = text or ""
+    flat = _flat(body)
+    return bool(
+        _FOLLOWUP_INSPECTION.search(flat)
+        and _CORRECTED_LISTED.search(flat)
+        and _NOT_MET.search(body)
+    )
+
+
+def inspection_sentence_date(text: str) -> date | None:
+    """The day in "inspection of your ... on MM/DD/YYYY".
+
+    OCR may turn "completed" into "campleted" or "completec.a". The sentence
+    around the date still names the visit. A licensee line or a posted month
+    is not this date.
+    """
+    match = _INSPECTION_SENTENCE.search(text or "")
+    if not match:
+        return None
+    return _parse_us_date(match.group(1))
+
+
+def citation_text_unparsed(text: str, citation_count: int | None) -> bool:
+    """A not-met block or a WAC 388- code is present, and no citation was counted."""
+    if citation_count is not None and citation_count > 0:
+        return False
+    body = text or ""
+    return bool(_NOT_MET.search(body) or _WAC_388.search(body))
+
+
 def _cited_wacs(text: str) -> tuple[tuple[str, str], ...]:
     lines = text.splitlines()
     headers: list[tuple[int, str, str]] = []
@@ -133,23 +225,20 @@ def _license(text: str) -> str | None:
 def _count(text: str, citations: tuple[tuple[str, str], ...]) -> int | None:
     if len(_readable_body(text)) < MIN_READABLE_CHARS:
         return None
-    found_none = _FOUND_NO_DEFICIENCIES.search(text or "") is not None
-    has_wac = _WAC_388.search(text or "") is not None
-    has_not_met = _NOT_MET.search(text or "") is not None
-    # The phrase does not erase a citation. The parsed count is the not-met
-    # rows. When that count is zero but a WAC 388- citation or a not-met line
-    # is still in the letter, the visit stays unknown rather than clean.
-    if found_none and (citations or has_wac or has_not_met):
-        return len(citations) or None
+    # A parsed not-met row is the count. The clean phrase does not erase it.
     if citations:
         return len(citations)
-    if found_none:
+    if is_clean(text):
         return 0
+    # The parser still reports zero for a consult the letter says was not
+    # cited. The loader does not store that zero.
     not_cited = re.search(r"not cited", text, re.IGNORECASE)
-    # The colon sits against a line break, so a trailing word boundary never matches.
-    consultation = re.search(r"\bConsultation:", text)
-    if consultation and not_cited:
+    if _CONSULTATION.search(text or "") and not_cited and not _NOT_MET.search(text or ""):
         return 0
+    # "in compliance" also matches "not in compliance". A leftover not-met
+    # block or WAC 388- code is unknown, never a clean zero.
+    if _NOT_MET.search(text or "") or _WAC_388.search(text or ""):
+        return None
     if re.search(
         r"in compliance|no deficiencies were cited|meets the .{0,80}licensing requirements",
         text,

@@ -35,6 +35,10 @@ from scrapers.backfill_wa_inspection_gate import (  # noqa: E402
 from scrapers.wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     _readable_body,
+    inspection_sentence_date,
+    is_clean,
+    is_consultation_letter,
+    is_followup_bundle,
     parse_wa_report,
 )
 
@@ -42,7 +46,8 @@ import scrapers.backfill_wa_inspection_gate as gate  # noqa: E402
 
 DSHS = "https://fortress.wa.gov/dshs/adsaapps/lookup/"
 PIN_CACHE = Path("/tmp/wa-gate-pinned-pdfs")
-FIXTURE_PDF = ROOT / "scripts" / "fixtures" / "wa_inspection_gate" / "license_only_on_first_page.pdf"
+FIXTURE_DIR = ROOT / "scripts" / "fixtures" / "wa_inspection_gate"
+FIXTURE_PDF = FIXTURE_DIR / "license_only_on_first_page.pdf"
 USER_AGENT = gate.USER_AGENT
 
 BETHANY_URL = (
@@ -691,6 +696,360 @@ class ReportPdfTests(unittest.TestCase):
         self.assertIn("found no deficiencies", normalized)
         self.assertNotRegex(sidecar_text, r"WAC\s*388\s*-")
         self.assertNotIn("this requirement was not met", normalized)
+
+
+ANDINAS_PDF = FIXTURE_DIR / "753479-andinas-consultation.pdf"
+BLESSED_PDF = FIXTURE_DIR / "754368-blessed-consultation.pdf"
+BLESSINGS_PDF = FIXTURE_DIR / "754268-blessings-followup.pdf"
+BROOK_PDF = FIXTURE_DIR / "755079-brook-clean.pdf"
+ARK_PDF = FIXTURE_DIR / "756091-ark-clean.pdf"
+REGENCY_PDF = FIXTURE_DIR / "1739-regency-sod.pdf"
+ANDINAS_URL = (
+    DSHS
+    + "RCSForms/AF/753479/inspections/2026/"
+    + "R%20Andinas%20Adult%20Foster%20Home%2079749-ew.pdf"
+)
+BLESSED_URL = (
+    DSHS
+    + "RCSForms/AF/754368/inspections/2024/"
+    + "R%20Blessed%20Care%20AFH%20LLC%20Inspection%208-6-2024%20-NF.pdf"
+)
+BLESSINGS_URL = (
+    DSHS
+    + "RCSForms/AF/754268/inspections/2025/"
+    + "R%20Blessings%20AFH%20LLC%2046399%2052777%20-%20AC.pdf"
+)
+BROOK_URL = (
+    DSHS + "RCSForms/AF/755079/inspections/2025/R%20Brook%20AFH%20LLC%2055952%20-%20AC.pdf"
+)
+ARK_URL = (
+    DSHS
+    + "RCSForms/AF/756091/inspections/2026/"
+    + "R%20Ark%20Valley%20Adult%20Family%20Home%20LLC%2085940%20-%20CS.pdf"
+)
+REGENCY_URL = (
+    DSHS
+    + "RCSForms/BH/1739/inspections/2026/"
+    + "R%20REGENCY%20ON%20WHIDBEY%2079166%2082259-ew.pdf"
+)
+
+
+class CleanRuleTests(unittest.TestCase):
+    def test_is_clean_is_true_only_when_every_part_of_the_rule_holds(self) -> None:
+        """A zero is a clean visit. One contradicting phrase is enough to refuse it."""
+        phrase = "The Department found no deficiencies in the home."
+        self.assertTrue(is_clean(phrase))
+        self.assertTrue(is_clean("The Department found\nno\ndeficiencies in the home."))
+        self.assertFalse(is_clean(phrase + " This requirement was not met."))
+        self.assertFalse(is_clean(phrase + " WAC 388-76-10220 was discussed."))
+        self.assertFalse(is_clean(phrase + " The home does not meet the rules."))
+        self.assertFalse(is_clean(phrase + "\nConsultation:\nWAC 388-76-10201"))
+        self.assertFalse(is_clean("The home does not meet the licensing requirements.\nConsultation:"))
+
+    def test_consultation_with_a_not_met_block_is_not_a_consultation_letter(self) -> None:
+        """A statement that also mentions a consult is still a citation visit."""
+        letter = "does not meet the requirements.\nConsultation:\nWAC 388-76-10750"
+        statement = letter + "\nThis requirement was not met as evidenced by the record."
+        self.assertTrue(is_consultation_letter(letter))
+        self.assertFalse(is_consultation_letter(statement))
+        self.assertFalse(is_followup_bundle(letter))
+
+    def test_garbled_completed_still_yields_the_sentence_date(self) -> None:
+        """OCR breaks the word completed. The date next to 'inspection of your' is the visit."""
+        brook = (
+            "The Department campleted a full inspection of your Adult Family Home "
+            "on 03/21/2025 and found no deficiencies."
+        )
+        ark = (
+            "The Department, completec.a full inspection of your Adult Family Home "
+            "on 11/03/2026 and found no deficiencies."
+        )
+        self.assertEqual(inspection_sentence_date(brook).isoformat(), "2025-03-21")
+        self.assertEqual(inspection_sentence_date(ark).isoformat(), "2026-11-03")
+        self.assertIsNone(inspection_sentence_date("Licensee: Example Home 06/25/2026"))
+
+
+class OvercountGuardTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._cache = gate.CACHE
+        self._root = gate.local_pdf_root
+        self._last_fetch = gate._last_fetch_at
+        gate.skipped.clear()
+        gate._last_fetch_at = None
+        gate.local_pdf_root = None
+        self._tmp = tempfile.TemporaryDirectory()
+        gate.CACHE = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        gate.CACHE = self._cache
+        gate.local_pdf_root = self._root
+        gate._last_fetch_at = self._last_fetch
+        gate.skipped.clear()
+        self._tmp.cleanup()
+
+    def _reasons(self, license_number: str) -> list[str]:
+        return [item["reason"] for item in gate.skipped if item["license_number"] == license_number]
+
+    def _load_text(
+        self,
+        text: str,
+        license_number: str,
+        url: str,
+        posted_month: str,
+        *,
+        pages: int,
+    ) -> dict | None:
+        dest = gate.CACHE / "synthetic.pdf"
+        dest.write_bytes(b"%PDF-1.4 synthetic\n")
+        read = gate.PdfRead(text, "text", None, page_count=pages, pdf_path=str(dest))
+        row = {
+            "license_number": license_number,
+            "source_url": url,
+            "doc_type": "inspection",
+            "posted_month": posted_month,
+        }
+        with mock.patch.object(gate, "download", return_value=(dest, None)), mock.patch.object(
+            gate, "pdf_text", return_value=read
+        ):
+            return gate.read_report(row)
+
+    def test_older_clean_phrase_is_not_written_as_zero(self) -> None:
+        """The parser still accepts the older phrase. The loader stores a zero only from is_clean."""
+        text = _long_letter(
+            "The Department completed a full inspection of your Adult Family Home on 01/29/2025. "
+            "The letter says no deficiencies were cited after the inspection."
+        )
+        self.assertEqual(parse_wa_report(text).citation_count, 0)
+        self.assertFalse(is_clean(text))
+        found = self._load_text(text, "0000754329", BETHANY_URL, "2025-01", pages=1)
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000754329"), ["no citation count"])
+
+    def test_unparsed_not_met_block_is_skipped_and_not_stored_as_zero(self) -> None:
+        """'in compliance' used to return zero when the WAC header was not on its own line."""
+        text = _long_letter(
+            "The Department completed a full inspection of your Adult Family Home on 06/25/2026 and "
+            "found the home must be in compliance with the licensing laws.\n"
+            "Staff records refer to WAC 388-78A-2484 in this sentence.\n"
+            "This requirement was not met as evidenced by the missing test.\n"
+        )
+        report = parse_wa_report(text)
+        self.assertIsNone(report.citation_count)
+        self.assertFalse(is_clean(text))
+        found = self._load_text(text, "0000001739", REGENCY_URL, "2026-06", pages=11)
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000001739"), ["citations_unparsed"])
+        recorded = gate.skipped[0]
+        self.assertEqual(recorded["inspection_date"], "2026-06-25")
+        self.assertNotEqual(recorded["inspection_date"], "2026-06-01")
+
+    def test_plan_prints_skipped_reason_counts_with_the_text_date(self) -> None:
+        """The dry-run has a fourth list: how many files were skipped, and why."""
+        found = [_visit("0000755079", "ocr", 0, "A")]
+        found[0]["page_count"] = 1
+        found[0]["pdf_path"] = "/tmp/wa-gate-pdfs/brook.pdf"
+        found[0]["inspection_date"] = "2025-03-21"
+        skipped_rows = [
+            {
+                "license_number": "0000753479",
+                "source_url": ANDINAS_URL,
+                "reason": "consultation_letter",
+                "inspection_date": "2026-06-29",
+                "page_count": 3,
+                "pdf_path": "/tmp/wa-gate-pdfs/andinas.pdf",
+            }
+        ]
+        from io import StringIO
+
+        buffer = StringIO()
+        with mock.patch.object(gate.sys, "stdout", buffer):
+            gate.print_plan(found, failing=1, candidates=1, group_a=1, group_b=0, skipped_rows=skipped_rows)
+        text = buffer.getvalue()
+        self.assertIn("Skipped reason counts:", text)
+        self.assertIn("consultation_letter: 1", text)
+        self.assertIn("followup_bundle: 0", text)
+        self.assertIn("no_visit_date_in_text: 0", text)
+        self.assertIn("citations_unparsed: 0", text)
+        self.assertIn(
+            "0000753479  2026-06-29  pages=3  /tmp/wa-gate-pdfs/andinas.pdf  consultation_letter",
+            text,
+        )
+        self.assertIn(
+            "0000755079  2025-03-21  pages=1  /tmp/wa-gate-pdfs/brook.pdf  citations=0  source_text=ocr",
+            text,
+        )
+
+
+class RoundTwoReportTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._cache = gate.CACHE
+        self._root = gate.local_pdf_root
+        self._last_fetch = gate._last_fetch_at
+        gate.skipped.clear()
+        gate._last_fetch_at = None
+        gate.local_pdf_root = None
+        self._tmp = tempfile.TemporaryDirectory()
+        gate.CACHE = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        gate.CACHE = self._cache
+        gate.local_pdf_root = self._root
+        gate._last_fetch_at = self._last_fetch
+        gate.skipped.clear()
+        self._tmp.cleanup()
+
+    def _reasons(self, license_number: str) -> list[str]:
+        return [item["reason"] for item in gate.skipped if item["license_number"] == license_number]
+
+    def _read(self, url: str, pdf: Path, license_number: str, posted_month: str) -> dict | None:
+        _seed_cache(url, pdf, gate.CACHE)
+        return gate.read_report(
+            {
+                "license_number": license_number,
+                "source_url": url,
+                "doc_type": "inspection",
+                "posted_month": posted_month,
+            }
+        )
+
+    def test_andinas_consultation_is_skipped_and_not_a_clean_visit(self) -> None:
+        """The letter says the home does not meet the rules and lists Consultation: WAC items."""
+        _ocr_tools_ready()
+        self.assertEqual(_sha256(ANDINAS_PDF), "28f3490e2e7b2ae04543b2bacb681adec4bd68fc2e28db403484e9d7a0e6e55c")
+        found = self._read(ANDINAS_URL, ANDINAS_PDF, "0000753479", "2026-06")
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000753479"), ["consultation_letter"])
+        recorded = gate.skipped[0]
+        self.assertEqual(recorded["inspection_date"], "2026-06-29")
+        self.assertEqual(recorded["page_count"], 3)
+        self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
+        sidecar = gate.ocr_sidecar_path(gate.cache_path(ANDINAS_URL)).read_text(encoding="utf-8")
+        self.assertFalse(is_clean(sidecar))
+        self.assertTrue(is_consultation_letter(sidecar))
+
+    def test_blessed_care_consultation_is_skipped_and_not_a_clean_visit(self) -> None:
+        """A second consultation letter. It is not stored, and it is not given a citation count."""
+        _ocr_tools_ready()
+        self.assertEqual(_sha256(BLESSED_PDF), "373795d528d39e763ba892be6add506de4865105ad1ef557092a68646c5127eb")
+        found = self._read(BLESSED_URL, BLESSED_PDF, "0000754368", "2024-08")
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000754368"), ["consultation_letter"])
+        recorded = gate.skipped[0]
+        self.assertEqual(recorded["inspection_date"], "2024-08-06")
+        self.assertEqual(recorded["page_count"], 3)
+        self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
+
+    def test_blessings_followup_bundle_creates_no_visit_for_either_date(self) -> None:
+        """Page 1 says the 11/13/2024 violations were corrected. That statement is attached in the same PDF."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(BLESSINGS_PDF),
+            "1003d833473e0740717332099f758fd873302582ed419e137d12ada03f9b28ae",
+        )
+        found = self._read(BLESSINGS_URL, BLESSINGS_PDF, "0000754268", "2025-01")
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000754268"), ["followup_bundle"])
+        recorded = gate.skipped[0]
+        self.assertEqual(recorded["inspection_date"], "2025-01-08")
+        self.assertNotEqual(recorded["inspection_date"], "2024-11-13")
+        self.assertEqual(recorded["page_count"], 5)
+        self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
+        dates = [item.get("inspection_date") for item in gate.skipped]
+        self.assertNotIn("2024-11-13", dates)
+
+    def test_brook_visit_date_is_the_date_in_the_letter(self) -> None:
+        """The letter says 03/21/2025. The posted month is March, which used to become 2025-03-01."""
+        _ocr_tools_ready()
+        self.assertEqual(_sha256(BROOK_PDF), "0e298405846223f10a93fb89e3018d9751261cb103e5d9dcc19fdc1dfd98664c")
+        found = self._read(BROOK_URL, BROOK_PDF, "0000755079", "2025-03")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-03-21")
+        self.assertNotEqual(found["inspection_date"], "2025-03-01")
+        self.assertEqual(found["citation_count"], 0)
+        self.assertEqual(found["source_text"], "ocr")
+        self.assertEqual(found["date_source"], "report")
+        self.assertEqual(found["page_count"], 1)
+        self.assertTrue(str(found["pdf_path"]).endswith(".pdf"))
+        self.assertEqual(gate.skipped, [])
+
+    def test_ark_valley_visit_date_is_the_date_in_the_letter(self) -> None:
+        """The letter says 11/03/2026. The posted month is November, which used to become 2026-11-01."""
+        _ocr_tools_ready()
+        self.assertEqual(_sha256(ARK_PDF), "6e9d584053fed8124ed9a949b24c3081d6204e9876384a99fe9738a09019ac29")
+        found = self._read(ARK_URL, ARK_PDF, "0000756091", "2026-11")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2026-11-03")
+        self.assertNotEqual(found["inspection_date"], "2026-11-01")
+        self.assertEqual(found["citation_count"], 0)
+        self.assertEqual(found["source_text"], "ocr")
+        self.assertEqual(found["page_count"], 1)
+        self.assertTrue(str(found["pdf_path"]).endswith(".pdf"))
+        self.assertEqual(gate.skipped, [])
+
+    def test_regency_statement_gives_citations_and_is_never_clean(self) -> None:
+        """Assisted-living codes are 388-78A. Missing that header used to store this statement as zero citations.
+
+        The form has no "inspection of your ... on [date]" sentence, so the visit is not
+        written. The licensee line and the posted month are not a substitute date.
+        """
+        self.assertEqual(_sha256(REGENCY_PDF), "b2898a93217a234698a4ff7b253aed5448f5055eb3a814bd67af33f59bd54204")
+        read = gate.pdf_text(REGENCY_PDF)
+        self.assertEqual(read.source, "text")
+        self.assertEqual(read.page_count, 11)
+        report = parse_wa_report(read.text)
+        self.assertGreater(report.citation_count or 0, 0)
+        self.assertEqual(
+            [code for code, _title in report.citations],
+            ["WAC 388-78A-2484", "WAC 388-78A-2474", "WAC 388-78A-2471"],
+        )
+        self.assertFalse(is_clean(read.text))
+        self.assertIsNone(inspection_sentence_date(read.text))
+        found = self._read(REGENCY_URL, REGENCY_PDF, "0000001739", "2026-06")
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000001739"), ["no_visit_date_in_text"])
+        recorded = gate.skipped[0]
+        self.assertIsNone(recorded["inspection_date"])
+        self.assertNotEqual(recorded["inspection_date"], "2026-06-25")
+        self.assertNotEqual(recorded["inspection_date"], "2026-06-01")
+        self.assertEqual(recorded["page_count"], 11)
+        self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
+
+    def test_regency_text_is_stored_with_citations_when_the_sentence_date_is_present(self) -> None:
+        """The same statement is a real visit once the inspection sentence names the day. It is never zero."""
+        read = gate.pdf_text(REGENCY_PDF)
+        text = (
+            "The Department completed a full inspection of your Adult Family Home on 04/02/2026 "
+            "and found deficiencies.\n"
+            + read.text
+        )
+        report = parse_wa_report(text)
+        self.assertGreater(report.citation_count or 0, 0)
+        self.assertFalse(is_clean(text))
+        dest = gate.CACHE / "regency-with-date.pdf"
+        dest.write_bytes(b"%PDF-1.4 synthetic\n")
+        wrapped = gate.PdfRead(text, "text", None, page_count=11, pdf_path=str(dest))
+        with mock.patch.object(gate, "download", return_value=(dest, None)), mock.patch.object(
+            gate, "pdf_text", return_value=wrapped
+        ):
+            found = gate.read_report(
+                {
+                    "license_number": "0000001739",
+                    "source_url": REGENCY_URL,
+                    "doc_type": "inspection",
+                    "posted_month": "2026-06",
+                }
+            )
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertGreater(found["citation_count"], 0)
+        self.assertEqual(found["citation_count"], report.citation_count)
+        self.assertEqual(found["inspection_date"], "2026-04-02")
+        self.assertNotEqual(found["inspection_date"], "2026-06-25")
+        self.assertNotEqual(found["inspection_date"], "2026-06-01")
+        self.assertEqual(found["page_count"], 11)
+        self.assertEqual(gate.skipped, [])
 
 
 if __name__ == "__main__":

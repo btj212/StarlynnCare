@@ -12,6 +12,12 @@ OCRmyPDF. OCR text is kept only when the whole report contains the home's
 license and a visit date. A file that still cannot be read is skipped.
 It is not stored as zero.
 
+A visit is stored with zero citations only when is_clean is true. A
+consultation letter, a follow-up that still attaches the earlier statement,
+a report with no inspection date in the text, and a report whose citations
+could not be parsed are skipped. The visit day is the date in "inspection
+of your ... on [date]". The posted month and the file date are not used.
+
 Group A is a publishable Washington adult family home with no inspection.
 Group B is any publishable Washington home whose newest visit is older
 than 36 months. Dry-run is the default. It does not write the database.
@@ -36,7 +42,7 @@ import tempfile
 import threading
 import time
 import urllib.request
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
 from pathlib import Path
@@ -50,9 +56,13 @@ if str(SCRAPERS) not in sys.path:
 from wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     _readable_body,
+    citation_text_unparsed,
+    inspection_sentence_date,
+    is_clean,
+    is_consultation_letter,
+    is_followup_bundle,
     license_in_pdf_url,
     parse_wa_report,
-    posted_month_date,
     same_license,
 )
 
@@ -142,6 +152,8 @@ class PdfRead:
     text: str
     source: str
     skip_reason: str | None = None
+    page_count: int | None = None
+    pdf_path: str | None = None
 
 
 def load_env() -> None:
@@ -165,7 +177,15 @@ def clear_skipped() -> None:
         skipped.clear()
 
 
-def note_skip(license_number: str, url: str, reason: str) -> None:
+def note_skip(
+    license_number: str,
+    url: str,
+    reason: str,
+    *,
+    visit_date: str | None = None,
+    page_count: int | None = None,
+    pdf_path: str | None = None,
+) -> None:
     print(f"  skip {license_number} {reason}: {url}", file=sys.stderr)
     with _SKIP_LOCK:
         skipped.append(
@@ -173,6 +193,9 @@ def note_skip(license_number: str, url: str, reason: str) -> None:
                 "license_number": license_number,
                 "source_url": url,
                 "reason": reason,
+                "inspection_date": visit_date,
+                "page_count": page_count,
+                "pdf_path": pdf_path,
             }
         )
 
@@ -206,11 +229,12 @@ def load_reports_from_db() -> tuple[list[dict[str, Any]], int, int]:
     return reports, group_a, group_b
 
 
-def _plumber_text(path: Path) -> str:
+def _plumber_text(path: Path) -> tuple[str, int]:
     import pdfplumber
 
     with pdfplumber.open(str(path)) as pdf:
-        return "\n".join((page.extract_text() or "") for page in pdf.pages)
+        text = "\n".join((page.extract_text() or "") for page in pdf.pages)
+        return text, len(pdf.pages)
 
 
 def starts_with_pdf(path: Path) -> bool:
@@ -275,13 +299,14 @@ def ocr_text(path: Path) -> tuple[str | None, str | None]:
 
 def pdf_text(path: Path) -> PdfRead:
     """Text from one PDF. A short text layer is replaced by that file's OCR text."""
-    text = _plumber_text(path)
+    text, pages = _plumber_text(path)
+    pdf_path = str(path)
     if len(_readable_body(text)) >= MIN_READABLE_CHARS:
-        return PdfRead(text, "text", None)
+        return PdfRead(text, "text", None, page_count=pages, pdf_path=pdf_path)
     ocr, reason = ocr_text(path)
     if not ocr:
-        return PdfRead(text, "text", reason or "OCR failed")
-    return PdfRead(ocr, "ocr", None)
+        return PdfRead(text, "text", reason or "OCR failed", page_count=pages, pdf_path=pdf_path)
+    return PdfRead(ocr, "ocr", None, page_count=pages, pdf_path=pdf_path)
 
 
 def _ocr_has_license(text: str, license_number: str) -> bool:
@@ -408,56 +433,88 @@ def download(url: str, local_path: str | None = None) -> tuple[Path | None, str 
 
 
 def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
-    """One posted PDF, plus the skip reason when it cannot be stored."""
+    """One posted PDF, plus the skip reason when it cannot be stored.
+
+    Zero citations are written only when is_clean is true. Anything else is
+    a positive citation count, or a skip. There is no other path.
+    """
     url = row["source_url"]
     license_number = row["license_number"]
+
+    def skip(
+        reason: str,
+        *,
+        visit_date: str | None = None,
+        page_count: int | None = None,
+        pdf_path: str | None = None,
+    ) -> tuple[None, str]:
+        note_skip(
+            license_number,
+            url,
+            reason,
+            visit_date=visit_date,
+            page_count=page_count,
+            pdf_path=pdf_path,
+        )
+        return None, reason
+
     path, reason = download(url, row.get("local_path"))
     if path is None:
-        reason = reason or "fetch failed"
-        note_skip(license_number, url, reason)
-        return None, reason
+        return skip(reason or "fetch failed")
     if not starts_with_pdf(path):
         path.unlink(missing_ok=True)
-        note_skip(license_number, url, "file is not a PDF")
-        return None, "file is not a PDF"
+        return skip("file is not a PDF", pdf_path=str(path))
     try:
         read = pdf_text(path)
     except Exception as exc:
         print(f"  unreadable {license_number} {url[:80]}: {exc}", file=sys.stderr)
-        note_skip(license_number, url, "unreadable")
-        return None, "unreadable"
+        return skip("unreadable", pdf_path=str(path))
+    pages = read.page_count
+    pdf_path = read.pdf_path or str(path)
+    sentence = inspection_sentence_date(read.text) if read.text else None
+    visit_date = sentence.isoformat() if sentence else None
     if read.skip_reason:
-        note_skip(license_number, url, read.skip_reason)
-        return None, read.skip_reason
+        return skip(read.skip_reason, visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if read.source == "ocr":
         guard = ocr_skip_reason(read.text, license_number)
         if guard:
-            note_skip(license_number, url, guard)
-            return None, guard
-    parsed = parse_wa_report(read.text)
+            return skip(guard, visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    text = read.text
+    parsed = parse_wa_report(text)
     folder = license_in_pdf_url(url)
     if folder and not same_license(license_number, folder):
-        note_skip(license_number, url, "mismatched license")
-        return None, "mismatched license"
+        return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
-        note_skip(license_number, url, "mismatched license")
-        return None, "mismatched license"
-    if parsed.citation_count is None:
-        note_skip(license_number, url, "no citation count")
-        return None, "no citation count"
-    when = parsed.inspection_date or posted_month_date(row.get("posted_month"))
-    if when is None:
-        note_skip(license_number, url, "no inspection date")
-        return None, "no inspection date"
+        return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    # A bundled follow-up would otherwise become a visit for the wrong day,
+    # or a clean visit, because the attached statement is in the same file.
+    if is_followup_bundle(text):
+        return skip("followup_bundle", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    if is_consultation_letter(text):
+        return skip("consultation_letter", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    if sentence is None:
+        return skip("no_visit_date_in_text", page_count=pages, pdf_path=pdf_path)
+    if is_clean(text):
+        count = 0
+        citations: list[dict[str, str]] = []
+    elif parsed.citation_count is not None and parsed.citation_count > 0:
+        count = parsed.citation_count
+        citations = [{"code": code, "description": title} for code, title in parsed.citations]
+    elif citation_text_unparsed(text, parsed.citation_count):
+        return skip("citations_unparsed", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    else:
+        return skip("no citation count", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     result = {
         "license_number": license_number,
-        "inspection_date": when.isoformat(),
-        "citation_count": parsed.citation_count,
+        "inspection_date": sentence.isoformat(),
+        "citation_count": count,
         "source_url": url,
         "doc_type": row.get("doc_type"),
-        "citations": [{"code": code, "description": title} for code, title in parsed.citations],
-        "date_source": "report" if parsed.inspection_date else "posted_month",
+        "citations": citations,
+        "date_source": "report",
         "source_text": read.source,
+        "page_count": pages,
+        "pdf_path": pdf_path,
     }
     if row.get("cohort"):
         result["cohort"] = row["cohort"]
@@ -524,13 +581,24 @@ def plan(rows: list[dict[str, Any]], workers: int) -> list[dict[str, Any]]:
     return found
 
 
+def _plan_path(item: dict[str, Any]) -> str:
+    path = item.get("pdf_path") or item.get("source_url") or ""
+    return str(path)
+
+
+def _plan_pages(item: dict[str, Any]) -> str:
+    pages = item.get("page_count")
+    return str(pages) if isinstance(pages, int) else "?"
+
+
 def _print_visits(title: str, rows: list[dict[str, Any]]) -> None:
     print(f"{title} ({len(rows)}):")
     for item in rows:
         print(
             f"  {item['license_number']}  {item['inspection_date']}  "
+            f"pages={_plan_pages(item)}  {_plan_path(item)}  "
             f"citations={item['citation_count']}  source_text={item.get('source_text')}  "
-            f"{item['doc_type']}  {item['source_url']}"
+            f"{item['doc_type']}"
         )
 
 
@@ -572,9 +640,24 @@ def print_plan(
     _print_visits("OCR results with citations", ocr_cited)
     _print_visits("OCR results counted clean", ocr_clean)
     rows = skipped if skipped_rows is None else skipped_rows
+    counts = Counter(str(item.get("reason") or "unknown") for item in rows)
+    print("Skipped reason counts:")
+    named = (
+        "consultation_letter",
+        "followup_bundle",
+        "no_visit_date_in_text",
+        "citations_unparsed",
+    )
+    extra = sorted(reason for reason in counts if reason not in named)
+    for reason in [*named, *extra]:
+        print(f"  {reason}: {counts.get(reason, 0)}")
     print(f"Skipped ({len(rows)}):")
     for item in rows:
-        print(f"  {item['license_number']}  {item['reason']}  {item['source_url']}")
+        when = item.get("inspection_date") or "no-date"
+        print(
+            f"  {item['license_number']}  {when}  pages={_plan_pages(item)}  "
+            f"{_plan_path(item)}  {item.get('reason')}"
+        )
 
 
 def apply_plan(found: list[dict[str, Any]]) -> None:
