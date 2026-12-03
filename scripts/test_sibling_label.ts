@@ -1,7 +1,9 @@
 /**
- * A sibling card was labeling every non-Colorado home "RCFE".
- * The card now uses the facility page's license chip, and a nursing
- * home uses the nursing badge on that page. An empty type is not RCFE.
+ * A sibling card was labeling every non-Colorado home "RCFE", then every
+ * short code "Licensed home". A known code now uses the state's own name.
+ * The card still starts from the facility page's license chip, and a nursing
+ * home uses the nursing badge on that page. An empty or unknown type is
+ * "Licensed home". "RCFE" is the only all-caps label.
  *
  * Run: npx tsx scripts/test_sibling_label.ts
  */
@@ -123,9 +125,10 @@ const waBh = siblingCardLicenseLabel({
   wa_facility_type: "ALF",
 });
 assert.equal(typeB, "Licensed home");
-assert.equal(waBh, "Licensed home");
+assert.equal(waBh, "Assisted living");
 assert.notEqual(typeB, "TYPE B");
 assert.notEqual(waBh, "BH");
+assert.doesNotMatch(waBh, /boarding home/i);
 
 const unknown = siblingCardLicenseLabel({
   stateCode: "AZ",
@@ -136,46 +139,122 @@ const unknown = siblingCardLicenseLabel({
 assert.equal(unknown, "Licensed home");
 assert.notEqual(unknown, "Care facility");
 
+const mnAldc = siblingCardLicenseLabel({
+  stateCode: "MN",
+  care_category: "alf_memory_care",
+  license_type: "ALDC",
+  facility_type: "Assisted Living with Dementia Care",
+});
+assert.equal(mnAldc, "Assisted living with dementia care license");
+assert.equal(
+  listLicenseLabel({
+    stateCode: "MN",
+    care_category: "alf_memory_care",
+    license_type: "ALDC",
+  }),
+  "ALDC",
+);
+
+const mnNoDementia = {
+  stateCode: "MN",
+  care_category: "alf_general" as const,
+  license_type: "AL",
+  facility_type: "Assisted Living",
+  mn_dementia_care_licensed: false,
+};
+assert.equal(
+  siblingCardLicenseLabel(mnNoDementia),
+  listLicenseLabel(mnNoDementia),
+);
+assert.equal(
+  siblingCardLicenseLabel(mnNoDementia),
+  "Assisted living (no dementia care license)",
+);
+assert.equal(
+  siblingCardLicenseLabel({ ...mnNoDementia, license_type: "ALF" }),
+  "Assisted living (no dementia care license)",
+);
+
+const azPersonal = {
+  stateCode: "AZ",
+  care_category: "unknown" as const,
+  license_type: "Assisted Living Home",
+  az_license_level: "Personal Care",
+};
+assert.equal(siblingCardLicenseLabel(azPersonal), listLicenseLabel(azPersonal));
+assert.equal(siblingCardLicenseLabel(azPersonal), "Personal Care Home");
+
 /** Publishable rows, plus the allow-list codes that are not on a live row yet. */
 const published: Array<[string, Parameters<typeof siblingCardLicenseLabel>[0]]> = [
   ["Assisted Living Home", { stateCode: "AZ", care_category: "unknown", license_type: "Assisted Living Home" }],
   ["Assisted Living Center", { stateCode: "AZ", care_category: "unknown", license_type: "Assisted Living Center" }],
-  ["Licensed home", { stateCode: "AZ", license_type: "ALC" }],
-  ["Licensed home", { stateCode: "AZ", license_type: "ALH" }],
+  ["Assisted Living Center", { stateCode: "AZ", license_type: "ALC" }],
+  ["Assisted Living Home", { stateCode: "AZ", license_type: "ALH" }],
   ["RCFE", { stateCode: "CA", care_category: "rcfe_general", license_type: "RESIDENTIAL CARE ELDERLY" }],
   ["RCFE", { stateCode: "CA", care_category: "rcfe_general", license_type: "RCFE" }],
   ["RCFE", { stateCode: "CA", care_category: "ccrc", license_type: "RCFE-CONTINUING CARE RETIREMENT COMMUNITY" }],
-  ["Licensed home", { stateCode: "CA", license_type: "RCFE-CCRC" }],
+  ["RCFE", { stateCode: "CA", license_type: "RCFE-CCRC" }],
   ["Assisted living", { stateCode: "CO", care_category: "alf_memory_care", license_type: "ALR ONLY" }],
   ["Assisted living", { stateCode: "CO", care_category: "alf_memory_care", license_type: "ALR/ACF" }],
   ["Nursing home", { stateCode: "CO", care_category: "snf_dementia_scu", facility_type: "Nursing Home" }],
-  ["Licensed home", { stateCode: "IL", care_category: "unknown", license_type: "ALE" }],
-  ["Licensed home", { stateCode: "MN", care_category: "alf_memory_care", license_type: "ALDC", facility_type: "Assisted Living with Dementia Care" }],
-  ["Licensed home", { stateCode: "MN", care_category: "alf_general", license_type: "AL", facility_type: "Assisted Living" }],
-  ["Licensed home", { stateCode: "MO", care_category: "unknown", mo_level_of_care: "ALF**" }],
-  ["Licensed home", { stateCode: "MO", care_category: "unknown", mo_level_of_care: "ALF" }],
-  ["Licensed home", { stateCode: "MO", mo_level_of_care: "RCF" }],
-  ["Licensed home", { stateCode: "MO", mo_level_of_care: "RCF*" }],
-  ["Licensed home", { stateCode: "OR", care_category: "alf_memory_care", license_type: "RCF", or_facility_type: "RCF" }],
-  ["Licensed home", { stateCode: "OR", care_category: "alf_memory_care", license_type: "ALF" }],
-  ["Licensed home", { stateCode: "OR", license_type: "AFH", or_facility_type: "AFH" }],
+  ["Assisted living", { stateCode: "IL", care_category: "unknown", license_type: "ALE" }],
+  ["Assisted living with dementia care license", { stateCode: "MN", care_category: "alf_memory_care", license_type: "ALDC", facility_type: "Assisted Living with Dementia Care" }],
+  ["Assisted living", { stateCode: "MN", care_category: "alf_general", license_type: "AL", facility_type: "Assisted Living" }],
+  ["Assisted living", { stateCode: "MN", care_category: "alf_general", license_type: "ALF" }],
+  ["Assisted living", { stateCode: "MO", care_category: "unknown", mo_level_of_care: "ALF**" }],
+  ["Assisted living", { stateCode: "MO", care_category: "unknown", mo_level_of_care: "ALF" }],
+  ["Residential care facility", { stateCode: "MO", mo_level_of_care: "RCF" }],
+  ["Residential care facility", { stateCode: "MO", mo_level_of_care: "RCF*" }],
+  ["Residential care facility", { stateCode: "OR", care_category: "alf_memory_care", license_type: "RCF", or_facility_type: "RCF" }],
+  ["Assisted living", { stateCode: "OR", care_category: "alf_memory_care", license_type: "ALF" }],
+  ["Adult family home", { stateCode: "OR", license_type: "AFH", or_facility_type: "AFH" }],
   ["Nursing home", { stateCode: "OR", care_category: "snf_general", license_type: "NF" }],
   ["Personal care", { stateCode: "PA", care_category: "alf_memory_care", license_type: "PERSONAL CARE HOMES" }],
   ["Nursing home", { stateCode: "PA", facility_type: "Nursing Home", wa_facility_type: "NH" }],
-  ["ASSISTED LIVING - SPECIAL CARE", { stateCode: "PA", care_category: "alf_memory_care", license_type: "ASSISTED LIVING - SPECIAL CARE" }],
-  ["Licensed home", { stateCode: "PA", license_type: "ASSISTED LIVING" }],
+  ["Assisted living - special care", { stateCode: "PA", care_category: "alf_memory_care", license_type: "ASSISTED LIVING - SPECIAL CARE" }],
+  ["Assisted living", { stateCode: "PA", license_type: "ASSISTED LIVING" }],
   ["Licensed home", { stateCode: "TX", care_category: "alf_memory_care", license_type: "TYPE B", facility_type: "alf" }],
   ["Assisted Living Facility - Type II", { stateCode: "UT", care_category: "unknown", license_type: "Assisted Living Facility - Type II" }],
   ["Assisted Living Facility - Type I", { stateCode: "UT", license_type: "Assisted Living Facility - Type I" }],
   ["Nursing home", { stateCode: "UT", license_type: "Nursing Care Facility" }],
   ["Adult family home", { stateCode: "WA", care_category: "unknown", facility_type: "AFH", wa_facility_type: "AFH" }],
-  ["Licensed home", { stateCode: "WA", care_category: "alf_memory_care", license_type: "BH", facility_type: "alf", wa_facility_type: "ALF" }],
-  ["Licensed home", { stateCode: "WA", license_type: "ALF", wa_facility_type: "ALF" }],
-  ["Licensed home", { stateCode: "WA", license_type: "BH/ALF" }],
+  ["Assisted living", { stateCode: "WA", care_category: "alf_memory_care", license_type: "BH", facility_type: "alf", wa_facility_type: "ALF" }],
+  ["Assisted living", { stateCode: "WA", license_type: "ALF", wa_facility_type: "ALF" }],
+  ["Assisted living", { stateCode: "WA", license_type: "BH/ALF" }],
 ];
 for (const [expected, input] of published) {
-  assert.equal(siblingCardLicenseLabel(input), expected, JSON.stringify(input));
+  const label = siblingCardLicenseLabel(input);
+  assert.equal(label, expected, JSON.stringify(input));
+  assert.doesNotMatch(label, /memory care/i, label);
+  if (label !== "RCFE") {
+    assert.equal(label === label.toUpperCase() && /[A-Z]/.test(label), false, label);
+  }
 }
+
+assert.equal(
+  listLicenseLabel({
+    stateCode: "OR",
+    care_category: "alf_memory_care",
+    license_type: "RCF",
+  }),
+  "RCF",
+);
+assert.equal(
+  listLicenseLabel({
+    stateCode: "PA",
+    care_category: "alf_memory_care",
+    license_type: "ASSISTED LIVING - SPECIAL CARE",
+  }),
+  "ASSISTED LIVING - SPECIAL CARE",
+);
+assert.equal(
+  listLicenseLabel({
+    stateCode: "MO",
+    care_category: "unknown",
+    mo_level_of_care: "RCF*",
+  }),
+  "RCF*",
+);
 
 const card = readFileSync("src/components/facility/profile/FacilitySiblings.tsx", "utf8");
 assert.equal(card.includes('"RCFE"'), false);

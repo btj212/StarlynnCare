@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A known license code on a sibling card uses the state's name
+
+**Decided:** This replaces the round 12 rule that every short code says "Licensed home". `listLicenseLabel` is still unchanged. On the card only, a known code is the license's plain name, before any "Licensed home" fallback. "Licensed home" is an empty type, Texas TYPE B, or a code that still has no name. Minnesota ALDC says "Assisted living with dementia care license". Minnesota AL or ALF says "Assisted living", and when `mn_dementia_care_licensed` is false the card keeps the chip's sentence "Assisted living (no dementia care license)". AL, ALF, and Illinois ALE say "Assisted living". Washington BH, ALF, and BH/ALF say "Assisted living", not "boarding home". Oregon and Washington AFH say "Adult family home". Oregon RCF and Missouri RCF / RCF* say "Residential care facility". Arizona ALC and ALH say "Assisted Living Center" and "Assisted Living Home". California RCFE, RCFE-CCRC, and RESIDENTIAL CARE ELDERLY say "RCFE" (the chip for the long form still says "RCF"). Pennsylvania special care says "Assisted living - special care". When the chip already names the license in words, the card uses those words, including an Arizona Personal or Supervisory care level. "RCFE" is the only all-caps card label. A card label does not say "memory care".
+
+**Rejected:** Leaving AL, ALF, ALE, ALDC, RCF, and BH as "Licensed home". Saying "Residential care" for an Oregon or Missouri RCF. Saying "boarding home" for a Washington BH. Restoring the old card default that printed RCFE on every non-Colorado home.
+
+**Source:** Review of PR 289, round 13, including the reviewer's wording correction. No database write.
+
+---
+
 ## 2026-12-03 — A sibling card does not print a raw license code
 
 **Decided:** The sibling card still starts from `listLicenseLabel`, and that function is unchanged, so the facility page chip is unchanged. On the card only: a California `RESIDENTIAL CARE ELDERLY` license says "RCFE"; a Washington `wa_facility_type` of AFH says "Adult family home"; a code the chip does not spell out ("BH", "TYPE B", "ALF", "ALE", and the same kind of abbreviation) says "Licensed home"; the chip's "Care facility" fallback says "Licensed home". A license already written in words stays in those words. Nursing homes still say "Nursing home". Colorado still says "Assisted living" unless the home is a nursing home.
