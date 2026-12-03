@@ -1,5 +1,6 @@
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { listingBucket } from "@/lib/facility/productionAllowList";
 import {
   draftCohortSizes,
   draftNamedCohortSentence,
@@ -44,10 +45,136 @@ type FacilityRow = {
   memory_care_disclosure_filed?: boolean | null;
   tx_alzheimer_certified?: boolean | null;
   az_license_level?: string | null;
+  mo_level_of_care?: string | null;
+  phone?: string | null;
+  phone_override?: string | null;
+  street?: string | null;
+  latitude?: string | number | null;
+  longitude?: string | number | null;
 };
 
 const FACILITY_COLUMNS =
-  "id, name, slug, city_slug, beds, serves_memory_care, license_status, mc_review_status, publishable, license_status_detail, license_type, facility_type, or_facility_type, state_code, wa_facility_type, state_records_checked_at, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level";
+  "id, name, slug, city_slug, beds, serves_memory_care, license_status, mc_review_status, publishable, license_status_detail, license_type, facility_type, or_facility_type, state_code, wa_facility_type, state_records_checked_at, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level, mo_level_of_care, phone, phone_override, street, latitude, longitude";
+
+const VALUE_MONTHS: Record<string, number> = {
+  CA: 36,
+  TX: 48,
+  OR: 36,
+  MN: 48,
+  WA: 48,
+  UT: 36,
+  IL: 36,
+  PA: 36,
+  AZ: 36,
+  MO: 36,
+  CO: 36,
+};
+
+function contactComplete(row: FacilityRow): boolean {
+  const phone = (row.phone_override || row.phone || "").trim();
+  const street = (row.street || "").trim();
+  return phone.length > 0 && street.length > 0 && row.latitude != null && row.latitude !== "" && row.longitude != null && row.longitude !== "";
+}
+
+function narrativeOk(raw: unknown): boolean {
+  if (!raw || typeof raw !== "object") return false;
+  const text = String((raw as { narrative?: unknown }).narrative ?? "").trim();
+  if (text.length < 100) return false;
+  if (/^—:\s*WA DSHS report:/.test(text) || text.startsWith("WA DSHS report:")) return false;
+  return true;
+}
+
+/**
+ * Homes that need the value rule and pass all three tests.
+ * Memory-care homes and homes already published are not in this set.
+ */
+async function valuePassIds(
+  supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
+  rows: FacilityRow[],
+  state: string,
+): Promise<Set<string>> {
+  const months = VALUE_MONTHS[state] ?? 36;
+  const since = new Date();
+  since.setUTCMonth(since.getUTCMonth() - months);
+  const iso = since.toISOString().slice(0, 10);
+  const candidates = rows.filter((row) => {
+    if (row.publishable === true || row.serves_memory_care === true) return false;
+    if (!contactComplete(row)) return false;
+    const bucket = listingBucket({
+      id: row.id,
+      stateCode: row.state_code,
+      name: row.name,
+      licenseType: row.license_type,
+      facilityType: row.facility_type,
+      orFacilityType: row.or_facility_type,
+      waFacilityType: row.wa_facility_type,
+      moLevelOfCare: row.mo_level_of_care,
+    });
+    return bucket !== "out";
+  });
+  const passed = new Set<string>();
+  const chunk = 80;
+  for (let i = 0; i < candidates.length; i += chunk) {
+    const slice = candidates.slice(i, i + chunk).map((row) => row.id);
+    const visits = await pageAll<{ id: string; facility_id: string; narrative: unknown }>((from, to) =>
+      supabase
+        .from("inspections")
+        .select("id, facility_id, narrative:raw_data->narrative")
+        .in("facility_id", slice)
+        .gte("inspection_date", iso)
+        .order("id")
+        .range(from, to)
+        .then((result) => ({
+          data: (result.data ?? null) as { id: string; facility_id: string; narrative: unknown }[] | null,
+          error: result.error,
+        })),
+    );
+    const visitIds = visits.map((visit) => visit.id);
+    const withDeficiency = new Set<string>();
+    for (let j = 0; j < visitIds.length; j += 150) {
+      const idSlice = visitIds.slice(j, j + 150);
+      if (idSlice.length === 0) continue;
+      const defs = await pageAll<{ inspection_id: string }>((from, to) =>
+        supabase
+          .from("deficiencies")
+          .select("inspection_id")
+          .in("inspection_id", idSlice)
+          .order("id")
+          .range(from, to)
+          .then((result) => ({
+            data: (result.data ?? null) as { inspection_id: string }[] | null,
+            error: result.error,
+          })),
+      );
+      for (const def of defs) withDeficiency.add(def.inspection_id);
+    }
+    for (const visit of visits) {
+      if (withDeficiency.has(visit.id) || narrativeOk({ narrative: visit.narrative })) passed.add(visit.facility_id);
+    }
+  }
+  return passed;
+}
+
+function gateHome(row: FacilityRow, fresh: boolean, passesValue: boolean): GateHome {
+  return {
+    id: row.id,
+    beds: row.beds,
+    servesMemoryCare: row.serves_memory_care === true,
+    licenseStatus: row.license_status,
+    mcReviewStatus: row.mc_review_status,
+    fresh,
+    publishable: row.publishable === true,
+    licenseStatusDetail: row.license_status_detail,
+    licenseType: row.license_type,
+    stateCode: row.state_code,
+    name: row.name,
+    facilityType: row.facility_type,
+    orFacilityType: row.or_facility_type,
+    waFacilityType: row.wa_facility_type,
+    moLevelOfCare: row.mo_level_of_care,
+    passesValue,
+  };
+}
 
 async function pageAll<T>(
   load: (
@@ -79,6 +206,7 @@ export async function loadDraftCohortCounts(input: {
   servesMemoryCare: boolean;
   facilityId?: string;
   stateName?: string;
+  nursing?: boolean;
 }): Promise<DraftCohortView | null> {
   if (!draftPreviewEnabled()) return null;
   const supabase = tryPublicSupabaseClient();
@@ -143,6 +271,7 @@ export async function loadDraftCohortCounts(input: {
     for (const flag of flags) blockedAfh.add(flag.facility_id);
   }
 
+  const valued = await valuePassIds(supabase, facilities, state);
   const homes: GateHome[] = facilities.map((row) => {
     let fresh = months == null;
     if (state === "WA" && (row.wa_facility_type ?? "") === "AFH") {
@@ -150,26 +279,14 @@ export async function loadDraftCohortCounts(input: {
     } else if (months != null) {
       fresh = freshIds.has(row.id);
     }
-    return {
-      id: row.id,
-      beds: row.beds,
-      servesMemoryCare: row.serves_memory_care === true,
-      licenseStatus: row.license_status,
-      mcReviewStatus: row.mc_review_status,
-      fresh,
-      publishable: row.publishable === true,
-      licenseStatusDetail: row.license_status_detail,
-      licenseType: row.license_type,
-      stateCode: row.state_code,
-      name: row.name,
-      facilityType: row.facility_type,
-      orFacilityType: row.or_facility_type,
-      waFacilityType: row.wa_facility_type,
-    };
+    return gateHome(row, fresh, valued.has(row.id));
   });
 
   const band = sizeBand(input.beds);
-  const members = homes.filter((home) => inDraftCohort(home) && sizeBand(home.beds) === band);
+  const layer = input.nursing ? "nursing" : "elder";
+  const members = homes.filter(
+    (home) => inDraftCohort(home) && sizeBand(home.beds) === band && listingBucket(home) === layer,
+  );
   const counts = draftCohortSizes(homes, band);
   const scores = await severityByFacility(supabase, members);
   const severityValue = input.facilityId ? scores.get(input.facilityId) ?? null : null;
@@ -180,9 +297,12 @@ export async function loadDraftCohortCounts(input: {
   const figures: DraftLayerFigures = {
     overallN: counts.overall,
     memoryCareN: counts.memoryCare,
+    nursing: input.nursing === true,
+    nursingN: counts.nursing,
     severityValue,
-    overallMedian: median(overallValues),
-    memoryCareMedian: median(memoryValues),
+    overallMedian: input.nursing ? null : median(overallValues),
+    memoryCareMedian: input.nursing ? null : median(memoryValues),
+    nursingMedian: input.nursing ? median(overallValues) : null,
   };
   return {
     ...figures,
@@ -307,6 +427,7 @@ export type DraftCityHome = {
   memoryCareDisclosureFiled: boolean;
   txAlzheimerCertified: boolean;
   azLicenseLevel: string | null;
+  nursing: boolean;
 };
 
 /**
@@ -360,33 +481,20 @@ export async function loadDraftCityHomes(input: {
       for (const visit of visits) freshIds.add(visit.facility_id);
     }
   }
+  const valued = await valuePassIds(supabase, facilities, state);
 
   const listed: DraftCityHome[] = [];
   for (const row of facilities) {
     let fresh = months == null;
     if (months != null) fresh = freshIds.has(row.id);
-    const ok = inDraftCohort({
-      id: row.id,
-      beds: row.beds,
-      servesMemoryCare: row.serves_memory_care === true,
-      licenseStatus: row.license_status,
-      mcReviewStatus: row.mc_review_status,
-      fresh,
-      publishable: row.publishable === true,
-      licenseStatusDetail: row.license_status_detail,
-      licenseType: row.license_type,
-      stateCode: row.state_code,
-      name: row.name,
-      facilityType: row.facility_type,
-      orFacilityType: row.or_facility_type,
-      waFacilityType: row.wa_facility_type,
-    });
-    if (!ok || !row.slug || !row.name) continue;
+    const home = gateHome(row, fresh, valued.has(row.id));
+    if (!inDraftCohort(home) || !row.slug || !row.name) continue;
     listed.push({
       id: row.id,
       name: row.name,
       slug: row.slug,
       citySlug: row.city_slug ?? input.citySlugs[0] ?? "",
+      nursing: listingBucket(home) === "nursing",
       beds: row.beds,
       servesMemoryCare: row.serves_memory_care === true,
       memoryCareDisclosureFiled: row.memory_care_disclosure_filed === true,

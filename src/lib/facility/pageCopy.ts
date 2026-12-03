@@ -79,7 +79,10 @@ export function facilityPageNoun(input: {
   basisRecorded: boolean;
   /** Caller already resolved a license noun (Arizona Personal Care, for example). */
   licenseNoun?: string | null;
+  /** A nursing home is never described as memory care. */
+  nursingHome?: boolean;
 }): string {
+  if (input.nursingHome) return "licensed nursing home";
   const supplied = input.licenseNoun?.trim();
   if (supplied) return supplied;
   const code = input.stateCode.toUpperCase();

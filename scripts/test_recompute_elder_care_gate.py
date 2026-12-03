@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""The publish gate lists a licensed elder-care home without a memory-care signal.
+"""The publish gate lists a licensed elder-care or nursing home.
 
-An empty license-type allow-list filters nothing. A fake list is how the
-hook is tested before Blake approves real types. Closed, rejected, and
-stale homes still fail. A CLOSED row that names a successor keeps its flag.
+A home that is already published keeps the previous checks. A newly added
+home must be on the approved list. A newly added home that is not labeled
+memory care also needs the value rule. Closed, rejected, and stale homes
+still fail. A CLOSED row that names a successor keeps its flag.
 """
 
 from __future__ import annotations
@@ -14,10 +15,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
 
+from scrapers.mn_elder_exception_ids import MN_ELDER_EXCEPTION_IDS  # noqa: E402
 from scrapers.recompute_publishable import (  # noqa: E402
     LICENSE_TYPE_ALLOWLIST,
     license_type_allowed,
     license_type_sql,
+    listing_bucket,
+    new_home_rule_sql,
     publishable_from_signals,
 )
 
@@ -35,6 +39,9 @@ def _gate(**overrides: object) -> bool:
         publishable=False,
         mc_review_status="auto_published",
         fresh=True,
+        license_type="RESIDENTIAL CARE ELDERLY",
+        name="Example Home",
+        passes_value=True,
     )
     base.update(overrides)
     return publishable_from_signals(**base)  # type: ignore[arg-type]
@@ -78,11 +85,37 @@ def test_texas_keeps_today_and_blocks_newly_eligible() -> None:
     assert "WHEN state_code = 'TX' THEN publishable" in source
 
 
-def test_empty_allow_list_filters_nothing() -> None:
-    assert LICENSE_TYPE_ALLOWLIST == {}
-    assert license_type_sql() == ""
-    assert license_type_allowed("CA", "GENERAL ACUTE CARE HOSPITAL") is True
-    assert _gate(license_type="PSYCHIATRIC HEALTH FACILITY") is True
+def test_filled_allow_list_keeps_elder_care_and_nursing() -> None:
+    assert LICENSE_TYPE_ALLOWLIST != {}
+    assert "RCFE" in LICENSE_TYPE_ALLOWLIST["CA"]
+    assert "NF" in LICENSE_TYPE_ALLOWLIST["OR"]
+    assert "Nursing Care Facility" in LICENSE_TYPE_ALLOWLIST["UT"]
+    assert license_type_allowed("CA", "GENERAL ACUTE CARE HOSPITAL") is False
+    assert _gate(license_type="PSYCHIATRIC HEALTH FACILITY", name="Example Home") is False
+
+
+def test_exclude_reasons_mn_exception_or1_and_nursing() -> None:
+    assert listing_bucket(state_code="AZ", name="Heritage Lane Behavioral East", license_type="ALH") == "out"
+    assert listing_bucket(state_code="WA", name="Lake Whatcom Treatment Center", license_type="ALF") == "out"
+    assert listing_bucket(state_code="OR", name="Providence Child Center", license_type="NF") == "out"
+    assert listing_bucket(state_code="MN", name="St Elizabeth Hospital", license_type="AL") == "out"
+    assert listing_bucket(state_code="MN", name="A Group Home", license_type="AL") == "out"
+    moved = next(iter(MN_ELDER_EXCEPTION_IDS))
+    assert listing_bucket(
+        state_code="MN", name="Adeg Group Home Llc", license_type="AL", facility_id=moved
+    ) == "elder"
+    assert listing_bucket(state_code="OR", license_type="AFH", or_facility_type="") == "out"
+    assert listing_bucket(state_code="OR", license_type="RCF", or_facility_type="RCF") == "elder"
+    assert listing_bucket(state_code="OR", license_type="NF", facility_type="Nursing Home", name="Amber Lane") == "nursing"
+    assert listing_bucket(state_code="CO", license_type="ALR/BISL", name="Plain Home") == "out"
+    assert listing_bucket(state_code="CA", license_type="RCFE", name="A Grand Home Care") == "elder"
+    assert _gate(passes_value=False) is False
+    assert _gate(serves_memory_care=True, passes_value=False) is True
+    assert _gate(publishable=True, license_type="PSYCHIATRIC HEALTH FACILITY", passes_value=False) is True
+    sql = new_home_rule_sql()
+    assert "inspection_has_real_narrative" in sql
+    assert "publishable = true" in sql
+    assert moved in sql
 
 
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
@@ -106,6 +139,7 @@ if __name__ == "__main__":
     test_non_memory_care_licensed_fresh_home_passes()
     test_reject_closed_and_stale_still_fail()
     test_closed_successor_keeps_the_current_flag()
-    test_empty_allow_list_filters_nothing()
+    test_filled_allow_list_keeps_elder_care_and_nursing()
+    test_exclude_reasons_mn_exception_or1_and_nursing()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

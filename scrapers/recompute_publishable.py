@@ -45,6 +45,11 @@ from typing import Any
 import psycopg
 from dotenv import load_dotenv
 
+try:
+    from scrapers.mn_elder_exception_ids import MN_ELDER_EXCEPTION_IDS
+except ImportError:  # python scrapers/recompute_publishable.py
+    from mn_elder_exception_ids import MN_ELDER_EXCEPTION_IDS
+
 # ---------------------------------------------------------------------------
 # Config
 # ---------------------------------------------------------------------------
@@ -196,9 +201,35 @@ def hold_closed_successor(license_status: str | None, detail: str | None) -> boo
     return status == "CLOSED" and successor_row_id(detail) is not None
 
 
-# TODO(blake-approval): list drafted by Data Pipeline bot; Blake approves.
-# An empty list, or a state that is missing, filters nothing.
-LICENSE_TYPE_ALLOWLIST: dict[str, tuple[str, ...]] = {}
+# Blake approved this list on Dec 3 2026. Elder-care residential and nursing
+# homes are in. A state that is missing here is out for a newly added home.
+# Nursing homes also match facility_type = 'Nursing Home' (PA, CO, WA).
+LICENSE_TYPE_ALLOWLIST: dict[str, tuple[str, ...]] = {
+    "AZ": ("ALC", "ALH", "Assisted Living Center", "Assisted Living Home"),
+    "CA": ("RCFE", "RCFE-CCRC", "RESIDENTIAL CARE ELDERLY"),
+    "CO": ("ALR ONLY", "ALR/ACF"),
+    "MN": ("AL", "ALDC"),
+    "MO": ("RCF", "RCF*", "ALF"),
+    "OR": ("ALF", "AFH", "RCF", "NF"),
+    "PA": ("ASSISTED LIVING",),
+    "UT": ("Nursing Care Facility",),
+    "WA": ("BH", "ALF", "BH/ALF"),
+}
+
+# DP v2.3 name rule, applied before the license list. Postgres word boundaries.
+_NAME_EXCLUDE_SQL = (
+    "coalesce(name,'') ~* "
+    r"'(\mchild|children|\myouth\M|adolescen|juvenile|behavio|psychiatr|mental health|"
+    r"\mICF\M|\mIID\M|intellectual|developmental|group home|hospital|treatment center|"
+    r"crisis|substance|detox)' AND coalesce(name,'') !~* 'fountain of youth'"
+)
+_HOME_CARE_SQL = (
+    "state_code <> 'CA' AND coalesce(name,'') ~* '(home health|home care|homecare)'"
+)
+_NURSING_SQL = (
+    "facility_type = 'Nursing Home' OR btrim(coalesce(license_type,'')) IN "
+    "('NF','Nursing Care Facility')"
+)
 
 
 def license_type_allowed(
@@ -206,16 +237,147 @@ def license_type_allowed(
     license_type: str | None = None,
     allowlist: dict[str, tuple[str, ...]] | None = None,
 ) -> bool:
-    """True when this license type may be listed.
+    """True when this license type is on the list passed in.
 
-    The default allow-list is empty, so every type passes. A test can pass
-    a fake list. A filled list keeps only the named types for that state.
+    The production list is filled. An explicit empty list still lets every
+    type through, which is how the fake-list test checks the hook. The
+    publish decision uses listing_bucket, not this name list alone.
     """
     lists = LICENSE_TYPE_ALLOWLIST if allowlist is None else allowlist
     allowed = lists.get((state_code or "").upper())
     if not allowed:
         return True
     return (license_type or "").strip() in allowed
+
+
+_NAME_EXCLUDE_RE = re.compile(
+    r"(\bchild|\badolescen|\bjuvenile|\bbehavio|\bpsychiatr|mental health|"
+    r"\bintellectual|\bdevelopmental|group home|\bhospital|treatment center|"
+    r"\bcrisis|\bsubstance|\bdetox|\byouth\b|\bicf\b|\biid\b)",
+    re.IGNORECASE,
+)
+_HOME_CARE_RE = re.compile(r"home health|home care|homecare", re.IGNORECASE)
+
+
+def name_excluded(name: str | None) -> bool:
+    """DP v2.3 name rule. Fountain of Youth is not the youth exclusion."""
+    text = name or ""
+    if re.search(r"fountain of youth", text, re.IGNORECASE):
+        text = re.sub(r"fountain of youth", " ", text, flags=re.IGNORECASE)
+    return _NAME_EXCLUDE_RE.search(text) is not None
+
+
+def listing_bucket(
+    *,
+    state_code: str,
+    name: str | None = None,
+    license_type: str | None = None,
+    facility_type: str | None = None,
+    or_facility_type: str | None = None,
+    wa_facility_type: str | None = None,
+    mo_level_of_care: str | None = None,
+    facility_id: str | None = None,
+) -> str:
+    """elder, nursing, or out. Same order as the dry-run bucket SQL."""
+    if facility_id and facility_id.lower() in {item.lower() for item in MN_ELDER_EXCEPTION_IDS}:
+        return "elder"
+    if name_excluded(name):
+        return "out"
+    state = (state_code or "").upper()
+    if state != "CA" and _HOME_CARE_RE.search(name or ""):
+        return "out"
+    license = (license_type or "").strip()
+    if (facility_type or "").strip() == "Nursing Home" or license in ("NF", "Nursing Care Facility"):
+        return "nursing"
+    or_type = (or_facility_type or "").strip().upper()
+    if state == "OR" and license in ("AFH", "RCF") and or_type not in ("AFH", "RCF"):
+        return "out"
+    if state == "CO" and license == "ALR/BISL":
+        return "out"
+    level = (mo_level_of_care or "").strip()
+    wa = (wa_facility_type or "").strip().upper()
+    elder = False
+    if state == "CA" and (license.upper() == "RESIDENTIAL CARE ELDERLY" or license.upper().startswith("RCFE")):
+        elder = True
+    elif state == "CO" and license in ("ALR ONLY", "ALR/ACF"):
+        elder = True
+    elif state == "MN" and license in ("AL", "ALDC"):
+        elder = True
+    elif state == "MO" and (level in ("RCF", "RCF*", "ALF") or license in ("RCF", "RCF*", "ALF")):
+        elder = True
+    elif state == "OR" and (license == "ALF" or (license in ("AFH", "RCF") and or_type in ("AFH", "RCF"))):
+        elder = True
+    elif state == "PA" and license.upper().startswith("ASSISTED LIVING"):
+        elder = True
+    elif state == "WA" and (license in ("BH", "ALF", "BH/ALF") or wa in ("ALF", "BH")):
+        elder = True
+    elif state == "AZ" and (
+        license.upper() in ("ALC", "ALH") or license in ("Assisted Living Center", "Assisted Living Home")
+    ):
+        elder = True
+    return "elder" if elder else "out"
+
+
+def _mn_id_sql() -> str:
+    quoted = ", ".join("'" + item.replace("'", "") + "'" for item in sorted(MN_ELDER_EXCEPTION_IDS))
+    return quoted
+
+
+def new_home_rule_sql() -> str:
+    """SQL AND-fragment. Live rows skip the new type and value rules."""
+    value_months = """CASE state_code
+      WHEN 'CA' THEN 36 WHEN 'TX' THEN 48 WHEN 'OR' THEN 36 WHEN 'MN' THEN 48
+      WHEN 'WA' THEN 48 WHEN 'UT' THEN 36 WHEN 'IL' THEN 36 WHEN 'PA' THEN 36
+      WHEN 'AZ' THEN 36 WHEN 'MO' THEN 36 WHEN 'CO' THEN 36 ELSE 36 END"""
+    elder = """(
+      (state_code = 'CA' AND (btrim(license_type) ILIKE 'RCFE%' OR btrim(license_type) ILIKE 'RESIDENTIAL CARE ELDERLY'))
+      OR (state_code = 'CO' AND btrim(license_type) IN ('ALR ONLY','ALR/ACF'))
+      OR (state_code = 'MN' AND btrim(license_type) IN ('AL','ALDC'))
+      OR (state_code = 'MO' AND btrim(coalesce(mo_level_of_care, license_type, '')) IN ('RCF','RCF*','ALF'))
+      OR (state_code = 'OR' AND btrim(license_type) = 'ALF')
+      OR (state_code = 'OR' AND btrim(license_type) IN ('AFH','RCF') AND upper(btrim(coalesce(or_facility_type,''))) IN ('AFH','RCF'))
+      OR (state_code = 'PA' AND btrim(license_type) ILIKE 'ASSISTED LIVING%')
+      OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH')))
+      OR (state_code = 'AZ' AND (upper(btrim(license_type)) IN ('ALC','ALH') OR btrim(license_type) IN ('Assisted Living Center','Assisted Living Home')))
+    )"""
+    return f"""AND (
+      publishable = true
+      OR (
+        (
+          id IN ({_mn_id_sql()})
+          OR (
+            NOT ({_NAME_EXCLUDE_SQL})
+            AND NOT ({_HOME_CARE_SQL})
+            AND (
+              ({_NURSING_SQL})
+              OR (
+                NOT (state_code = 'OR' AND btrim(license_type) IN ('AFH','RCF') AND upper(btrim(coalesce(or_facility_type,''))) NOT IN ('AFH','RCF'))
+                AND NOT (state_code = 'CO' AND btrim(license_type) = 'ALR/BISL')
+                AND {elder}
+              )
+            )
+          )
+        )
+        AND (
+          COALESCE(serves_memory_care, false)
+          OR (
+            EXISTS (
+              SELECT 1 FROM inspections i
+              WHERE i.facility_id = facilities.id
+                AND i.inspection_date >= (CURRENT_DATE - make_interval(months => ({value_months})))
+                AND (
+                  inspection_has_real_narrative(i.id)
+                  OR EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id)
+                )
+            )
+            AND nullif(btrim(coalesce(phone_override, phone, '')), '') IS NOT NULL
+            AND nullif(btrim(coalesce(street, '')), '') IS NOT NULL
+            AND latitude IS NOT NULL
+            AND longitude IS NOT NULL
+          )
+        )
+      )
+    )"""
 
 
 def license_type_sql(
@@ -249,31 +411,50 @@ def publishable_from_signals(
     license_status_detail: str | None = None,
     license_type: str | None = None,
     license_type_allowlist: dict[str, tuple[str, ...]] | None = None,
+    name: str | None = None,
+    facility_type: str | None = None,
+    or_facility_type: str | None = None,
+    wa_facility_type: str | None = None,
+    mo_level_of_care: str | None = None,
+    facility_id: str | None = None,
+    passes_value: bool = False,
 ) -> bool:
     """Mirror of the publishable UPDATE.
 
-    A licensed, fresh, not-rejected home can be listed whether or not it
-    has a memory-care signal. serves_memory_care stays a label. Washington
-    and Arizona still name the keep-published hold: an already-published
-    row in those states is part of the same expression, and it does not
-    skip the license, review, or freshness checks. A closed license still
-    comes down, except a CLOSED row whose status-detail note names a
-    successor: that row is left at its current publishable value.
+    A home that is already publishable keeps the previous checks only.
+    A newly added home must be on the license list. A newly added home
+    that is not memory-care labeled also needs the value rule. Texas
+    stays as it is. A CLOSED row that names a successor keeps its flag.
     """
-    # Texas stays as it is. Newly eligible Texas homes do not go live from
-    # this change. Blake decides Texas separately.
     if (state_code or "").upper() == "TX":
         return publishable
     if hold_closed_successor(license_status, license_status_detail):
         return publishable
     licensed = license_status in ("LICENSED", "ON PROBATION")
-    # Kept in the expression so the WA/AZ hold stays next to the old signal.
     kept = (state_code == "WA" and publishable) or (state_code == "AZ" and publishable)
     review_ok = mc_review_status != "reviewed_reject"
-    type_ok = license_type_allowed(state_code, license_type, license_type_allowlist)
-    # Memory care is not required. `kept` does not bypass the other checks.
-    _ = serves_memory_care
-    return bool(licensed and (True or kept) and review_ok and fresh and type_ok)
+    if not (licensed and (True or kept) and review_ok and fresh):
+        return False
+    if publishable:
+        return True
+    if license_type_allowlist is not None:
+        type_ok = license_type_allowed(state_code, license_type, license_type_allowlist)
+    else:
+        type_ok = listing_bucket(
+            state_code=state_code,
+            name=name,
+            license_type=license_type,
+            facility_type=facility_type,
+            or_facility_type=or_facility_type,
+            wa_facility_type=wa_facility_type,
+            mo_level_of_care=mo_level_of_care,
+            facility_id=facility_id,
+        ) != "out"
+    if not type_ok:
+        return False
+    if serves_memory_care:
+        return True
+    return bool(passes_value)
 
 
 def recompute_serves_memory_care(
@@ -442,7 +623,7 @@ def recompute_publishable(
             -- row that names a successor is held by the CASE around it.
             OR (state_code = 'AZ' AND publishable = true)
           )"""
-    type_clause = license_type_sql()
+    type_clause = new_home_rule_sql()
     # A CLOSED row that names a successor keeps publishable. The CASE makes
     # the dry-run preview agree. The WHERE keeps the UPDATE from writing it.
     predicate = f"""(

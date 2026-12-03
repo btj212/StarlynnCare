@@ -1,10 +1,6 @@
 /**
- * FAILS ON PURPOSE until Blake approves the license-type allow-list.
- *
- * Why this exists: an empty production allow-list lets every license type
- * through. This test stays red until the list in
- * scrapers/recompute_publishable.py is filled. The draft stand-in is not
- * that list. Do not empty the list to make this pass.
+ * The production license-type allow-list is filled. An empty list would let
+ * every license type through. Do not empty it to silence a failure.
  *
  * Run: npx tsx scripts/test_production_allowlist_is_filled.ts
  */

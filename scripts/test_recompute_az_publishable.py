@@ -72,12 +72,36 @@ def test_arizona_licensed_fresh_home_is_eligible_without_memory_care() -> None:
         publishable=False,
         mc_review_status="auto_published",
         fresh=True,
+        license_type="Assisted Living Home",
+        name="Example Home",
+        passes_value=True,
     ) is True
+    assert publishable_from_signals(
+        state_code="AZ",
+        license_status="LICENSED",
+        serves_memory_care=False,
+        publishable=False,
+        mc_review_status="auto_published",
+        fresh=True,
+        license_type="Assisted Living Home",
+        name="Example Home",
+        passes_value=False,
+    ) is False
 
 
 def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> None:
     # Texas is held: unpublished Texas homes stay unpublished.
-    for state in ("CA", "OR", "CO", "PA", "IL", "MN", "MO", "UT"):
+    # Illinois is not on the approved list, so a new Illinois home stays off.
+    types = {
+        "CA": "RESIDENTIAL CARE ELDERLY",
+        "OR": "ALF",
+        "CO": "ALR ONLY",
+        "PA": "ASSISTED LIVING",
+        "MN": "AL",
+        "MO": "ALF",
+        "UT": "Nursing Care Facility",
+    }
+    for state, license_type in types.items():
         assert publishable_from_signals(
             state_code=state,
             license_status="LICENSED",
@@ -85,6 +109,11 @@ def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> Non
             publishable=False,
             mc_review_status="auto_published",
             fresh=True,
+            license_type=license_type,
+            name="Example Home",
+            passes_value=True,
+            mo_level_of_care="ALF" if state == "MO" else None,
+            facility_type="Nursing Home" if state == "UT" else None,
         ) is True, state
         assert publishable_from_signals(
             state_code=state,
@@ -94,6 +123,15 @@ def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> Non
             mc_review_status="auto_published",
             fresh=True,
         ) is True, state
+    assert publishable_from_signals(
+        state_code="IL",
+        license_status="LICENSED",
+        serves_memory_care=False,
+        publishable=False,
+        mc_review_status="auto_published",
+        fresh=True,
+        passes_value=True,
+    ) is False
 
 
 def test_washington_keep_is_unchanged() -> None:

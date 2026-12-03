@@ -414,6 +414,7 @@ export function buildFacilityDescription(f: {
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
+  nursingHome?: boolean;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
@@ -451,7 +452,8 @@ export function buildFacilityDescription(f: {
     });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
-    basisRecorded: f.basisRecorded === true,
+    basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
+    nursingHome: f.nursingHome,
   });
 
   if (peer) {

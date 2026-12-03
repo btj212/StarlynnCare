@@ -16,6 +16,7 @@ import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
 import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
 import { ComplianceFlagBanner } from "@/components/facility/ComplianceFlag";
@@ -217,6 +218,16 @@ export async function generateFacilityMetadata(
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
           basisRecorded: profile.memoryCareBasis.recorded,
+          nursingHome: isNursingHome({
+            id: facility.id,
+            stateCode: facility.state_code,
+            name: facility.name,
+            licenseType: facility.license_type,
+            facilityType: facility.facility_type,
+            orFacilityType: facility.or_facility_type,
+            waFacilityType: facility.wa_facility_type,
+            moLevelOfCare: facility.mo_level_of_care,
+          }),
           severityValue: profile.draftCohorts
             ? null
             : (profile.snapshot?.peer_set.n ?? 0) >= 10
@@ -430,7 +441,17 @@ export async function FacilityProfilePage(
           stateCode={facility.state_code}
           stateName={state.name}
           memoryCare={
-            facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+            !isNursingHome({
+              id: facility.id,
+              stateCode: facility.state_code,
+              name: facility.name,
+              licenseType: facility.license_type,
+              facilityType: facility.facility_type,
+              orFacilityType: facility.or_facility_type,
+              waFacilityType: facility.wa_facility_type,
+              moLevelOfCare: facility.mo_level_of_care,
+            }) &&
+            (facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care")
           }
         />
 

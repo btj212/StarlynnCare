@@ -35,6 +35,7 @@ import { WaMcSignalBadges } from "./WaMcSignalBadges";
 import { OrMcSignalBadges } from "./OrMcSignalBadges";
 import { FacilityMemoryCareBasis } from "./FacilityMemoryCareBasis";
 import { basisLineVisible } from "@/lib/facility/memoryCareBasis";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { AzMemoryCareBadges } from "./AzMemoryCareBadges";
 import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
@@ -322,7 +323,17 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
 
 export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const { facility, state } = profile;
-  const isMc = MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care;
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
+  const isMc = !nursingHome && (MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care);
   const addr = formatAddr(facility);
   const website = linkableFacilityUrl(facility.website);
   const phone = parsePhone(facility.phone);
@@ -435,9 +446,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         lastInspected: lastInspectedLabel,
         beds: facility.beds,
         azLicenseLevel: facility.az_license_level,
-        basisRecorded: profile.memoryCareBasis.recorded,
-        facilityNoun:
-          facility.state_code === "AZ"
+        basisRecorded: nursingHome ? false : profile.memoryCareBasis.recorded,
+        facilityNoun: nursingHome
+          ? "licensed nursing home"
+          : facility.state_code === "AZ"
             ? azNoun
             : facilityPageNoun({
                 stateCode: state.code,
@@ -586,6 +598,11 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   {facility.co_care_setting === "NH" ? "CMS" : "CDPHE"}
                 </span>
               )}
+              {nursingHome && (
+                <span className="fp-tag rounded-full bg-ink px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-gold-soft">
+                  Nursing home
+                </span>
+              )}
               {facility.beds && (
                 <span className="fp-tag rounded-full bg-ink px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-gold-soft">
                   {facility.beds} beds
@@ -719,7 +736,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               </div>
             )}
 
-            {facility.state_code === "AZ" || !basisLineVisible(profile.memoryCareBasis) ? null : (
+            {nursingHome || facility.state_code === "AZ" || !basisLineVisible(profile.memoryCareBasis) ? null : (
               <FacilityMemoryCareBasis basis={profile.memoryCareBasis} />
             )}
 

@@ -72,6 +72,8 @@ export interface Facility {
   slug: string;
   beds: number | null;
   facility_type: string | null;
+  /** Oregon roster type, AFH or RCF. Empty means the ODHS type is unknown. */
+  or_facility_type?: string | null;
   certification_type: string | null;
   operator_name: string | null;
   management_company: string | null;

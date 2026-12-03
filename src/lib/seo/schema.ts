@@ -35,6 +35,7 @@ import { visitKindLabel, withArticle } from "@/lib/facility/visitLabel";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { licensedCity } from "@/lib/facility/licensedCity";
 import { citationRecordPhrase, facilityPageNoun, weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 
 /**
  * Optional snapshot-derived extras the LocalBusiness/MedicalOrganization JSON-LD
@@ -195,9 +196,20 @@ function facilityDescription(
   }
 
   const location = facility.city ? `${facility.city}, ${stateName}` : stateName;
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
   const noun = facilityPageNoun({
     stateCode: facility.state_code,
-    basisRecorded: memoryCare?.recorded === true,
+    basisRecorded: nursingHome ? false : memoryCare?.recorded === true,
+    nursingHome,
   });
   const label = noun.charAt(0).toUpperCase() + noun.slice(1);
   return `${label} profile for ${facility.name} in ${location}, with state inspection context from StarlynnCare.`;

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — Blake filled the list, the value rule, and a nursing layer
+
+**Decided:** The production license-type list is filled. Elder care is CA RCFE and RCFE-CCRC (including "Home Care" in the name), CO ALR ONLY and ALR/ACF, MN AL and ALDC, MO RCF, RCF*, and ALF, OR ALF plus AFH and RCF only when or_facility_type is AFH or RCF, PA ASSISTED LIVING*, WA BH/ALF, AZ ALC and ALH. Nursing is its own cohort: facility_type Nursing Home, OR NF, UT Nursing Care Facility. Name exclusions still run first. The 145 Minnesota ids in mn_moved_to_elder.csv are elder even when the name would exclude them. CO ALR/BISL, home-care names outside California, and Oregon rows with an empty or unknown type stay out. A home that is not already publishable and is not memory-care labeled also needs a fresh inspection (36 months for California, in this rule only), report text or a deficiency row, and phone, street, and lat/lng. Already-publishable homes and memory-care-labeled homes keep the previous checks. Texas unpublished homes stay unpublished. The 155 newly added Minnesota homes with an expired MDH license are flagged, not gated. Migration 0089 computes the same three layers and is still not applied. This replaces the empty-list decision in the entries below.
+
+**Rejected:** Loosening the name rule so the Minnesota group homes pass without an id list. Putting nursing homes in the elder-care overall cohort. Adding a rule for the expired Minnesota licenses before Blake decides.
+
+**Source:** Blake, Dec 3 2026, 8:14 and 8:18 AM PT. Data Pipeline dry run v2.3, v3, v3b, v3c, and OR-1.
+
+---
+
 ## 2026-12-03 — Draft stand-in, Texas hold, and the empty production allow-list
 
 **Decided:** Draft cohort counts use a stand-in allow-list marked "PLACEHOLDER from Data Pipeline dry run v2 elder-care bucket, pending Blake. Nursing homes excluded." Homes already publishable stay in those counts. Nursing homes and can't-tell homes are off. The production allow-list in `scrapers/recompute_publishable.py` stays empty. `scripts/test_production_allowlist_is_filled.ts` fails on purpose until Blake fills it. Texas rows keep today's `publishable` flag, in Python, in the SQL UPDATE, and in the TypeScript mirror, so the 109 unpublished Texas homes do not go live from this change. Draft peer figures use the snapshot weights (1, 3, 10, 25) over 36 months. Migration 0089 is still not applied.

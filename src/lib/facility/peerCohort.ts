@@ -5,7 +5,7 @@
  * and do not claim a memory-care-only cohort.
  */
 
-import { passesDraftStandIn } from "@/lib/facility/draftAllowList";
+import { listingBucket } from "@/lib/facility/productionAllowList";
 
 export type SizeBand = "small" | "medium" | "large" | "xl";
 
@@ -17,7 +17,7 @@ export type PeerSetShape = {
 };
 
 export type CohortLine = {
-  kind: "legacy" | "overall" | "memory-care";
+  kind: "legacy" | "overall" | "memory-care" | "nursing";
   n: number;
   /** Sentence naming the cohort and the real count. */
   line: string;
@@ -35,6 +35,10 @@ export type DraftLayerFigures = {
   severityValue: number | null;
   overallMedian: number | null;
   memoryCareMedian: number | null;
+  /** Nursing homes are their own layer. Elder-care overall does not include them. */
+  nursing?: boolean;
+  nursingN?: number;
+  nursingMedian?: number | null;
 };
 
 const MIN_PEERS = 10;
@@ -61,6 +65,10 @@ export function memoryCareCohortLine(n: number, stateName: string): string {
 
 export function overallCohortLine(n: number, stateName: string): string {
   return countPhrase(n, `${stateName} licensed facility`, `${stateName} licensed facilities`);
+}
+
+export function nursingCohortLine(n: number, stateName: string): string {
+  return countPhrase(n, `${stateName} nursing facility`, `${stateName} nursing facilities`);
 }
 
 /** Today's sentence. It does not say the cohort is memory-care only. */
@@ -111,6 +119,19 @@ export function peerComparisonLines(input: {
   }
 
   if (input.draft) {
+    if (input.draft.nursing) {
+      const n = input.draft.nursingN ?? 0;
+      return [
+        {
+          kind: "nursing",
+          n,
+          line: nursingCohortLine(n, input.stateName),
+          fromSnapshot: false,
+          severityValue: input.draft.severityValue,
+          severityMedian: input.draft.nursingMedian,
+        },
+      ];
+    }
     const lines: CohortLine[] = [];
     if (input.servesMemoryCare) {
       lines.push({
@@ -164,6 +185,9 @@ export type GateHome = {
   facilityType?: string | null;
   orFacilityType?: string | null;
   waFacilityType?: string | null;
+  moLevelOfCare?: string | null;
+  /** Value rule for a new home that is not memory-care labeled. */
+  passesValue?: boolean;
 };
 
 const SUCCESSOR_NOTE =
@@ -174,42 +198,50 @@ export function holdClosedSuccessor(status: string | null | undefined, detail: s
 }
 
 /**
- * Same rule as publishable_from_signals. An empty allow-list filters nothing.
- * The default is empty until Blake approves types.
+ * Same rule as publishable_from_signals. The default list is the approved
+ * production list. An explicit empty list, passed by a test, filters nothing.
  */
 export function eligibleUnderNewGate(
-  home: Omit<GateHome, "id" | "beds" | "servesMemoryCare">,
-  allowlist: Record<string, readonly string[]> = {},
+  home: Omit<GateHome, "beds"> & { id?: string },
+  allowlist?: Record<string, readonly string[]>,
 ): boolean {
-  // Texas stays as it is. Blake decides those homes separately.
   if (home.stateCode.toUpperCase() === "TX") return home.publishable;
   if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
   const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
   const reviewOk = home.mcReviewStatus !== "reviewed_reject";
-  const allowed = allowlist[home.stateCode.toUpperCase()] ?? [];
-  const typeOk = allowed.length === 0 || allowed.includes((home.licenseType ?? "").trim());
-  return licensed && reviewOk && home.fresh && typeOk;
+  if (!(licensed && reviewOk && home.fresh)) return false;
+  if (home.publishable) return true;
+  const typeOk =
+    allowlist !== undefined
+      ? (allowlist[home.stateCode.toUpperCase()] ?? []).length === 0 ||
+        (allowlist[home.stateCode.toUpperCase()] ?? []).includes((home.licenseType ?? "").trim())
+      : listingBucket(home) !== "out";
+  if (!typeOk) return false;
+  if (home.servesMemoryCare) return true;
+  return home.passesValue === true;
 }
 
 /**
- * Draft cohort membership. Homes published today stay. Everyone else must
- * pass the live gate and the draft stand-in. Texas unpublished homes stay out.
+ * Draft membership. Homes published today stay. Everyone else uses the
+ * production list and the value rule. Texas unpublished homes stay out.
  */
 export function inDraftCohort(home: GateHome): boolean {
   if (home.stateCode.toUpperCase() === "TX") return home.publishable;
   if (home.publishable) return true;
-  if (!eligibleUnderNewGate(home)) return false;
-  return passesDraftStandIn(home);
+  return eligibleUnderNewGate(home);
 }
 
 export function draftCohortSizes(
   homes: GateHome[],
   band: SizeBand,
-): { overall: number; memoryCare: number } {
+): { overall: number; memoryCare: number; nursing: number } {
   const eligible = homes.filter((home) => inDraftCohort(home) && sizeBand(home.beds) === band);
+  const nursing = eligible.filter((home) => listingBucket(home) === "nursing");
+  const elder = eligible.filter((home) => listingBucket(home) === "elder");
   return {
-    overall: eligible.length,
-    memoryCare: eligible.filter((home) => home.servesMemoryCare).length,
+    overall: elder.length,
+    memoryCare: elder.filter((home) => home.servesMemoryCare).length,
+    nursing: nursing.length,
   };
 }
 
@@ -262,11 +294,22 @@ export function draftChartMedianLabel(input: {
 }
 
 /** Draft direct answer. Names the layer the peer block leads with. */
+export function nursingSectionTitle(cityName: string): string {
+  return `Licensed nursing homes in ${cityName}`;
+}
+
 export function draftNamedCohortSentence(input: {
   stateName: string;
   servesMemoryCare: boolean;
   figures: DraftLayerFigures;
 }): string | null {
+  if (input.figures.nursing) {
+    const n = input.figures.nursingN ?? 0;
+    const median = input.figures.nursingMedian;
+    if (!cohortMeetsMinimum(n) || input.figures.severityValue == null || median == null) return null;
+    const value = input.figures.severityValue.toFixed(2);
+    return `Weighted citations per bed: ${value}, against a median of ${median.toFixed(2)} among ${n.toLocaleString("en-US")} ${input.stateName} nursing facilities`;
+  }
   const memoryCare = input.servesMemoryCare;
   const n = memoryCare ? input.figures.memoryCareN : input.figures.overallN;
   const median = memoryCare ? input.figures.memoryCareMedian : input.figures.overallMedian;
@@ -281,12 +324,15 @@ export function draftNamedCohortSentence(input: {
 export function cohortSizes(
   homes: GateHome[],
   band: SizeBand,
-  allowlist: Record<string, readonly string[]> = {},
-): { overall: number; memoryCare: number } {
+  allowlist?: Record<string, readonly string[]>,
+): { overall: number; memoryCare: number; nursing: number } {
   const eligible = homes.filter((home) => eligibleUnderNewGate(home, allowlist) && sizeBand(home.beds) === band);
+  const nursing = eligible.filter((home) => listingBucket(home) === "nursing");
+  const elder = eligible.filter((home) => listingBucket(home) === "elder");
   return {
-    overall: eligible.length,
-    memoryCare: eligible.filter((home) => home.servesMemoryCare).length,
+    overall: elder.length,
+    memoryCare: elder.filter((home) => home.servesMemoryCare).length,
+    nursing: nursing.length,
   };
 }
 

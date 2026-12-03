@@ -1,10 +1,6 @@
 /**
- * PLACEHOLDER from Data Pipeline dry run v2 elder-care bucket, pending Blake.
- * Nursing homes excluded.
- *
- * Draft rendering and draft cohort counts only. The production gate
- * allow-list in scrapers/recompute_publishable.py stays empty until Blake
- * approves it. An empty production list does not filter. This stand-in does.
+ * Unused stand-in from before Blake's Dec 3 list. Draft pages use
+ * productionAllowList.ts. Do not call this from a page or a cohort count.
  */
 
 export type DraftAllowHome = {

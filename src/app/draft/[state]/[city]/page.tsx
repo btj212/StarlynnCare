@@ -8,7 +8,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
 import { loadDraftCityHomes } from "@/lib/facility/draftCohorts";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
-import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
+import { nursingSectionTitle, otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { resolveListingRegion } from "@/lib/resolveListingRegion";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
@@ -39,7 +39,9 @@ export default async function DraftCityPage({ params }: PageProps) {
   });
   if (!homes) notFound();
 
-  const memoryCare = homes.filter((home) =>
+  const nursing = homes.filter((home) => home.nursing);
+  const residential = homes.filter((home) => !home.nursing);
+  const memoryCare = residential.filter((home) =>
     listedInMemoryCareGroup({
       stateSlug: region.state.slug,
       servesMemoryCare: home.servesMemoryCare,
@@ -48,7 +50,7 @@ export default async function DraftCityPage({ params }: PageProps) {
       azLicenseLevel: home.azLicenseLevel,
     }),
   );
-  const other = homes.filter((home) => !memoryCare.includes(home));
+  const other = residential.filter((home) => !memoryCare.includes(home));
 
   return (
     <>
@@ -96,6 +98,26 @@ export default async function DraftCityPage({ params }: PageProps) {
               />
               <ul className="mt-6 space-y-2">
                 {other.map((home) => (
+                  <li key={home.id}>
+                    <Link
+                      href={`/draft/${region.state.slug}/${home.citySlug}/${home.slug}`}
+                      className="text-ink underline"
+                    >
+                      {formatFacilityName(home.name)}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
+          {nursing.length > 0 ? (
+            <section className="mt-12">
+              <SectionHead
+                label="Nursing homes"
+                title={<>{nursingSectionTitle(region.name)} <em>({nursing.length})</em></>}
+              />
+              <ul className="mt-6 space-y-2">
+                {nursing.map((home) => (
                   <li key={home.id}>
                     <Link
                       href={`/draft/${region.state.slug}/${home.citySlug}/${home.slug}`}

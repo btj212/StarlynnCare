@@ -18,6 +18,8 @@ import { FacilityCost } from "../src/components/facility/profile/FacilityCost.ts
 import { draftPreviewEnabled } from "../src/lib/facility/draftPreview.ts";
 import { basisLineVisible } from "../src/lib/facility/memoryCareBasis.ts";
 import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
+import { listingBucket } from "../src/lib/facility/productionAllowList.ts";
+import { MN_ELDER_EXCEPTION_IDS } from "../src/lib/facility/mnElderExceptionIds.ts";
 import {
   cohortSizes,
   draftCohortSizes,
@@ -89,13 +91,15 @@ assert.equal(legacy[0]?.kind, "legacy");
 assert.doesNotMatch(legacy[0]?.line ?? "", /memory-care/);
 
 const peers = [
-  home({ id: "mc", servesMemoryCare: true }),
-  home({ id: "other", servesMemoryCare: false }),
-  home({ id: "closed", servesMemoryCare: false, licenseStatus: "CLOSED" }),
+  home({ id: "mc", servesMemoryCare: true, licenseType: "ALF", name: "Memory ALF" }),
+  home({ id: "other", servesMemoryCare: false, licenseType: "ALF", name: "Other ALF", passesValue: true }),
+  home({ id: "closed", servesMemoryCare: false, licenseStatus: "CLOSED", licenseType: "ALF" }),
+  home({ id: "nf", servesMemoryCare: false, licenseType: "NF", name: "Nursing Home", passesValue: true }),
 ];
 const sizes = cohortSizes(peers, "small");
 assert.equal(sizes.memoryCare, 1);
 assert.equal(sizes.overall, 2);
+assert.equal(sizes.nursing, 1);
 assert.ok(sizes.overall > sizes.memoryCare);
 
 assert.equal(
@@ -105,6 +109,21 @@ assert.equal(
     fresh: true,
     publishable: false,
     stateCode: "CA",
+    servesMemoryCare: false,
+  }),
+  false,
+);
+assert.equal(
+  eligibleUnderNewGate({
+    licenseStatus: "LICENSED",
+    mcReviewStatus: "auto_published",
+    fresh: true,
+    publishable: false,
+    stateCode: "CA",
+    servesMemoryCare: false,
+    licenseType: "RCFE",
+    name: "Pasadena Villa",
+    passesValue: true,
   }),
   true,
 );
@@ -147,6 +166,8 @@ assert.equal(
       publishable: false,
       stateCode: "CA",
       licenseType: "GENERAL ACUTE CARE HOSPITAL",
+      servesMemoryCare: false,
+      passesValue: true,
     },
     {},
   ),
@@ -248,14 +269,18 @@ assert.equal(draftPreviewEnabled({}), false);
 assert.equal(draftPreviewEnabled({ VERCEL_ENV: undefined }), false);
 assert.equal(draftPreviewEnabled({ VERCEL_ENV: "preview" }), true);
 
-const unpublished = home({ id: "new", servesMemoryCare: false, publishable: false });
+const unpublished = home({ id: "new", servesMemoryCare: false, publishable: false, passesValue: true });
 assert.equal(
   inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "ALF", name: "Redwood Terrace" }),
   true,
 );
 assert.equal(
-  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "NF", facilityType: "Nursing Home", name: "Lebanon Veterans Home" }),
+  inDraftCohort({ ...unpublished, passesValue: false, stateCode: "OR", licenseType: "ALF", name: "Redwood Terrace" }),
   false,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "NF", facilityType: "Nursing Home", name: "Amber Lane" }),
+  true,
 );
 assert.equal(
   inDraftCohort({
@@ -301,11 +326,49 @@ assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable
 assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable: true }), true);
 
 const standInHomes: GateHome[] = [
-  home({ id: "alf", servesMemoryCare: false, stateCode: "OR", licenseType: "ALF", name: "Elder ALF" }),
-  home({ id: "nf", servesMemoryCare: false, stateCode: "OR", licenseType: "NF", name: "Nursing" }),
+  home({ id: "alf", servesMemoryCare: false, stateCode: "OR", licenseType: "ALF", name: "Elder ALF", passesValue: true }),
+  home({ id: "nf", servesMemoryCare: false, stateCode: "OR", licenseType: "NF", name: "Nursing", passesValue: true }),
   home({ id: "kept", servesMemoryCare: true, publishable: true, stateCode: "OR", licenseType: "NF", name: "Already listed" }),
 ];
-assert.deepEqual(draftCohortSizes(standInHomes, "small"), { overall: 2, memoryCare: 1 });
+assert.deepEqual(draftCohortSizes(standInHomes, "small"), { overall: 1, memoryCare: 0, nursing: 2 });
+const nursingOnly = standInHomes.filter((row) => listingBucket(row) === "nursing");
+assert.equal(nursingOnly.length, 2);
+assert.equal(nursingOnly.every((row) => row.licenseType === "NF"), true);
+const elderOnly = standInHomes.filter((row) => listingBucket(row) === "elder");
+assert.equal(elderOnly.some((row) => listingBucket(row) === "nursing"), false);
+assert.equal(
+  facilityPageNoun({ stateCode: "OR", basisRecorded: true, nursingHome: true }),
+  "licensed nursing home",
+);
+assert.doesNotMatch(
+  facilityPageNoun({ stateCode: "OR", basisRecorded: true, nursingHome: true }),
+  /memory care/i,
+);
+const nursingSentence = draftNamedCohortSentence({
+  stateName: "Oregon",
+  servesMemoryCare: true,
+  figures: {
+    overallN: 0,
+    memoryCareN: 0,
+    severityValue: 0.5,
+    overallMedian: null,
+    memoryCareMedian: null,
+    nursing: true,
+    nursingN: 40,
+    nursingMedian: 0.2,
+  },
+});
+assert.match(nursingSentence ?? "", /40 Oregon nursing facilities/);
+assert.doesNotMatch(nursingSentence ?? "", /memory care/i);
+const movedId = [...MN_ELDER_EXCEPTION_IDS][0];
+assert.equal(
+  listingBucket({ id: movedId, stateCode: "MN", name: "Adeg Group Home Llc", licenseType: "AL" }),
+  "elder",
+);
+assert.equal(listingBucket({ stateCode: "OR", licenseType: "AFH", orFacilityType: "" }), "out");
+assert.equal(listingBucket({ stateCode: "OR", licenseType: "AFH", orFacilityType: "AFH" }), "elder");
+assert.equal(listingBucket({ stateCode: "MN", name: "St Elizabeth Hospital", licenseType: "AL" }), "out");
+assert.equal(listingBucket({ stateCode: "AZ", name: "Heritage Lane Behavioral East", licenseType: "ALH" }), "out");
 
 const figures = {
   overallN: 194,

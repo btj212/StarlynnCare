@@ -18,6 +18,7 @@
 import { notFound } from "next/navigation";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
 import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
@@ -1392,14 +1393,25 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     basisRecorded: careBasis.recorded,
   });
   const faqName = facilityDisplayName(facility);
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
   const draftCohorts =
-    draft && degradedSnapshot?.peer_set.layer !== "overall"
+    draft && degradedSnapshot?.peer_set.layer !== "overall" && degradedSnapshot?.peer_set.layer !== "nursing"
       ? await loadDraftCohortCounts({
           stateCode: facility.state_code,
           beds: facility.beds,
-          servesMemoryCare: facility.serves_memory_care === true,
+          servesMemoryCare: nursingHome ? false : facility.serves_memory_care === true,
           facilityId: facility.id,
           stateName: state.name,
+          nursing: nursingHome,
         })
       : null;
   const faqPairs = buildFacilityFaqPairs({
@@ -1452,7 +1464,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     peerSentence: draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
-    memoryCareRecorded: careBasis.recorded,
+    memoryCareRecorded: nursingHome ? false : careBasis.recorded,
     servesMemoryCare:
       facility.state_code === "WA"
         ? acceptanceTier === "memory-care"
