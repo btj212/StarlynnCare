@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { FacilitySubNavAnchors } from "@/components/facility/profile/FacilitySubNavAnchors";
 import { OfferTriggerButton } from "@/components/facility/offer/FacilityOfferProvider";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
 export function FacilitySubNav({ profile }: { profile: FacilityProfile }) {
   const { facility, state, region, county, rulesCards, tourQuestions, faqPairs } = profile;
@@ -10,16 +11,19 @@ export function FacilitySubNav({ profile }: { profile: FacilityProfile }) {
     ? `/${state.slug}/${region.slug}`
     : `/${state.slug}/${facility.city_slug}`;
 
+  const hideMissingRecord =
+    profile.totals.inspectionRows != null && !hasAnyInspection(profile.totals.inspectionRows);
+
   type Anchor = { href: string; label: string; show: boolean };
   const anchors: Anchor[] = [
     { href: "#reviews", label: "Reviews", show: profile.reviews.length > 0 },
     { href: "#snapshot", label: "Snapshot", show: true },
-    { href: "#peer", label: "Peer comparison", show: true },
-    { href: "#record", label: "Record", show: true },
+    { href: "#peer", label: "Peer comparison", show: !hideMissingRecord },
+    { href: "#record", label: "Record", show: !hideMissingRecord },
     { href: "#rules", label: "Rules", show: rulesCards.length > 0 },
     { href: "#tour", label: "Tour", show: tourQuestions.length >= 3 },
     { href: "#faq", label: "Questions", show: faqPairs.length > 0 },
-    { href: "#full-record", label: "Full record", show: true },
+    { href: "#full-record", label: "Full record", show: !hideMissingRecord },
   ].filter((a) => a.show);
 
   // Mobile chip order leads with the hard facts (peer rank, record) and pushes
@@ -71,7 +75,7 @@ export function FacilitySubNav({ profile }: { profile: FacilityProfile }) {
 
           {/* Actions — offer CTA on all viewports (A/B test must be visible on mobile) */}
           <div className="flex shrink-0 items-center gap-2">
-            <OfferTriggerButton size="compact" />
+            {hideMissingRecord ? null : <OfferTriggerButton size="compact" />}
           </div>
         </div>
       </div>

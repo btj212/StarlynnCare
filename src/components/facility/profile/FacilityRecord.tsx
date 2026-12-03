@@ -4,15 +4,30 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
-import { citationRecordPhrase } from "@/lib/facility/pageCopy";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
+import { citationRecordPhrase, NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
 import { OlderVisits } from "./OlderVisits";
 import Link from "next/link";
 
 // ─── Timeline rail ─────────────────────────────────────────────────────────
 
-function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; windowMonths: number }) {
+function TimelineRail({
+  timeline,
+  windowMonths,
+  draftLegend,
+}: {
+  timeline: TimelinePoint[];
+  windowMonths: number;
+  /**
+   * Undefined on production, which keeps the snapshot legend.
+   * A string names the draft cohort. Null means the draft layer is not ready,
+   * so the dashed line is omitted.
+   */
+  draftLegend?: string | null;
+}) {
   if (timeline.length === 0) {
     return (
       <div className="flex h-[130px] items-center justify-center border-b border-ink">
@@ -31,13 +46,23 @@ function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; w
     : null;
 
   const peerMedianY = 50; // visual mid-point of the rail (percentage)
+  const draftChart = draftLegend !== undefined;
+  const showDashed = draftLegend !== null;
 
-  // Compute a representative peer-median score for the legend.
-  // Use the most recent non-zero value from the series.
-  const repPeerMedian = (() => {
-    const vals = [...timeline].reverse().map((p) => p.peerMedianScore).filter((v) => v > 0);
-    return vals[0] ?? null;
-  })();
+  // Production only. This score comes from the stored snapshot series.
+  const repPeerMedian = draftChart
+    ? null
+    : (() => {
+        const vals = [...timeline].reverse().map((p) => p.peerMedianScore).filter((v) => v > 0);
+        return vals[0] ?? null;
+      })();
+  const legend = draftLegend
+    ? draftLegend
+    : draftChart
+      ? null
+      : repPeerMedian !== null
+        ? `Peer median ${repPeerMedian.toFixed(0)} · dashed`
+        : "Peer median shown dashed";
 
   const lastPoint = timeline[timeline.length - 1];
   const isLastCurrent = lastPoint?.isCurrent ?? false;
@@ -59,28 +84,35 @@ function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; w
     <div className="space-y-3">
       <div className="flex items-end justify-between">
         <div className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.06em] text-ink-3">
-          {repPeerMedian !== null ? `Peer median ${repPeerMedian.toFixed(0)} · dashed` : "Peer median shown dashed"}
+          {legend}
         </div>
         <div className="max-w-[38ch] text-right font-[family-name:var(--font-display)] text-[17px] italic text-ink-2">
           {lastCited == null
             ? "No citation activity in this window."
-            : `${lastCitedLabel ? `Last citation: ${lastCitedLabel}.` : ""} Compared against peer median (dashed).`}
+            : draftChart
+              ? lastCitedLabel
+                ? `Last citation: ${lastCitedLabel}.`
+                : ""
+              : `${lastCitedLabel ? `Last citation: ${lastCitedLabel}.` : ""} Compared against peer median (dashed).`}
         </div>
       </div>
 
       {/* Rail */}
       <div className="relative h-[130px] border-b border-ink">
-        {/* Peer median dashed line */}
-        <div
-          className="absolute left-0 right-0 border-t border-dashed border-ink-4"
-          style={{ top: `${peerMedianY}%` }}
-        />
-        <div
-          className="absolute right-1 font-[family-name:var(--font-mono)] text-[9.5px] text-ink-3 tracking-[0.06em]"
-          style={{ top: `calc(${peerMedianY}% - 16px)` }}
-        >
-          peer median
-        </div>
+        {showDashed ? (
+          <>
+            <div
+              className="absolute left-0 right-0 border-t border-dashed border-ink-4"
+              style={{ top: `${peerMedianY}%` }}
+            />
+            <div
+              className="absolute right-1 font-[family-name:var(--font-mono)] text-[9.5px] text-ink-3 tracking-[0.06em]"
+              style={{ top: `calc(${peerMedianY}% - 16px)` }}
+            >
+              peer median
+            </div>
+          </>
+        ) : null}
 
         {/* Month bars */}
         {timeline.map((p, i) => {
@@ -261,6 +293,7 @@ function ScopeSeverityGrid({
 
 function recordDeck(profile: FacilityProfile): string {
   const { facility, totals, cfg } = profile;
+  if (!hasAnyInspection(totals.inspectionRows)) return NO_INSPECTION_DATA_AVAILABLE;
   const phrase = citationRecordPhrase({
     stateCode: facility.state_code,
     regulatorAbbr: cfg.agencyShort,
@@ -349,6 +382,8 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
   const { timeline, scopeSeverityGrid, totals, cfg } = profile;
   const showSeverityGrid =
     cfg.scopeSeverityScale != null && profile.snapshot?.severity_measured !== false;
+  const draftMemoryCare =
+    profile.facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care";
 
   return (
     <section id="record" className="scroll-mt-36 md:scroll-mt-28 border-b border-paper-rule py-16">
@@ -357,7 +392,9 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           label="The Record"
           title="Reviews & inspection record"
           deck={
-            texasRecentResultsUnpublished(
+            !hasAnyInspection(totals.inspectionRows)
+              ? NO_INSPECTION_DATA_AVAILABLE
+              : texasRecentResultsUnpublished(
               profile.facility.state_code,
               totals.inspections,
               totals.deficiencies,
@@ -376,10 +413,30 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           }
         />
 
+        {!hasAnyInspection(totals.inspectionRows) ? null : (
+        <>
         {/* Top row: timeline rail (left) + scope×severity grid (right) */}
         <div className={showSeverityGrid ? "grid gap-7 md:grid-cols-[1.6fr_1fr]" : ""}>
           <div className="border border-paper-rule bg-paper-2 p-8">
-            <TimelineRail timeline={timeline} windowMonths={cfg.timelineWindowMonths} />
+            <TimelineRail
+              timeline={timeline}
+              windowMonths={cfg.timelineWindowMonths}
+              draftLegend={
+                profile.draftCohorts
+                  ? draftChartMedianLabel({
+                      unit: "weighted-citations-per-bed",
+                      stateName: profile.state.name,
+                      servesMemoryCare: draftMemoryCare,
+                      n: draftMemoryCare
+                        ? profile.draftCohorts.memoryCareN
+                        : profile.draftCohorts.overallN,
+                      median: draftMemoryCare
+                        ? profile.draftCohorts.memoryCareMedian
+                        : profile.draftCohorts.overallMedian,
+                    })
+                  : undefined
+              }
+            />
           </div>
           {showSeverityGrid && (
             <ScopeSeverityGrid grid={scopeSeverityGrid} agencyShort={cfg.agencyShort} />
@@ -406,6 +463,8 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
             View raw inspection records →
           </a>
         </div>
+        </>
+        )}
       </div>
     </section>
   );

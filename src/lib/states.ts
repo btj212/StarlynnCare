@@ -45,6 +45,11 @@ export const COVERED_STATES: ReadonlyArray<StateInfo> = [
   { slug: "colorado", code: "CO", name: "Colorado" },
 ];
 
+/** Footer sentence. The space before "against" stays inside the string. */
+export function footerCareHomesSentence(stateNames: readonly string[]): string {
+  return `We index licensed care homes in ${stateNames.join(", ")} against each state's own public inspection record.`;
+}
+
 export function stateFromSlug(slug: string): StateInfo | null {
   const match = STATES.find((s) => s.slug === slug.toLowerCase());
   return match ?? null;

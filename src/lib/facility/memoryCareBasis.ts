@@ -37,6 +37,13 @@ export type MemoryCareBasis = {
 export const MEMORY_CARE_BASIS_UNRECORDED =
   "Memory-care basis not yet recorded from the state file.";
 
+/** A home without a recorded basis does not get a memory-care sentence. */
+export function basisLineVisible(basis: MemoryCareBasis): boolean {
+  if (/not yet recorded/i.test(basis.label)) return false;
+  if (!basis.recorded && /memory[\s-]?care/i.test(basis.label)) return false;
+  return true;
+}
+
 /** WA home with no DSHS dementia contract or certification. Do not call this "not yet recorded." */
 export const WA_NO_DEMENTIA_DESIGNATION =
   "Washington DSHS does not list a Specialized Dementia Care contract or Memory Care Certified status for this home.";

@@ -23,10 +23,13 @@ export function FacilityCost({
   rows,
   stateCode,
   stateName,
+  memoryCare = false,
 }: {
   rows: CostRow[];
   stateCode: string;
   stateName: string;
+  /** When false, do not quote the memory-care price band for this home. */
+  memoryCare?: boolean;
 }) {
   const cost = summarizeHomeCost(rows);
   const state = getStateCostBand(stateCode);
@@ -61,13 +64,14 @@ export function FacilityCost({
             </p>
             <p className={`${prose} mt-4`}>
               This is the listed price of a private room in assisted living, from{" "}
-              {cost.sources.map((s) => s.label).join(" and ")}. No memory care price is listed for this
-              home. Memory care is priced separately and is usually higher, so ask the home for its
-              memory care rate.
+              {cost.sources.map((s) => s.label).join(" and ")}.
+              {memoryCare
+                ? " No memory care price is listed for this home. Memory care is priced separately and is usually higher, so ask the home for its memory care rate."
+                : " Ask the home for its current rate and what it includes."}
             </p>
           </>
         )}
-        {!cost && (
+        {!cost && memoryCare && (
           <>
             <p className={prose}>
               No price for this home is listed in the directories we read. Typical memory care in {stateName} runs{" "}
@@ -78,6 +82,11 @@ export function FacilityCost({
             </p>
             <DataFootnote source={`Regional estimate · ${state.source}`} note="Ask the home for a written quote" />
           </>
+        )}
+        {!cost && !memoryCare && (
+          <p className={prose}>
+            No price for this home is listed in the directories we read. Ask the home for its current rate.
+          </p>
         )}
         {cost && (
           <p className="mt-4 font-[family-name:var(--font-mono)] text-[11px] tracking-[0.06em] text-ink-4">

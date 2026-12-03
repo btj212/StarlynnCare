@@ -22,7 +22,7 @@ type Props = {
 };
 
 function citationLabel(count: number, inspections?: number): string {
-  if (inspections === 0) return "no inspections on file yet";
+  if (inspections === 0) return "No inspection data available";
   return `${count} ${count === 1 ? "citation" : "citations"} (all years)`;
 }
 

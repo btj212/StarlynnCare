@@ -17,6 +17,8 @@ import {
 } from "@/lib/seo/editor";
 import { SITE_ORIGIN, canonicalFor } from "@/lib/seo/canonical";
 import { buildFacilitySnippet } from "@/lib/seo/meta";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
+import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
 import { regulatorFor } from "@/lib/states/regulators";
@@ -35,6 +37,7 @@ import { visitKindLabel, withArticle } from "@/lib/facility/visitLabel";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { licensedCity } from "@/lib/facility/licensedCity";
 import { citationRecordPhrase, facilityPageNoun, weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 
 /**
  * Optional snapshot-derived extras the LocalBusiness/MedicalOrganization JSON-LD
@@ -59,6 +62,10 @@ export type FacilitySchemaExtras = {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. Names the cohort and its count. Production leaves this unset. */
+  peerSentence?: string | null;
+  /** Inspection rows ever. Zero replaces a citation or peer description. */
+  inspectionRows?: number | null;
 };
 
 export type BreadcrumbItem = { name: string; url?: string };
@@ -146,6 +153,9 @@ function facilityDescription(
   extras?: FacilitySchemaExtras,
   memoryCare?: MemoryCareBasis,
 ): string {
+  if (extras?.inspectionRows != null && !hasAnyInspection(extras.inspectionRows)) {
+    return `${facility.name}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
+  }
   if (facility.content?.what_families_should_know) {
     return facility.content.what_families_should_know.slice(0, 5000);
   }
@@ -187,14 +197,26 @@ function facilityDescription(
       earliestInspectionDate: extras.earliestInspectionDate,
       severityValue: extras.severityValue,
       severityPeerMedian: extras.severityPeerMedian,
+      peerSentence: extras.peerSentence,
       windowMonths: extras.windowMonths,
     });
   }
 
   const location = facility.city ? `${facility.city}, ${stateName}` : stateName;
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
   const noun = facilityPageNoun({
     stateCode: facility.state_code,
-    basisRecorded: memoryCare?.recorded === true,
+    basisRecorded: nursingHome ? false : memoryCare?.recorded === true,
+    nursingHome,
   });
   const label = noun.charAt(0).toUpperCase() + noun.slice(1);
   return `${label} profile for ${facility.name} in ${location}, with state inspection context from StarlynnCare.`;
@@ -251,7 +273,13 @@ export function buildLocalBusinessForFacility(
       name: "License type",
       value: facility.license_type,
     });
-  if (facility.care_category)
+  if (
+    facility.care_category &&
+    !(
+      /memory/i.test(facility.care_category) &&
+      opts.memoryCare?.kind !== "memory-care"
+    )
+  )
     additionalProperty.push({
       "@type": "PropertyValue",
       name: "Care category",
@@ -1026,7 +1054,13 @@ export type FacilityFaqInput = {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   peerWindowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
+  /** Inspection rows ever. Zero omits the comparison answer. */
+  inspectionRows?: number | null;
   memoryCareLabel: string;
+  /** When false, the page does not ask whether the home provides memory care. */
+  memoryCareRecorded?: boolean;
   /**
    * When false, skip "Does … provide memory care?" — that question implies
    * the home might. Rank copy uses the state's peer-set phrase, not
@@ -1129,7 +1163,11 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
       q: `Does ${name} have a dementia credential?`,
       a: input.dementiaCredentialAnswer.trim(),
     });
-  } else if (input.servesMemoryCare !== false) {
+  } else if (
+    input.memoryCareRecorded !== false &&
+    input.servesMemoryCare !== false &&
+    !/not yet recorded/i.test(input.memoryCareLabel)
+  ) {
     pairs.push({
       q: `Does ${name} provide memory care?`,
       a: input.memoryCareLabel,
@@ -1243,12 +1281,16 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   });
   if (secured) pairs.push(secured);
 
-  const peer = weightedCitationsPerBedPhrase({
-    value: input.severityValue,
-    peerMedian: input.severityPeerMedian,
-    agencyShort: input.regulatorAbbr,
-    windowMonths: input.peerWindowMonths,
-  });
+  const peer =
+    input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)
+      ? null
+      : input.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: input.severityValue,
+      peerMedian: input.severityPeerMedian,
+      agencyShort: input.regulatorAbbr,
+      windowMonths: input.peerWindowMonths,
+    });
   if (peer) {
     pairs.push({
       q: `How does ${name} compare to similar ${input.stateName} facilities?`,

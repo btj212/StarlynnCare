@@ -16,6 +16,14 @@
  */
 
 import { notFound } from "next/navigation";
+import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import {
+  hasAnyInspection,
+  inspectionCountFromQuery,
+  inspectionListFromQuery,
+} from "@/lib/facility/inspectionPresence";
+import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
@@ -230,7 +238,23 @@ export type SnapshotPayload = {
     definition: string;
     n: number;
     fallback_level: number;
+    /** Present after migration 0089. Absent on the live snapshot. */
+    layer?: "overall" | "memory-care" | string;
   };
+  /** Memory-care layer. Absent until 0089, and absent for a non-memory-care home. */
+  memory_care_peer_set?: {
+    definition: string;
+    n: number;
+    fallback_level: number;
+    layer?: string;
+  } | null;
+  memory_care_metrics?: {
+    severity: SnapshotMetric;
+    repeats: SnapshotMetric;
+    frequency: SnapshotMetric;
+    trajectory: SnapshotMetric;
+  } | null;
+  memory_care_severity_measured?: boolean | null;
   metrics: {
     severity: SnapshotMetric;
     repeats: SnapshotMetric;
@@ -327,6 +351,8 @@ export interface FacilityProfile {
     olderCitation: boolean;
     /** Oldest inspection we hold. Set when that list has no deficiency row. */
     earliestInspectionDate: string | null;
+    /** Inspection rows with a date. Zero means the file is empty. */
+    inspectionRows: number;
   };
   /** Released state enforcement flag. Pending Tier 1 is not public. */
   complianceFlag: ComplianceFlag | null;
@@ -365,6 +391,11 @@ export interface FacilityProfile {
 
   /** Raw output from facility_snapshot() RPC. null when unavailable. */
   snapshot: SnapshotPayload | null;
+  /**
+   * Draft-preview counts when the snapshot has no layer field.
+   * Null on production pages.
+   */
+  draftCohorts: DraftCohortView | null;
   /** 24-month trajectory derived from snapshot.trajectory_series. */
   timeline: TimelinePoint[];
   /** 4×3 scope×severity grid derived from snapshot.heatmap. */
@@ -466,18 +497,19 @@ async function fetchFacility(
   stateCode: string,
   citySlug: string,
   facilitySlug: string,
+  includeUnpublished = false,
 ): Promise<{ facility: Facility | null; error: string | null; configured: boolean }> {
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return { facility: null, error: null, configured: false };
 
-  const { data, error } = await supabase
+  let query = supabase
     .from("facilities")
     .select("*")
     .eq("state_code", stateCode)
     .eq("city_slug", citySlug)
-    .eq("slug", facilitySlug)
-    .eq("publishable", true)
-    .limit(1);
+    .eq("slug", facilitySlug);
+  if (!includeUnpublished) query = query.eq("publishable", true);
+  const { data, error } = await query.limit(1);
 
   if (error) return { facility: null, error: error.message, configured: true };
   const row = (data ?? [])[0] as Facility | undefined;
@@ -603,13 +635,12 @@ async function fetchInspectionsAndDeficiencies(
     .order("inspection_date", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIGHT_LIST_CAP);
-  if (lightError) {
-    console.error("[loadFacilityProfile] light inspection list:", lightError.message);
-  }
-  const light = ((lightData ?? []) as LightInspection[]).filter((row) =>
-    isUsableInspectionDate(row.inspection_date, today),
-  );
-  if ((lightData ?? []).length >= LIGHT_LIST_CAP) {
+  const lightRows = inspectionListFromQuery({
+    data: (lightData ?? null) as LightInspection[] | null,
+    error: lightError,
+  });
+  const light = lightRows.filter((row) => isUsableInspectionDate(row.inspection_date, today));
+  if (lightRows.length >= LIGHT_LIST_CAP) {
     console.error("[loadFacilityProfile] light inspection list hit 500", facilityId);
   }
 
@@ -617,17 +648,15 @@ async function fetchInspectionsAndDeficiencies(
     let query = db
       .from("inspections")
       .select("id", { count: "exact", head: true })
-      .eq("facility_id", facilityId)
-      .lte("inspection_date", today)
-      .not("inspection_date", "is", null);
+      .eq("facility_id", facilityId);
+    // The all-time count is "any row", dated or not. A window count stays dated.
+    if (windowed || complaintsOnly) {
+      query = query.lte("inspection_date", today).not("inspection_date", "is", null);
+    }
     if (windowed) query = query.gte("inspection_date", windowStart);
     if (complaintsOnly) query = query.eq("is_complaint", true);
     const { count, error } = await query;
-    if (error || count == null) {
-      console.error("[loadFacilityProfile] inspection count:", error?.message);
-      return 0;
-    }
-    return count;
+    return inspectionCountFromQuery({ count, error });
   }
 
   const [allTimeInspections, windowInspections, windowComplaints] = await Promise.all([
@@ -1034,9 +1063,12 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
   facilitySlug: string;
   /** summary: newest 25 visits. full: every visit in the three-year window, paged. */
   detail?: "summary" | "full";
+  /** Preview-only. Ignored unless VERCEL_ENV is preview. */
+  draft?: boolean;
 }): Promise<FacilityProfile | "not_found" | "unconfigured" | FacilityRedirect> {
   const { stateSlug, regionSlug, facilitySlug } = params;
   const detail = params.detail ?? "summary";
+  const draft = params.draft === true && draftPreviewEnabled();
 
   const state = stateFromSlug(stateSlug);
   if (!state) return "not_found";
@@ -1045,7 +1077,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     facility: rawFacility,
     error,
     configured,
-  } = await fetchFacility(state.code, regionSlug, facilitySlug);
+  } = await fetchFacility(state.code, regionSlug, facilitySlug, draft);
 
   if (!configured) return "unconfigured";
   if (error) throw new Error(error);
@@ -1363,8 +1395,30 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     combinedAlsoSingular: splitVisitKinds ? visitKinds.alsoSingular : null,
     windowCitations: totalDeficiencies,
     basisRecorded: careBasis.recorded,
+    inspectionRows: bundle.allTimeInspections,
   });
   const faqName = facilityDisplayName(facility);
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
+  const draftCohorts =
+    draft && degradedSnapshot?.peer_set.layer !== "overall" && degradedSnapshot?.peer_set.layer !== "nursing"
+      ? await loadDraftCohortCounts({
+          stateCode: facility.state_code,
+          beds: facility.beds,
+          servesMemoryCare: nursingHome ? false : facility.serves_memory_care === true,
+          facilityId: facility.id,
+          stateName: state.name,
+          nursing: nursingHome,
+        })
+      : null;
   const faqPairs = buildFacilityFaqPairs({
     facilityName: faqName,
     stateName: state.name,
@@ -1403,15 +1457,21 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         ? degradedSnapshot?.grade?.composite_percentile ?? null
         : null,
     severityValue:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.metrics.severity.value ?? null
-        : null,
+      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
+        ? null
+        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
+          ? degradedSnapshot?.metrics.severity.value ?? null
+          : null,
     severityPeerMedian:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.metrics.severity.peer_median ?? null
-        : null,
+      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
+        ? null
+        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
+          ? degradedSnapshot?.metrics.severity.peer_median ?? null
+          : null,
+    peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
+    memoryCareRecorded: nursingHome ? false : careBasis.recorded,
     servesMemoryCare:
       facility.state_code === "WA"
         ? acceptanceTier === "memory-care"
@@ -1426,6 +1486,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     waMemoryCareCertified: facility.wa_memory_care_certified,
     mcProgramQuote: facility.mc_program_quote,
     mcReviewNotes: facility.mc_review_notes,
+    inspectionRows: bundle.allTimeInspections,
     licenseNumber: facility.license_number,
     licenseUrl: careBasis.sourceUrl,
     previousLicenseUrl:
@@ -1459,14 +1520,18 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         olderCitation,
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
-        severityValue:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
+        inspectionRows: bundle.allTimeInspections,
+        severityValue: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts
+          ? null
+          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.value ?? null
             : null,
-        severityPeerMedian:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
+        severityPeerMedian: draftCohorts
+          ? null
+          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.peer_median ?? null
             : null,
+        peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },
       memoryCare: careBasis,
@@ -1524,6 +1589,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
       lastCitationAllTime,
       olderCitation,
       earliestInspectionDate: bundle.earliestInspectionDate,
+      inspectionRows: bundle.allTimeInspections,
     },
     complianceFlag,
     hiddenOlderCount,
@@ -1539,6 +1605,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
 
     hasRealInspectionText,
     snapshot: degradedSnapshot,
+    draftCohorts,
     timeline,
     scopeSeverityGrid,
 

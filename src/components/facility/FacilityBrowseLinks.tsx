@@ -20,7 +20,7 @@ export function FacilityBrowseLinks({
 }: Props) {
   return (
     <nav
-      aria-label="Browse memory care listings"
+      aria-label="Browse listings"
       className="rounded-lg border border-sc-border bg-paper-2/80 px-5 py-4 shadow-card"
     >
       <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.14em] text-rust mb-3">
@@ -32,7 +32,7 @@ export function FacilityBrowseLinks({
             href={`/${stateSlug}/${citySlug}`}
             className="font-medium text-teal hover:underline underline-offset-4"
           >
-            All memory care in {cityDisplayName}
+            Licensed homes in {cityDisplayName}
           </Link>
           <span className="text-muted text-[13px] block sm:inline sm:ml-1">
             ({stateDisplayName} · full directory for this city)

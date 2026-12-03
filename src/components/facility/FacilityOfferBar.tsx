@@ -2,13 +2,19 @@
 
 import { useState, useEffect } from "react";
 import { useOffer } from "@/components/facility/offer/FacilityOfferProvider";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
 /**
  * Mobile fixed bottom bar — surfaces the assigned offer CTA once the visitor
  * has scrolled 60% of the page. On click it delegates to the shared
  * FacilityOfferProvider trigger (opens the records modal, or routes).
  */
-export function FacilityOfferBar() {
+export function FacilityOfferBar({
+  inspectionRows,
+}: {
+  /** Loaded inspection-row count. A known zero has no record to request. */
+  inspectionRows?: number | null;
+}) {
   const { offer, facilityId, triggerOffer } = useOffer();
   const [visible, setVisible] = useState(false);
   const [dismissed, setDismissed] = useState(false);
@@ -33,6 +39,7 @@ export function FacilityOfferBar() {
     setDismissed(true);
   };
 
+  if (inspectionRows != null && !hasAnyInspection(inspectionRows)) return null;
   if (dismissed) return null;
 
   return (

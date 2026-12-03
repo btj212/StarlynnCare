@@ -59,6 +59,7 @@ export function FacilityQuickFacts({ profile }: { profile: FacilityProfile }) {
         olderCitation: totals.olderCitation,
         lastCitationDate: totals.lastCitationAllTime ?? (totals.olderCitation ? totals.lastCitation : null),
         earliestInspectionDate: totals.earliestInspectionDate,
+        inspectionRows: totals.inspectionRows,
       });
 
   return (

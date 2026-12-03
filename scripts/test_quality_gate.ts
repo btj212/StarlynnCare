@@ -492,6 +492,10 @@ for (const file of srcFiles) {
 
 const preExistingNoindex = new Set([
   "src/app/[state]/[city]/[facility]/page.tsx",
+  // Preview-only draft routes. They 404 unless VERCEL_ENV is preview, and
+  // they are noindex so an unpublished home cannot be indexed from a preview.
+  "src/app/draft/[state]/[city]/page.tsx",
+  "src/app/draft/[state]/[city]/[facility]/page.tsx",
   "src/app/[state]/[city]/page.tsx",
   "src/app/bibliofangirl/page.tsx",
   "src/app/[state]/[city]/facilities/page.tsx",

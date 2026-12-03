@@ -19,7 +19,6 @@ import { FacilityQuickFacts } from "../src/components/facility/profile/FacilityQ
 import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile";
 import { inspectionInProfileWindow } from "../src/lib/facility/citationWindow";
 import {
-  BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
   facilityPageNoun,
   newestCitedDate,
@@ -181,7 +180,8 @@ const sunriseAnswer = buildFacilityDirectAnswer({
 });
 assert.ok(sunriseAnswer);
 assert.match(sunriseAnswer, /state-licensed residential care home for the elderly \(RCFE\)/);
-assert.match(sunriseAnswer, new RegExp(BASIS_NOT_RECORDED_SENTENCE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(sunriseAnswer, /memory care/i);
+assert.doesNotMatch(sunriseAnswer, /not yet recorded/i);
 assert.doesNotMatch(sunriseAnswer, /licensed memory care home/);
 assert.equal(
   facilityPageNoun({ stateCode: "CA", basisRecorded: true }),
@@ -240,7 +240,7 @@ assert.match(
   sunriseFaq.find((pair) => pair.q.startsWith("How does"))?.a ?? "",
   /Weighted citations per bed: 0\.00, against a similar-size peer median of 0\.30 \(CDSS, 36 months\)/,
 );
-assert.match(sunriseFaq.find((pair) => pair.q.startsWith("Does "))?.a ?? "", /not yet recorded/);
+assert.equal(sunriseFaq.find((pair) => pair.q.startsWith("Does ")), undefined);
 
 const sunriseDesc = buildFacilityDescription({
   name: "Sunrise at Yorba Linda",

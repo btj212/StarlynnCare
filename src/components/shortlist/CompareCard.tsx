@@ -16,7 +16,7 @@ export const CATEGORY_LABEL: Record<string, string> = {
 
 export function TrustBadge({ item }: { item: ShortlistItem }) {
   if (item.inspections === 0) {
-    return <span className="text-xs text-ink-4">No inspection data yet</span>;
+    return <span className="text-xs text-ink-4">No inspection data available</span>;
   }
   if (item.serious_citations > 0) {
     return (

@@ -367,7 +367,8 @@ const pairs = buildFacilityFaqPairs({
 });
 
 assert.equal(pairs.some((pair) => pair.q.includes("tour")), false);
-assert.equal(pairs[0].a, MEMORY_CARE_BASIS_UNRECORDED);
+assert.equal(pairs.some((pair) => pair.a === MEMORY_CARE_BASIS_UNRECORDED), false);
+assert.equal(pairs.some((pair) => /memory care/i.test(pair.q)), false);
 assert.match(pairs.find((pair) => pair.q.startsWith("When was"))?.a ?? "", /September 23, 2026/);
 assert.match(pairs.find((pair) => pair.q.startsWith("When was"))?.a ?? "", /annual compliance visit/);
 assert.match(pairs.find((pair) => pair.q.startsWith("Has "))?.a ?? "", /4 citations in the last 3 years/);

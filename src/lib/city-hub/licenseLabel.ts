@@ -1,3 +1,4 @@
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import type { CareCategory } from "@/lib/types";
 
 const CATEGORY_SHORT: Partial<Record<CareCategory, string>> = {
@@ -78,6 +79,140 @@ export function listLicenseLabel(input: {
   const lt = compactLicense(input.license_type ?? "");
   if (lt) return lt;
   return CATEGORY_SHORT[input.care_category] ?? "Care facility";
+}
+
+/** Uppercase, one space, and no trailing stars. "ALF**" and "RCF*" become "ALF" and "RCF". */
+function licenseCode(value: string | null | undefined): string {
+  return (value ?? "").trim().toUpperCase().replace(/\s+/g, " ").replace(/\*+$/g, "");
+}
+
+/** California stores this license in words. The card says RCFE, which is the chip for a stored "RCFE". */
+function caResidentialCareElderly(licenseType: string | null | undefined): boolean {
+  return licenseCode(licenseType) === "RESIDENTIAL CARE ELDERLY";
+}
+
+/**
+ * The state's own name for a known license code. Null when this row is not one of those codes.
+ * "Licensed home" is not decided here, except Texas TYPE B, which stays unnamed while Texas is held.
+ */
+function namedLicense(
+  stateCode: string,
+  input: {
+    license_type?: string | null;
+    facility_type?: string | null;
+    or_facility_type?: string | null;
+    wa_facility_type?: string | null;
+    mo_level_of_care?: string | null;
+  },
+): string | null {
+  const license = licenseCode(input.license_type);
+  const wa = licenseCode(input.wa_facility_type);
+  const orType = licenseCode(input.or_facility_type);
+  const mo = licenseCode(input.mo_level_of_care);
+  const facility = licenseCode(input.facility_type);
+
+  if (stateCode === "MN") {
+    if (license === "ALDC") return "Assisted living with dementia care license";
+    if (license === "AL" || license === "ALF") return "Assisted living";
+  }
+  if (stateCode === "WA") {
+    if (wa === "AFH" || license === "AFH" || facility === "AFH") return "Adult family home";
+    if (
+      license === "BH" ||
+      license === "ALF" ||
+      license === "BH/ALF" ||
+      wa === "ALF" ||
+      wa === "BH/ALF"
+    ) {
+      return "Assisted living";
+    }
+  }
+  if (stateCode === "OR") {
+    if (license === "AFH" || orType === "AFH" || facility === "AFH") return "Adult family home";
+    if (license === "RCF" || orType === "RCF") return "Residential care facility";
+    if (license === "ALF") return "Assisted living";
+  }
+  if (stateCode === "MO") {
+    if (mo === "RCF" || license === "RCF") return "Residential care facility";
+    if (mo === "ALF" || license === "ALF") return "Assisted living";
+  }
+  if (stateCode === "IL" && license === "ALE") return "Assisted living";
+  if (stateCode === "AZ") {
+    if (license === "ALC") return "Assisted Living Center";
+    if (license === "ALH") return "Assisted Living Home";
+  }
+  if (stateCode === "CA" && (license === "RCFE" || license === "RCFE-CCRC" || license.includes("RCFE"))) {
+    return "RCFE";
+  }
+  if (stateCode === "PA") {
+    if (license === "ASSISTED LIVING - SPECIAL CARE") return "Assisted living - special care";
+    if (license === "ASSISTED LIVING") return "Assisted living";
+  }
+  if (stateCode === "TX" && license === "TYPE B") return "Licensed home";
+  if (license === "AL" || license === "ALF") return "Assisted living";
+  return null;
+}
+
+/** "RCFE" is the one all-caps label the card may show. Anything else in all caps is a raw code. */
+function unnamedLicense(label: string): boolean {
+  if (label === "RCFE") return false;
+  if (label === "Care facility") return true;
+  if (/memory care/i.test(label)) return true;
+  return label === label.toUpperCase() && /[A-Z]/.test(label);
+}
+
+/**
+ * Sibling-card type. Uses listLicenseLabel, the facility page's license chip,
+ * then the state's own name for a code the chip still prints as a code.
+ * A nursing home uses the "Nursing home" badge. Colorado keeps "Assisted living".
+ * "Licensed home" is an empty type, Texas TYPE B, or a code that still has no name.
+ * The card does not say "memory care", and "RCFE" is the only all-caps label.
+ */
+export function siblingCardLicenseLabel(input: {
+  stateCode: string;
+  care_category?: string | null;
+  license_type?: string | null;
+  facility_type?: string | null;
+  or_facility_type?: string | null;
+  wa_facility_type?: string | null;
+  mo_level_of_care?: string | null;
+  mn_dementia_care_licensed?: boolean | null;
+  az_license_level?: string | null;
+}): string {
+  const stateCode = input.stateCode.toUpperCase();
+  if (
+    isNursingHome({
+      stateCode,
+      licenseType: input.license_type,
+      facilityType: input.facility_type,
+      orFacilityType: input.or_facility_type,
+      waFacilityType: input.wa_facility_type,
+      moLevelOfCare: input.mo_level_of_care,
+    })
+  ) {
+    return "Nursing home";
+  }
+  if (stateCode === "CO") return "Assisted living";
+  if (stateCode === "CA" && caResidentialCareElderly(input.license_type)) return "RCFE";
+  const stored =
+    Boolean(input.license_type?.trim()) ||
+    Boolean(input.facility_type?.trim()) ||
+    Boolean(input.or_facility_type?.trim()) ||
+    Boolean(input.wa_facility_type?.trim()) ||
+    Boolean(input.mo_level_of_care?.trim()) ||
+    Boolean(input.az_license_level?.trim()) ||
+    input.mn_dementia_care_licensed != null;
+  if (!stored) return "Licensed home";
+  const chip = listLicenseLabel({
+    stateCode,
+    care_category: (input.care_category || "alf_general") as CareCategory,
+    license_type: input.license_type,
+    mo_level_of_care: input.mo_level_of_care,
+    mn_dementia_care_licensed: input.mn_dementia_care_licensed,
+    az_license_level: input.az_license_level,
+  });
+  if (!unnamedLicense(chip)) return chip;
+  return namedLicense(stateCode, input) ?? "Licensed home";
 }
 
 export function listSectionDeck(stateSlug: string, size: "large" | "medium"): string {

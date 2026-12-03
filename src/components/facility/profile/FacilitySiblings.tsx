@@ -3,7 +3,11 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { SectionHead } from "@/components/editorial/SectionHead";
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { formatFacilityName } from "@/lib/facility/displayName";
+import { siblingCardLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { loadLatestInspectionDates } from "@/lib/data/inspectionDates";
+
+const SIBLING_SELECT =
+  "id, name, city, slug, city_slug, beds, photo_url, last_inspection_date, license_type, facility_type, care_category, or_facility_type, wa_facility_type, mo_level_of_care, mn_dementia_care_licensed, az_license_level";
 
 type SiblingRow = {
   id: string;
@@ -14,6 +18,14 @@ type SiblingRow = {
   beds: number | null;
   photo_url: string | null;
   last_inspection_date: string | null;
+  license_type: string | null;
+  facility_type: string | null;
+  care_category: string | null;
+  or_facility_type: string | null;
+  wa_facility_type: string | null;
+  mo_level_of_care: string | null;
+  mn_dementia_care_licensed: boolean | null;
+  az_license_level: string | null;
 };
 
 async function loadSiblings(
@@ -28,7 +40,7 @@ async function loadSiblings(
   // Same city first
   const { data: cityRows } = await supabase
     .from("facilities")
-    .select("id, name, city, slug, city_slug, beds, photo_url, last_inspection_date")
+    .select(SIBLING_SELECT)
     .eq("state_code", stateCode)
     .eq("city_slug", citySlug)
     .eq("publishable", true)
@@ -47,7 +59,7 @@ async function loadSiblings(
 
     const { data: countyRows } = await supabase
       .from("facilities")
-      .select("id, name, city, slug, city_slug, beds, photo_url, last_inspection_date")
+      .select(SIBLING_SELECT)
       .eq("state_code", stateCode)
       .eq("publishable", true)
       .in("city_slug", otherSlugs)
@@ -104,6 +116,11 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
 
   const cityLabel = facility.city ?? "this city";
   const countyLabel = county?.name ?? null;
+  const memoryCare =
+    facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care";
+  const nearbyDeck = memoryCare
+    ? `Other memory care facilities ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`} with similar care offerings.`
+    : `Other licensed homes ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`}.`;
 
   return (
     <section id="siblings" className="border-b border-paper-rule py-16">
@@ -115,9 +132,7 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
               Other facilities <em>in {countyLabel ?? cityLabel}.</em>
             </>
           }
-          deck={
-            `Other memory care facilities ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`} with similar care offerings.`
-          }
+          deck={nearbyDeck}
         />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-4">
@@ -158,7 +173,7 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
                     {formatFacilityName(s.name)}
                   </div>
                   <div className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.06em] text-ink-3">
-                    {s.city ?? ""}{s.beds ? ` · ${s.beds} beds · ${state.code === "CO" ? "Assisted living" : "RCFE"}` : ""}
+                    {s.city ?? ""}{s.beds ? ` · ${s.beds} beds · ${siblingCardLicenseLabel({ stateCode: state.code, ...s })}` : ""}
                   </div>
                   {inspLabel && (
                     <div className="mt-2 flex items-center justify-between border-t border-paper-rule pt-2.5 font-[family-name:var(--font-mono)] text-[10.5px] text-ink-2">

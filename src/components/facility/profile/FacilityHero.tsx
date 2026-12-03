@@ -34,14 +34,18 @@ import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { WaMcSignalBadges } from "./WaMcSignalBadges";
 import { OrMcSignalBadges } from "./OrMcSignalBadges";
 import { FacilityMemoryCareBasis } from "./FacilityMemoryCareBasis";
+import { basisLineVisible } from "@/lib/facility/memoryCareBasis";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { AzMemoryCareBadges } from "./AzMemoryCareBadges";
 import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import {
   citationRecordPhrase,
   facilityPageNoun,
+  NO_INSPECTION_DATA_AVAILABLE,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { FacilityPhotoGrid } from "./FacilityPhotoGrid";
@@ -132,8 +136,12 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
   const sevMetric = snapshot?.metrics.severity ?? null;
-  const peerPhrase =
-    (snapshot?.peer_set.n ?? 0) >= 10
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
+  const peerPhrase = noInspectionData
+    ? null
+    : profile.draftCohorts
+    ? profile.draftCohorts.peerSentence
+    : (snapshot?.peer_set.n ?? 0) >= 10
       ? weightedCitationsPerBedPhrase({
           value: sevMetric?.value,
           peerMedian: sevMetric?.peer_median,
@@ -172,6 +180,9 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
           ? "CMS nursing home"
           : "CDPHE assisted living residence"
         : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
+    if (!hasAnyInspection(totals.inspectionRows)) {
+      return `${beds} ${licType}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
+    }
     if (texasRecentResultsUnpublished(facility.state_code, totals.inspections, totals.deficiencies)) {
       return `${beds} ${licType}. ${TEXAS_RECENT_RESULTS}`;
     }
@@ -318,9 +329,64 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   );
 }
 
+const recordLinkClass =
+  "font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4";
+
+/** Next-step links under the hero. A known empty file has no record to open. */
+export function FacilityNextSteps({
+  inspectionRows,
+  inspectionsHref,
+  cityHref,
+  cityName,
+}: {
+  inspectionRows: number | null;
+  inspectionsHref: string;
+  cityHref: string;
+  cityName: string;
+}) {
+  const hideMissingRecord = inspectionRows != null && !hasAnyInspection(inspectionRows);
+  return (
+    <nav aria-label="Next steps" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
+      {hideMissingRecord ? null : (
+        <a href="#record" className={recordLinkClass}>
+          View inspection record
+        </a>
+      )}
+      {hideMissingRecord ? null : (
+        <Link href={inspectionsHref} className={recordLinkClass}>
+          Full citation reports
+        </Link>
+      )}
+      <Link href={cityHref} className={recordLinkClass}>
+        Compare homes in {cityName}
+      </Link>
+    </nav>
+  );
+}
+
+/** The hero's "Get the full record" button. Hidden when no inspection row exists. */
+export function FacilityRecordOfferButton({
+  inspectionRows,
+}: {
+  inspectionRows: number | null;
+}) {
+  if (inspectionRows != null && !hasAnyInspection(inspectionRows)) return null;
+  return <OfferTriggerButton />;
+}
+
 export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const { facility, state } = profile;
-  const isMc = MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care;
+  const nursingHome = isNursingHome({
+    id: facility.id,
+    stateCode: facility.state_code,
+    name: facility.name,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+    orFacilityType: facility.or_facility_type,
+    waFacilityType: facility.wa_facility_type,
+    moLevelOfCare: facility.mo_level_of_care,
+  });
+  const isMc = !nursingHome && (MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care);
   const addr = formatAddr(facility);
   const website = linkableFacilityUrl(facility.website);
   const phone = parsePhone(facility.phone);
@@ -343,7 +409,9 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
       ? formatRecordDate(profile.latestComplaint.date, profile.latestComplaint.precision)
       : null;
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
   const noReportsPosted =
+    !noInspectionData &&
     facility.state_code === "WA" &&
     checkedOn != null &&
     profile.totals.inspections === 0 &&
@@ -353,9 +421,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const formsUrl = noReportsPosted
     ? dshsFormsUrl(facility.license_number, facility.wa_facility_type)
     : null;
-  const peersReady = (profile.snapshot?.peer_set.n ?? 0) >= 10;
+  const peersReady = !noInspectionData && (profile.snapshot?.peer_set.n ?? 0) >= 10 && !profile.draftCohorts;
   const severityValue = peersReady ? profile.snapshot?.metrics.severity.value ?? null : null;
   const severityPeerMedian = peersReady ? profile.snapshot?.metrics.severity.peer_median ?? null : null;
+  const draftPeerSentence = noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null;
   const heroPeerPhrase = weightedCitationsPerBedPhrase({
     value: severityValue,
     peerMedian: severityPeerMedian,
@@ -367,6 +436,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
     olderCitation: profile.totals.olderCitation,
     lastCitationDate: profile.totals.lastCitationAllTime,
     earliestInspectionDate: profile.totals.earliestInspectionDate,
+    inspectionRows: profile.totals.inspectionRows,
   };
   const recordSentence = noReportsPosted
     ? null
@@ -397,6 +467,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         regulatorAbbr: profile.cfg.agencyShort,
         severityValue,
         severityPeerMedian,
+        peerSentence: draftPeerSentence,
         windowMonths: profile.cfg.inspectionWindowMonths,
         ...citationArgs,
       });
@@ -431,9 +502,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         lastInspected: lastInspectedLabel,
         beds: facility.beds,
         azLicenseLevel: facility.az_license_level,
-        basisRecorded: profile.memoryCareBasis.recorded,
-        facilityNoun:
-          facility.state_code === "AZ"
+        basisRecorded: nursingHome ? false : profile.memoryCareBasis.recorded,
+        facilityNoun: nursingHome
+          ? "licensed nursing home"
+          : facility.state_code === "AZ"
             ? azNoun
             : facilityPageNoun({
                 stateCode: state.code,
@@ -468,6 +540,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               lastInspected={lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
+              noInspectionData={noInspectionData}
               complaintCount={facility.state_code === "WA" ? profile.windowComplaints : 0}
               lastComplaintInvestigated={lastComplaintInvestigated}
               distribution={
@@ -518,26 +591,12 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                 {directAnswer}
               </p>
             )}
-            <nav aria-label="Next steps" className="mt-4 flex flex-wrap gap-x-5 gap-y-2">
-              <a
-                href="#record"
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                View inspection record
-              </a>
-              <Link
-                href={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                Full citation reports
-              </Link>
-              <Link
-                href={`/${state.slug}/${facility.city_slug}`}
-                className="font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4"
-              >
-                Compare homes in {cityName}
-              </Link>
-            </nav>
+            <FacilityNextSteps
+              inspectionRows={profile.totals.inspectionRows}
+              inspectionsHref={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
+              cityHref={`/${state.slug}/${facility.city_slug}`}
+              cityName={cityName}
+            />
 
             {/* Editorial summary — same data points as the meta snippet so
                 Google has narrative prose above-the-fold to lift. */}
@@ -580,6 +639,11 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               {facility.state_code === "CO" && (
                 <span className="fp-tag rounded-full bg-clearing-chip px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-teal">
                   {facility.co_care_setting === "NH" ? "CMS" : "CDPHE"}
+                </span>
+              )}
+              {nursingHome && (
+                <span className="fp-tag rounded-full bg-ink px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-gold-soft">
+                  Nursing home
                 </span>
               )}
               {facility.beds && (
@@ -698,7 +762,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
 
             {/* Limited inspection history badge */}
-            {profile.limitedHistory && (
+            {profile.limitedHistory && !noInspectionData && (
               <div className="mt-3">
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-[family-name:var(--font-sans)] text-[11px] font-medium uppercase tracking-[0.08em] text-amber-700">
                   Limited Inspection History · fewer than 4 records in 3 years
@@ -707,7 +771,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
 
             {/* PDF-links-only badge — shown when no inspection narrative has been parsed */}
-            {!profile.hasRealInspectionText && (
+            {!profile.hasRealInspectionText && !noInspectionData && (
               <div className="mt-3">
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-[family-name:var(--font-sans)] text-[11px] font-medium uppercase tracking-[0.08em] text-amber-700">
                   Inspection text not parsed · PDF links only
@@ -715,7 +779,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               </div>
             )}
 
-            {facility.state_code === "AZ" ? null : (
+            {nursingHome || facility.state_code === "AZ" || !basisLineVisible(profile.memoryCareBasis) ? null : (
               <FacilityMemoryCareBasis basis={profile.memoryCareBasis} />
             )}
 
@@ -740,7 +804,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
 
             {/* Offer CTA — above the fold on all viewports */}
             <div className="mt-5">
-              <OfferTriggerButton />
+              <FacilityRecordOfferButton inspectionRows={profile.totals.inspectionRows} />
               <FacilityShareButton facilityName={facility.name} />
             </div>
           </div>

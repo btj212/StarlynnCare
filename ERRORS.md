@@ -8,6 +8,76 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — next/font/google failed a preview build, then the next build passed
+
+**What went wrong:** A preview build reported `next/font/google queries have exactly one entry` while loading Inter Tight on Next 16.2.6. Main's pull request 290 failed the same way on 16.2.6. Pull request 291 built on that same Next version. Upgrading Next was the wrong fix for an intermittent Google Fonts fetch.
+
+**What worked instead:** Leave `next` and `eslint-config-next` on main's versions. Do not change the fonts, the config, or the Next version to get past the error. Retry the build.
+
+**Source:** Review of PR 289, round 12. No database write.
+
+---
+
+## 2026-12-03 — server-only on the Supabase server module breaks the test scripts
+
+**What went wrong:** `import "server-only"` at the top of `src/lib/supabase/server.ts` throws under `tsx`. `scripts/test_mc_cohorts.ts` imports `src/lib/facility/draftCohorts.ts`, which imports `getServiceClient` from that module. Node resolves the package's default export, and `node_modules/server-only/index.js` throws "This module cannot be imported from a Client Component module."
+
+**What worked instead:** Leave the import out. Do not shim the package, mock it, or move the client so the script can load. Next.js would accept the import on a server component. The test runner does not.
+
+**Source:** Review of PR 289, round 11. No database write.
+
+---
+
+## 2026-12-03 — The draft flag read used the anon client
+
+**What went wrong:** The draft cohort read `facility_compliance_flags` with the public Supabase client. Row-level security only returns Tier 2 and Tier 3, or a Tier 1 flag after it is approved. An unapproved Tier 1 flag came back as no rows, so a Washington adult family home looked fresh.
+
+**What worked instead:** That one read uses `getServiceClient()` in `draftCohorts.ts`. The public client still reads facilities. A flag-query error throws through `pageAll`. The service client stays in the server module.
+
+**Source:** Review of PR 289, round 10. No database write.
+
+---
+
+## 2026-12-03 — A window or complaint count error was shown as zero
+
+**What went wrong:** The all-time inspection count threw on a query error. The window count, the complaint count, and the short inspection list logged the error and continued with 0 or an empty list. A timeout then read as "0 inspections" or as an empty window.
+
+**What worked instead:** Those three reads throw through `inspectionCountFromQuery` and `inspectionListFromQuery`. The page does not render a zero or an empty-window sentence from a failed query. A successful zero still uses the existing sentence.
+
+**Source:** Review of PR 289, round 9. No database write.
+
+---
+
+## 2026-12-03 — The draft dashed line used a different unit from the bars
+
+**What went wrong:** The record bars mark a month that has a citation. The draft legend named the median of weighted citations per bed (0.22 on Pasadena) and drew the line above every bar. That median is not a monthly citation count.
+
+**What worked instead:** Draft pages omit the dashed line and its legend. A line is allowed only when the median is citations per month for the same cohort. Production is unchanged. Production's snapshot line, `trajectory_series.peer_median_score` from migration 0088, is a weighted monthly score drawn on the same bars. It needs the same unit check later. Do not treat that line as checked.
+
+**Source:** Review of PR 289 at head `09a75b3`. No database write.
+
+---
+
+## 2026-12-03 — The draft record chart printed the stored snapshot median
+
+**What went wrong:** The record chart legend read `trajectory_series.peer_median_score` from the live `facility_snapshot` function (migration 0088). On Pasadena that rendered as "Peer median 2 · dashed" with no cohort. The draft peer block uses a different number, the weighted-citations median.
+
+**What worked instead:** On draft pages the legend is `draftChartMedianLabel`, the same layer and N as the peer block. Under 10 peers, the dashed line is omitted. Production still uses the snapshot score.
+
+**Source:** Review of PR 289 at head `5ef9589`. No database write.
+
+---
+
+## 2026-12-03 — A deficiencies embed filtered on `inspections.facility_id` hits the 3-second cap
+
+**What went wrong:** The draft peer figure joined `deficiencies` to `inspections!inner` and filtered `inspections.facility_id` plus `inspection_date`. The anon role canceled the statement. The page then had a heading and no figures.
+
+**What worked instead:** Read the window's inspection ids with `.in("facility_id", chunk)`, then read deficiencies with `.in("inspection_id", chunk)`.
+
+**Source:** Draft preview of Pasadena Villa on PR 289. No database write.
+
+---
+
 ## 2026-11-28 — A `.range()` page with no `order` skips or repeats the next thousand rows
 
 **What went wrong:** Three walks in `loadStateMemoryCareStats` paged with `.range(from, from + 999)` and never called `.order()`. PostgREST can return a different thousand rows on the next page. California has more than 1,000 publishable homes, so `/data` could drop or double a home. The same gap made the FAQ "tagged Type A" sentence count only the newest 25 visits.

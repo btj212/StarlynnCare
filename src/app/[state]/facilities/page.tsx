@@ -35,13 +35,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       ? `All Directed Care homes in ${state.name} | StarlynnCare`
       : state.code === "WA"
         ? `All dementia-serving homes in ${state.name} | StarlynnCare`
-        : `All memory care facilities in ${state.name} | StarlynnCare`;
+        : `All licensed care homes in ${state.name} | StarlynnCare`;
   const desc = clipMetaDescription(
     state.code === "AZ"
       ? `Browse Directed Care licensed homes in ${state.name}. Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). Independent ${reg} data, no commissions.`
       : state.code === "WA"
         ? `Browse Washington assisted living and adult family homes that serve people with dementia. Independent ${reg} data, no commissions.`
-        : `Browse every licensed memory care facility in ${state.name} — searchable and filtered by size, citation history, and care type. Independent ${reg} data, no commissions.`,
+        : `Browse licensed care homes in ${state.name} — searchable and filtered by size, citation history, and care type. Independent ${reg} data, no commissions.`,
   );
 
   return {

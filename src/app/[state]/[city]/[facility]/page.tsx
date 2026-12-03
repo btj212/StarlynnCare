@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { redirect, permanentRedirect } from "next/navigation";
+import { notFound, redirect, permanentRedirect } from "next/navigation";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -13,7 +13,11 @@ import { displayCityName } from "@/lib/resolveListingRegion";
 import { stateFromSlug } from "@/lib/states";
 
 import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
+import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
 import { ComplianceFlagBanner } from "@/components/facility/ComplianceFlag";
@@ -47,6 +51,7 @@ import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
 async function facilityEditorialLinks(
   stateCode: string,
   stateName: string,
+  memoryCare: boolean,
 ): Promise<Array<{ href: string; label: string }>> {
   const licensingHref: Partial<Record<string, string>> = {
     TX: "/texas/type-a-b-c-licensing",
@@ -101,6 +106,7 @@ async function facilityEditorialLinks(
     });
   }
 
+  if (!memoryCare) return links.filter((link) => !/memory care/i.test(link.label));
   return links;
 }
 
@@ -123,12 +129,22 @@ type PageProps = {
   params: Promise<{ state: string; city: string; facility: string }>;
 };
 
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateFacilityMetadata(
+  { params }: PageProps,
+  opts: { draft?: boolean } = {},
+): Promise<Metadata> {
+  const draft = opts.draft === true && draftPreviewEnabled();
   const { state: stateSlug, city: citySlug, facility: facilitySlug } = await params;
   const state = stateFromSlug(stateSlug);
   if (!state) return { title: "Facility | StarlynnCare" };
 
-  const result = await loadFacilityProfile({ stateSlug, regionSlug: citySlug, facilitySlug, detail: "summary" });
+  const result = await loadFacilityProfile({
+    stateSlug,
+    regionSlug: citySlug,
+    facilitySlug,
+    detail: "summary",
+    draft,
+  });
   if (result === "not_found" || result === "unconfigured") {
     return { title: "Facility | StarlynnCare" };
   }
@@ -177,7 +193,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   });
 
   const checkedOn = facility.state_records_checked_at?.slice(0, 10) ?? null;
+  const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
   const noReportsPosted =
+    !noInspectionData &&
     facility.state_code === "WA" &&
     checkedOn != null &&
     profile.totals.inspections === 0 &&
@@ -202,15 +220,29 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           olderCitation: profile.totals.olderCitation,
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
+          inspectionRows: profile.totals.inspectionRows,
           basisRecorded: profile.memoryCareBasis.recorded,
-          severityValue:
-            (profile.snapshot?.peer_set.n ?? 0) >= 10
+          nursingHome: isNursingHome({
+            id: facility.id,
+            stateCode: facility.state_code,
+            name: facility.name,
+            licenseType: facility.license_type,
+            facilityType: facility.facility_type,
+            orFacilityType: facility.or_facility_type,
+            waFacilityType: facility.wa_facility_type,
+            moLevelOfCare: facility.mo_level_of_care,
+          }),
+          severityValue: noInspectionData || profile.draftCohorts
+            ? null
+            : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.value ?? null
               : null,
-          severityPeerMedian:
-            (profile.snapshot?.peer_set.n ?? 0) >= 10
+          severityPeerMedian: noInspectionData || profile.draftCohorts
+            ? null
+            : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.peer_median ?? null
               : null,
+          peerSentence: noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null,
           windowMonths: profile.cfg.inspectionWindowMonths,
         }),
   );
@@ -243,7 +275,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     title,
     description: desc,
     alternates: { canonical },
-    ...(isThin ? { robots: { index: false, follow: true } } : {}),
+    ...(draft
+      ? { robots: { index: false, follow: false } }
+      : isThin
+        ? { robots: { index: false, follow: true } }
+        : {}),
     openGraph: {
       title,
       description: desc,
@@ -260,10 +296,25 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function FacilityPage({ params }: PageProps) {
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  return generateFacilityMetadata(props);
+}
+
+export async function FacilityProfilePage(
+  { params }: PageProps,
+  opts: { draft?: boolean } = {},
+) {
+  const draft = opts.draft === true && draftPreviewEnabled();
+  if (opts.draft === true && !draftPreviewEnabled()) notFound();
   const { state: stateSlug, city: regionSlug, facility: facilitySlug } = await params;
 
-  const result = await loadFacilityProfile({ stateSlug, regionSlug, facilitySlug, detail: "summary" });
+  const result = await loadFacilityProfile({
+    stateSlug,
+    regionSlug,
+    facilitySlug,
+    detail: "summary",
+    draft,
+  });
 
   // Supabase not configured — show a dev hint
   // Permanent redirect: covers two cases:
@@ -326,6 +377,11 @@ export default async function FacilityPage({ params }: PageProps) {
 
         {/* § 00 · Hero */}
         <FacilityHero profile={profile} />
+        {draft ? (
+          <p className="mx-auto max-w-[1280px] px-4 py-3 font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-3 md:px-8">
+            {COHORT_MIGRATION_NOTE}
+          </p>
+        ) : null}
         <PreviousLicenseNote licenses={previousLicenses} />
 
         {/*
@@ -347,9 +403,11 @@ export default async function FacilityPage({ params }: PageProps) {
           </div>
 
           {/* § 02 · Peer comparison — dark band */}
+          {!hasAnyInspection(profile.totals.inspectionRows) ? null : (
           <div className="order-2 md:order-none">
             <FacilityPeerRank profile={profile} />
           </div>
+          )}
 
           {/* Shortlist save */}
           <div className="order-5 md:order-none border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
@@ -384,7 +442,24 @@ export default async function FacilityPage({ params }: PageProps) {
         {/* What the home itself told us, when it has answered. Renders nothing otherwise. */}
         <FacilityHomeReported facilityId={facility.id} />
 
-        <FacilityCost rows={costRows} stateCode={facility.state_code} stateName={state.name} />
+        <FacilityCost
+          rows={costRows}
+          stateCode={facility.state_code}
+          stateName={state.name}
+          memoryCare={
+            !isNursingHome({
+              id: facility.id,
+              stateCode: facility.state_code,
+              name: facility.name,
+              licenseType: facility.license_type,
+              facilityType: facility.facility_type,
+              orFacilityType: facility.or_facility_type,
+              waFacilityType: facility.wa_facility_type,
+              moLevelOfCare: facility.mo_level_of_care,
+            }) &&
+            (facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care")
+          }
+        />
 
         {/* § 04 · Rulebook accordion (hidden when state has no rules configured) */}
         <FacilityRules rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({ id, icon, question, regCite, plain, ask, citedDate } satisfies SerializableRuleCard))} />
@@ -411,7 +486,7 @@ export default async function FacilityPage({ params }: PageProps) {
         <FacilitySiblings profile={profile} />
 
         {/* Sticky Watch bar — fixed position, shown at 40% scroll or 20s */}
-        <FacilityOfferBar />
+        <FacilityOfferBar inspectionRows={profile.totals.inspectionRows} />
 
         {/* Reviews, discovery, and correction form */}
         <div className="mx-auto max-w-[1280px] space-y-14 px-4 pb-20 pt-14 md:px-8">
@@ -437,12 +512,18 @@ export default async function FacilityPage({ params }: PageProps) {
             facilityId={facility.id}
             citySlug={facility.city_slug}
             stateSlug={state.slug}
+            memoryCare={
+              facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+            }
           />
 
           <MetroNearbyFacilities
             facilityId={facility.id}
             citySlug={facility.city_slug}
             stateSlug={state.slug}
+            memoryCare={
+              facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+            }
           />
 
           <SameOperatorFacilities
@@ -453,7 +534,11 @@ export default async function FacilityPage({ params }: PageProps) {
 
           {/* Editorial resource links */}
           <div className="border-t border-paper-rule pt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6 text-[13.5px]">
-            {(await facilityEditorialLinks(facility.state_code, state.name)).map(({ href, label }) => (
+            {(await facilityEditorialLinks(
+              facility.state_code,
+              state.name,
+              profile.memoryCareBasis.kind === "memory-care" || facility.serves_memory_care === true,
+            )).map(({ href, label }) => (
               <a key={href} href={href} className="text-teal hover:underline underline-offset-4">
                 {label}
               </a>
@@ -478,4 +563,8 @@ export default async function FacilityPage({ params }: PageProps) {
       <SiteFooter />
     </>
   );
+}
+
+export default function FacilityPage(props: PageProps) {
+  return FacilityProfilePage(props);
 }

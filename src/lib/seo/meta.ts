@@ -1,9 +1,10 @@
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
-  BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
   facilityPageNoun,
+  NO_INSPECTION_DATA_AVAILABLE,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import {
@@ -360,7 +361,10 @@ export function buildFacilityRecordSentence(input: {
   lastCitationDate?: string | null;
   /** ISO date of the oldest inspection we hold. */
   earliestInspectionDate?: string | null;
+  /** Inspection rows ever. Zero is an empty file, not a clean record. */
+  inspectionRows?: number | null;
 }): string | null {
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
   if (
     input.stateCode &&
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
@@ -415,10 +419,22 @@ export function buildFacilityDescription(f: {
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
+  nursingHome?: boolean;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
+  /** Inspection rows ever. Zero omits the peer sentence and any citation count. */
+  inspectionRows?: number | null;
 }): string {
+  if (f.inspectionRows != null && !hasAnyInspection(f.inspectionRows)) {
+    const sentence = `${f.name} in ${f.city}, ${f.stateName}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
+    const full = `${sentence} View the home on StarlynnCare. No referral fees.`;
+    return full.length >= MIN_DESC
+      ? full
+      : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare. No referral fees.`;
+  }
   const inspectionCount = f.inspectionCount ?? 0;
   const citations =
     inspectionCount < 1 &&
@@ -440,15 +456,18 @@ export function buildFacilityDescription(f: {
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
-  const peer = weightedCitationsPerBedPhrase({
-    value: f.severityValue,
-    peerMedian: f.severityPeerMedian,
-    agencyShort: f.agency,
-    windowMonths: f.windowMonths,
-  });
+  const peer =
+    f.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: f.severityValue,
+      peerMedian: f.severityPeerMedian,
+      agencyShort: f.agency,
+      windowMonths: f.windowMonths,
+    });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
-    basisRecorded: f.basisRecorded === true,
+    basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
+    nursingHome: f.nursingHome,
   });
 
   if (peer) {
@@ -497,6 +516,10 @@ export interface FacilitySnippetArgs {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
+  /** Inspection rows ever. Zero omits the peer sentence and any citation count. */
+  inspectionRows?: number | null;
 }
 
 /**
@@ -514,6 +537,7 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
     regulatorAbbr,
   } = args;
 
+  if (args.inspectionRows != null && !hasAnyInspection(args.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
   const reg = regulatorAbbr?.trim() || REGULATOR_ABBR[stateCode] || "state";
   const citeFrag = citationRecordPhrase({
     stateCode,
@@ -528,12 +552,14 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
-  const peer = weightedCitationsPerBedPhrase({
-    value: args.severityValue,
-    peerMedian: args.severityPeerMedian,
-    agencyShort: reg,
-    windowMonths: args.windowMonths,
-  });
+  const peer =
+    args.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: args.severityValue,
+      peerMedian: args.severityPeerMedian,
+      agencyShort: reg,
+      windowMonths: args.windowMonths,
+    });
   const peerBit = peer ? ` ${peer}.` : "";
 
   if (variant === "prose") {
@@ -575,8 +601,10 @@ export function buildFacilityDirectAnswer(input: {
   olderCitation?: boolean;
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
+  /** Inspection rows ever. Zero replaces the window-empty sentence. */
+  inspectionRows?: number | null;
 }): string | null {
-  if (input.inspectionCount < 1 && !input.licenseNumber) return null;
+  if (input.inspectionCount < 1 && !input.licenseNumber && input.inspectionRows !== 0) return null;
 
   const license = input.licenseNumber ? ` License ${input.licenseNumber}.` : "";
   const beds = input.beds != null ? ` Licensed for ${input.beds} beds.` : "";
@@ -588,7 +616,9 @@ export function buildFacilityDirectAnswer(input: {
     input.earliestInspectionDate != null;
 
   let record: string;
-  if (
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
+    record = `${NO_INSPECTION_DATA_AVAILABLE}.`;
+  } else if (
     input.stateCode &&
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
@@ -634,8 +664,11 @@ export function buildFacilityDirectAnswer(input: {
           stateCode: input.stateCode ?? "",
           basisRecorded: input.basisRecorded,
         }));
-  const basisNote =
-    input.basisRecorded === false ? ` ${BASIS_NOT_RECORDED_SENTENCE}` : "";
+
+  if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
+    const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record} StarlynnCare does not take referral fees.`;
+    return wordCount(empty) < 40 ? `${empty} The license record is on this page.` : empty;
+  }
 
   const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
   const words = wordCount(base);
@@ -646,5 +679,5 @@ export function buildFacilityDirectAnswer(input: {
   } else if (words > 60) {
     body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} The inspection record is on this page.`;
   }
-  return `${body}${basisNote}`;
+  return body;
 }

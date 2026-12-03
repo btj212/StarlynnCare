@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
-import { COVERED_STATES } from "@/lib/states";
+import { COVERED_STATES, footerCareHomesSentence } from "@/lib/states";
 
 async function getLastRefreshed(): Promise<string | null> {
   const supabase = tryPublicSupabaseClient();
@@ -52,8 +52,7 @@ export async function SiteFooter() {
               </span>
             </div>
             <p className="mb-3 max-w-[36ch] text-[13.5px] leading-relaxed text-[#9DB6AF]">
-              An independent civic-data publisher. We index every licensed memory care facility in{" "}
-              {COVERED_STATES.map((s) => s.name).join(", ")} against each state&rsquo;s own public inspection record.
+              An independent civic-data publisher. {footerCareHomesSentence(COVERED_STATES.map((s) => s.name))}
             </p>
             <p
               id="no-paid-placement"

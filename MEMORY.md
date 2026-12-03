@@ -6,6 +6,136 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
+
+**Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.
+
+**Rejected:** Dropping a live memory-care home that is missing a phone. Leaving a not-yet-listed memory-care home off the value rule. Copying the value rule into the snapshot, which only groups homes that are already listed.
+
+**Source:** Blake, Dec 3 2026, relayed by the Reviewer on PR 289 round 14. No database write.
+
+---
+
+## 2026-12-03 — A known license code on a sibling card uses the state's name
+
+**Decided:** This replaces the round 12 rule that every short code says "Licensed home". `listLicenseLabel` is still unchanged. On the card only, a known code is the license's plain name, before any "Licensed home" fallback. "Licensed home" is an empty type, Texas TYPE B, or a code that still has no name. Minnesota ALDC says "Assisted living with dementia care license". Minnesota AL or ALF says "Assisted living", and when `mn_dementia_care_licensed` is false the card keeps the chip's sentence "Assisted living (no dementia care license)". AL, ALF, and Illinois ALE say "Assisted living". Washington BH, ALF, and BH/ALF say "Assisted living", not "boarding home". Oregon and Washington AFH say "Adult family home". Oregon RCF and Missouri RCF / RCF* say "Residential care facility". Arizona ALC and ALH say "Assisted Living Center" and "Assisted Living Home". California RCFE, RCFE-CCRC, and RESIDENTIAL CARE ELDERLY say "RCFE" (the chip for the long form still says "RCF"). Pennsylvania special care says "Assisted living - special care". When the chip already names the license in words, the card uses those words, including an Arizona Personal or Supervisory care level. "RCFE" is the only all-caps card label. A card label does not say "memory care".
+
+**Rejected:** Leaving AL, ALF, ALE, ALDC, RCF, and BH as "Licensed home". Saying "Residential care" for an Oregon or Missouri RCF. Saying "boarding home" for a Washington BH. Restoring the old card default that printed RCFE on every non-Colorado home.
+
+**Source:** Review of PR 289, round 13, including the reviewer's wording correction. No database write.
+
+---
+
+## 2026-12-03 — A sibling card does not print a raw license code
+
+**Decided:** The sibling card still starts from `listLicenseLabel`, and that function is unchanged, so the facility page chip is unchanged. On the card only: a California `RESIDENTIAL CARE ELDERLY` license says "RCFE"; a Washington `wa_facility_type` of AFH says "Adult family home"; a code the chip does not spell out ("BH", "TYPE B", "ALF", "ALE", and the same kind of abbreviation) says "Licensed home"; the chip's "Care facility" fallback says "Licensed home". A license already written in words stays in those words. Nursing homes still say "Nursing home". Colorado still says "Assisted living" unless the home is a nursing home.
+
+**Rejected:** Changing `listLicenseLabel` so the facility page chip changes with the card. Printing "RCF" for a California residential care home. Printing "Care facility" for a Washington adult family home. Upgrading Next.js to get past an intermittent Google Fonts build error.
+
+**Source:** Review of PR 289, round 12. Read-only distinct types on publishable homes. No database write.
+
+---
+
+## 2026-12-03 — A sibling card uses the facility's own license label
+
+**Decided:** The "other facilities" card takes its type from `listLicenseLabel`, the same chip the facility page already shows. A nursing home uses the page's "Nursing home" badge, so the card does not say RCFE, assisted living, or memory care. Colorado's card still says "Assisted living" unless the home is a nursing home. An empty type says "Licensed home". The card does not default to RCFE. This does not change the facility page chip.
+
+**Rejected:** A second license-type table. Leaving "RCFE" on every non-Colorado card that has a bed count.
+
+**Source:** Review of PR 289, round 11, the Desert Breeze card. No database write.
+
+---
+
+## 2026-12-03 — An empty file does not link to a record, and draft flags use the service role
+
+**Decided:** A page whose loaded inspection count is zero hides the links that open a record: the inspection-record and citation-report links, both "Get the full record" buttons, the sticky bar, and the peer, record, and full-record nav anchors. "Compare homes in [city]" stays. A page with any inspection row keeps those links as they are. The third tour question on that empty page asks whether the state has inspected the home yet. It does not name an agency or a report. A page with inspections keeps the report question, including the agency name. The draft Washington adult-family-home check reads `facility_compliance_flags` with the existing service-role client, because the public policy hides an unapproved Tier 1 flag. That query throws on error. It does not treat a failure as "no flags." This adds to the empty-file and fail-closed entries. It does not change who is published.
+
+**Rejected:** Reading those flags with the anon client. Leaving "View inspection record" and "Get the full record" on a page that has no inspection row. Naming ADHS, DSHS, or CDSS in the tour question when no report is on file.
+
+**Source:** Review of PR 289, round 10. No database write.
+
+---
+
+## 2026-12-03 — A failed window, complaint, or list read is not a zero
+
+**Decided:** The window count, the complaint count, and the short inspection list throw when the query errors, the same way the all-time count throws. A zero or an empty list is shown only when that query succeeded. The peer band and the full-record deck use the empty-file sentence only when that loaded count is zero. An omitted count is not that sentence. Draft city pages use the Washington adult-family-home records check (`state_records_checked_at`, and no unapproved Tier 1 flag) instead of the 48-month inspection window. That is the same check production and the draft cohort count already use. This adds to the empty-file entry. It does not change who is published. No live home changes cohort because of it.
+
+**Rejected:** Logging the error and showing "0 inspections" or an empty-window sentence. Leaving draft city pages on the inspection window for adult family homes.
+
+**Source:** Review of PR 289, round 9. No database write.
+
+---
+
+## 2026-12-03 — An empty inspection file is not a peer
+
+**Decided:** A home with zero inspection rows stays listed, says "No inspection data available," and stays out of the sitemap. Blake confirmed that for the 351 Washington adult family homes as well as the 12 Arizona homes. Those homes are not peers. They are out of the elder, memory-care, and nursing sets, including the count N, the median, and the percentile. Any `inspections` row counts, dated or not. The same predicate is `hasAnyInspection` / `ANY_INSPECTION_EXISTS_SQL` in `src/lib/facility/inspectionPresence.ts` and `has_any_inspection` / `ANY_INSPECTION_EXISTS_SQL` in `scrapers/recompute_publishable.py`. A failed inspection-count query throws. It does not render the empty-file sentence. This adds to the entry below. It does not unpublish the homes.
+
+**Rejected:** Counting an empty file as severity 0. Treating a query error as zero inspections. Limiting the sentence and the sitemap to Arizona after Blake confirmed Washington.
+
+**Source:** Data Pipeline check of PR 289 at `2e87d98`, and Blake, Dec 3 2026, 9:52 AM PT. No database write.
+
+---
+
+## 2026-12-03 — A live home with no inspection row stays listed
+
+**Decided:** Freshness does not unpublish a home that is already publishable and has zero inspection rows. A home with any inspection, including one older than the window, gets no such hold. The hold does not publish a home that is not already live. License status, a rejection, the closed-successor hold, and the Texas hold still apply. The page says "No inspection data available" and shows no comparison, chart, or citation count. The sitemap omits that URL. The page stays reachable and is not given a noindex tag. Migration 0089 reads `publishable` and does not recompute it, so the hold is not copied into that file. This replaces the round-6 note that the 12 Arizona homes stay on the freshness drop.
+
+**Rejected:** Unpublishing those 12. A noindex tag. Treating a stale inspection the same as no inspection. Publishing a not-yet-live home because its inspection table is empty.
+
+**Source:** Blake, Dec 3 2026, 9:23 AM PT. No database write.
+
+---
+
+## 2026-12-03 — Home-care names stay in for two residential licenses
+
+**Decided:** The outside-California home-care and home-health name rule does not exclude Arizona `license_type` `Assisted Living Home` or Washington `wa_facility_type` `AFH`. The exception is the license type, never an id list. Arizona Assisted Living Center and every other type with that name stay out. Group-home, behavioral, and the other name exclusions still run first, including on those two licenses. This replaces the "home-care name rule was not loosened" sentence in the entry below.
+
+**Rejected:** An id list of the 65 Arizona and 28 Washington live pages. Letting an Assisted Living Center with "home care" in the name through.
+
+**Source:** Review of PR 289, round 7. No database write.
+
+---
+
+## 2026-12-03 — Six license strings that were leaving live pages with no cohort
+
+**Decided:** These exact strings are elder care, on top of the Dec 3 list: Utah `Assisted Living Facility - Type I` and `Type II`, Missouri `mo_level_of_care` `ALF**`, Pennsylvania `PERSONAL CARE HOMES`, Washington `wa_facility_type` `AFH` (the license type is null), and Illinois `ALE`. Name exclusions and the home-care name rule still run first. The home-care name rule was not loosened. The 12 Arizona homes with no inspection stay on the existing freshness rule.
+
+**Rejected:** Treating those six as out because they were absent from the first filled list. Adding a string for the Arizona group-home and behavioral names, which the name rule already excludes.
+
+**Source:** Data Pipeline check of PR 289 at `5c8b9ee`, and the reviewer's round 6 additions. No database write.
+
+---
+
+## 2026-12-03 — Blake filled the list, the value rule, and a nursing layer
+
+**Decided:** The production license-type list is filled. Elder care is CA RCFE and RCFE-CCRC (including "Home Care" in the name), CO ALR ONLY and ALR/ACF, MN AL and ALDC, MO RCF, RCF*, and ALF, OR ALF plus AFH and RCF only when or_facility_type is AFH or RCF, PA ASSISTED LIVING*, WA BH/ALF, AZ ALC and ALH. Nursing is its own cohort: facility_type Nursing Home, OR NF, UT Nursing Care Facility. Name exclusions still run first. The 145 Minnesota ids in mn_moved_to_elder.csv are elder even when the name would exclude them. CO ALR/BISL, home-care names outside California, and Oregon rows with an empty or unknown type stay out. A home that is not already publishable and is not memory-care labeled also needs a fresh inspection (36 months for California, in this rule only), report text or a deficiency row, and phone, street, and lat/lng. Already-publishable homes and memory-care-labeled homes keep the previous checks. Texas unpublished homes stay unpublished. The 155 newly added Minnesota homes with an expired MDH license are flagged, not gated. Migration 0089 computes the same three layers and is still not applied. This replaces the empty-list decision in the entries below.
+
+**Rejected:** Loosening the name rule so the Minnesota group homes pass without an id list. Putting nursing homes in the elder-care overall cohort. Adding a rule for the expired Minnesota licenses before Blake decides.
+
+**Source:** Blake, Dec 3 2026, 8:14 and 8:18 AM PT. Data Pipeline dry run v2.3, v3, v3b, v3c, and OR-1.
+
+---
+
+## 2026-12-03 — Draft stand-in, Texas hold, and the empty production allow-list
+
+**Decided:** Draft cohort counts use a stand-in allow-list marked "PLACEHOLDER from Data Pipeline dry run v2 elder-care bucket, pending Blake. Nursing homes excluded." Homes already publishable stay in those counts. Nursing homes and can't-tell homes are off. The production allow-list in `scrapers/recompute_publishable.py` stays empty. `scripts/test_production_allowlist_is_filled.ts` fails on purpose until Blake fills it. Texas rows keep today's `publishable` flag, in Python, in the SQL UPDATE, and in the TypeScript mirror, so the 109 unpublished Texas homes do not go live from this change. Draft peer figures use the snapshot weights (1, 3, 10, 25) over 36 months. Migration 0089 is still not applied.
+
+**Rejected:** Filling the production allow-list before Blake approves it. Using the memory-care rent band as an assisted-living price. Treating the old snapshot median as the new cohort median.
+
+**Source:** Review of PR 289, 2026-12-03. No database write.
+
+---
+
+## 2026-12-03 — Two peer layers, and the listing gate is no longer pending
+
+**Decided:** Blake's decision replaces the "pending" sentence in the 2026-12-02 listing-goal entry. A licensed, fresh, not-rejected home can be listed without a memory-care signal. `serves_memory_care` stays a label. Peer comparison is two layers in the same state and size group: overall is every home the new gate would list, and memory care is only `serves_memory_care`. A labeled home shows memory care first, then overall. Each layer needs 10 peers on its own. Migration `0089_peer_cohort_by_memory_care.sql` is in the repo and is not applied. The live snapshot stays the old cohort until Blake runs it. Draft pages under `/draft` render only when `VERCEL_ENV` is `preview`. There is no reliable field for standalone versus mixed memory care, so none was invented. The license-type allow-list is empty until Blake approves types.
+
+**Rejected:** Treating the old snapshot's single cohort as the memory-care layer. Inventing a standalone-versus-mixed flag. Applying the migration or running `recompute_publishable` in this change.
+
+**Source:** Blake, 2026-12-02, listing every licensed home and seeing draft pages before either category goes live.
+
+---
+
 ## 2026-12-03 — A Washington follow-up letter is not a second visit
 
 **Decided:** When a follow-up letter closes a complaint or follow-up report, the visit to approve is that cited report: its date, its kind, and its sections. `is_complaint` follows the kind. The follow-up letter is never stored as its own visit. `inspection_type` on `wa_report_reviews` allows `complaint`. A PDF that returns the DSHS 404 page (licenses 755875 and 758587) can only be marked skip. License 755641 uses the working `64892 - ec.pdf` file under the same RCSForms prefix. The agent reading is prefill only (`agent_prefill` and `agent_prefill_note`). Migration `0090_wa_report_reviews.sql` is not applied.
@@ -30,7 +160,7 @@ Asis (license 754652, full report 2023-10-05) is still stored at 12 in the citat
 
 ## 2026-12-02 — Listing goal
 
-**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. The 2026-12-03 entry "Two peer layers, and the listing gate is no longer pending" is the decision. This sentence is no longer the gate.
 
 **Source:** Owner, 2026-12-02.
 

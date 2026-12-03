@@ -64,11 +64,11 @@ export async function generateMetadata({
         ? `${facilityCount} Washington assisted living and adult family homes that serve people with dementia. ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
         : state.code === "PA"
         ? `Pennsylvania personal care home license search and inspection records. ${facilityCount} licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
-        : `${facilityCount} licensed memory care facilities across ${state.name}. ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
+        : `${facilityCount} licensed care homes across ${state.name}. ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
       : null;
 
   const fallbackByCode: Record<string, string> = {
-    CA: `Inspection records and citation history for every licensed memory care facility in ${state.name} — from primary CDSS data, updated weekly.`,
+    CA: `Inspection records and citation history for licensed care homes in ${state.name} — from primary CDSS data, updated weekly.`,
     TX: `HHSC-sourced inspection listings for Alzheimer-certified assisted living across Texas metro regions — scope and methodology on-site.`,
     OR: `Oregon DHS inspection records for every Memory Care Endorsed ALF and RCF across Oregon — sourced from the DHS LTC Licensing portal.`,
     WA: `DSHS inspection and investigation records for Washington assisted living facilities and adult family homes that serve people with dementia — sourced from the DSHS ALF Reports portal. A Specialized Dementia Care contract is labeled when DSHS records it.`,
@@ -78,7 +78,7 @@ export async function generateMetadata({
   const desc = clipMetaDescription(
     dataDriven ??
       fallbackByCode[state.code] ??
-      `Inspection records and citation history for every licensed memory care facility in ${state.name}.`,
+      `Inspection records and citation history for licensed care homes in ${state.name}.`,
   );
   const title = buildStateHubTitle(state.name, reg, state.code);
   return {
