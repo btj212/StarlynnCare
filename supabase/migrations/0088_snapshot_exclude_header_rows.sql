@@ -438,7 +438,7 @@ begin
     'pull_quote',        v_quote_json
   );
 end;
-$function$
+$function$;
 
 comment on function public.facility_snapshot(uuid) is
   'Quality snapshot for a facility page. Severity percentile is null when half or more of the peer group''s findings in 36 months have no severity, no class, and no immediate-jeopardy flag. The letter grade stays null in that case. severity_measured is false then. Frequency stays null when there is no routine inspection. Trajectory still counts findings. Header rows (one letter and 0000), C0010, and M9999 are left out of the 36-month metrics and the uncoded share. A null or blank code still counts.';
