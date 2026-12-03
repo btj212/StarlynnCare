@@ -76,9 +76,31 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A Washington follow-up letter is not a second visit
+
+**Decided:** When a follow-up letter closes a complaint or follow-up report, the visit to approve is that cited report: its date, its kind, and its sections. `is_complaint` follows the kind. The follow-up letter is never stored as its own visit. `inspection_type` on `wa_report_reviews` allows `complaint`. A PDF that returns the DSHS 404 page (licenses 755875 and 758587) can only be marked skip. License 755641 uses the working `64892 - ec.pdf` file under the same RCSForms prefix. The agent reading is prefill only (`agent_prefill` and `agent_prefill_note`). Migration `0090_wa_report_reviews.sql` is not applied.
+
+Asis (license 754652, full report 2023-10-05) is still stored at 12 in the citation-count entry below. The letter's corrected list has 13 codes, and `388-112A-0200` is one of them. That does not change the stored 12.
+
+**Rejected:** Saving the follow-up letter date as a zero-count visit beside the report it closes. Treating a complaint report as `full`. Substituting an enforcement letter when the inspection PDF 404s.
+
+**Source:** The 55-letter review queue, 2026-12-03. No database write.
+
+---
+
+## 2026-12-03 — Washington review summary, reviewer, and a second look
+
+**Decided:** `wa_report_reviews.summary` is the editable plain-language draft under the PDF. Approving requires that text and `reviewer`. `reviewer_note` stays a separate note. `needs_second_look` is a status, and that row cannot be approved until the status is changed. The draft wording follows `scrapers/summarize_inspections.py` (`SYSTEM_PROMPT_WA`): a few factual sentences that name the visit and what was found. This tool's wording check has no window exception, and it strips the home's own name first. Asis stays at the stored count of 12. The review screen says the letter lists 13, including `388-112A-0200`.
+
+**Rejected:** A summary that adds memory care, dementia, or Alzheimer. Treating "Best Choice" or "Best Select" as the banned word "best".
+
+**Source:** Review of the Washington letter queue, 2026-12-03. No database write.
+
+---
+
 ## 2026-12-02 — Listing goal
 
-**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. The 2026-12-03 entry above is the decision. This sentence is no longer the gate.
+**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. The 2026-12-03 entry "Two peer layers, and the listing gate is no longer pending" is the decision. This sentence is no longer the gate.
 
 **Source:** Owner, 2026-12-02.
 

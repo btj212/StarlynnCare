@@ -509,6 +509,11 @@ const preExistingNoindex = new Set([
   "src/app/shortlist/page.tsx",
   "src/app/shortlist/shared/page.tsx",
   "src/app/unlock/page.tsx",
+  // Password-gated review tool. Not a facility indexability decision.
+  "src/app/internal/wa-review/unlock/page.tsx",
+  "src/app/internal/wa-review/(gate)/layout.tsx",
+  "src/app/internal/wa-review/(gate)/page.tsx",
+  "src/app/internal/wa-review/(gate)/[license]/page.tsx",
   "src/app/unsubscribe/page.tsx",
   "src/app/not-found.tsx",
   "src/lib/content/articleReview.ts",
@@ -543,6 +548,9 @@ function stringLiterals(source: string): string[] {
 }
 for (const file of walk(path.join(root, "src", "lib"))) {
   if (deslop.test(file)) continue;
+  // The review checker names the phrases it blocks. Those strings are the
+  // block list, not a sentence about a home.
+  if (file.endsWith(`${path.sep}wa-review${path.sep}bannedPhrases.ts`)) continue;
   const literals = stringLiterals(readFileSync(file, "utf8"));
   for (const literal of literals) {
     for (const pattern of banned) {

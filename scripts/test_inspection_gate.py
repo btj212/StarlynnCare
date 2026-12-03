@@ -69,14 +69,19 @@ class WashingtonReportTests(unittest.TestCase):
         self.assertTrue(same_license("0000754592", license_in_pdf_url(url)))
 
     def test_asis_counts_distinct_rules_when_one_rule_has_two_not_met_lines(self) -> None:
-        """Asis on 2023-10-05 has 13 not-met lines and 12 stored WAC rows. The extra line sits inside 388-76-10165 because the next header is WAC 388-112A, which is not a separate captured requirement. The count matches the citation rows."""
+        """Asis repeats a not-met line inside 388-76-10165. That is still one row.
+
+        The next heading is WAC 388-112A-0200, and it has its own not-met block,
+        so it is its own requirement. A cross-reference to 388-76-10161 inside
+        the 10165 block is not a second copy of that rule.
+        """
         report = parse_wa_report(_text("wa_asis_repeated_line.txt"))
         self.assertEqual(report.inspection_date, date(2023, 10, 5))
         self.assertTrue(same_license("0000754652", report.license_digits))
-        self.assertEqual(report.citation_count, 2)
+        self.assertEqual(report.citation_count, 3)
         self.assertEqual(
             [code for code, _title in report.citations],
-            ["WAC 388-76-10165", "WAC 388-76-10161"],
+            ["WAC 388-76-10165", "WAC 388-112A-0200", "WAC 388-76-10161"],
         )
         self.assertEqual(len(report.citations), len({code for code, _title in report.citations}))
 
