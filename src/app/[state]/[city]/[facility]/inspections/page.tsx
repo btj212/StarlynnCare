@@ -22,6 +22,7 @@ import { profileRobotsNoindex } from "@/lib/quality/gate";
 import { buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { stateFromSlug } from "@/lib/states";
+import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 
@@ -244,6 +245,15 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               </div>
             </>
           )}
+          {profile.hiddenOlderCount > 0 && profile.oldestHiddenYear !== null ? (
+            <FullHistoryWaitlist
+              facilityId={facility.id}
+              facilityName={facility.name}
+              stateCode={facility.state_code}
+              hiddenCount={profile.hiddenOlderCount}
+              oldestYear={profile.oldestHiddenYear}
+            />
+          ) : null}
           <aside className="mt-10 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7">
             <p className="m-0 text-[16px] leading-relaxed text-ink-2">
               This page is the record. The profile for {name} puts it in context: a summary of each

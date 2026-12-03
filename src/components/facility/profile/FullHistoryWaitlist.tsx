@@ -7,6 +7,7 @@ import {
   FACILITY_WATCH_ALERTS_COPY,
   isWatchStateEligible,
 } from "@/lib/facility-watch/paidConfig";
+import { olderInspectionsHiddenNote } from "@/lib/facility/olderInspectionNote";
 
 export function FullHistoryWaitlist({
   facilityId,
@@ -22,6 +23,7 @@ export function FullHistoryWaitlist({
   oldestYear: number;
 }) {
   const alertsAvailable = isWatchStateEligible(stateCode);
+  const hiddenNote = olderInspectionsHiddenNote(hiddenCount, oldestYear);
   const [email, setEmail] = useState("");
   const [alerts, setAlerts] = useState(true);
   const [alertsRequested, setAlertsRequested] = useState(false);
@@ -50,15 +52,15 @@ export function FullHistoryWaitlist({
     }
   }
 
+  if (!hiddenNote) return null;
+
   return (
     <div className="mt-6 rounded border border-paper-rule bg-paper-2 px-5 py-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 tracking-wide">
-            <span className="text-ink-2 font-semibold">
-              {hiddenCount} older inspection{hiddenCount === 1 ? "" : "s"}
-            </span>
-            {" "}from {oldestYear} are not shown above.
+            <span className="text-ink-2 font-semibold">{hiddenNote.countLabel}</span>
+            {hiddenNote.tail}
           </p>
           <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[11px] text-teal tracking-wide">
             Get the complete record, translated into plain language — emailed to you.

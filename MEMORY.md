@@ -16,6 +16,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — The older-inspections footnote uses "is" for one, and the full record repeats it
+
+**Decided:** The sentence is "1 older inspection from {year} is not shown above." For more than one it stays "are". A count of 0 renders nothing. `/inspections` uses the same `FullHistoryWaitlist` and the counts the profile already loaded. The year is still the single oldest year.
+
+**Rejected:** A new sentence on the full-record page. A year range. Another inspection query.
+
+**Source:** The footnote on facility pages. No database write.
+
+---
+
 ## 2026-11-30 — The photo caption uses the same visit label
 
 **Decided:** The desktop photo caption on a facility page uses `lastInspectionKindNote`. A complaint-only visit stays "(complaint)". A visit whose official type names another kind uses that full label, lowercased, in the parentheses.
