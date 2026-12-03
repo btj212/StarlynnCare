@@ -137,7 +137,7 @@ def test_six_license_strings_and_ts_parity() -> None:
         assert needle in sql
         assert migration.count(needle) >= 2
     assert listing_bucket(state_code="IL", name="Youth House", license_type="ALE") == "out"
-    assert listing_bucket(state_code="WA", name="A Home Care", wa_facility_type="AFH") == "out"
+    assert listing_bucket(state_code="WA", name="A Home Care", wa_facility_type="AFH") == "elder"
     ts = (ROOT / "src" / "lib" / "facility" / "productionAllowList.ts").read_text()
     body = ts.split("LICENSE_TYPE_ALLOWLIST", 1)[1]
     body = body[body.find("{") + 1 : body.find("};")]
@@ -146,6 +146,31 @@ def test_six_license_strings_and_ts_parity() -> None:
     for index in range(1, len(parts), 2):
         ts_lists[parts[index]] = tuple(re.findall(r'"([^"]+)"', parts[index + 1]))
     assert ts_lists == LICENSE_TYPE_ALLOWLIST
+
+
+def test_home_care_name_is_by_license_type() -> None:
+    """A home-care name stays in for two residential licenses, and nowhere else."""
+    assert listing_bucket(
+        state_code="AZ", name="Advantage Home Care LLC", license_type="Assisted Living Home"
+    ) == "elder"
+    assert listing_bucket(
+        state_code="AZ", name="Advantage Home Care LLC", license_type="Assisted Living Center"
+    ) == "out"
+    assert listing_bucket(state_code="WA", name="A Home Care", wa_facility_type="AFH") == "elder"
+    assert listing_bucket(
+        state_code="WA", name="A Home Care", license_type="ALF", wa_facility_type="ALF"
+    ) == "out"
+    assert listing_bucket(
+        state_code="AZ", name="Mary's Group Home", license_type="Assisted Living Home"
+    ) == "out"
+    assert listing_bucket(
+        state_code="AZ", name="Desert Ridge Behavioral Care", license_type="Assisted Living Home"
+    ) == "out"
+    assert listing_bucket(state_code="WA", name="A Group Home", wa_facility_type="AFH") == "out"
+    needle = "(state_code = 'AZ' AND btrim(license_type) = 'Assisted Living Home')"
+    assert needle in new_home_rule_sql()
+    migration = (ROOT / "supabase" / "migrations" / "0089_peer_cohort_by_memory_care.sql").read_text()
+    assert migration.count(needle) >= 2
 
 
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
@@ -172,5 +197,6 @@ if __name__ == "__main__":
     test_filled_allow_list_keeps_elder_care_and_nursing()
     test_exclude_reasons_mn_exception_or1_and_nursing()
     test_six_license_strings_and_ts_parity()
+    test_home_care_name_is_by_license_type()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

@@ -61,7 +61,12 @@ export function nameExcluded(name: string | null | undefined): boolean {
 
 function homeCareOut(home: ListingHome): boolean {
   if (home.stateCode.toUpperCase() === "CA") return false;
-  return HOME_CARE.test(home.name ?? "");
+  if (!HOME_CARE.test(home.name ?? "")) return false;
+  // By license type, not by id. An Assisted Living Center stays out.
+  const state = home.stateCode.toUpperCase();
+  if (state === "AZ" && license(home) === "Assisted Living Home") return false;
+  if (state === "WA" && upper(home.waFacilityType) === "AFH") return false;
+  return true;
 }
 
 /** facility_type Nursing Home, OR NF, UT Nursing Care Facility, and the same rows in PA, CO, and WA. */

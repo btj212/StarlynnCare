@@ -37,6 +37,23 @@ for (const [needle, home] of added) {
   assert.ok(migration.split(needle).length - 1 >= 2, needle);
 }
 assert.equal(listingBucket({ stateCode: "IL", licenseType: "ALE", name: "Youth House" }), "out");
-assert.equal(listingBucket({ stateCode: "WA", waFacilityType: "AFH", name: "A Home Care" }), "out");
+assert.equal(
+  listingBucket({ stateCode: "AZ", licenseType: "Assisted Living Home", name: "Advantage Home Care LLC" }),
+  "elder",
+);
+assert.equal(
+  listingBucket({ stateCode: "AZ", licenseType: "Assisted Living Center", name: "Advantage Home Care LLC" }),
+  "out",
+);
+assert.equal(listingBucket({ stateCode: "WA", waFacilityType: "AFH", name: "A Home Care" }), "elder");
+assert.equal(
+  listingBucket({ stateCode: "AZ", licenseType: "Assisted Living Home", name: "Mary's Group Home" }),
+  "out",
+);
+assert.equal(listingBucket({ stateCode: "WA", waFacilityType: "AFH", name: "A Behavioral Home" }), "out");
+const homeCareKeep = "(state_code = 'AZ' AND btrim(license_type) = 'Assisted Living Home')";
+assert.ok(python.includes(homeCareKeep));
+assert.ok(sql.includes("_HOME_CARE_SQL"));
+assert.ok(migration.split(homeCareKeep).length - 1 >= 2);
 
 console.log("test_allowlist_parity: ok");

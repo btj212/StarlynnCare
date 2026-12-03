@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — Home-care names stay in for two residential licenses
+
+**Decided:** The outside-California home-care and home-health name rule does not exclude Arizona `license_type` `Assisted Living Home` or Washington `wa_facility_type` `AFH`. The exception is the license type, never an id list. Arizona Assisted Living Center and every other type with that name stay out. Group-home, behavioral, and the other name exclusions still run first, including on those two licenses. This replaces the "home-care name rule was not loosened" sentence in the entry below.
+
+**Rejected:** An id list of the 65 Arizona and 28 Washington live pages. Letting an Assisted Living Center with "home care" in the name through.
+
+**Source:** Review of PR 289, round 7. No database write.
+
+---
+
 ## 2026-12-03 — Six license strings that were leaving live pages with no cohort
 
 **Decided:** These exact strings are elder care, on top of the Dec 3 list: Utah `Assisted Living Facility - Type I` and `Type II`, Missouri `mo_level_of_care` `ALF**`, Pennsylvania `PERSONAL CARE HOMES`, Washington `wa_facility_type` `AFH` (the license type is null), and Illinois `ALE`. Name exclusions and the home-care name rule still run first. The home-care name rule was not loosened. The 12 Arizona homes with no inspection stay on the existing freshness rule.

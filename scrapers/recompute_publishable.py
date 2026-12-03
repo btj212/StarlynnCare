@@ -228,8 +228,16 @@ _NAME_EXCLUDE_SQL = (
     r"\mICF\M|\mIID\M|intellectual|developmental|group home|hospital|treatment center|"
     r"crisis|substance|detox)' AND coalesce(name,'') !~* 'fountain of youth'"
 )
+# Outside California, a home-care name stays out, except two residential licenses:
+# Arizona Assisted Living Home, and a Washington AFH (wa_facility_type). An
+# Assisted Living Center, and every other type, stays out. Name exclusions
+# still run first, so a group-home or behavioral name is out on these too.
 _HOME_CARE_SQL = (
     "state_code <> 'CA' AND coalesce(name,'') ~* '(home health|home care|homecare)'"
+    " AND NOT ("
+    "(state_code = 'AZ' AND btrim(license_type) = 'Assisted Living Home')"
+    " OR (state_code = 'WA' AND upper(btrim(coalesce(wa_facility_type,''))) = 'AFH')"
+    ")"
 )
 _NURSING_SQL = (
     "facility_type = 'Nursing Home' OR btrim(coalesce(license_type,'')) IN "
@@ -289,9 +297,13 @@ def listing_bucket(
     if name_excluded(name):
         return "out"
     state = (state_code or "").upper()
-    if state != "CA" and _HOME_CARE_RE.search(name or ""):
-        return "out"
     license = (license_type or "").strip()
+    wa = (wa_facility_type or "").strip().upper()
+    # Home-care names outside California stay out, except an Arizona Assisted
+    # Living Home and a Washington AFH. The name exclusion above still wins.
+    if state != "CA" and _HOME_CARE_RE.search(name or ""):
+        if not ((state == "AZ" and license == "Assisted Living Home") or (state == "WA" and wa == "AFH")):
+            return "out"
     if (facility_type or "").strip() == "Nursing Home" or license in ("NF", "Nursing Care Facility"):
         return "nursing"
     or_type = (or_facility_type or "").strip().upper()
@@ -300,7 +312,6 @@ def listing_bucket(
     if state == "CO" and license == "ALR/BISL":
         return "out"
     level = (mo_level_of_care or "").strip()
-    wa = (wa_facility_type or "").strip().upper()
     elder = False
     if state == "CA" and (license.upper() == "RESIDENTIAL CARE ELDERLY" or license.upper().startswith("RCFE")):
         elder = True
