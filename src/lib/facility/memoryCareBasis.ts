@@ -410,7 +410,7 @@ export function memoryCareBasis(facility: MemoryCareBasisInput): MemoryCareBasis
     const beds = facility.secure_beds;
     if (typeof beds === "number" && Number.isFinite(beds) && beds > 0) {
       return recorded(
-        `The Utah state facility record lists ${beds} secure beds at this home.`,
+        `The Utah state facility record lists ${beds} secure beds at this facility.`,
       );
     }
   }

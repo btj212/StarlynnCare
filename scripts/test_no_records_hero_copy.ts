@@ -335,14 +335,14 @@ assert.equal(peaks.recorded, true);
 assert.equal(peaks.kind, "memory-care");
 assert.equal(
   peaks.label,
-  "The Utah state facility record lists 66 secure beds at this home.",
+  "The Utah state facility record lists 66 secure beds at this facility.",
 );
 assert.doesNotMatch(peaks.label, /not yet recorded/);
 
 const riverton = memoryCareBasis({ state_code: "UT", secure_beds: 53 });
 assert.equal(
   riverton.label,
-  "The Utah state facility record lists 53 secure beds at this home.",
+  "The Utah state facility record lists 53 secure beds at this facility.",
 );
 assert.doesNotMatch(riverton.label, /not yet recorded/);
 
