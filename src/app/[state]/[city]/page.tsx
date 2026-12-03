@@ -62,6 +62,7 @@ import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { RecentSeriousCitations } from "@/components/city-hub/RecentSeriousCitations";
 import type { CareCategory } from "@/lib/types";
 import { loadRegionHubSummary } from "@/lib/regionsHubCount";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { homesForCityHubGrid, homesForCityIndex, rankHubFacilities } from "@/lib/facility/hubPreview";
 import { contentAliasFields } from "@/lib/facility/aliases";
 import { CityHomeIndex } from "@/components/facility/CityHomeIndex";
@@ -210,7 +211,12 @@ export default async function RegionPage({ params }: PageProps) {
   // Newest cited visit per home, for the "Recent reports" block on city pages.
   let recentReports: RecentReport[] = [];
   const allInspData: Array<{ id: string; facility_id: string; inspection_date: string }> = [];
-  const allDefs: Array<{ inspection_id: string; class: string | null; severity: number | null }> = [];
+  const allDefs: Array<{
+    inspection_id: string;
+    class: string | null;
+    severity: number | null;
+    code: string | null;
+  }> = [];
 
   if (!supabase) {
     fetchError = "Supabase is not configured.";
@@ -351,10 +357,11 @@ export default async function RegionPage({ params }: PageProps) {
             inspection_id: string;
             class: string | null;
             severity: number | null;
+            code: string | null;
           }>((from, to) =>
             supabase
               .from("deficiencies")
-              .select("inspection_id, class, severity")
+              .select("inspection_id, class, severity, code")
               .in("inspection_id", chunk)
               .order("id", { ascending: true })
               .range(from, to),
@@ -371,6 +378,7 @@ export default async function RegionPage({ params }: PageProps) {
         for (const d of allDefs) {
           const fid = inspFacMap.get(d.inspection_id);
           if (!fid) continue;
+          if (!isCountableCitation(d.code)) continue;
           totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
           // Type A class OR severity >= 3 — handles whichever field the ingest populates.
           const isSerious = isSeriousCityFinding(d, region.state.code);
@@ -383,6 +391,7 @@ export default async function RegionPage({ params }: PageProps) {
         // window and same test as the sitemap rule for its /inspections page.
         const findingsByInsp = new Map<string, number>();
         for (const d of allDefs) {
+          if (!isCountableCitation(d.code)) continue;
           findingsByInsp.set(d.inspection_id, (findingsByInsp.get(d.inspection_id) ?? 0) + 1);
         }
         const latestCited = new Map<string, { date: string; findings: number }>();
@@ -541,11 +550,12 @@ export default async function RegionPage({ params }: PageProps) {
       }) === "small",
   ).length;
   const excludedCount = Math.max(0, totalCount - listedCount);
+  const countableDefs = allDefs.filter((row) => isCountableCitation(row.code));
   const glance = computeCityHubGlance({
     listed: listedHomes,
     publishableCount: totalCount,
     inspections: allInspData,
-    deficiencies: allDefs,
+    deficiencies: countableDefs,
     stateCode: region.state.code,
   });
   const recentSerious = !isCounty
@@ -593,12 +603,14 @@ export default async function RegionPage({ params }: PageProps) {
   for (const row of allDefs) {
     const visit = paInspById.get(row.inspection_id);
     if (!visit || !isUsableInspectionDate(visit.inspection_date)) continue;
-    paHeldCitations += 1;
     const inWindow = visit.inspection_date >= paCutoffStr;
-    if (inWindow) paWindowCitations += 1;
-    else paOlderCitation = true;
-    if (!paLastCitation || visit.inspection_date > paLastCitation) {
-      paLastCitation = visit.inspection_date;
+    if (isCountableCitation(row.code)) {
+      paHeldCitations += 1;
+      if (inWindow) paWindowCitations += 1;
+      else paOlderCitation = true;
+      if (!paLastCitation || visit.inspection_date > paLastCitation) {
+        paLastCitation = visit.inspection_date;
+      }
     }
     if (isSeriousCityFinding(row, region.state.code) && inWindow) {
       paWindowSevere += 1;

@@ -3,6 +3,7 @@ import { isUsableInspectionDate, todayIsoDate } from "@/lib/data/inspectionDates
 import { collectInPages } from "@/lib/data/pageSelect";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 
 /**
  * Arizona Care Check successor links live in facilities.license_status_detail.
@@ -122,7 +123,7 @@ type InspectionHit = {
   source_url: string | null;
 };
 
-type DeficiencyHit = { inspection_id: string };
+type DeficiencyHit = { inspection_id: string; code: string | null };
 
 /**
  * Previous facilities whose status-detail note names this row as the successor,
@@ -217,12 +218,13 @@ async function loadInspections(
     const page = await collectInPages<DeficiencyHit>((from, to) =>
       supabase
         .from("deficiencies")
-        .select("inspection_id")
+        .select("inspection_id, code")
         .in("inspection_id", chunk)
         .order("id", { ascending: true })
         .range(from, to),
     );
     for (const row of page.rows) {
+      if (!isCountableCitation(row.code)) continue;
       counts.set(row.inspection_id, (counts.get(row.inspection_id) ?? 0) + 1);
     }
   }

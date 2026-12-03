@@ -4,6 +4,7 @@ import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { facilityListedInSitemap } from "@/lib/seo/indexability";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import {
   belongsOnCityPage,
   paOverrideOrFilter,
@@ -37,7 +38,7 @@ export async function countPublishableFacilitiesInRegion(
  * Lightweight summary used by `generateMetadata` on the city/county hub. Returns
  * the three numbers that feed the data-driven SERP snippet:
  *   - totalCount: publishable facilities in the region
- *   - withDeficiency: of those, how many have ≥1 cited deficiency on record
+ *   - withDeficiency: of the listed homes, how many have ≥1 countable citation
  *   - findingsDate: ISO yyyy-mm-dd of the most recent `facilities.updated_at`
  *
  * Inspection IDs are batched in chunks of 150 to stay under PostgREST URL limits
@@ -220,15 +221,18 @@ export async function loadRegionHubSummary(
   }
   const inspIds = [...inspFacMap.keys()];
 
+  // Raw rows decide listing. isCountableCitation is only the displayed
+  // "has a citation" count. A home whose rows are all headers stays listed.
   const facilitiesWithAnyDef = new Set<string>();
+  const facilitiesWithCountableDef = new Set<string>();
   const citByFac = new Map<string, number>();
   const CHUNK = 150;
   for (let ci = 0; ci < inspIds.length; ci += CHUNK) {
     const chunk = inspIds.slice(ci, ci + CHUNK);
-    const defPage = await collectInPages<{ inspection_id: string }>((from, to) =>
+    const defPage = await collectInPages<{ inspection_id: string; code: string | null }>((from, to) =>
       supabase
         .from("deficiencies")
-        .select("inspection_id")
+        .select("inspection_id, code")
         .in("inspection_id", chunk)
         .order("id", { ascending: true })
         .range(from, to),
@@ -243,6 +247,7 @@ export async function loadRegionHubSummary(
       if (fid) {
         facilitiesWithAnyDef.add(fid);
         citByFac.set(fid, (citByFac.get(fid) ?? 0) + 1);
+        if (isCountableCitation(d.code)) facilitiesWithCountableDef.add(fid);
       }
     }
   }
@@ -268,7 +273,7 @@ export async function loadRegionHubSummary(
   );
   const indexableFacilityCount = quotedRows.length;
   const listedIds = new Set(quotedRows.map((row) => row.id));
-  const withDeficiencyListed = [...facilitiesWithAnyDef].filter((id) => listedIds.has(id)).length;
+  const withDeficiencyListed = [...facilitiesWithCountableDef].filter((id) => listedIds.has(id)).length;
   const dementiaLicenseCount = quotedRows.filter((row) => row.mn_dementia_care_licensed).length;
 
   return {

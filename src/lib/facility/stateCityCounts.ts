@@ -66,6 +66,11 @@ async function listedCountByCity(
     }
   }
 
+  // Raw rows, including a survey header. This set is only the "has any row"
+  // input to facilityListedInSitemap and the Pennsylvania quote tie-break.
+  // Displayed citation counts use isCountableCitation in
+  // src/lib/facility/countableCitation.ts. Filtering here would change who
+  // is listed, which is a publishing decision.
   const withDef = new Set<string>();
   const inspIds = [...inspFac.keys()];
   for (let ci = 0; ci < inspIds.length; ci += INSP_CHUNK) {

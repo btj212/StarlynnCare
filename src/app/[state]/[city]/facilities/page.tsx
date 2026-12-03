@@ -18,6 +18,7 @@ import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import {
@@ -188,17 +189,23 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
         }
 
         const inspectionIds = allInspections.map((inspection) => inspection.id);
-        const allDeficiencies: Array<{ inspection_id: string; class: string | null; severity: number | null }> = [];
+        const allDeficiencies: Array<{
+          inspection_id: string;
+          class: string | null;
+          severity: number | null;
+          code: string | null;
+        }> = [];
         for (let index = 0; index < inspectionIds.length; index += 150) {
           const chunk = inspectionIds.slice(index, index + 150);
           const defPage = await collectInPages<{
             inspection_id: string;
             class: string | null;
             severity: number | null;
+            code: string | null;
           }>((from, to) =>
             supabase
               .from("deficiencies")
-              .select("inspection_id, class, severity")
+              .select("inspection_id, class, severity, code")
               .in("inspection_id", chunk)
               .order("id", { ascending: true })
               .range(from, to),
@@ -215,7 +222,9 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
         for (const deficiency of allDeficiencies) {
           const facilityId = inspectionFacility.get(deficiency.inspection_id);
           if (!facilityId) continue;
-          citationCount.set(facilityId, (citationCount.get(facilityId) ?? 0) + 1);
+          if (isCountableCitation(deficiency.code)) {
+            citationCount.set(facilityId, (citationCount.get(facilityId) ?? 0) + 1);
+          }
           if (isSeriousCityFinding(deficiency, region.state.code)) {
             seriousCount.set(facilityId, (seriousCount.get(facilityId) ?? 0) + 1);
           }

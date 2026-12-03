@@ -1,4 +1,5 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -34,7 +35,8 @@ function ExpandedRow({
   /** The page that holds every word of this visit's citations. */
   fullReportHref: string;
 }) {
-  const { isSubGap, inspector, duration, hasSummary, hasFullCitationBody } = inspectionFacts(insp, defs);
+  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const { isSubGap, inspector, duration, hasSummary, hasFullCitationBody } = inspectionFacts(insp, cited);
 
   return (
     <div className="border-t border-clearing-rule-3 bg-clearing-bg/80 px-4 pb-5 pt-4 md:px-6">
@@ -54,9 +56,9 @@ function ExpandedRow({
       )}
 
       {/* No summary yet: list what was cited, by rule and class. The words are on the full-report page. */}
-      {!hasSummary && defs.length > 0 && (
+      {!hasSummary && cited.length > 0 && (
         <ul className="mb-3 space-y-1.5">
-          {defs.map((def) => {
+          {cited.map((def) => {
             const tag = cfg.formatSeverityTag(def as unknown as Deficiency);
             const regCode = def.code ? `${cfg.citationPrefix}${def.code}` : null;
             if (!tag && !regCode) return null;
@@ -105,22 +107,23 @@ function InspectionItem({
   facilityName?: string;
   fullReportBase: string;
 }) {
+  const cited = defs.filter((row) => isCountableCitation(row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
-    defs.length === 0;
-  const hasCitation = defs.length > 0 || isSubGap;
+    cited.length === 0;
+  const hasCitation = cited.length > 0 || isSubGap;
 
-  const worstDef = defs.find((d) => d.class === "Type A") ?? defs[0] ?? null;
+  const worstDef = cited.find((d) => d.class === "Type A") ?? cited[0] ?? null;
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
   const verdictLabel = isSubGap
     ? "Citation on file"
-    : defs.length === 0
+    : cited.length === 0
     ? "No findings"
     : tag
-    ? `${tag.label} · ${defs.length} finding${defs.length === 1 ? "" : "s"}`
-    : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;
+    ? `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`
+    : `${cited.length} finding${cited.length === 1 ? "" : "s"}`;
 
   const inspType = visitKindLabel(insp);
 
@@ -128,7 +131,7 @@ function InspectionItem({
 
   // Sections that have something to show inside
   const hasContent =
-    insp.narrative_summary || defs.length > 0 || isSubGap || insp.source_url ||
+    insp.narrative_summary || cited.length > 0 || isSubGap || insp.source_url ||
     insp.raw_data?.narrative?.trim();
 
   return (
@@ -306,6 +309,7 @@ export function FacilityFullInspections({
             </div>
             <div className="text-center">
               <div className="font-[family-name:var(--font-display)] text-[40px] leading-none text-ink">
+                {/* Countable citations only. isCountableCitation drops header rows. */}
                 {totals.deficiencies}
               </div>
               <div className="mt-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wide text-ink-3">

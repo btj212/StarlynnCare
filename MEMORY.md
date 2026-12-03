@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A survey header is not a citation on the page
+
+**Decided:** Displayed citation counts skip `^[A-Z]0000$`, `C0010`, and `M9999` after trim and uppercase. A null or empty code still counts. The check is `isCountableCitation` in `src/lib/facility/countableCitation.ts`. Head counts use the matching PostgREST `or` filter in that file, because `NOT IN` drops nulls. Listing and sitemap eligibility stay on the raw rows (`regionsHubCount.ts` passes raw presence into `facilityListedInSitemap`; `stateCityCounts.ts` still means "has any row"). `0088_snapshot_exclude_header_rows.sql` is a draft and is not applied.
+
+**Rejected:** Deleting the rows. Counting `00000` as a header (`like '_0000'` matches it; the helper does not). Changing who is listed or which `/inspections` page is in the sitemap.
+
+**Source:** `/cursor/stores/bot/reviews/site_deficiency_count_code_check_20261202.md`. Read-only SQL on project `fwvrupjgwvvzqiutwwdg`. Lebanon Veterans Home holds 103 rows and 64 countable citations.
+
+---
+
 ## 2026-11-30 — The photo caption uses the same visit label
 
 **Decided:** The desktop photo caption on a facility page uses `lastInspectionKindNote`. A complaint-only visit stays "(complaint)". A visit whose official type names another kind uses that full label, lowercased, in the parentheses.
