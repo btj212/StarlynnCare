@@ -71,7 +71,7 @@ Expected outcome (live as of 2026-04-19):
 | PENDING | rcfe_general | — | — | 21 |
 
 Memory-care identification uses Pass 1 (name regex). After Phase D runs the
-CDSS citation scraper, §87705/§87706 citations add the memory-care label.
+CDSS citation scraper, §87705/§87706 citations will promote more facilities.
 Only `publishable = true` facilities appear on the public site. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Memory-care disclosure smoke test (read-only)

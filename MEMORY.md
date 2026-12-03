@@ -6,11 +6,11 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
-## 2026-12-03 — Listing goal
+## 2026-12-02 — Listing goal
 
 **Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
-**Source:** Owner, 2026-12-03.
+**Source:** Owner, 2026-12-02.
 
 ---
 
