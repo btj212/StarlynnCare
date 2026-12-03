@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — server-only on the Supabase server module breaks the test scripts
+
+**What went wrong:** `import "server-only"` at the top of `src/lib/supabase/server.ts` throws under `tsx`. `scripts/test_mc_cohorts.ts` imports `src/lib/facility/draftCohorts.ts`, which imports `getServiceClient` from that module. Node resolves the package's default export, and `node_modules/server-only/index.js` throws "This module cannot be imported from a Client Component module."
+
+**What worked instead:** Leave the import out. Do not shim the package, mock it, or move the client so the script can load. Next.js would accept the import on a server component. The test runner does not.
+
+**Source:** Review of PR 289, round 11. No database write.
+
+---
+
 ## 2026-12-03 — The draft flag read used the anon client
 
 **What went wrong:** The draft cohort read `facility_compliance_flags` with the public Supabase client. Row-level security only returns Tier 2 and Tier 3, or a Tier 1 flag after it is approved. An unapproved Tier 1 flag came back as no rows, so a Washington adult family home looked fresh.

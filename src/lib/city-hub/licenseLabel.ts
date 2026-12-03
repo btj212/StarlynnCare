@@ -1,3 +1,4 @@
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import type { CareCategory } from "@/lib/types";
 
 const CATEGORY_SHORT: Partial<Record<CareCategory, string>> = {
@@ -78,6 +79,57 @@ export function listLicenseLabel(input: {
   const lt = compactLicense(input.license_type ?? "");
   if (lt) return lt;
   return CATEGORY_SHORT[input.care_category] ?? "Care facility";
+}
+
+/**
+ * Sibling-card type. Uses listLicenseLabel, the facility page's license chip.
+ * A nursing home uses the "Nursing home" badge that chip sits next to, so the
+ * card never says RCFE, assisted living, or memory care. Colorado keeps the
+ * card's existing "Assisted living" text. An empty type is "Licensed home",
+ * not the care-category fallback that printed RCFE outside California.
+ */
+export function siblingCardLicenseLabel(input: {
+  stateCode: string;
+  care_category?: string | null;
+  license_type?: string | null;
+  facility_type?: string | null;
+  or_facility_type?: string | null;
+  wa_facility_type?: string | null;
+  mo_level_of_care?: string | null;
+  mn_dementia_care_licensed?: boolean | null;
+  az_license_level?: string | null;
+}): string {
+  const stateCode = input.stateCode.toUpperCase();
+  if (
+    isNursingHome({
+      stateCode,
+      licenseType: input.license_type,
+      facilityType: input.facility_type,
+      orFacilityType: input.or_facility_type,
+      waFacilityType: input.wa_facility_type,
+      moLevelOfCare: input.mo_level_of_care,
+    })
+  ) {
+    return "Nursing home";
+  }
+  if (stateCode === "CO") return "Assisted living";
+  const stored =
+    Boolean(input.license_type?.trim()) ||
+    Boolean(input.facility_type?.trim()) ||
+    Boolean(input.or_facility_type?.trim()) ||
+    Boolean(input.wa_facility_type?.trim()) ||
+    Boolean(input.mo_level_of_care?.trim()) ||
+    Boolean(input.az_license_level?.trim()) ||
+    input.mn_dementia_care_licensed != null;
+  if (!stored) return "Licensed home";
+  return listLicenseLabel({
+    stateCode,
+    care_category: (input.care_category || "alf_general") as CareCategory,
+    license_type: input.license_type,
+    mo_level_of_care: input.mo_level_of_care,
+    mn_dementia_care_licensed: input.mn_dementia_care_licensed,
+    az_license_level: input.az_license_level,
+  });
 }
 
 export function listSectionDeck(stateSlug: string, size: "large" | "medium"): string {

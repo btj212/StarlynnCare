@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A sibling card uses the facility's own license label
+
+**Decided:** The "other facilities" card takes its type from `listLicenseLabel`, the same chip the facility page already shows. A nursing home uses the page's "Nursing home" badge, so the card does not say RCFE, assisted living, or memory care. Colorado's card still says "Assisted living" unless the home is a nursing home. An empty type says "Licensed home". The card does not default to RCFE. This does not change the facility page chip.
+
+**Rejected:** A second license-type table. Leaving "RCFE" on every non-Colorado card that has a bed count.
+
+**Source:** Review of PR 289, round 11, the Desert Breeze card. No database write.
+
+---
+
 ## 2026-12-03 — An empty file does not link to a record, and draft flags use the service role
 
 **Decided:** A page whose loaded inspection count is zero hides the links that open a record: the inspection-record and citation-report links, both "Get the full record" buttons, the sticky bar, and the peer, record, and full-record nav anchors. "Compare homes in [city]" stays. A page with any inspection row keeps those links as they are. The third tour question on that empty page asks whether the state has inspected the home yet. It does not name an agency or a report. A page with inspections keeps the report question, including the agency name. The draft Washington adult-family-home check reads `facility_compliance_flags` with the existing service-role client, because the public policy hides an unapproved Tier 1 flag. That query throws on error. It does not treat a failure as "no flags." This adds to the empty-file and fail-closed entries. It does not change who is published.
