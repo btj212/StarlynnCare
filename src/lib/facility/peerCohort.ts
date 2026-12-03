@@ -235,23 +235,30 @@ export function layerPresentation(line: CohortLine): { heading: string; figure: 
 }
 
 /**
- * Draft chart legend. Names the same layer and N as the peer block.
- * Returns null when that layer is under 10 peers, so the caller drops the line.
- * The stored snapshot score is not used here.
+ * Units a record-chart line is allowed to use.
+ * Bars mark a month that has a citation. The draft peer median is
+ * weighted citations per bed, which is not that unit.
+ */
+export type DraftChartMedianUnit = "citations-per-month" | "weighted-citations-per-bed";
+
+/**
+ * Draft chart legend. A dashed line is drawn only for a median counted in
+ * citations per month, for the same cohort as the peer block. Any other
+ * unit, including weighted citations per bed, returns null so the line is omitted.
  */
 export function draftChartMedianLabel(input: {
+  unit: DraftChartMedianUnit;
   stateName: string;
   servesMemoryCare: boolean;
-  figures: DraftLayerFigures;
+  n: number;
+  median: number | null;
 }): string | null {
-  const memoryCare = input.servesMemoryCare;
-  const n = memoryCare ? input.figures.memoryCareN : input.figures.overallN;
-  const median = memoryCare ? input.figures.memoryCareMedian : input.figures.overallMedian;
-  if (!cohortMeetsMinimum(n) || median == null) return null;
-  const who = memoryCare
+  if (input.unit !== "citations-per-month") return null;
+  if (!cohortMeetsMinimum(input.n) || input.median == null) return null;
+  const who = input.servesMemoryCare
     ? `${input.stateName} memory-care facilities`
     : `${input.stateName} licensed facilities`;
-  return `Median among ${n.toLocaleString("en-US")} ${who} · dashed`;
+  return `Median among ${input.n.toLocaleString("en-US")} ${who} · dashed`;
 }
 
 /** Draft direct answer. Names the layer the peer block leads with. */

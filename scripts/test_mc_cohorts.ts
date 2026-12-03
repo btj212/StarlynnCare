@@ -385,19 +385,25 @@ assert.doesNotMatch(nonBasisPage, /memory care/i);
 const cityHeading = "Memory care in Oakland";
 assert.match(cityHeading, /memory care/i);
 
-const chartLabel = draftChartMedianLabel({
-  stateName: "California",
-  servesMemoryCare: false,
-  figures,
-});
-assert.equal(chartLabel, "Median among 194 California licensed facilities · dashed");
 assert.equal(
   draftChartMedianLabel({
-    stateName: "Oregon",
-    servesMemoryCare: true,
-    figures: { ...figures, memoryCareN: 7 },
+    unit: "weighted-citations-per-bed",
+    stateName: "California",
+    servesMemoryCare: false,
+    n: figures.overallN,
+    median: figures.overallMedian,
   }),
   null,
+);
+assert.equal(
+  draftChartMedianLabel({
+    unit: "citations-per-month",
+    stateName: "California",
+    servesMemoryCare: false,
+    n: 194,
+    median: 1,
+  }),
+  "Median among 194 California licensed facilities · dashed",
 );
 const footerSentence = footerCareHomesSentence(["Missouri", "Colorado"]);
 assert.equal(

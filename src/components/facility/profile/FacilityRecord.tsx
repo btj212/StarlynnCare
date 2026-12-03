@@ -380,6 +380,8 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
   const { timeline, scopeSeverityGrid, totals, cfg } = profile;
   const showSeverityGrid =
     cfg.scopeSeverityScale != null && profile.snapshot?.severity_measured !== false;
+  const draftMemoryCare =
+    profile.facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care";
 
   return (
     <section id="record" className="scroll-mt-36 md:scroll-mt-28 border-b border-paper-rule py-16">
@@ -416,11 +418,15 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
               draftLegend={
                 profile.draftCohorts
                   ? draftChartMedianLabel({
+                      unit: "weighted-citations-per-bed",
                       stateName: profile.state.name,
-                      servesMemoryCare:
-                        profile.facility.serves_memory_care === true ||
-                        profile.memoryCareBasis.kind === "memory-care",
-                      figures: profile.draftCohorts,
+                      servesMemoryCare: draftMemoryCare,
+                      n: draftMemoryCare
+                        ? profile.draftCohorts.memoryCareN
+                        : profile.draftCohorts.overallN,
+                      median: draftMemoryCare
+                        ? profile.draftCohorts.memoryCareMedian
+                        : profile.draftCohorts.overallMedian,
                     })
                   : undefined
               }

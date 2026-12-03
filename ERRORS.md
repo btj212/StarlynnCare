@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — The draft dashed line used a different unit from the bars
+
+**What went wrong:** The record bars mark a month that has a citation. The draft legend named the median of weighted citations per bed (0.22 on Pasadena) and drew the line above every bar. That median is not a monthly citation count.
+
+**What worked instead:** Draft pages omit the dashed line and its legend. A line is allowed only when the median is citations per month for the same cohort. Production is unchanged. Production's snapshot line, `trajectory_series.peer_median_score` from migration 0088, is a weighted monthly score drawn on the same bars. It needs the same unit check later. Do not treat that line as checked.
+
+**Source:** Review of PR 289 at head `09a75b3`. No database write.
+
+---
+
 ## 2026-12-03 — The draft record chart printed the stored snapshot median
 
 **What went wrong:** The record chart legend read `trajectory_series.peer_median_score` from the live `facility_snapshot` function (migration 0088). On Pasadena that rendered as "Peer median 2 · dashed" with no cohort. The draft peer block uses a different number, the weighted-citations median.
