@@ -15,14 +15,20 @@ It is not stored as zero.
 A visit is stored with zero citations only when is_clean is true. A
 consultation letter, a report with no inspection date in the text, and a
 report whose citations could not be parsed are skipped. The visit day is
-the date in "inspection of your ... on [date]". The posted month and the
-file date are not used.
+the date in "inspection of your ... on [date]". On a scan, that sentence
+is read from a 300 dpi render of the first page, because ocrmypdf can
+turn a 9 in that sentence into a 3. The letterhead, the received stamp,
+and the posted month are not the visit day. When a letter lists the
+corrected WAC sections, the parsed parent sections must be that same set.
+A different set, or an OCR section number that fails the sanity check, is
+skipped and not stored.
 
 Each home is decided from its newest posted report only. A skipped newest
 report does not fall through to an older clean letter. The one exception
 is an HTML error page, and only when the next file is the same posting.
 A follow-up bundle is not a visit on the follow-up day. It is the attached
-full inspection: the date in "Full report dated ...", with that statement's
+full inspection: the date in "Full report dated ...", and only when that
+date is also the statement's own header date, with that statement's
 citations. The 36-month gate then sees that earlier date, not the follow-up.
 
 Group A is a publishable Washington adult family home with no inspection.
@@ -52,6 +58,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -62,9 +69,11 @@ if str(SCRAPERS) not in sys.path:
 
 from wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
+    CitationCrossCheck,
     _readable_body,
     citation_text_unparsed,
-    followup_citations,
+    cover_letter_sections,
+    cross_check_citations,
     full_report_date,
     inspection_sentence_date,
     is_clean,
@@ -73,6 +82,7 @@ from wa_report_parse import (  # noqa: E402
     license_in_pdf_url,
     parse_wa_report,
     same_license,
+    statement_header_dates,
     statement_license_digits,
 )
 
@@ -195,19 +205,24 @@ def note_skip(
     visit_date: str | None = None,
     page_count: int | None = None,
     pdf_path: str | None = None,
+    parsed_sections: str | None = None,
+    cover_sections: str | None = None,
 ) -> None:
     print(f"  skip {license_number} {reason}: {url}", file=sys.stderr)
+    row: dict[str, Any] = {
+        "license_number": license_number,
+        "source_url": url,
+        "reason": reason,
+        "inspection_date": visit_date,
+        "page_count": page_count,
+        "pdf_path": pdf_path,
+    }
+    if parsed_sections is not None:
+        row["parsed_sections"] = parsed_sections
+    if cover_sections is not None:
+        row["cover_sections"] = cover_sections
     with _SKIP_LOCK:
-        skipped.append(
-            {
-                "license_number": license_number,
-                "source_url": url,
-                "reason": reason,
-                "inspection_date": visit_date,
-                "page_count": page_count,
-                "pdf_path": pdf_path,
-            }
-        )
+        skipped.append(row)
 
 
 def load_reports_from_db() -> tuple[list[dict[str, Any]], int, int]:
@@ -305,6 +320,46 @@ def ocr_text(path: Path) -> tuple[str | None, str | None]:
         return None, "OCR failed"
     cached.write_text(text, encoding="utf-8")
     return text, None
+
+
+def raster_sentence_date(path: Path) -> date | None:
+    """The date in the inspection sentence, from a 300 dpi render of page 1.
+
+    ocrmypdf reads some of those glyphs as a different digit. Ghostscript
+    at 300 dpi and tesseract page mode 6 read the sentence itself. A date
+    in the letterhead is not a substitute when this render has no sentence.
+    """
+    if shutil.which("gs") is None or shutil.which("tesseract") is None:
+        return None
+    with tempfile.TemporaryDirectory(prefix="wa-gate-page-") as tmp:
+        png = Path(tmp) / "page.png"
+        try:
+            subprocess.run(
+                [
+                    "gs",
+                    "-q",
+                    "-dNOPAUSE",
+                    "-dBATCH",
+                    "-sDEVICE=png16m",
+                    "-r300",
+                    "-dFirstPage=1",
+                    "-dLastPage=1",
+                    f"-sOutputFile={png}",
+                    str(path),
+                ],
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
+            proc = subprocess.run(
+                ["tesseract", str(png), "stdout", "--psm", "6"],
+                check=True,
+                capture_output=True,
+                timeout=60,
+            )
+        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+            return None
+    return inspection_sentence_date(proc.stdout.decode("utf-8", "replace"))
 
 
 def pdf_text(path: Path) -> PdfRead:
@@ -442,6 +497,20 @@ def download(url: str, local_path: str | None = None) -> tuple[Path | None, str 
     return dest, None
 
 
+def _mismatch_fields(check: CitationCrossCheck) -> dict[str, str]:
+    """Both sets, for a skip line. Empty is a dash so the two sides stay visible."""
+    parsed = ",".join(sorted(check.parsed)) if check.parsed else "-"
+    if check.cover is None:
+        cover = "-"
+    else:
+        cover = ",".join(check.cover) if check.cover else "-"
+    return {"parsed_sections": parsed, "cover_sections": cover}
+
+
+def _checked_citations(check: CitationCrossCheck) -> list[dict[str, str]]:
+    return [{"code": f"WAC {code}", "description": title} for code, title in check.titles]
+
+
 def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
     """One posted PDF, plus the skip reason when it cannot be stored.
 
@@ -457,6 +526,8 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         visit_date: str | None = None,
         page_count: int | None = None,
         pdf_path: str | None = None,
+        parsed_sections: str | None = None,
+        cover_sections: str | None = None,
     ) -> tuple[None, str]:
         note_skip(
             license_number,
@@ -465,6 +536,8 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
             visit_date=visit_date,
             page_count=page_count,
             pdf_path=pdf_path,
+            parsed_sections=parsed_sections,
+            cover_sections=cover_sections,
         )
         return None, reason
 
@@ -482,6 +555,10 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
     pages = read.page_count
     pdf_path = read.pdf_path or str(path)
     sentence = inspection_sentence_date(read.text) if read.text else None
+    if read.source == "ocr" and path is not None:
+        rendered = raster_sentence_date(path)
+        if rendered is not None:
+            sentence = rendered
     visit_date = sentence.isoformat() if sentence else None
     if read.skip_reason:
         return skip(read.skip_reason, visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
@@ -497,27 +574,42 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     # A follow-up letter is not a full inspection. The visit is the attached
-    # statement: date Y from "Full report dated Y", with that statement's
-    # citations. The follow-up day itself is never stored.
+    # statement: date Y from "Full report dated Y", and only when a licensee
+    # line on that statement carries the same day. The follow-up day itself
+    # is never stored. The citation count is the cross-checked parent set.
     if is_followup_bundle(text):
         full_date = full_report_date(text)
         sod_license = statement_license_digits(text)
-        bundle_citations = followup_citations(text)
+        check = cross_check_citations(text)
+        recorded = full_date.isoformat() if full_date else None
+        if check.reason:
+            return skip(
+                check.reason,
+                visit_date=recorded,
+                page_count=pages,
+                pdf_path=pdf_path,
+                **_mismatch_fields(check),
+            )
+        header_dates = statement_header_dates(text)
+        if full_date is None or full_date not in header_dates:
+            return skip(
+                "followup_date_mismatch",
+                visit_date=recorded,
+                page_count=pages,
+                pdf_path=pdf_path,
+            )
         if (
-            full_date is not None
-            and sod_license
+            sod_license
             and same_license(license_number, sod_license)
-            and len(bundle_citations) > 0
+            and check.sections
         ):
             result = {
                 "license_number": license_number,
                 "inspection_date": full_date.isoformat(),
-                "citation_count": len(bundle_citations),
+                "citation_count": len(check.sections),
                 "source_url": url,
                 "doc_type": row.get("doc_type"),
-                "citations": [
-                    {"code": code, "description": title} for code, title in bundle_citations
-                ],
+                "citations": _checked_citations(check),
                 "date_source": "full_report",
                 "source_text": read.source,
                 "page_count": pages,
@@ -527,7 +619,6 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
             if row.get("cohort"):
                 result["cohort"] = row["cohort"]
             return result, None
-        recorded = full_date.isoformat() if full_date else None
         return skip(
             "followup_bundle_unparsed",
             visit_date=recorded,
@@ -542,8 +633,25 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         count = 0
         citations: list[dict[str, str]] = []
     elif parsed.citation_count is not None and parsed.citation_count > 0:
-        count = parsed.citation_count
-        citations = [{"code": code, "description": title} for code, title in parsed.citations]
+        # A scan, or any letter that lists the corrected sections, is stored
+        # only when the parent-section cross-check agrees. A text-layer
+        # statement with no such list keeps the parser's own rows, including
+        # assisted-living 388-78A codes.
+        if read.source == "ocr" or cover_letter_sections(text) is not None:
+            check = cross_check_citations(text)
+            if check.reason or not check.sections:
+                return skip(
+                    check.reason or "citations_unparsed",
+                    visit_date=visit_date,
+                    page_count=pages,
+                    pdf_path=pdf_path,
+                    **_mismatch_fields(check),
+                )
+            count = len(check.sections)
+            citations = _checked_citations(check)
+        else:
+            count = parsed.citation_count
+            citations = [{"code": code, "description": title} for code, title in parsed.citations]
     elif citation_text_unparsed(text, parsed.citation_count):
         return skip("citations_unparsed", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     else:
@@ -654,6 +762,8 @@ def passing_for_license(license_number: str, reports: list[dict[str, Any]]) -> d
         visit_date=prior.get("inspection_date"),
         page_count=prior.get("page_count"),
         pdf_path=prior.get("pdf_path"),
+        parsed_sections=prior.get("parsed_sections"),
+        cover_sections=prior.get("cover_sections"),
     )
     return None
 
@@ -766,8 +876,10 @@ def print_plan(
         "consultation_letter",
         "followup_bundle",
         "followup_bundle_unparsed",
+        "followup_date_mismatch",
         "no_visit_date_in_text",
         "citations_unparsed",
+        "citation_count_mismatch",
     )
     extra = sorted(reason for reason in counts if reason not in named)
     for reason in [*named, *extra]:
@@ -775,9 +887,15 @@ def print_plan(
     print(f"Skipped ({len(rows)}):")
     for item in rows:
         when = item.get("inspection_date") or "no-date"
+        detail = ""
+        if item.get("parsed_sections") is not None or item.get("cover_sections") is not None:
+            detail = (
+                f"  parsed={item.get('parsed_sections') or '-'}  "
+                f"cover={item.get('cover_sections') or '-'}"
+            )
         print(
             f"  {item['license_number']}  {when}  pages={_plan_pages(item)}  "
-            f"{_plan_path(item)}  {item.get('reason')}"
+            f"{_plan_path(item)}  {item.get('reason')}{detail}"
         )
 
 

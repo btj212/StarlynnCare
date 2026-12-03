@@ -2,9 +2,13 @@
 
 The forms page (AFHForms / BHForms) posts the month and the PDF address.
 The citation count is the number of distinct WAC requirements the letter
-cites. One requirement is one citation row, even when "This requirement was
+cites. A requirement is the parent section, such as 388-76-10475.
+Subsections of that section (-2-a, (1), a glued extra digit) count once.
+One requirement is one citation row, even when "This requirement was
 not met" appears twice under that rule or the same rule is restated later
-in the report. The day is inside the PDF. A scanned page with no text is
+in the report. When the letter lists the corrected requirements, that
+list is the cross-check: a different parsed set is not a count. The day
+is inside the PDF. A scanned page with no text is
 left unknown. is_clean is the only count of zero the loader may store: the
 letter says "found no deficiencies", and it has no not-met block, no WAC 388-
 match, no "does not meet", and no "Consultation:". A consultation the letter
@@ -216,6 +220,167 @@ def statement_license_digits(text: str) -> str | None:
 def followup_citations(text: str) -> tuple[tuple[str, str], ...]:
     """Cited WAC rows in a follow-up bundle, allowing an OCR "VAC" header."""
     return _cited_wacs(text, _SOD_HEADER)
+
+
+# A parent section is 388-76-10475 or 388-78-10475. The five digits are the
+# requirement. A subsection suffix, and a 7 OCR'd as a slash, are not new rows.
+_PARENT_WAC = re.compile(r"388-7[68]-\d{5}")
+# Later SOD pages often OCR as "@ WAC", "(3)wac", "aD IAC", or "G)me 388-76-".
+_LOOSE_HEADER = re.compile(
+    r"^.{0,16}?(?:[WVI]AC\s+)?(388-7[68]-\d{5,8})\b\s*(.*)$",
+    re.IGNORECASE,
+)
+_COVER_LIST = re.compile(
+    r"deficiencies for the following licensing laws and regulations were\s+"
+    r"corrected\s*:\s*(.{0,1800}?)(?:The Department staff|If you have any questions|Sincerely)",
+    re.IGNORECASE | re.DOTALL,
+)
+
+
+@dataclass(frozen=True)
+class CitationCrossCheck:
+    """Distinct parent sections, or the reason a count must not be stored.
+
+    cover is None when the letter has no corrected-requirements list.
+    sections is None when the parsed set must not be written.
+    """
+
+    sections: tuple[str, ...] | None
+    titles: tuple[tuple[str, str], ...]
+    reason: str | None
+    parsed: tuple[str, ...]
+    cover: tuple[str, ...] | None
+
+
+def _parent_of(token: str) -> str | None:
+    match = re.search(r"(388-7[68]-)(\d{5})", token or "")
+    if not match:
+        return None
+    return f"{match.group(1)}{match.group(2)}"
+
+
+def _one_digit_apart(left: str, right: str) -> bool:
+    return len(left) == len(right) and sum(a != b for a, b in zip(left, right)) == 1
+
+
+def _title_letters(title: str) -> str:
+    return re.sub(r"[^a-z]", "", (title or "").lower())[:42]
+
+
+def _titles_near(left: str, right: str) -> bool:
+    """True when two headings are the same sentence with an OCR miss."""
+    a = _title_letters(left)
+    b = _title_letters(right)
+    if len(a) < 18 or len(b) < 18:
+        return False
+    return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b)) <= 2
+
+
+def cover_letter_sections(text: str) -> frozenset[str] | None:
+    """Parent sections in "deficiencies for the following ... were corrected:".
+
+    None when that sentence is not in the letter. 388-112A training codes
+    are not requirements on these counts. A slash that OCR put in place of
+    the 7 in 388-76 is read back as 7.
+    """
+    match = _COVER_LIST.search(text or "")
+    if match is None:
+        return None
+    blob = re.sub(r"-/+", "-7", match.group(1))
+    blob = re.sub(r"\s+", "", blob)
+    return frozenset(_PARENT_WAC.findall(blob))
+
+
+def _not_met_parents(text: str) -> list[tuple[str, str]]:
+    """Not-met headers as parent sections, including a short OCR prefix."""
+    lines = (text or "").splitlines()
+    headers: list[tuple[int, str, str]] = []
+    for index, line in enumerate(lines):
+        match = _LOOSE_HEADER.match(line.strip())
+        if not match:
+            continue
+        parent = _parent_of(match.group(1))
+        if parent is None:
+            continue
+        title = match.group(2).strip()
+        # The cover letter is one line of comma-separated codes, not a block.
+        if _PARENT_WAC.search(title):
+            continue
+        headers.append((index, parent, title))
+    cited: list[tuple[str, str]] = []
+    for position, (index, code, title) in enumerate(headers):
+        end = headers[position + 1][0] if position + 1 < len(headers) else len(lines)
+        block = "\n".join(lines[index:end])
+        if _NOT_MET.search(block):
+            cited.append((code, title))
+    return cited
+
+
+def cross_check_citations(text: str) -> CitationCrossCheck:
+    """Parent sections cited as not met, checked against the cover list.
+
+    A one-digit OCR twin is rewritten to the cover-list spelling when that
+    spelling is the only one it can be. Two headings of the same sentence
+    are one section. Two different sentences that the cover lists separately
+    stay two sections even when their numbers differ by one digit. The count
+    is not returned when the parsed set and the cover list disagree, or when
+    a same-sentence one-digit pair has no cover list to choose from.
+    """
+    cover = cover_letter_sections(text)
+    rewritten: list[tuple[str, str]] = []
+    for code, title in _not_met_parents(text):
+        if cover is not None and code not in cover:
+            near = [other for other in cover if _one_digit_apart(code, other)]
+            if len(near) == 1:
+                code = near[0]
+        rewritten.append((code, title))
+    items: list[tuple[str, str]] = []
+    for code, title in rewritten:
+        if cover is not None and code not in cover:
+            same_sentence = any(
+                _titles_near(title, other_title) and other in cover
+                for other, other_title in rewritten
+            )
+            if same_sentence:
+                continue
+        items.append((code, title))
+    seen: set[str] = set()
+    ordered: list[str] = []
+    titles: dict[str, str] = {}
+    for code, title in items:
+        if code in seen:
+            continue
+        seen.add(code)
+        ordered.append(code)
+        titles[code] = title
+    unresolved = False
+    for index, left in enumerate(ordered):
+        for right in ordered[index + 1 :]:
+            if _one_digit_apart(left, right) and _titles_near(titles[left], titles[right]):
+                unresolved = True
+    cover_tuple = None if cover is None else tuple(sorted(cover))
+    parsed = tuple(ordered)
+    paired = tuple((code, titles[code]) for code in ordered)
+    if unresolved or (cover is not None and set(ordered) != cover):
+        return CitationCrossCheck(None, paired, "citation_count_mismatch", parsed, cover_tuple)
+    return CitationCrossCheck(parsed, paired, None, parsed, cover_tuple)
+
+
+def statement_header_dates(text: str) -> frozenset[date]:
+    """Dates printed on the Statement of Deficiencies licensee line.
+
+    That line is the statement's own header date. A spaced OCR miss
+    ("08/1 4/2025") does not parse. A later clean copy of the same page can.
+    """
+    heading = _SOD_HEADING.search(text or "")
+    if heading is None:
+        return frozenset()
+    found: set[date] = set()
+    for match in _LICENSEE_DATE.finditer((text or "")[heading.start() :]):
+        parsed = _parse_us_date(match.group(1))
+        if parsed is not None:
+            found.add(parsed)
+    return frozenset(found)
 
 
 def _cited_wacs(

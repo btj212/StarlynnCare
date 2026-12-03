@@ -35,6 +35,7 @@ from scrapers.backfill_wa_inspection_gate import (  # noqa: E402
 from scrapers.wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     _readable_body,
+    cross_check_citations,
     inspection_sentence_date,
     is_clean,
     is_consultation_letter,
@@ -1163,6 +1164,304 @@ class RoundTwoReportTests(unittest.TestCase):
         self.assertNotEqual(found["inspection_date"], "2026-06-25")
         self.assertNotEqual(found["inspection_date"], "2026-06-01")
         self.assertEqual(found["page_count"], 11)
+        self.assertEqual(gate.skipped, [])
+
+
+BRIGHT_PDF = FIXTURE_DIR / "754098-bright-view.pdf"
+HORIZON_PDF = FIXTURE_DIR / "754327-blue-horizon.pdf"
+APPLE_PDF = FIXTURE_DIR / "755202-apple.pdf"
+ASHTEN_PDF = FIXTURE_DIR / "755537-ashten.pdf"
+ANGELWINGS_PDF = FIXTURE_DIR / "755665-angelwings.pdf"
+BELOVED_PDF = FIXTURE_DIR / "756266-beloved.pdf"
+SKIES_PDF = FIXTURE_DIR / "755587-blue-skies.pdf"
+BRIGHT_URL = (
+    DSHS
+    + "RCSForms/AF/754098/inspections/2025/"
+    + "R%20Bright%20View%20Adult%20Family%20Home%20Inc%2053540%2057075%20-NF.pdf"
+)
+HORIZON_URL = (
+    DSHS
+    + "RCSForms/AF/754327/inspections/2025/"
+    + "R%20Blue%20Horizon%20Adult%20Family%20Home%20LLC%2053387%2058938%20-%20AC.pdf"
+)
+APPLE_URL = (
+    DSHS
+    + "RCSForms/AF/755202/inspections/2025/"
+    + "R%20Apple%20AFH%20LLC%2059095%2059661%20-%20SW.pdf"
+)
+ASHTEN_URL = (
+    DSHS
+    + "RCSForms/AF/755537/inspections/2025/"
+    + "R%20Ashten%20Adult%20Family%20Home%20LLC%2063983%2064613%20-%20SW.pdf"
+)
+ANGELWINGS_URL = (
+    DSHS
+    + "RCSForms/AF/755665/inspections/2026/"
+    + "R%20Angelwings%20Senior%20Care%2073710%2076920%20-%20SW.pdf"
+)
+BELOVED_URL = (
+    DSHS
+    + "RCSForms/AF/756266/inspections/2024/"
+    + "R%20Beloved%20Homecare%20Inspection%2002-15-2024%20-SW.pdf"
+)
+SKIES_URL = (
+    DSHS
+    + "RCSForms/AF/755587/inspections/2025/"
+    + "R%20Blue%20Skies%20NW%20AFH%20LLC%2063121%20-%20AC.pdf"
+)
+
+
+def _parents(found: dict) -> list[str]:
+    return sorted(item["code"].removeprefix("WAC ") for item in found["citations"])
+
+
+class RoundFourCountTests(unittest.TestCase):
+    """A stored count is distinct parent sections, and it matches the cover list."""
+
+    def setUp(self) -> None:
+        self._cache = gate.CACHE
+        self._root = gate.local_pdf_root
+        self._last_fetch = gate._last_fetch_at
+        gate.skipped.clear()
+        gate._last_fetch_at = None
+        gate.local_pdf_root = None
+        self._tmp = tempfile.TemporaryDirectory()
+        gate.CACHE = Path(self._tmp.name)
+
+    def tearDown(self) -> None:
+        gate.CACHE = self._cache
+        gate.local_pdf_root = self._root
+        gate._last_fetch_at = self._last_fetch
+        gate.skipped.clear()
+        self._tmp.cleanup()
+
+    def _reasons(self, license_number: str) -> list[str]:
+        return [item["reason"] for item in gate.skipped if item["license_number"] == license_number]
+
+    def _read(self, url: str, pdf: Path, license_number: str, posted_month: str) -> dict | None:
+        _seed_cache(url, pdf, gate.CACHE)
+        return gate.read_report(
+            {
+                "license_number": license_number,
+                "source_url": url,
+                "doc_type": "inspection",
+                "posted_month": posted_month,
+            }
+        )
+
+    def test_subsections_of_one_section_count_once_and_a_same_sentence_twin_does_not(self) -> None:
+        """10475-2-a and 10475-2-b are one requirement. A second OCR of that same sentence is not another."""
+        text = (
+            "The Department found that deficiencies for the following licensing laws and "
+            "regulations were corrected:\n"
+            "WAC 388-76-10475-2-a, WAC 388-76-10475-2-b, WAC 388-76-10530-2, WAC 388-76-10532-2\n"
+            "The Department staff who did the off-site verification:\n"
+            "WAC 388-76-10475-2-a Medication Log.\n"
+            "This requirement was not met as evidenced by the morning log.\n"
+            "WAC 388-76-10475-2-b Medication Log.\n"
+            "This requirement was not met as evidenced by the evening log.\n"
+            "WAC 388-76-10830 Resident rights Notice of rights and services.\n"
+            "This requirement was not met as evidenced by the posted notice.\n"
+            "WAC 388-76-10532 Resident rights Department standardized disclosure forms.\n"
+            "This requirement was not met as evidenced by the missing form.\n"
+        )
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(
+            list(check.sections or ()),
+            ["388-76-10475", "388-76-10530", "388-76-10532"],
+        )
+
+    def test_a_same_sentence_one_digit_pair_without_a_cover_list_is_not_stored(self) -> None:
+        """Two OCR spellings of one heading cannot be cross-checked, so the count is not written."""
+        text = (
+            "WAC 388-76-10485 Medication storage. The adult family home must lock the supply.\n"
+            "This requirement was not met as evidenced by the unlocked door.\n"
+            "WAC 388-76-10455 Medication storage. The adult family home must lock the supply.\n"
+            "This requirement was not met as evidenced by the unlocked door.\n"
+        )
+        check = cross_check_citations(text)
+        self.assertEqual(check.reason, "citation_count_mismatch")
+        self.assertIsNone(check.sections)
+        self.assertIsNone(check.cover)
+
+    def test_plan_prints_both_sets_when_the_cover_list_disagrees(self) -> None:
+        """A mismatch is not a stored visit, and the dry-run shows both sets."""
+        from io import StringIO
+
+        skipped_rows = [
+            {
+                "license_number": "0000755665",
+                "source_url": ANGELWINGS_URL,
+                "reason": "citation_count_mismatch",
+                "inspection_date": "2026-03-06",
+                "page_count": 20,
+                "pdf_path": "/tmp/wa-gate-pdfs/angelwings.pdf",
+                "parsed_sections": "388-76-10165,388-76-10380",
+                "cover_sections": "388-76-10165,388-76-10285,388-76-10380",
+            }
+        ]
+        buffer = StringIO()
+        with mock.patch.object(gate.sys, "stdout", buffer):
+            gate.print_plan(
+                [],
+                failing=1,
+                candidates=1,
+                group_a=1,
+                group_b=0,
+                skipped_rows=skipped_rows,
+            )
+        text = buffer.getvalue()
+        self.assertIn("citation_count_mismatch: 1", text)
+        self.assertIn("followup_date_mismatch: 0", text)
+        self.assertIn(
+            "parsed=388-76-10165,388-76-10380  cover=388-76-10165,388-76-10285,388-76-10380",
+            text,
+        )
+
+    def test_bright_view_counts_seven_parent_sections(self) -> None:
+        """10475 is cited under several subsections, and a duplicate page read 10161 as 10181."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(BRIGHT_PDF),
+            "1e1303e93c01596bd68fb4a4748bb4090b4f69044deae0aa72e31ff91e130580",
+        )
+        found = self._read(BRIGHT_URL, BRIGHT_PDF, "0000754098", "2025-01")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-01-29")
+        self.assertEqual(found["citation_count"], 7)
+        self.assertEqual(
+            _parents(found),
+            [
+                "388-76-10161",
+                "388-76-10201",
+                "388-76-10350",
+                "388-76-10380",
+                "388-76-10475",
+                "388-76-10530",
+                "388-76-10532",
+            ],
+        )
+        self.assertEqual(found["page_count"], 18)
+        self.assertTrue(found["followup_bundle"])
+
+    def test_blue_horizon_counts_the_three_cover_sections(self) -> None:
+        """10900 was read as 10800, and the 10705 header was not at the start of the line."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(HORIZON_PDF),
+            "cdfd4c19699bd761f9b51a3c594f4f8b134bfdec1d9d10ba63ab81722cf36ebe",
+        )
+        found = self._read(HORIZON_URL, HORIZON_PDF, "0000754327", "2025-03")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-03-07")
+        self.assertEqual(found["citation_count"], 3)
+        self.assertEqual(
+            _parents(found),
+            ["388-76-10420", "388-76-10705", "388-76-10900"],
+        )
+
+    def test_apple_counts_one_section_when_the_page_was_read_twice(self) -> None:
+        """Both not-met blocks are 388-76-10805. One OCR of that page said 388-78-10805."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(APPLE_PDF),
+            "e6a9d983f4b0b8dec7d132b91024a920486f2efc0e4080af39041e65f4e58686",
+        )
+        found = self._read(APPLE_URL, APPLE_PDF, "0000755202", "2025-05")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-05-07")
+        self.assertEqual(found["citation_count"], 1)
+        self.assertEqual(_parents(found), ["388-76-10805"])
+
+    def test_ashten_counts_only_the_background_check_section(self) -> None:
+        """The duplicate page read 388-76-10161 as 388-78-40164. The sentence is the same heading."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(ASHTEN_PDF),
+            "17001aecbbcf01e1f82c3b2e45e6ed99e4ddcb03476ed06532d37b97adf4284a",
+        )
+        found = self._read(ASHTEN_URL, ASHTEN_PDF, "0000755537", "2025-08")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-08-14")
+        self.assertEqual(found["citation_count"], 1)
+        self.assertEqual(_parents(found), ["388-76-10161"])
+
+    def test_angelwings_parses_every_page_and_skips_when_one_section_is_missing(self) -> None:
+        """Later pages prefix WAC with junk. The cover lists 10285, and no page of this file has that block."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(ANGELWINGS_PDF),
+            "29fb75e8693cc1e0c309bd513720b0c20ca633ed01cf9d24a22ef7b1ad4b39f9",
+        )
+        found = self._read(ANGELWINGS_URL, ANGELWINGS_PDF, "0000755665", "2026-03")
+        self.assertIsNone(found)
+        self.assertEqual(self._reasons("0000755665"), ["citation_count_mismatch"])
+        recorded = gate.skipped[0]
+        self.assertEqual(recorded["page_count"], 20)
+        self.assertEqual(recorded["inspection_date"], "2026-03-06")
+        self.assertEqual(
+            recorded["parsed_sections"],
+            "388-76-10165,388-76-10265,388-76-10350,388-76-10380,388-76-10430,"
+            "388-76-10490,388-76-10522,388-76-10532,388-76-10650,388-76-10715,388-76-10750",
+        )
+        self.assertEqual(
+            recorded["cover_sections"],
+            "388-76-10165,388-76-10265,388-76-10285,388-76-10350,388-76-10380,"
+            "388-76-10430,388-76-10490,388-76-10522,388-76-10532,388-76-10650,"
+            "388-76-10715,388-76-10750",
+        )
+        self.assertNotIn("388-76-10285", recorded["parsed_sections"])
+
+    def test_beloved_cross_check_is_nine_distinct_sections(self) -> None:
+        """10485 is medication storage and 10455 is medication administration. The cover lists both."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(BELOVED_PDF),
+            "b84e0c1cc3fcd2cf5ba076f287f5289250374141974e23fb2b7f8a80403473d9",
+        )
+        found = self._read(BELOVED_URL, BELOVED_PDF, "0000756266", "2024-02")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2024-02-15")
+        self.assertEqual(found["citation_count"], 9)
+        self.assertEqual(
+            _parents(found),
+            [
+                "388-76-10191",
+                "388-76-10285",
+                "388-76-10290",
+                "388-76-10430",
+                "388-76-10455",
+                "388-76-10485",
+                "388-76-10530",
+                "388-76-10845",
+                "388-76-10895",
+            ],
+        )
+        self.assertEqual(found["page_count"], 19)
+        self.assertNotEqual(found["citation_count"], 8)
+
+    def test_blue_skies_visit_date_is_the_full_inspection_sentence(self) -> None:
+        """The sentence says 07/29/2025. The letter date and a misread 07/23 are not the visit."""
+        _ocr_tools_ready()
+        self.assertEqual(
+            _sha256(SKIES_PDF),
+            "cd109007da869b5063db70a05cb6ce2c261cf54e660dc779378466fc0d756b6a",
+        )
+        found = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-07-29")
+        self.assertNotEqual(found["inspection_date"], "2025-07-23")
+        self.assertEqual(found["citation_count"], 0)
+        self.assertEqual(found["source_text"], "ocr")
+        self.assertEqual(found["date_source"], "report")
+        self.assertEqual(found["page_count"], 1)
         self.assertEqual(gate.skipped, [])
 
 
