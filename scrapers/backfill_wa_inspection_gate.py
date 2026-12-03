@@ -15,9 +15,11 @@ It is not stored as zero.
 A visit is stored with zero citations only when is_clean is true. A
 consultation letter, a report with no inspection date in the text, and a
 report whose citations could not be parsed are skipped. The visit day is
-the date in "inspection of your ... on [date]". On a scan, that sentence
-is read from a 300 dpi render of the first page, because ocrmypdf can
-turn a 9 in that sentence into a 3. The letterhead, the received stamp,
+the date in "inspection of your ... on [date]". On a scan, that date is
+read twice: once from the ocrmypdf text, and again from a 300 dpi
+pypdfium2 render of the page run through tesseract. The two dates must
+be the same. If they differ, the file is skipped and both dates are
+printed. Ghostscript is not used. The letterhead, the received stamp,
 and the posted month are not the visit day. When a letter lists the
 corrected WAC sections, the parsed parent sections must be that same set.
 A different set, or an OCR section number that fails the sanity check, is
@@ -27,9 +29,12 @@ Each home is decided from its newest posted report only. A skipped newest
 report does not fall through to an older clean letter. The one exception
 is an HTML error page, and only when the next file is the same posting.
 A follow-up bundle is not a visit on the follow-up day. It is the attached
-full inspection: the date in "Full report dated ...", and only when that
-date is also the statement's own header date, with that statement's
-citations. The 36-month gate then sees that earlier date, not the follow-up.
+full inspection: the date in "Full report dated ...", checked again on
+the 300 dpi render, and only when that date is also the statement's own
+header date, with that statement's citations. The 36-month gate then sees
+that earlier date, not the follow-up. The script stops at startup when
+ocrmypdf, tesseract, or pypdfium2 is missing. It does not skip the file
+and continue.
 
 Group A is a publishable Washington adult family home with no inspection.
 Group B is any publishable Washington home whose newest visit is older
@@ -58,7 +63,7 @@ import urllib.request
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
@@ -207,6 +212,8 @@ def note_skip(
     pdf_path: str | None = None,
     parsed_sections: str | None = None,
     cover_sections: str | None = None,
+    first_date: str | None = None,
+    reread_date: str | None = None,
 ) -> None:
     print(f"  skip {license_number} {reason}: {url}", file=sys.stderr)
     row: dict[str, Any] = {
@@ -221,8 +228,33 @@ def note_skip(
         row["parsed_sections"] = parsed_sections
     if cover_sections is not None:
         row["cover_sections"] = cover_sections
+    if first_date is not None:
+        row["first_date"] = first_date
+    if reread_date is not None:
+        row["reread_date"] = reread_date
     with _SKIP_LOCK:
         skipped.append(row)
+
+
+def require_tools() -> None:
+    """Stop before any report is read when a tool this script calls is missing.
+
+    A missing tool is not a skipped file. The process exits non-zero and
+    names every tool that is absent.
+    """
+    missing: list[str] = []
+    for name in ("ocrmypdf", "tesseract"):
+        if shutil.which(name) is None:
+            missing.append(name)
+    try:
+        import pypdfium2  # noqa: F401
+    except ImportError:
+        missing.append("pypdfium2")
+    if not missing:
+        return
+    label = "tool" if len(missing) == 1 else "tools"
+    names = ", ".join(missing)
+    sys.exit(f"Missing required {label}: {names}. Install it and re-run. Nothing was read.")
 
 
 def load_reports_from_db() -> tuple[list[dict[str, Any]], int, int]:
@@ -322,44 +354,70 @@ def ocr_text(path: Path) -> tuple[str | None, str | None]:
     return text, None
 
 
-def raster_sentence_date(path: Path) -> date | None:
-    """The date in the inspection sentence, from a 300 dpi render of page 1.
+# The re-read of "Full report dated" allows one OCR misspelling of "report"
+# ("repart"). The date is still the date in that sentence.
+_REREAD_FULL_REPORT = re.compile(
+    r"corrected the violations listed in the Full\s+\w{4,12}\s+dated\s+(\d{2}/\d{2}/\d{4})",
+    re.IGNORECASE,
+)
+_REREAD_DPI = 300
 
-    ocrmypdf reads some of those glyphs as a different digit. Ghostscript
-    at 300 dpi and tesseract page mode 6 read the sentence itself. A date
-    in the letterhead is not a substitute when this render has no sentence.
-    """
-    if shutil.which("gs") is None or shutil.which("tesseract") is None:
+
+def _us_date(raw: str) -> date | None:
+    try:
+        return datetime.strptime(raw, "%m/%d/%Y").date()
+    except ValueError:
         return None
+
+
+def reread_full_report_date(text: str) -> date | None:
+    """Date Y from the 300 dpi text of "Full report dated Y"."""
+    match = _REREAD_FULL_REPORT.search(re.sub(r"\s+", " ", text or ""))
+    if not match:
+        return None
+    return _us_date(match.group(1))
+
+
+def _page_text_300(pdf: Any, index: int) -> str:
+    """Tesseract text of one page rendered at 300 dpi by pypdfium2."""
+    page = pdf[index]
+    bitmap = page.render(scale=_REREAD_DPI / 72)
+    image = bitmap.to_pil()
     with tempfile.TemporaryDirectory(prefix="wa-gate-page-") as tmp:
         png = Path(tmp) / "page.png"
-        try:
-            subprocess.run(
-                [
-                    "gs",
-                    "-q",
-                    "-dNOPAUSE",
-                    "-dBATCH",
-                    "-sDEVICE=png16m",
-                    "-r300",
-                    "-dFirstPage=1",
-                    "-dLastPage=1",
-                    f"-sOutputFile={png}",
-                    str(path),
-                ],
-                check=True,
-                capture_output=True,
-                timeout=60,
-            )
-            proc = subprocess.run(
-                ["tesseract", str(png), "stdout", "--psm", "6"],
-                check=True,
-                capture_output=True,
-                timeout=60,
-            )
-        except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
-            return None
-    return inspection_sentence_date(proc.stdout.decode("utf-8", "replace"))
+        image.save(png)
+        proc = subprocess.run(
+            ["tesseract", str(png), "stdout", "--psm", "6"],
+            check=True,
+            capture_output=True,
+            timeout=90,
+        )
+    return proc.stdout.decode("utf-8", "replace")
+
+
+def reread_date(path: Path, extract: Any) -> date | None:
+    """The visit date from a 300 dpi re-read. Pages stop once the date is found.
+
+    Rendering uses pypdfium2. Ghostscript is not called. A missing tesseract
+    or pypdfium2 raises; the caller does not keep the first OCR date instead.
+    """
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        chunks: list[str] = []
+        for index in range(len(pdf)):
+            chunks.append(_page_text_300(pdf, index))
+            found = extract("\n".join(chunks))
+            if found is not None:
+                return found
+        return None
+    finally:
+        pdf.close()
+
+
+def _iso_date(value: date | None) -> str:
+    return value.isoformat() if value is not None else "none"
 
 
 def pdf_text(path: Path) -> PdfRead:
@@ -528,6 +586,8 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         pdf_path: str | None = None,
         parsed_sections: str | None = None,
         cover_sections: str | None = None,
+        first_date: str | None = None,
+        reread_date: str | None = None,
     ) -> tuple[None, str]:
         note_skip(
             license_number,
@@ -538,6 +598,8 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
             pdf_path=pdf_path,
             parsed_sections=parsed_sections,
             cover_sections=cover_sections,
+            first_date=first_date,
+            reread_date=reread_date,
         )
         return None, reason
 
@@ -555,10 +617,6 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
     pages = read.page_count
     pdf_path = read.pdf_path or str(path)
     sentence = inspection_sentence_date(read.text) if read.text else None
-    if read.source == "ocr" and path is not None:
-        rendered = raster_sentence_date(path)
-        if rendered is not None:
-            sentence = rendered
     visit_date = sentence.isoformat() if sentence else None
     if read.skip_reason:
         return skip(read.skip_reason, visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
@@ -603,6 +661,16 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
             and same_license(license_number, sod_license)
             and check.sections
         ):
+            if read.source == "ocr":
+                agreed = reread_date(path, reread_full_report_date)
+                if agreed != full_date:
+                    return skip(
+                        "date_ocr_disagree",
+                        page_count=pages,
+                        pdf_path=pdf_path,
+                        first_date=_iso_date(full_date),
+                        reread_date=_iso_date(agreed),
+                    )
             result = {
                 "license_number": license_number,
                 "inspection_date": full_date.isoformat(),
@@ -656,6 +724,16 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("citations_unparsed", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     else:
         return skip("no citation count", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    if read.source == "ocr":
+        agreed = reread_date(path, inspection_sentence_date)
+        if agreed != sentence:
+            return skip(
+                "date_ocr_disagree",
+                page_count=pages,
+                pdf_path=pdf_path,
+                first_date=_iso_date(sentence),
+                reread_date=_iso_date(agreed),
+            )
     result = {
         "license_number": license_number,
         "inspection_date": sentence.isoformat(),
@@ -764,6 +842,8 @@ def passing_for_license(license_number: str, reports: list[dict[str, Any]]) -> d
         pdf_path=prior.get("pdf_path"),
         parsed_sections=prior.get("parsed_sections"),
         cover_sections=prior.get("cover_sections"),
+        first_date=prior.get("first_date"),
+        reread_date=prior.get("reread_date"),
     )
     return None
 
@@ -880,6 +960,7 @@ def print_plan(
         "no_visit_date_in_text",
         "citations_unparsed",
         "citation_count_mismatch",
+        "date_ocr_disagree",
     )
     extra = sorted(reason for reason in counts if reason not in named)
     for reason in [*named, *extra]:
@@ -892,6 +973,11 @@ def print_plan(
             detail = (
                 f"  parsed={item.get('parsed_sections') or '-'}  "
                 f"cover={item.get('cover_sections') or '-'}"
+            )
+        if item.get("first_date") is not None or item.get("reread_date") is not None:
+            detail += (
+                f"  first={item.get('first_date') or '-'}  "
+                f"reread={item.get('reread_date') or '-'}"
             )
         print(
             f"  {item['license_number']}  {when}  pages={_plan_pages(item)}  "
@@ -1029,6 +1115,7 @@ def main() -> None:
     )
     parser.add_argument("--workers", type=int, default=4)
     args = parser.parse_args()
+    require_tools()
     load_env()
     if args.local_pdf_root:
         local_pdf_root = Path(args.local_pdf_root).expanduser()

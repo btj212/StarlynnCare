@@ -150,9 +150,31 @@ def _long_letter(body: str) -> str:
 
 
 def _ocr_tools_ready() -> None:
-    missing = [name for name in ("ocrmypdf", "tesseract", "gs") if shutil.which(name) is None]
+    missing = [name for name in ("ocrmypdf", "tesseract") if shutil.which(name) is None]
+    try:
+        import pypdfium2  # noqa: F401
+    except ImportError:
+        missing.append("pypdfium2")
     if missing:
-        pytest.skip("OCR tools are not on PATH: " + ", ".join(missing))
+        pytest.skip("OCR tools are not installed: " + ", ".join(missing))
+
+
+def _path_without_gs(bin_dir: Path) -> str:
+    """PATH that can run ocrmypdf and tesseract, with no gs binary."""
+    bin_dir.mkdir(parents=True, exist_ok=True)
+    for name in ("ocrmypdf", "tesseract"):
+        src = shutil.which(name)
+        if src is None:
+            raise AssertionError(f"{name} is not installed")
+        link = bin_dir / name
+        if not link.exists():
+            link.symlink_to(src)
+    kept = [
+        entry
+        for entry in os.environ.get("PATH", "").split(":")
+        if entry and not (Path(entry) / "gs").exists()
+    ]
+    return f"{bin_dir}:{':'.join(kept)}"
 
 
 def _seed_cache(url: str, pdf: Path, cache: Path) -> Path:
@@ -1446,23 +1468,72 @@ class RoundFourCountTests(unittest.TestCase):
         self.assertEqual(found["page_count"], 19)
         self.assertNotEqual(found["citation_count"], 8)
 
-    def test_blue_skies_visit_date_is_the_full_inspection_sentence(self) -> None:
-        """The sentence says 07/29/2025. The letter date and a misread 07/23 are not the visit."""
+    def test_blue_skies_date_disagreement_is_not_stored_without_ghostscript(self) -> None:
+        """ocrmypdf reads 07/23 and the 300 dpi re-read reads 07/29. Neither date is stored.
+
+        Ghostscript is not on PATH. The re-read renders with pypdfium2. Writing
+        2025-07-23 would mean the first OCR date was kept.
+        """
+        from io import StringIO
+
         _ocr_tools_ready()
         self.assertEqual(
             _sha256(SKIES_PDF),
             "cd109007da869b5063db70a05cb6ce2c261cf54e660dc779378466fc0d756b6a",
         )
-        found = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
-        self.assertIsNotNone(found)
-        assert found is not None
-        self.assertEqual(found["inspection_date"], "2025-07-29")
-        self.assertNotEqual(found["inspection_date"], "2025-07-23")
-        self.assertEqual(found["citation_count"], 0)
-        self.assertEqual(found["source_text"], "ocr")
-        self.assertEqual(found["date_source"], "report")
-        self.assertEqual(found["page_count"], 1)
-        self.assertEqual(gate.skipped, [])
+        path = _path_without_gs(Path(self._tmp.name) / "nogs")
+        self.assertIsNone(shutil.which("gs", path=path))
+        self.assertIsNotNone(shutil.which("tesseract", path=path))
+        self.assertIsNotNone(shutil.which("ocrmypdf", path=path))
+        called: list[str] = []
+        real_run = gate.subprocess.run
+
+        def spy(args: object, *pos: object, **kwargs: object) -> object:
+            argv = list(args) if isinstance(args, (list, tuple)) else [str(args)]
+            called.append(Path(str(argv[0])).name)
+            return real_run(args, *pos, **kwargs)  # type: ignore[arg-type]
+
+        with mock.patch.dict(os.environ, {"PATH": path}):
+            with mock.patch.object(gate.subprocess, "run", side_effect=spy):
+                found = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
+        self.assertIsNone(found)
+        self.assertNotIn("gs", called)
+        self.assertIn("tesseract", called)
+        self.assertEqual(self._reasons("0000755587"), ["date_ocr_disagree"])
+        recorded = next(item for item in gate.skipped if item["license_number"] == "0000755587")
+        self.assertEqual(recorded["first_date"], "2025-07-23")
+        self.assertEqual(recorded["reread_date"], "2025-07-29")
+        self.assertIsNone(recorded["inspection_date"])
+        buffer = StringIO()
+        with mock.patch.object(gate.sys, "stdout", buffer):
+            gate.print_plan([], failing=1, candidates=1, group_a=1, group_b=0)
+        text = buffer.getvalue()
+        self.assertIn("date_ocr_disagree: 1", text)
+        self.assertIn("first=2025-07-23  reread=2025-07-29", text)
+        self.assertNotIn("2025-07-23  citations=", text)
+
+
+class ToolCheckTests(unittest.TestCase):
+    def test_missing_tesseract_stops_before_any_report_is_read(self) -> None:
+        """A missing tool exits non-zero and names the tool. No report is read."""
+
+        def which(name: str) -> str | None:
+            if name == "tesseract":
+                return None
+            return f"/usr/bin/{name}"
+
+        with mock.patch.object(gate.shutil, "which", side_effect=which):
+            with mock.patch.object(gate, "load_env", side_effect=AssertionError("ran")):
+                with mock.patch.object(gate, "plan", side_effect=AssertionError("ran")):
+                    with mock.patch.object(
+                        sys, "argv", ["backfill", "--inventory", "/does/not/exist.json"]
+                    ):
+                        with self.assertRaises(SystemExit) as caught:
+                            gate.main()
+        message = str(caught.exception)
+        self.assertIn("tesseract", message)
+        self.assertNotIn("ocrmypdf", message)
+        self.assertNotEqual(caught.exception.code, 0)
 
 
 if __name__ == "__main__":
