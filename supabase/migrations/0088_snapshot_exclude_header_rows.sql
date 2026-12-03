@@ -4,6 +4,11 @@
 -- in src/lib/facility/countableCitation.ts (HEADER_CITATION_CODE_PATTERN and
 -- EXCLUDED_CITATION_CODES). A null or blank code still counts.
 -- Trajectory series, heatmap, and pull quote are unchanged.
+-- A metric is null when fewer than 2 peers have a value or the peer group
+-- has no spread. Frequency is ordered only among peers with a value.
+-- Otherwise percent_rank is unchanged. The composite is the plain average
+-- of the non-null severity, repeat, and frequency figures. Severity is
+-- still required for a grade.
 
 -- A severity rank needs a real severity. When half or more of the peer
 -- group's findings in 36 months have no severity, no class, and no
@@ -215,16 +220,34 @@ begin
     from   raw_metrics
   ),
   ranked as (
+    -- Null when fewer than 2 peers have a value, or every peer with a
+    -- value has the same value. Otherwise (1 - percent_rank()) * 100,
+    -- lower raw value = better. Frequency orders only peers with a value.
     select id, sev_raw, rep_raw, freq_raw, traj_raw,
-           round((1 - percent_rank() over (order by sev_raw))  * 100)::int as sev_pct,
-           round((1 - percent_rank() over (order by rep_raw))  * 100)::int as rep_pct,
-           -- FIX: return NULL for facilities with no routine inspections rather
-           -- than letting NULL sort last (= worst rank) or coerce to 0 (= best).
-           -- The frontend renders a "no data" card when percentile is null.
-           case when freq_raw is not null
-                then round((1 - percent_rank() over (order by freq_raw nulls last)) * 100)::int
-                else null end                                                as freq_pct,
-           round((1 - percent_rank() over (order by traj_raw)) * 100)::int as traj_pct
+           case when count(sev_raw) over () < 2
+                  or min(sev_raw) over () = max(sev_raw) over ()
+                  or sev_raw is null
+                then null
+                else round((1 - percent_rank() over (order by sev_raw)) * 100)::int
+           end as sev_pct,
+           case when count(rep_raw) over () < 2
+                  or min(rep_raw) over () = max(rep_raw) over ()
+                  or rep_raw is null
+                then null
+                else round((1 - percent_rank() over (order by rep_raw)) * 100)::int
+           end as rep_pct,
+           case when count(freq_raw) over () < 2
+                  or min(freq_raw) over () = max(freq_raw) over ()
+                  or freq_raw is null
+                then null
+                else round((1 - percent_rank() over (partition by (freq_raw is null) order by freq_raw)) * 100)::int
+           end as freq_pct,
+           case when count(traj_raw) over () < 2
+                  or min(traj_raw) over () = max(traj_raw) over ()
+                  or traj_raw is null
+                then null
+                else round((1 - percent_rank() over (order by traj_raw)) * 100)::int
+           end as traj_pct
     from   raw_metrics
   )
   select r.sev_raw, r.rep_raw, r.freq_raw, r.traj_raw,
@@ -265,15 +288,14 @@ begin
   end if;
 
   -- ── 3. Grade ──────────────────────────────────────────
+  -- Severity is still required. The composite is the plain average of
+  -- whichever of severity, repeat, and frequency are non-null.
   if v_sev_pct is not null and v_has_insp then
-    -- When freq_pct is NULL (no routine inspections), compute composite
-    -- from severity + repeat only so the grade is not artificially inflated
-    -- by a missing metric being treated as "best".
-    v_composite := case
-      when v_freq_pct is not null
-      then round((v_sev_pct + v_rep_pct + v_freq_pct)::numeric / 3)::int
-      else round((v_sev_pct + v_rep_pct)::numeric / 2)::int
-    end;
+    v_composite := (
+      select round(avg(x))::int
+      from unnest(array[v_sev_pct, v_rep_pct, v_freq_pct]) as t(x)
+      where x is not null
+    );
     v_letter := case
       when v_composite >= 90 then 'A'
       when v_composite >= 80 then 'A−'

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A peer percentile is null when the group has no spread
+
+**Decided:** In the draft `facility_snapshot` (0088, not applied), each of severity, repeat, frequency, and trajectory is null when fewer than two peers have a value or every peer with a value is tied. Otherwise the figure stays `(1 - percent_rank()) * 100`. Frequency is ordered only among peers that have a value. The composite is the plain average of the non-null severity, repeat, and frequency figures, and there is no grade without a severity figure. On the page, a null figure says "No peer comparison". A null grade or composite does not print a letter.
+
+**Rejected:** Mid-rank. Treating a tie as 100. Printing a letter when the composite is missing.
+
+**Source:** Blake approved the narrow tie fix for PR 284. Draft `0088_tiefix_narrow_draft.sql`.
+
+---
+
 ## 2026-12-03 — A survey header is not a citation on the page
 
 **Decided:** Displayed citation counts skip `^[A-Z]0000$`, `C0010`, and `M9999` after trim and uppercase. A null or empty code still counts. The check is `isCountableCitation` in `src/lib/facility/countableCitation.ts`. Head counts use the matching PostgREST `or` filter in that file, because `NOT IN` drops nulls. Listing and sitemap eligibility stay on the raw rows (`regionsHubCount.ts` passes raw presence into `facilityListedInSitemap`; `stateCityCounts.ts` still means "has any row"). `0088_snapshot_exclude_header_rows.sql` is a draft and is not applied.
