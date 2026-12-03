@@ -86,6 +86,7 @@ export default function RootLayout({
             (function() {
               if (window.location.hostname !== 'www.starlynncare.com') return;
               if (window.location.pathname.indexOf('/admin') === 0) return;
+              if (window.location.pathname.indexOf('/internal') === 0) return;
               var s = document.createElement('script');
               s.async = true;
               s.src = 'https://analytics.ahrefs.com/analytics.js';
@@ -99,6 +100,7 @@ export default function RootLayout({
             (function() {
               if (window.location.hostname !== 'www.starlynncare.com') return;
               if (window.location.pathname.indexOf('/admin') === 0) return;
+              if (window.location.pathname.indexOf('/internal') === 0) return;
               // Skip obvious bots/crawlers to keep Clarity bounce/dwell metrics clean.
               // Dashboard filters (Clarity > Filters > IP / User Agent) handle the rest:
               //   - Add UA filters for: Googlebot, bingbot, AhrefsBot, SemrushBot, DataForSeo

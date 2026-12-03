@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-const DISALLOWED = ["/admin", "/admin/", "/api/", "/unlock", "/sign-in", "/preferences", "/unsubscribe"];
+const DISALLOWED = ["/admin", "/admin/", "/internal", "/internal/", "/api/", "/unlock", "/sign-in", "/preferences", "/unsubscribe"];
 
 /**
  * These agents may read the facility JSON. `/api/facilities/` is the longer
