@@ -6,6 +6,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
+import { nonTexasRecordsHeld } from "@/lib/facility/pageCopy";
 import { buildFacilityDescription, buildFacilityTitle, clipMetaDescription, reportablePercentile } from "@/lib/seo/meta";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { facilityDisplayName } from "@/lib/facility/aliases";
@@ -203,6 +204,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
           basisRecorded: profile.memoryCareBasis.recorded,
+          licenseType: facility.license_type,
           severityValue:
             (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.value ?? null
@@ -212,6 +214,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
               ? profile.snapshot?.metrics.severity.peer_median ?? null
               : null,
           windowMonths: profile.cfg.inspectionWindowMonths,
+          recordsHeld: nonTexasRecordsHeld({
+            stateCode: facility.state_code,
+            windowInspectionCount: profile.totals.inspections,
+            windowComplaintCount: facility.state_code === "WA" ? profile.windowComplaints : 0,
+            hiddenOlderCount: profile.hiddenOlderCount,
+            lightDates: profile.gateInspections.map((row) => row.date),
+          }),
         }),
   );
 

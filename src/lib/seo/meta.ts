@@ -3,7 +3,11 @@ import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
   BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
+  emptyWindowSummary,
   facilityPageNoun,
+  NO_INSPECTION_RECORDS_HELD,
+  OLDER_INSPECTIONS_HELD,
+  type InspectionRecordsHeld,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import {
@@ -360,12 +364,23 @@ export function buildFacilityRecordSentence(input: {
   lastCitationDate?: string | null;
   /** ISO date of the oldest inspection we hold. */
   earliestInspectionDate?: string | null;
+  /** Non-Texas. Distinguishes no rows from older visits. Omit to keep the previous sentence. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (
     input.stateCode &&
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     return texasRecentResultsSentence(texasRegulatorRecordUrl());
+  }
+  if (input.recordsHeld === "none") {
+    return input.licenseNumber
+      ? `${NO_INSPECTION_RECORDS_HELD} License ${input.licenseNumber}.`
+      : NO_INSPECTION_RECORDS_HELD;
+  }
+  if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    const line = emptyWindowSummary(input.lastInspected);
+    return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
   }
   if (input.inspectionCount < 1) {
     return input.licenseNumber
@@ -415,40 +430,66 @@ export function buildFacilityDescription(f: {
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
+  /** Non-Texas. When "older", an empty window is not "no inspection in the records we hold". */
+  recordsHeld?: InspectionRecordsHeld | null;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
 }): string {
   const inspectionCount = f.inspectionCount ?? 0;
+  const unpublishedTexas =
+    f.stateCode != null &&
+    texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
+  const cite = citationRecordPhrase({
+    stateCode: f.stateCode,
+    regulatorAbbr: f.agency,
+    windowCount: f.citationCount,
+    inspectionCount,
+    heldCount: f.heldCount,
+    olderCitation: f.olderCitation,
+    lastCitationDate: f.lastCitationDate,
+    earliestInspectionDate: f.earliestInspectionDate,
+  });
+  const emptyWindow =
+    !unpublishedTexas &&
+    (f.recordsHeld === "none" || f.recordsHeld === "older") &&
+    inspectionCount < 1;
   const citations =
-    inspectionCount < 1 &&
-    !(f.stateCode && texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount))
-      ? `no ${f.agency} inspection is in the records we hold`
-      : citationRecordPhrase({
-          stateCode: f.stateCode,
-          regulatorAbbr: f.agency,
-          windowCount: f.citationCount,
-          inspectionCount,
-          heldCount: f.heldCount,
-          olderCitation: f.olderCitation,
-          lastCitationDate: f.lastCitationDate,
-          earliestInspectionDate: f.earliestInspectionDate,
-        });
-  const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
+    f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas
+      ? emptyWindowSummary(f.lastInspected).replace(/\.$/, "")
+      : inspectionCount < 1 && !unpublishedTexas
+        ? `No ${f.agency} inspection is in the records we hold`
+        : cite;
+  const inspPart =
+    emptyWindow && f.recordsHeld === "older"
+      ? ""
+      : f.lastInspected
+        ? ` · last inspected ${f.lastInspected}`
+        : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
-  const reviewCta =
-    (f.reviewCount ?? 0) > 0
+  // No inspection rows means there is no record to open. The profile still
+  // shows the license number, type chip, and status in FacilityHero.
+  const noRows = f.recordsHeld === "none" && inspectionCount < 1 && !unpublishedTexas;
+  const licenseTail = " See its state license details on StarlynnCare.";
+  const reviewCta = noRows
+    ? licenseTail
+    : (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
-  const peer = weightedCitationsPerBedPhrase({
-    value: f.severityValue,
-    peerMedian: f.severityPeerMedian,
-    agencyShort: f.agency,
-    windowMonths: f.windowMonths,
-  });
+  const peer = emptyWindow
+    ? null
+    : weightedCitationsPerBedPhrase({
+        value: f.severityValue,
+        peerMedian: f.severityPeerMedian,
+        agencyShort: f.agency,
+        windowMonths: f.windowMonths,
+      });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
     basisRecorded: f.basisRecorded === true,
+    licenseType: f.licenseType,
   });
 
   if (peer) {
@@ -460,6 +501,7 @@ export function buildFacilityDescription(f: {
   const base = `${f.name} in ${f.city}, ${f.stateName} · ${citations}${inspPart}.`;
   const core = base + reviewCta;
   if (core.length >= MIN_DESC) return core;
+  if (noRows) return `${base}${licenseTail}`;
   return `${base} ${padNoun.charAt(0).toUpperCase()}${padNoun.slice(1)}. ${ctaSuffix}`;
 }
 
@@ -569,12 +611,16 @@ export function buildFacilityDirectAnswer(input: {
   facilityNoun?: string;
   /** When set and not Directed Care, the Arizona sentence does not use that license level. */
   azLicenseLevel?: string | null;
-  /** When set, "licensed memory care home" is used only if this is true. */
+  /** When set, a memory-care license noun is used only if this is true. */
   basisRecorded?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
   heldCount?: number | null;
   olderCitation?: boolean;
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
+  /** Non-Texas. "none" and "older" replace "on file yet" for an empty window. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionCount < 1 && !input.licenseNumber) return null;
 
@@ -593,6 +639,10 @@ export function buildFacilityDirectAnswer(input: {
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     record = texasRecentResultsSentence(texasRegulatorRecordUrl());
+  } else if (input.recordsHeld === "none" && input.inspectionCount < 1) {
+    record = NO_INSPECTION_RECORDS_HELD;
+  } else if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
   } else if (input.stateCode === "TX" && input.citationCount === 0) {
@@ -633,18 +683,27 @@ export function buildFacilityDirectAnswer(input: {
       : facilityPageNoun({
           stateCode: input.stateCode ?? "",
           basisRecorded: input.basisRecorded,
+          licenseType: input.licenseType,
         }));
   const basisNote =
     input.basisRecorded === false ? ` ${BASIS_NOT_RECORDED_SENTENCE}` : "";
 
-  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
+  const noRows = input.recordsHeld === "none" && input.inspectionCount < 1;
+  const licenseTail =
+    "Its state license details are on this page; StarlynnCare does not take referral fees.";
+  const recordTail = noRows
+    ? licenseTail
+    : "Read the dated inspection record on this page; StarlynnCare does not take referral fees.";
+  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} ${recordTail}`;
   const words = wordCount(base);
   let body = base;
-  if (words < 40) {
+  if (!noRows && words < 40) {
     const padded = `${base} Compare it with nearby homes using the same ${input.regulatorAbbr} source.`;
     body = wordCount(padded) <= 70 ? padded : base;
-  } else if (words > 60) {
+  } else if (!noRows && words > 60) {
     body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} The inspection record is on this page.`;
+  } else if (noRows && words > 60) {
+    body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} ${licenseTail}`;
   }
   return `${body}${basisNote}`;
 }

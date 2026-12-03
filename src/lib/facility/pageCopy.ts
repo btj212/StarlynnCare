@@ -1,8 +1,10 @@
-import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
+import { inspectionInProfileWindow } from "@/lib/facility/citationWindow";
 import {
   TEXAS_RECENT_RESULTS,
   texasRecentResultsUnpublished,
 } from "@/lib/facility/texasRecord";
+import { todayIsoDate } from "@/lib/data/inspectionDates";
+import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 
 /**
  * Facility-page sentences that name a citation, a license noun, or a peer
@@ -31,6 +33,57 @@ export type CitationRecordInput = {
   earliestInspectionDate?: string | null;
 };
 
+/** A non-Texas home whose light list and older-visit count are both empty. */
+export const NO_INSPECTION_RECORDS_HELD =
+  "We don't hold any inspection records for this home.";
+
+/**
+ * A non-Texas home whose visits are all older than the 3-year window.
+ * Names that the visits exist, so a window of zero is not a clean inspection.
+ */
+export const OLDER_INSPECTIONS_HELD =
+  "No inspections in the last 3 years. The visits we hold are older.";
+
+export type InspectionRecordsHeld = "none" | "older" | "window";
+
+/**
+ * Distinguish "no inspection rows" from "older visits only" using counts
+ * the profile already loaded. Texas callers skip this and keep their own line.
+ */
+export function inspectionRecordsHeld(input: {
+  windowInspectionCount: number;
+  windowComplaintCount: number;
+  hiddenOlderCount: number;
+  lightDates: readonly (string | null | undefined)[];
+  today?: string;
+}): InspectionRecordsHeld {
+  const today = input.today ?? todayIsoDate();
+  const lightDates = input.lightDates.filter((date): date is string => Boolean(date));
+  const lightInWindow = lightDates.some((date) => inspectionInProfileWindow(date, today));
+  if (
+    input.windowInspectionCount > 0 ||
+    input.windowComplaintCount > 0 ||
+    lightInWindow
+  ) {
+    return "window";
+  }
+  if (input.hiddenOlderCount > 0 || lightDates.length > 0) return "older";
+  return "none";
+}
+
+/** Undefined for Texas, so Texas copy stays on its own branch. */
+export function nonTexasRecordsHeld(input: {
+  stateCode: string;
+  windowInspectionCount: number;
+  windowComplaintCount: number;
+  hiddenOlderCount: number;
+  lightDates: readonly (string | null | undefined)[];
+  today?: string;
+}): InspectionRecordsHeld | undefined {
+  if (input.stateCode.toUpperCase() === "TX") return undefined;
+  return inspectionRecordsHeld(input);
+}
+
 export function formatCopyDate(iso: string): string {
   return formatInspectionListDate(iso, "day");
 }
@@ -55,6 +108,15 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
   const windowPhrase = `${n} ${noun} in the last 3 years`;
   const last = input.lastCitationDate ? formatCopyDate(input.lastCitationDate) : null;
 
+  // An empty 3-year window is not "0 citations". "Last citation" names a
+  // deficiency row. A date with no row is an inspection date.
+  if (input.inspectionCount < 1 && n === 0 && state.toUpperCase() !== "TX" && input.heldCount !== 0) {
+    if (input.olderCitation === true && last) {
+      return `No inspections in the last 3 years. Last citation ${last}`;
+    }
+    return "No inspections in the last 3 years";
+  }
+
   if (input.heldCount === 0 && n === 0) {
     if (input.earliestInspectionDate) {
       return `No citations in the ${input.regulatorAbbr} records we hold since ${formatCopyDate(input.earliestInspectionDate)}`;
@@ -71,7 +133,36 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
 const ASSISTED_LIVING_NOUN = new Set(["CO", "UT", "IL", "MN"]);
 
 /**
- * "licensed memory care home" only when a state-file basis is recorded.
+ * States whose recorded basis is a memory-care license or certification.
+ * Arizona Directed Care and Washington's contract wording are separate nouns.
+ * A secure-bed count, a directory, or a training flag is not this set.
+ */
+const MEMORY_CARE_LICENSE_NOUN = new Set(["MN", "OR", "TX"]);
+
+/**
+ * Utah license noun from the stored license_type. Assisted living is used
+ * only when that type says so. An empty type does not invent one.
+ */
+export function utahStoredLicenseNoun(licenseType: string | null | undefined): string {
+  const type = licenseType?.trim() ?? "";
+  if (/assisted living/i.test(type)) return "licensed assisted living home";
+  if (/nursing care/i.test(type)) return "licensed nursing care facility";
+  if (/^hospital$/i.test(type)) return "licensed hospital";
+  if (type) return `licensed ${type.charAt(0).toLowerCase()}${type.slice(1)}`;
+  return "licensed home";
+}
+
+/** Verdict and meta line when every visit we hold is outside the 3-year window. */
+export function emptyWindowSummary(lastInspected: string | null | undefined): string {
+  if (lastInspected) {
+    return `No inspections in the last 3 years. Last inspected ${lastInspected}.`;
+  }
+  return "No inspections in the last 3 years.";
+}
+
+/**
+ * "licensed memory care home" only for a state memory-care license
+ * (Minnesota ALDC, Oregon's endorsement, Texas Alzheimer certification).
  * Otherwise the state's license noun.
  */
 export function facilityPageNoun(input: {
@@ -79,6 +170,8 @@ export function facilityPageNoun(input: {
   basisRecorded: boolean;
   /** Caller already resolved a license noun (Arizona Personal Care, for example). */
   licenseNoun?: string | null;
+  /** Stored facilities.license_type. Utah uses it so secure beds do not name a care type. */
+  licenseType?: string | null;
 }): string {
   const supplied = input.licenseNoun?.trim();
   if (supplied) return supplied;
@@ -87,7 +180,8 @@ export function facilityPageNoun(input: {
     if (code === "AZ") return "Directed Care licensed home";
     if (code === "WA") return "licensed home that may serve residents with dementia";
     if (code === "PA") return "licensed personal care or assisted living home";
-    return "licensed memory care home";
+    if (MEMORY_CARE_LICENSE_NOUN.has(code)) return "licensed memory care home";
+    if (code === "UT") return utahStoredLicenseNoun(input.licenseType);
   }
   if (code === "CA") return "state-licensed residential care home for the elderly (RCFE)";
   if (ASSISTED_LIVING_NOUN.has(code)) return "state-licensed assisted living home";
