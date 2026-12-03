@@ -1,3 +1,5 @@
+Note (Dec 2, 2026): this document was written under the older memory-care listing rule. The current listing goal is in CLAUDE.md. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
 # Phase B — CDSS CCLD Reconnaissance
 
 **Status:** Awaiting Blake's approval before Phase C (scraper code) starts.

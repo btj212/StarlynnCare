@@ -87,7 +87,7 @@ AFHs set `wa_afh_residential_flag = true` → no street view, no exterior photo.
 - `wa_signal_memory_care_cert.py` — writes `wa_memory_care_certified`
 - `wa_signal_sdcp.py` — writes `wa_earc_sdc_contracted`
 - `wa_signal_dementia_specialty.py` — retired. Do not run. ArcGIS `Speciality` is raw data on `wa_dementia_specialty` and is not a memory-care signal
-- `recompute_publishable.py` — Washington `serves_memory_care` is Memory Care Certified, a Specialized Dementia Care contract, or `mc_program_confirmed`. Not the dementia specialty
+- `recompute_publishable.py` — Washington `serves_memory_care` is Memory Care Certified, a Specialized Dementia Care contract, or `mc_program_confirmed`. Not the dementia specialty. Those signals are the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Display tiers (2026-11-27)
 

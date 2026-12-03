@@ -1,3 +1,5 @@
+Note (Dec 2, 2026): this audit was written under the older memory-care listing rule. The current listing goal is in CLAUDE.md. Under it, whether these 6 nursing facilities are listed depends on whether their pages add inspection value; not yet checked.
+
 # Oregon Pipeline Audit
 
 **Date:** 2026-05-10  

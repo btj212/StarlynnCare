@@ -11,6 +11,10 @@
 universe for a state's Assisted Living tier, then apply tiered signal detection to
 determine which facilities serve memory care residents and which should be published.
 
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+
+The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
 Benefits:
 - Catches facilities that name themselves generically but specialise in dementia care
 - Ensures new chain relationships or directory listings surface automatically
@@ -31,6 +35,8 @@ Benefits:
 7. Content Generation   — AI summaries, tour questions (publishable facilities only)
 8. Streetview Fetch     — photo_url for publishable facilities
 ```
+
+The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ---
 
@@ -103,7 +109,7 @@ Tier 3 → `mc_review_status = 'needs_review'`.
 ## State Freshness Gates
 
 Non-CA states require at least one inspection within a freshness window to be
-publishable. CA has full CDSS coverage so no gate is applied.
+publishable. CA has full CDSS coverage so no gate is applied. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 | State | Freshness Gate | Rationale |
 |---|---|---|
@@ -135,7 +141,7 @@ See `_FRESHNESS_MONTHS` constant in `scrapers/recompute_publishable.py`.
 | Inspections | OHA LTC portal | ~10K records ingested; severity mapping fixed May 2026 |
 | Deficiencies | OHA structured data | Fixed; re-ingested May 2026 |
 | History | 3–5 years | Standard |
-| Notes | AFHs (≤5 beds) dominate; families unlikely to choose them for MC → publishable gate filters most |
+| Notes | AFHs (≤5 beds) dominate; families unlikely to choose them for MC → publishable gate filters most. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
 
 ### Washington (WA)
 | Layer | Source | Status |
@@ -162,7 +168,7 @@ See `_FRESHNESS_MONTHS` constant in `scrapers/recompute_publishable.py`.
 | Inspections | HHSC TULIP | Present for Alzheimer-certified facilities |
 | Deficiencies | HHSC structured data | Present |
 | History | 2–4 years | Shallow–Standard |
-| Notes | Only Alzheimer-certified facilities are currently publishable |
+| Notes | Only Alzheimer-certified facilities are currently publishable. Alzheimer certification is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
 
 ---
 

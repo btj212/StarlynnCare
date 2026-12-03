@@ -91,6 +91,7 @@ Tell the story, not just the diff. The reader is smart but not deeply technical 
 
 ## Project Context
 
+- **Listing goal:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 - **Stack:** Next.js (App Router) / React / TypeScript / Tailwind CSS / Vercel
 - **Database:** Supabase (Postgres) — accessed via `@/lib/supabase/server` for server reads and direct `psycopg` from Python ingest scripts.
 - **Deployment:** Vercel. `main` branch auto-deploys to production. Preview deploys on PRs.

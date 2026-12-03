@@ -72,7 +72,7 @@ Expected outcome (live as of 2026-04-19):
 
 Memory-care identification uses Pass 1 (name regex). After Phase D runs the
 CDSS citation scraper, §87705/§87706 citations will promote more facilities.
-Only `publishable = true` facilities appear on the public site.
+Only `publishable = true` facilities appear on the public site. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Memory-care disclosure smoke test (read-only)
 
@@ -96,6 +96,8 @@ migration `0002_alameda_beachhead.sql`. Keep the script for CA SNF re-ingest
 if we later need to enrich CCRC records with CMS star ratings.
 
 ## Oregon / Minnesota / Washington (memory-care roster + inspections)
+
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
 Shared HTTP helpers: [`_http_helpers.py`](./_http_helpers.py) (User-Agent, CSRF, ASP.NET ViewState).
 

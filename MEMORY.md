@@ -6,6 +6,14 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-02 — Listing goal
+
+**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
+**Source:** Owner, 2026-12-02.
+
+---
+
 ## 2026-12-03 — The older-inspections footnote names the hidden years
 
 **Decided:** The footnote uses the oldest and newest calendar years of visits dated before the three-year window. One year stays "from 2021". A span says "from 2021 to 2023". Those years come from the light inspection list the profile already loads. When that list is cut off at 500 and hidden visits remain, one `inspection_date` min/max read supplies the span. "is" is for one inspection. A count of 0 renders nothing.

@@ -76,6 +76,7 @@ Apply this pattern to any script that resolves facility IDs in a loop.
 The facilities table requires a non-null `mc_review_status`. Non-MCE facilities need a value
 too. Use `auto_published` as the universal default (the actual publishable gate is
 `serves_memory_care`, not this field — it only blocks on `reviewed_reject`).
+`serves_memory_care` is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### 7. Warning flags must not set `serves_memory_care = true`
 

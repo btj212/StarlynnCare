@@ -1,3 +1,5 @@
+Note (Dec 2, 2026): this document was written under the older memory-care listing rule. The current listing goal is in CLAUDE.md. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
 # Firecrawl Pilot Results
 
 **Branch:** `cursor/firecrawl-pilot` (v1) → `cursor/firecrawl-pilot-v2` (v2 + pricing)
