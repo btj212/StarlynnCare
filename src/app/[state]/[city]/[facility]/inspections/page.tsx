@@ -22,7 +22,8 @@ import { profileRobotsNoindex } from "@/lib/quality/gate";
 import { buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { stateFromSlug } from "@/lib/states";
-import { OlderVisits, VISIBLE_VISITS } from "@/components/facility/profile/OlderVisits";
+import { OlderVisits } from "@/components/facility/profile/OlderVisits";
+import { PROFILE_VISIBLE_VISITS } from "@/lib/facility/citationWindow";
 
 export const revalidate = 3600;
 export const maxDuration = 60;
@@ -187,7 +188,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                 }
               />
               <div className="space-y-6">
-                {inspections.slice(0, VISIBLE_VISITS).map((insp) => {
+                {inspections.slice(0, PROFILE_VISIBLE_VISITS).map((insp) => {
                   const defs = deficienciesByInspection.get(insp.id) ?? [];
                   return (
                     <section
@@ -212,8 +213,8 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                     </section>
                   );
                 })}
-                <OlderVisits count={Math.max(0, inspections.length - VISIBLE_VISITS)}>
-                  {inspections.slice(VISIBLE_VISITS).map((insp) => {
+                <OlderVisits count={Math.max(0, inspections.length - PROFILE_VISIBLE_VISITS)}>
+                  {inspections.slice(PROFILE_VISIBLE_VISITS).map((insp) => {
                     const defs = deficienciesByInspection.get(insp.id) ?? [];
                     return (
                       <section

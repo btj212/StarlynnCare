@@ -14,7 +14,8 @@ import {
 } from "./inspectionBlocks";
 import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
-import { OlderVisits, VISIBLE_VISITS } from "./OlderVisits";
+import { PROFILE_VISIBLE_VISITS } from "@/lib/facility/citationWindow";
+import { OlderVisits } from "./OlderVisits";
 
 function ExpandedRow({
   insp,
@@ -340,7 +341,7 @@ export function FacilityFullInspections({
           )
         ) : (
           <div className="overflow-hidden rounded-[18px] border border-clearing-rule-2 bg-clearing-card shadow-[var(--shadow-card)]">
-            {inspections.slice(0, VISIBLE_VISITS).map((insp) => (
+            {inspections.slice(0, PROFILE_VISIBLE_VISITS).map((insp) => (
               <InspectionItem
                 key={insp.id}
                 insp={insp}
@@ -362,8 +363,8 @@ export function FacilityFullInspections({
                 </a>
               </p>
             ) : null}
-            <OlderVisits count={Math.max(0, inspections.length - VISIBLE_VISITS)}>
-              {inspections.slice(VISIBLE_VISITS).map((insp) => (
+            <OlderVisits count={Math.max(0, inspections.length - PROFILE_VISIBLE_VISITS)}>
+              {inspections.slice(PROFILE_VISIBLE_VISITS).map((insp) => (
                 <InspectionItem
                   key={insp.id}
                   insp={insp}
