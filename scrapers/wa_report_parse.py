@@ -6,7 +6,10 @@ cites. One requirement is one citation row, even when "This requirement was
 not met" appears twice under that rule or the same rule is restated later
 in the report. The day is inside the PDF. A scanned page with no text is
 left unknown. A consultation that the letter says was not cited is a count
-of zero. A guessed zero is not used for a file we could not read.
+of zero. A letter that says "found no deficiencies" is a count of zero only
+when that letter has no "This requirement was not met" block and no WAC 388-
+citation. The other clean phrases are unchanged. A guessed zero is not used
+for a file we could not read.
 """
 
 from __future__ import annotations
@@ -32,6 +35,12 @@ _BOILERPLATE = re.compile(
     re.IGNORECASE,
 )
 _FOLDER_LICENSE = re.compile(r"/(?:AF|BH)/(\d+)/", re.IGNORECASE)
+# The same spacing the letters use: "found no deficiencies", across a line break.
+_FOUND_NO_DEFICIENCIES = re.compile(r"\bfound\s+no\s+deficiencies\b", re.IGNORECASE)
+# Any WAC 388- citation, including one the not-met parser did not turn into a row.
+_WAC_388 = re.compile(r"WAC\s*388\s*-", re.IGNORECASE)
+# Below this, the text layer is a footer or a scan. It is not a clean visit.
+MIN_READABLE_CHARS = 180
 
 
 @dataclass(frozen=True)
@@ -122,10 +131,20 @@ def _license(text: str) -> str | None:
 
 
 def _count(text: str, citations: tuple[tuple[str, str], ...]) -> int | None:
-    if len(_readable_body(text)) < 180:
+    if len(_readable_body(text)) < MIN_READABLE_CHARS:
         return None
+    found_none = _FOUND_NO_DEFICIENCIES.search(text or "") is not None
+    has_wac = _WAC_388.search(text or "") is not None
+    has_not_met = _NOT_MET.search(text or "") is not None
+    # The phrase does not erase a citation. The parsed count is the not-met
+    # rows. When that count is zero but a WAC 388- citation or a not-met line
+    # is still in the letter, the visit stays unknown rather than clean.
+    if found_none and (citations or has_wac or has_not_met):
+        return len(citations) or None
     if citations:
         return len(citations)
+    if found_none:
+        return 0
     not_cited = re.search(r"not cited", text, re.IGNORECASE)
     # The colon sits against a line break, so a trailing word boundary never matches.
     consultation = re.search(r"\bConsultation:", text)
