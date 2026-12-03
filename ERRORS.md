@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — Next 16.2.6 fails the build when Google returns an extensionless font URL
+
+**What went wrong:** The Vercel build of this branch failed twice with `next/font/google queries have exactly one entry` while loading Inter Tight. Google Fonts returned an extensionless `/l/font?kit=` URL. Next 16.2.6's Turbopack font loader splits that URL on `&` and then cannot find the font file. Re-running the same commit failed the same way. The sibling-label change does not touch fonts.
+
+**What worked instead:** Upgrade `next` and `eslint-config-next` to 16.4.3, the release that accepts that font URL. The layout and the three font families stay as they are. `next build` compiles. Do not self-host the fonts to get around this.
+
+**Source:** Review of PR 289, round 11. Vercel deployments `dpl_4iqzwco6KFVqwJCt97x95SoBLSix` and `dpl_CnGQDXbZ2yqnh56n8yrH8iFmSq6h`. No database write.
+
+---
+
 ## 2026-12-03 — server-only on the Supabase server module breaks the test scripts
 
 **What went wrong:** `import "server-only"` at the top of `src/lib/supabase/server.ts` throws under `tsx`. `scripts/test_mc_cohorts.ts` imports `src/lib/facility/draftCohorts.ts`, which imports `getServiceClient` from that module. Node resolves the package's default export, and `node_modules/server-only/index.js` throws "This module cannot be imported from a Client Component module."
