@@ -2,8 +2,13 @@
 
 The forms page (AFHForms / BHForms) posts the month and the PDF address.
 The citation count is the number of distinct WAC requirements the letter
-cites. A requirement is the parent section, such as 388-76-10475.
-Subsections of that section (-2-a, (1), a glued extra digit) count once.
+cites. A requirement is the parent section: 388-76 or 388-78 with 5 or 6
+digits (388-76-10475, 388-76-101632), 388-78A with 4 to 6 digits
+(388-78A-2484), or 388-112A with 4 digits (388-112A-0400). A suffix after
+a hyphen or a parenthesis (-2-a, (3)(a)) collapses to that parent. A
+six-digit section is its own parent, not a subsection of the five-digit
+prefix. 388-78 without the A is the OCR form of these chapters, kept so a
+duplicate page can still be matched to the cover list.
 One requirement is one citation row, even when "This requirement was
 not met" appears twice under that rule or the same rule is restated later
 in the report. When the letter lists the corrected requirements, that
@@ -25,11 +30,13 @@ from dataclasses import dataclass
 from datetime import date, datetime
 
 
-# Adult family home codes look like 388-76-10220. Assisted-living codes
-# look like 388-78A-2484. A 388-112A training header stays inside the
-# previous requirement, which is how the Asis reports are already counted.
+# Adult family home sections are 388-76-10475 or 388-76-101632. Assisted
+# living sections are 388-78A-2484 (four digits in the published chapter).
+# Training sections are 388-112A-0400. Each of those is its own requirement.
+_SECTION_SRC = r"(?:388-112A-\d{4}|388-78A-\d{4,6}|388-7[68]-\d{5,6})(?!\d)"
+_SECTION_RE = re.compile(_SECTION_SRC, re.IGNORECASE)
 _WAC_HEADER = re.compile(
-    r"^WAC\s+(\d{3}-\d{2}[A-Za-z]?-\d+)\b\s*(.*)$",
+    rf"^WAC\s+(?P<code>{_SECTION_SRC})\b(?P<title>.*)$",
     re.IGNORECASE,
 )
 _NOT_MET = re.compile(r"This requirement was not met", re.IGNORECASE)
@@ -180,7 +187,7 @@ def citation_text_unparsed(text: str, citation_count: int | None) -> bool:
 
 # OCR often reads the SOD header as "VAC". Only the follow-up path uses this.
 _SOD_HEADER = re.compile(
-    r"^[WV]AC\s+(\d{3}-\d{2}[A-Za-z]?-\d+)\b\s*(.*)$",
+    rf"^[WV]AC\s+(?P<code>{_SECTION_SRC})\b(?P<title>.*)$",
     re.IGNORECASE,
 )
 _FULL_REPORT_DATED = re.compile(
@@ -222,14 +229,14 @@ def followup_citations(text: str) -> tuple[tuple[str, str], ...]:
     return _cited_wacs(text, _SOD_HEADER)
 
 
-# A parent section is 388-76-10475 or 388-78-10475. The five digits are the
-# requirement. A subsection suffix, and a 7 OCR'd as a slash, are not new rows.
-_PARENT_WAC = re.compile(r"388-7[68]-\d{5}")
 # Later SOD pages often OCR as "@ WAC", "(3)wac", "aD IAC", or "G)me 388-76-".
+# The code has to sit at the start of the line. A mention later in a sentence
+# is a cross-reference, not a heading.
 _LOOSE_HEADER = re.compile(
-    r"^.{0,16}?(?:[WVI]AC\s+)?(388-7[68]-\d{5,8})\b\s*(.*)$",
+    rf"^(?P<prefix>.{{0,16}}?)(?:[WVI]AC\s+)?(?P<code>{_SECTION_SRC})\b(?P<title>.*)$",
     re.IGNORECASE,
 )
+_TITLE_WORDS = re.compile(r"[A-Za-z]{3,}")
 _COVER_LIST = re.compile(
     r"deficiencies for the following licensing laws and regulations were\s+"
     r"corrected\s*:\s*(.{0,1800}?)(?:The Department staff|If you have any questions|Sincerely)",
@@ -252,15 +259,45 @@ class CitationCrossCheck:
     cover: tuple[str, ...] | None
 
 
+def _canonical_section(raw: str) -> str:
+    """388-112a-0400 and 388-78a-2484 use the chapter's capital letter."""
+
+    def _upper(match: re.Match[str]) -> str:
+        return match.group(1) + match.group(2).upper()
+
+    return re.sub(r"(\d)([A-Za-z])", _upper, raw)
+
+
 def _parent_of(token: str) -> str | None:
-    match = re.search(r"(388-7[68]-)(\d{5})", token or "")
+    """The parent section. A suffix splits only at a hyphen or a parenthesis.
+
+    388-76-101632-1 is 388-76-101632. 388-76-10475-2-d and 388-76-10475(3)(a)
+    are 388-76-10475. 101632 is not trimmed back to 10163.
+    """
+    match = _SECTION_RE.search(token or "")
     if not match:
         return None
-    return f"{match.group(1)}{match.group(2)}"
+    return _canonical_section(match.group(0))
+
+
+def _section_number(code: str) -> str:
+    match = re.search(r"-(\d+)$", code or "")
+    return match.group(1) if match else ""
 
 
 def _one_digit_apart(left: str, right: str) -> bool:
     return len(left) == len(right) and sum(a != b for a, b in zip(left, right)) == 1
+
+
+def _near_duplicate(left: str, right: str) -> bool:
+    """One OCR digit. A 6-digit section is not a twin of its 5-digit prefix."""
+    longer = _section_number(left)
+    shorter = _section_number(right)
+    if len(shorter) > len(longer):
+        longer, shorter = shorter, longer
+    if shorter and longer != shorter and longer.startswith(shorter):
+        return False
+    return _one_digit_apart(left, right)
 
 
 def _title_letters(title: str) -> str:
@@ -276,44 +313,84 @@ def _titles_near(left: str, right: str) -> bool:
     return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b)) <= 2
 
 
-def cover_letter_sections(text: str) -> frozenset[str] | None:
-    """Parent sections in "deficiencies for the following ... were corrected:".
-
-    None when that sentence is not in the letter. 388-112A training codes
-    are not requirements on these counts. A slash that OCR put in place of
-    the 7 in 388-76 is read back as 7.
-    """
+def _cover_blob(text: str) -> str | None:
     match = _COVER_LIST.search(text or "")
     if match is None:
         return None
+    # A slash standing in for the 7 of 388-76 ("388-/6") is read back as 7.
+    # A slash inserted in front of 76 ("388-/76") is removed after that, so
+    # the repair does not become 388-776.
     blob = re.sub(r"-/+", "-7", match.group(1))
-    blob = re.sub(r"\s+", "", blob)
-    return frozenset(_PARENT_WAC.findall(blob))
+    blob = blob.replace("388-776-", "388-76-")
+    return re.sub(r"\s+", "", blob)
+
+
+def cover_letter_sections(text: str) -> frozenset[str] | None:
+    """Parent sections in "deficiencies for the following ... were corrected:".
+
+    None when that sentence is not in the letter. The same parent rule as the
+    body. A bare 5- or 6-digit number, with no chapter printed, is an adult
+    family home section (388-76). 388-112A and 388-78A are printed with the
+    chapter. A number that is already the tail of a full section id is not
+    counted a second time.
+    """
+    blob = _cover_blob(text)
+    if blob is None:
+        return None
+    found: set[str] = set()
+    spans: list[tuple[int, int]] = []
+    for match in _SECTION_RE.finditer(blob):
+        parent = _parent_of(match.group(0))
+        if parent is None:
+            continue
+        found.add(parent)
+        spans.append((match.start(), match.end()))
+    for match in re.finditer(r"(?<!\d)(\d{5,6})(?!\d)", blob):
+        if any(start <= match.start() < end for start, end in spans):
+            continue
+        found.add(f"388-76-{match.group(1)}")
+    return frozenset(found)
+
+
+def _is_heading(match: re.Match[str]) -> bool:
+    """A heading has a title. A bare code, or a comma-separated cover list, does not."""
+    title = (match.group("title") or "").strip()
+    if _SECTION_RE.search(title):
+        return False
+    if _TITLE_WORDS.search(title) is None:
+        return False
+    return True
+
+
+def _headings_before_not_met(
+    text: str,
+    header: re.Pattern[str],
+) -> list[tuple[str, str]]:
+    """Every heading since the previous not-met line, when this line is one.
+
+    Several requirements are printed, then one "This requirement was not met"
+    closes the group. A cross-reference inside a sentence is not a heading,
+    so it is not part of the group.
+    """
+    pending: list[tuple[str, str]] = []
+    cited: list[tuple[str, str]] = []
+    for raw in (text or "").splitlines():
+        line = raw.strip()
+        match = header.match(line)
+        if match is not None and _is_heading(match):
+            parent = _parent_of(match.group("code"))
+            if parent is not None:
+                pending.append((parent, match.group("title").strip()[:300]))
+            continue
+        if pending and _NOT_MET.search(line):
+            cited.extend(pending)
+            pending = []
+    return cited
 
 
 def _not_met_parents(text: str) -> list[tuple[str, str]]:
     """Not-met headers as parent sections, including a short OCR prefix."""
-    lines = (text or "").splitlines()
-    headers: list[tuple[int, str, str]] = []
-    for index, line in enumerate(lines):
-        match = _LOOSE_HEADER.match(line.strip())
-        if not match:
-            continue
-        parent = _parent_of(match.group(1))
-        if parent is None:
-            continue
-        title = match.group(2).strip()
-        # The cover letter is one line of comma-separated codes, not a block.
-        if _PARENT_WAC.search(title):
-            continue
-        headers.append((index, parent, title))
-    cited: list[tuple[str, str]] = []
-    for position, (index, code, title) in enumerate(headers):
-        end = headers[position + 1][0] if position + 1 < len(headers) else len(lines)
-        block = "\n".join(lines[index:end])
-        if _NOT_MET.search(block):
-            cited.append((code, title))
-    return cited
+    return _headings_before_not_met(text, _LOOSE_HEADER)
 
 
 def cross_check_citations(text: str) -> CitationCrossCheck:
@@ -330,7 +407,7 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
     rewritten: list[tuple[str, str]] = []
     for code, title in _not_met_parents(text):
         if cover is not None and code not in cover:
-            near = [other for other in cover if _one_digit_apart(code, other)]
+            near = [other for other in cover if _near_duplicate(code, other)]
             if len(near) == 1:
                 code = near[0]
         rewritten.append((code, title))
@@ -356,7 +433,7 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
     unresolved = False
     for index, left in enumerate(ordered):
         for right in ordered[index + 1 :]:
-            if _one_digit_apart(left, right) and _titles_near(titles[left], titles[right]):
+            if _near_duplicate(left, right) and _titles_near(titles[left], titles[right]):
                 unresolved = True
     cover_tuple = None if cover is None else tuple(sorted(cover))
     parsed = tuple(ordered)
@@ -383,28 +460,55 @@ def statement_header_dates(text: str) -> frozenset[date]:
     return frozenset(found)
 
 
+def supplement_missing_sections(
+    primary: CitationCrossCheck,
+    extra_text: str,
+) -> CitationCrossCheck:
+    """Add a cover-list section the first read missed when a second read found it.
+
+    Used when ocrmypdf drops a heading that the 300 dpi render still has.
+    A code the cover does not list is not added. The result is stored only
+    when the combined set is the cover set.
+    """
+    if primary.cover is None or not (set(primary.parsed) < set(primary.cover)):
+        return primary
+    extra = cross_check_citations(extra_text)
+    titles = {code: title for code, title in primary.titles}
+    ordered = list(primary.parsed)
+    seen = set(ordered)
+    for code, title in (*extra.titles, *((code, "") for code in extra.parsed)):
+        if code not in set(primary.cover) or code in seen:
+            continue
+        seen.add(code)
+        ordered.append(code)
+        titles.setdefault(code, title)
+    cover = primary.cover
+    paired = tuple((code, titles.get(code, "")) for code in ordered)
+    unresolved = False
+    for index, left in enumerate(ordered):
+        for right in ordered[index + 1 :]:
+            if _near_duplicate(left, right) and _titles_near(titles.get(left, ""), titles.get(right, "")):
+                unresolved = True
+    if unresolved or set(ordered) != set(cover):
+        return CitationCrossCheck(None, paired, "citation_count_mismatch", tuple(ordered), cover)
+    return CitationCrossCheck(tuple(ordered), paired, None, tuple(ordered), cover)
+
+
 def _cited_wacs(
     text: str,
     header: re.Pattern[str] | None = None,
 ) -> tuple[tuple[str, str], ...]:
     pattern = header or _WAC_HEADER
-    lines = text.splitlines()
-    headers: list[tuple[int, str, str]] = []
-    for index, line in enumerate(lines):
-        match = pattern.match(line.strip())
-        if match:
-            headers.append((index, match.group(1), match.group(2).strip()))
     cited: list[tuple[str, str]] = []
     seen: set[str] = set()
-    for position, (index, code, title) in enumerate(headers):
-        end = headers[position + 1][0] if position + 1 < len(headers) else len(lines)
-        block = "\n".join(lines[index:end])
+    for code, title in _headings_before_not_met(text, pattern):
         label = f"WAC {code}"
         # A repeated rule is one stored citation row. Asis repeats the
         # not-met line inside one rule. Blue Orchid restates two rules.
-        if _NOT_MET.search(block) and label not in seen:
-            seen.add(label)
-            cited.append((label, title[:300]))
+        if label in seen:
+            continue
+        seen.add(label)
+        cited.append((label, title))
     return tuple(cited)
 
 

@@ -35,6 +35,7 @@ from scrapers.backfill_wa_inspection_gate import (  # noqa: E402
 from scrapers.wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     _readable_body,
+    cover_letter_sections,
     cross_check_citations,
     inspection_sentence_date,
     is_clean,
@@ -1075,7 +1076,11 @@ class RoundTwoReportTests(unittest.TestCase):
         self.assertTrue(str(recorded["pdf_path"]).endswith(".pdf"))
 
     def test_blessings_followup_bundle_stores_the_attached_inspection_only(self) -> None:
-        """The follow-up day is 01/08/2025. The visit is the attached full report, 11/13/2024."""
+        """The follow-up day is 01/08/2025. The visit is the attached full report, 11/13/2024.
+
+        The cited parents are 388-76-10135 and 388-112A-0400. ocrmypdf drops the
+        0400 heading; the 300 dpi render of that page still has it.
+        """
         _ocr_tools_ready()
         self.assertEqual(
             _sha256(BLESSINGS_PDF),
@@ -1086,7 +1091,11 @@ class RoundTwoReportTests(unittest.TestCase):
         assert found is not None
         self.assertEqual(found["inspection_date"], "2024-11-13")
         self.assertNotEqual(found["inspection_date"], "2025-01-08")
-        self.assertGreater(found["citation_count"], 0)
+        self.assertEqual(found["citation_count"], 2)
+        self.assertEqual(
+            sorted(item["code"].removeprefix("WAC ") for item in found["citations"]),
+            ["388-112A-0400", "388-76-10135"],
+        )
         self.assertTrue(found["followup_bundle"])
         self.assertEqual(found["page_count"], 5)
         self.assertTrue(str(found["pdf_path"]).endswith(".pdf"))
@@ -1511,6 +1520,106 @@ class RoundFourCountTests(unittest.TestCase):
         self.assertIn("date_ocr_disagree: 1", text)
         self.assertIn("first=2025-07-23  reread=2025-07-29", text)
         self.assertNotIn("2025-07-23  citations=", text)
+
+
+class RoundSixSectionTests(unittest.TestCase):
+    """A parent is the whole section id. A cross-reference in the findings is not one."""
+
+    def test_cover_subsections_collapse_and_a_six_digit_section_stays_whole(self) -> None:
+        """10430's suffixes are one parent. 101632 is not a suffix of 10163."""
+        text = (
+            "The Department found that deficiencies for the following licensing laws and "
+            "regulations were corrected: "
+            "10430-2-d, 10430-2-c, 101632-1, 10163-1, 10163, 10163-2\n"
+            "The Department staff who did the inspection:\n"
+        )
+        sections = cover_letter_sections(text)
+        self.assertEqual(
+            sections,
+            frozenset({"388-76-10430", "388-76-101632", "388-76-10163"}),
+        )
+
+    def test_a_cross_reference_inside_a_not_met_block_is_not_a_citation(self) -> None:
+        """10475 is named inside the 10430 findings. The heading above the not-met line is 10430."""
+        text = (
+            "The Department found that deficiencies for the following licensing laws and "
+            "regulations were corrected:\n"
+            "WAC 388-76-10430\n"
+            "The Department staff who did the inspection:\n"
+            "WAC 388-76-10430 Medication system.\n"
+            "The medication log is kept current as required in WAC 388-76-10475.\n"
+            "This requirement was not met as evidenced by the missing log.\n"
+        )
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(list(check.sections or ()), ["388-76-10430"])
+        self.assertNotIn("388-76-10475", check.parsed)
+
+    def test_arise_keeps_the_six_digit_fingerprint_section(self) -> None:
+        """101632 is National fingerprint background check. It is not trimmed to 10163.
+
+        10475, 10161, and 10181 are named inside those blocks. They are not headings.
+        """
+        text = (FIXTURE_DIR / "757062-arise.txt").read_text(encoding="utf-8")
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(
+            set(check.sections or ()),
+            {"388-76-10163", "388-76-101632", "388-76-10430"},
+        )
+        self.assertEqual(len(check.sections or ()), 3)
+        for absent in ("388-76-10475", "388-76-10161", "388-76-10181"):
+            self.assertNotIn(absent, check.parsed)
+
+    def test_beloved_afh_stays_one_section_when_a_duplicate_page_misreads_one_digit(self) -> None:
+        """The cover lists 388-76-10380. A second copy of that page read the code as 10360."""
+        text = (FIXTURE_DIR / "756436-beloved-afh.txt").read_text(encoding="utf-8")
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(list(check.sections or ()), ["388-76-10380"])
+
+    def test_bobndi_adds_the_two_training_sections_the_old_pattern_dropped(self) -> None:
+        """388-112A-0050 and 388-112A-0600 are headings above a not-met line, not cross-references."""
+        text = (FIXTURE_DIR / "755584-bobndi.txt").read_text(encoding="utf-8")
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(len(check.sections or ()), 12)
+        self.assertEqual(
+            set(check.sections or ()),
+            {
+                "388-76-10130",
+                "388-76-10165",
+                "388-76-10198",
+                "388-76-10255",
+                "388-76-10320",
+                "388-76-10375",
+                "388-76-10522",
+                "388-76-10532",
+                "388-76-10650",
+                "388-76-10845",
+                "388-112A-0050",
+                "388-112A-0600",
+            },
+        )
+
+    def test_bakhita_counts_each_training_heading_in_the_not_met_group(self) -> None:
+        """One not-met line closes the group of headings above it. 388-112A-0050 is only a cross-reference."""
+        text = (FIXTURE_DIR / "757168-bakhita.txt").read_text(encoding="utf-8")
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(
+            set(check.sections or ()),
+            {
+                "388-76-10130",
+                "388-76-10135",
+                "388-112A-0080",
+                "388-112A-0610",
+                "388-112A-0710",
+                "388-112A-0720",
+            },
+        )
+        self.assertNotIn("388-112A-0050", check.parsed)
+        self.assertNotIn("388-76-10750", check.parsed)
 
 
 class ToolCheckTests(unittest.TestCase):

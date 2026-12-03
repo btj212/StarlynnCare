@@ -20,10 +20,13 @@ read twice: once from the ocrmypdf text, and again from a 300 dpi
 pypdfium2 render of the page run through tesseract. The two dates must
 be the same. If they differ, the file is skipped and both dates are
 printed. Ghostscript is not used. The letterhead, the received stamp,
-and the posted month are not the visit day. When a letter lists the
-corrected WAC sections, the parsed parent sections must be that same set.
-A different set, or an OCR section number that fails the sanity check, is
-skipped and not stored.
+and the posted month are not the visit day. A cited parent is 388-76 or
+388-78 (5 or 6 digits), 388-78A (4 to 6 digits), or 388-112A (4 digits).
+388-76-101632 is its own parent. Only a heading above "This requirement
+was not met" counts. When a letter lists the corrected WAC sections, the
+parsed parent sections must be that same set. A different set is skipped
+and not stored. If ocrmypdf dropped a heading the cover lists, the 300 dpi
+render can add that heading and no other.
 
 Each home is decided from its newest posted report only. A skipped newest
 report does not fall through to an older clean letter. The one exception
@@ -89,6 +92,7 @@ from wa_report_parse import (  # noqa: E402
     same_license,
     statement_header_dates,
     statement_license_digits,
+    supplement_missing_sections,
 )
 
 CACHE = Path("/tmp/wa-gate-pdfs")
@@ -395,6 +399,39 @@ def _page_text_300(pdf: Any, index: int) -> str:
     return proc.stdout.decode("utf-8", "replace")
 
 
+def document_text_300(path: Path) -> str:
+    """Every page, rendered at 300 dpi and read by tesseract.
+
+    ocrmypdf sometimes drops a heading that this render still has. The date
+    re-read stops at the first page with a date. Citation headings are later.
+    """
+    import pypdfium2 as pdfium
+
+    pdf = pdfium.PdfDocument(str(path))
+    try:
+        return "\n".join(_page_text_300(pdf, index) for index in range(len(pdf)))
+    finally:
+        pdf.close()
+
+
+def citation_check(text: str, *, source: str, path: Path | None) -> CitationCrossCheck:
+    """Parent sections, with a 300 dpi second look when the cover lists more.
+
+    The second look can only add a section the cover already lists. The visit
+    is stored only when the combined set is that cover set.
+    """
+    check = cross_check_citations(text)
+    if source != "ocr" or path is None or check.cover is None:
+        return check
+    if not (set(check.parsed) < set(check.cover)):
+        return check
+    try:
+        rendered = document_text_300(path)
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return check
+    return supplement_missing_sections(check, rendered)
+
+
 def reread_date(path: Path, extract: Any) -> date | None:
     """The visit date from a 300 dpi re-read. Pages stop once the date is found.
 
@@ -638,7 +675,7 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
     if is_followup_bundle(text):
         full_date = full_report_date(text)
         sod_license = statement_license_digits(text)
-        check = cross_check_citations(text)
+        check = citation_check(text, source=read.source, path=path)
         recorded = full_date.isoformat() if full_date else None
         if check.reason:
             return skip(
@@ -706,7 +743,7 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         # statement with no such list keeps the parser's own rows, including
         # assisted-living 388-78A codes.
         if read.source == "ocr" or cover_letter_sections(text) is not None:
-            check = cross_check_citations(text)
+            check = citation_check(text, source=read.source, path=path)
             if check.reason or not check.sections:
                 return skip(
                     check.reason or "citations_unparsed",
