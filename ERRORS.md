@@ -8,13 +8,13 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
-## 2026-12-03 — Next 16.2.6 fails the build when Google returns an extensionless font URL
+## 2026-12-03 — next/font/google failed a preview build, then the next build passed
 
-**What went wrong:** The Vercel build of this branch failed twice with `next/font/google queries have exactly one entry` while loading Inter Tight. Google Fonts returned an extensionless `/l/font?kit=` URL. Next 16.2.6's Turbopack font loader splits that URL on `&` and then cannot find the font file. Re-running the same commit failed the same way. The sibling-label change does not touch fonts.
+**What went wrong:** A preview build reported `next/font/google queries have exactly one entry` while loading Inter Tight on Next 16.2.6. Main's pull request 290 failed the same way on 16.2.6. Pull request 291 built on that same Next version. Upgrading Next was the wrong fix for an intermittent Google Fonts fetch.
 
-**What worked instead:** Upgrade `next` and `eslint-config-next` to 16.4.3, the release that accepts that font URL. The layout and the three font families stay as they are. `next build` compiles. Do not self-host the fonts to get around this.
+**What worked instead:** Leave `next` and `eslint-config-next` on main's versions. Do not change the fonts, the config, or the Next version to get past the error. Retry the build.
 
-**Source:** Review of PR 289, round 11. Vercel deployments `dpl_4iqzwco6KFVqwJCt97x95SoBLSix` and `dpl_CnGQDXbZ2yqnh56n8yrH8iFmSq6h`. No database write.
+**Source:** Review of PR 289, round 12. No database write.
 
 ---
 

@@ -81,12 +81,31 @@ export function listLicenseLabel(input: {
   return CATEGORY_SHORT[input.care_category] ?? "Care facility";
 }
 
+/** California stores this license in words. The card says RCFE, which is the chip for a stored "RCFE". */
+function caResidentialCareElderly(licenseType: string | null | undefined): boolean {
+  const normalized = (licenseType ?? "").trim().toUpperCase().replace(/\s+/g, " ");
+  return normalized === "RESIDENTIAL CARE ELDERLY";
+}
+
+/**
+ * An abbreviation the chip did not turn into words: "BH", "TYPE B", "ALF", "ALE".
+ * A license written out in words ("Assisted Living Home", "ASSISTED LIVING - SPECIAL CARE")
+ * is not one of these. "RCFE" is the California name the card is allowed to show.
+ */
+function rawLicenseCode(label: string): boolean {
+  if (label === "RCFE") return false;
+  if (/[a-z]/.test(label)) return false;
+  const words = label.split(/[^A-Za-z]+/).filter(Boolean);
+  return words.length > 0 && words.every((word) => word.length <= 4);
+}
+
 /**
  * Sibling-card type. Uses listLicenseLabel, the facility page's license chip.
  * A nursing home uses the "Nursing home" badge that chip sits next to, so the
  * card never says RCFE, assisted living, or memory care. Colorado keeps the
  * card's existing "Assisted living" text. An empty type is "Licensed home",
  * not the care-category fallback that printed RCFE outside California.
+ * A raw code the chip does not spell out is also "Licensed home".
  */
 export function siblingCardLicenseLabel(input: {
   stateCode: string;
@@ -113,6 +132,10 @@ export function siblingCardLicenseLabel(input: {
     return "Nursing home";
   }
   if (stateCode === "CO") return "Assisted living";
+  if (stateCode === "CA" && caResidentialCareElderly(input.license_type)) return "RCFE";
+  if (stateCode === "WA" && (input.wa_facility_type ?? "").trim().toUpperCase() === "AFH") {
+    return "Adult family home";
+  }
   const stored =
     Boolean(input.license_type?.trim()) ||
     Boolean(input.facility_type?.trim()) ||
@@ -122,7 +145,7 @@ export function siblingCardLicenseLabel(input: {
     Boolean(input.az_license_level?.trim()) ||
     input.mn_dementia_care_licensed != null;
   if (!stored) return "Licensed home";
-  return listLicenseLabel({
+  const chip = listLicenseLabel({
     stateCode,
     care_category: (input.care_category || "alf_general") as CareCategory,
     license_type: input.license_type,
@@ -130,6 +153,8 @@ export function siblingCardLicenseLabel(input: {
     mn_dementia_care_licensed: input.mn_dementia_care_licensed,
     az_license_level: input.az_license_level,
   });
+  if (chip === "Care facility" || rawLicenseCode(chip)) return "Licensed home";
+  return chip;
 }
 
 export function listSectionDeck(stateSlug: string, size: "large" | "medium"): string {

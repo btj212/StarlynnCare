@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A sibling card does not print a raw license code
+
+**Decided:** The sibling card still starts from `listLicenseLabel`, and that function is unchanged, so the facility page chip is unchanged. On the card only: a California `RESIDENTIAL CARE ELDERLY` license says "RCFE"; a Washington `wa_facility_type` of AFH says "Adult family home"; a code the chip does not spell out ("BH", "TYPE B", "ALF", "ALE", and the same kind of abbreviation) says "Licensed home"; the chip's "Care facility" fallback says "Licensed home". A license already written in words stays in those words. Nursing homes still say "Nursing home". Colorado still says "Assisted living" unless the home is a nursing home.
+
+**Rejected:** Changing `listLicenseLabel` so the facility page chip changes with the card. Printing "RCF" for a California residential care home. Printing "Care facility" for a Washington adult family home. Upgrading Next.js to get past an intermittent Google Fonts build error.
+
+**Source:** Review of PR 289, round 12. Read-only distinct types on publishable homes. No database write.
+
+---
+
 ## 2026-12-03 — A sibling card uses the facility's own license label
 
 **Decided:** The "other facilities" card takes its type from `listLicenseLabel`, the same chip the facility page already shows. A nursing home uses the page's "Nursing home" badge, so the card does not say RCFE, assisted living, or memory care. Colorado's card still says "Assisted living" unless the home is a nursing home. An empty type says "Licensed home". The card does not default to RCFE. This does not change the facility page chip.
