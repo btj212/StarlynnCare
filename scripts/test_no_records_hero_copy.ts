@@ -133,6 +133,14 @@ const azAnswer = buildFacilityDirectAnswer({
 assert.ok(azAnswer);
 const azHero = `${noneHero}\n${azAnswer}`;
 assert.match(azHero, /We don't hold any inspection records for this home\./);
+assert.match(
+  azAnswer,
+  /Its state license details are on this page; StarlynnCare does not take referral fees\.$/,
+);
+assert.doesNotMatch(azAnswer, /inspection record is on this page/);
+assert.doesNotMatch(azAnswer, /Read the dated inspection record/);
+assert.doesNotMatch(azHero, /inspection record is on this page/);
+assert.doesNotMatch(azHero, /Read the dated inspection record/);
 assert.doesNotMatch(azHero, /0 inspections/);
 assert.doesNotMatch(azHero, /0 citations/);
 assert.doesNotMatch(azHero, /\byet\b/);
@@ -392,7 +400,33 @@ for (const answer of [peaksAnswer, lodgeAnswer]) {
   assert.match(answer ?? "", /licensed assisted living home/);
   assert.doesNotMatch(answer ?? "", /licensed memory care/i);
   assert.doesNotMatch(answer ?? "", /memory care/i);
+  assert.match(
+    answer ?? "",
+    /Read the dated inspection record on this page; StarlynnCare does not take referral fees\.|The inspection record is on this page\./,
+  );
+  assert.doesNotMatch(answer ?? "", /state license details are on this page/);
 }
+const longNoRow = buildFacilityDirectAnswer({
+  name: "A Very Long Licensed Home Name That Pushes The Direct Answer Past Sixty Words",
+  city: "Chandler",
+  stateName: "Arizona",
+  stateCode: "AZ",
+  regulatorAbbr: "ADHS",
+  licenseNumber: "ALH20408",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: null,
+  beds: 5,
+  basisRecorded: true,
+  facilityNoun: "Directed Care licensed home",
+  recordsHeld: "none",
+});
+assert.match(
+  longNoRow ?? "",
+  /Its state license details are on this page; StarlynnCare does not take referral fees\.$/,
+);
+assert.doesNotMatch(longNoRow ?? "", /inspection record is on this page/);
+assert.doesNotMatch(longNoRow ?? "", /Read the dated inspection record/);
 assert.equal(utahStoredLicenseNoun("Nursing Care Facility"), "licensed nursing care facility");
 assert.equal(utahStoredLicenseNoun("Hospital"), "licensed hospital");
 assert.equal(utahStoredLicenseNoun(null), "licensed home");

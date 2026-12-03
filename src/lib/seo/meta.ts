@@ -688,14 +688,22 @@ export function buildFacilityDirectAnswer(input: {
   const basisNote =
     input.basisRecorded === false ? ` ${BASIS_NOT_RECORDED_SENTENCE}` : "";
 
-  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
+  const noRows = input.recordsHeld === "none" && input.inspectionCount < 1;
+  const licenseTail =
+    "Its state license details are on this page; StarlynnCare does not take referral fees.";
+  const recordTail = noRows
+    ? licenseTail
+    : "Read the dated inspection record on this page; StarlynnCare does not take referral fees.";
+  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} ${recordTail}`;
   const words = wordCount(base);
   let body = base;
-  if (words < 40) {
+  if (!noRows && words < 40) {
     const padded = `${base} Compare it with nearby homes using the same ${input.regulatorAbbr} source.`;
     body = wordCount(padded) <= 70 ? padded : base;
-  } else if (words > 60) {
+  } else if (!noRows && words > 60) {
     body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} The inspection record is on this page.`;
+  } else if (noRows && words > 60) {
+    body = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license} ${record}${inspected} ${licenseTail}`;
   }
   return `${body}${basisNote}`;
 }
