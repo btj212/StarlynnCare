@@ -24,6 +24,8 @@ Usage
     python recompute_publishable.py --dry-run     # print what would change
     python recompute_publishable.py               # write to DB
     python recompute_publishable.py --state CA    # California (default)
+    python recompute_publishable.py --all-states --dry-run
+                                                  # every supported state except TX
     python recompute_publishable.py --state TX    # Texas publish gate (Alz cert + inspection freshness)
     python recompute_publishable.py --state OR    # Oregon endorsement + inspection freshness
     python recompute_publishable.py --state MN    # Minnesota dementia-care flag + freshness
@@ -39,8 +41,9 @@ import argparse
 import os
 import re
 import sys
+import traceback
 from pathlib import Path
-from typing import Any
+from typing import Callable, NamedTuple
 
 import psycopg
 from dotenv import load_dotenv
@@ -361,20 +364,37 @@ def _mn_id_sql() -> str:
 
 
 def new_home_rule_sql() -> str:
-    """SQL AND-fragment. Live rows skip the new type and value rules."""
+    """SQL AND-fragment. Live rows skip the new type and value rules.
+
+    The ILIKE wildcards are written as ``RCFE%%`` and ``ASSISTED LIVING%%``.
+    psycopg treats a single ``%`` as a placeholder. This fragment is only
+    executed with parameters: the publishable UPDATE, its dry-run preview,
+    and the change-count query all pass ``state_code`` as ``%s``. ``%%`` is
+    the literal percent that client sends to Postgres, so the rule is still
+    ``ILIKE 'RCFE%'`` and ``ILIKE 'ASSISTED LIVING%'``.
+
+    A no-parameter execute would leave the doubled percent in the query.
+    There is no such caller, so the fragment is not switched per caller.
+    The patterns stay in the SQL text instead of becoming bound parameters,
+    which would rewrite the statement the gate is compared against.
+
+    File audit: these two patterns are the only literal percent signs in
+    SQL that this file executes with parameters. ``%s`` placeholders stay.
+    """
     value_months = """CASE state_code
       WHEN 'CA' THEN 36 WHEN 'TX' THEN 48 WHEN 'OR' THEN 36 WHEN 'MN' THEN 48
       WHEN 'WA' THEN 48 WHEN 'UT' THEN 36 WHEN 'IL' THEN 36 WHEN 'PA' THEN 36
       WHEN 'AZ' THEN 36 WHEN 'MO' THEN 36 WHEN 'CO' THEN 36 ELSE 36 END"""
+    # %% is a literal % for psycopg. Postgres still sees ILIKE 'RCFE%'.
     elder = """(
-      (state_code = 'CA' AND (btrim(license_type) ILIKE 'RCFE%' OR btrim(license_type) ILIKE 'RESIDENTIAL CARE ELDERLY'))
+      (state_code = 'CA' AND (btrim(license_type) ILIKE 'RCFE%%' OR btrim(license_type) ILIKE 'RESIDENTIAL CARE ELDERLY'))
       OR (state_code = 'CO' AND btrim(license_type) IN ('ALR ONLY','ALR/ACF'))
       OR (state_code = 'IL' AND btrim(license_type) = 'ALE')
       OR (state_code = 'MN' AND btrim(license_type) IN ('AL','ALDC'))
       OR (state_code = 'MO' AND btrim(coalesce(mo_level_of_care, license_type, '')) IN ('RCF','RCF*','ALF','ALF**'))
       OR (state_code = 'OR' AND btrim(license_type) = 'ALF')
       OR (state_code = 'OR' AND btrim(license_type) IN ('AFH','RCF') AND upper(btrim(coalesce(or_facility_type,''))) IN ('AFH','RCF'))
-      OR (state_code = 'PA' AND btrim(license_type) ILIKE 'ASSISTED LIVING%')
+      OR (state_code = 'PA' AND btrim(license_type) ILIKE 'ASSISTED LIVING%%')
       OR (state_code = 'PA' AND btrim(license_type) = 'PERSONAL CARE HOMES')
       OR (state_code = 'UT' AND btrim(license_type) IN ('Assisted Living Facility - Type I','Assisted Living Facility - Type II'))
       OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH','AFH')))
@@ -637,13 +657,68 @@ def sync_colorado_care_category(conn: psycopg.Connection, dry_run: bool = False)
         return cur.rowcount
 
 
+def count_memory_care_changes(conn: psycopg.Connection, state_code: str) -> int:
+    """Rows whose serves_memory_care value would change. Does not write.
+
+    Same expression and same WHERE as the step-1 UPDATE. Call this before
+    that UPDATE. A dry-run uses it too, because the UPDATE row count is 0
+    when nothing is written.
+    """
+    sql = f"""
+        SELECT COUNT(*)
+        FROM facilities
+        WHERE state_code = %s
+          AND serves_memory_care IS DISTINCT FROM ({SERVES_MEMORY_CARE_EXPR})
+    """
+    with conn.cursor() as cur:
+        cur.execute(sql, (state_code,))
+        row = cur.fetchone()
+    return int(row[0]) if row else 0
+
+
+def count_publishable_transitions(
+    conn: psycopg.Connection,
+    state_code: str,
+    predicate: str,
+) -> tuple[int, int]:
+    """Rows the publishable UPDATE would flip, as (to_true, to_false).
+
+    Same predicate and same successor exclusion as the UPDATE. Does not write.
+    """
+    sql = f"""
+        SELECT
+            COUNT(*) FILTER (
+                WHERE publishable IS NOT TRUE AND publishable_next IS TRUE
+            ),
+            COUNT(*) FILTER (
+                WHERE publishable IS TRUE AND publishable_next IS NOT TRUE
+            )
+        FROM (
+            SELECT publishable, {predicate} AS publishable_next
+            FROM facilities
+            WHERE state_code = %s
+              AND NOT ({CLOSED_SUCCESSOR_HOLD_SQL})
+        ) AS publishable_preview
+    """
+    with conn.cursor() as cur:
+        cur.execute(sql, (state_code,))
+        row = cur.fetchone()
+    if not row:
+        return (0, 0)
+    return (int(row[0]), int(row[1]))
+
+
 def recompute_publishable(
     conn: psycopg.Connection,
     state_code: str,
     dry_run: bool = False,
-) -> int:
+) -> tuple[int, int, int]:
     """
     Recompute publishable from serves_memory_care + license status + review status.
+
+    Returns (rows updated, rows flipping to publishable, rows flipping off).
+    The two flip counts are counted before the write, including on a dry-run,
+    where rows updated is 0.
 
     For non-CA states a freshness override is applied: at least one inspection must
     exist within _FRESHNESS_MONTHS months. This ensures we don't surface stale or
@@ -729,6 +804,7 @@ def recompute_publishable(
         WHERE state_code = %s
           AND NOT ({CLOSED_SUCCESSOR_HOLD_SQL})
     """
+    to_true, to_false = count_publishable_transitions(conn, state_code, predicate)
 
     if dry_run:
         gate = f"+ ≥1 inspection in {freshness_months} months" if freshness_months else "(no freshness gate)"
@@ -736,14 +812,14 @@ def recompute_publishable(
         _log_closed_successor_holds(conn, state_code)
         _print_publishable_changes(conn, state_code, predicate)
         _log_az_directed_care_kept(conn, state_code, freshness_clause)
-        return 0
+        return 0, to_true, to_false
 
     _log_closed_successor_holds(conn, state_code)
     with conn.cursor() as cur:
         cur.execute(sql, (state_code,))
         changed = cur.rowcount
     _log_az_directed_care_kept(conn, state_code, freshness_clause)
-    return changed
+    return changed, to_true, to_false
 
 
 def _log_closed_successor_holds(conn: psycopg.Connection, state_code: str) -> int:
@@ -973,7 +1049,50 @@ def promote_queue_with_tier1_signals(
 # ---------------------------------------------------------------------------
 
 
-def main() -> None:
+class StateSummary(NamedTuple):
+    to_true: int
+    to_false: int
+    mc_rows: int
+
+
+def supported_state_codes() -> tuple[str, ...]:
+    """States this script has a freshness gate for, in source order.
+
+    That order is the ``--all-states`` loop. It does not change when the
+    process is repeated.
+    """
+    return tuple(_FRESHNESS_MONTHS)
+
+
+def states_skipped_by_all_states() -> tuple[str, ...]:
+    """Texas is left out of a blanket run.
+
+    ``--state TX`` still runs. The publishable update keeps the current
+    Texas flag (``WHEN state_code = 'TX' THEN publishable``). A no-flag
+    run stays California only.
+    """
+    return tuple(code for code in supported_state_codes() if code == "TX")
+
+
+def states_to_run(args: argparse.Namespace) -> tuple[str, ...]:
+    """One state, or every supported state except Texas.
+
+    ``--state`` is passed through unchanged, including the CA default.
+    """
+    if args.all_states:
+        skipped = set(states_skipped_by_all_states())
+        return tuple(code for code in supported_state_codes() if code not in skipped)
+    return (args.state,)
+
+
+def conflicting_state_flags(argv: list[str], all_states: bool) -> bool:
+    """True when the command line passes both ``--all-states`` and ``--state``."""
+    if not all_states:
+        return False
+    return any(arg == "--state" or arg.startswith("--state=") for arg in argv)
+
+
+def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         description=(
             "Recompute serves_memory_care and publishable flags from tiered signal model. "
@@ -986,11 +1105,135 @@ def main() -> None:
         help=f"State code to recompute (default: {DEFAULT_STATE_CODE})",
     )
     parser.add_argument(
+        "--all-states",
+        action="store_true",
+        help=(
+            "Recompute every supported state except TX, in freshness-gate order. "
+            "TX is skipped. Each state commits or rolls back on its own. "
+            "Works with --dry-run. Do not combine with --state."
+        ),
+    )
+    parser.add_argument(
         "--dry-run",
         action="store_true",
         help="Print what would be updated; do not write to DB.",
     )
-    args = parser.parse_args()
+    return parser
+
+
+def format_summary(state: str, summary: StateSummary) -> str:
+    """One line: state, publishable flips on, publishable flips off, MC rows."""
+    return (
+        f"Summary {state}: publishable_to_true={summary.to_true} "
+        f"publishable_to_false={summary.to_false} mc_rows={summary.mc_rows}"
+    )
+
+
+class StateRunFailed(Exception):
+    """A state raised. Later states must not run."""
+
+    def __init__(self, state: str, finished: tuple[str, ...]) -> None:
+        self.state = state
+        self.finished = finished
+        super().__init__(state)
+
+
+def accumulate_state_runs(
+    states: tuple[str, ...],
+    run_one: Callable[[str], StateSummary],
+) -> StateSummary:
+    """Call run_one for each state. Stop at the first exception.
+
+    Successful states stay in the totals. The exception is re-raised as
+    StateRunFailed so the caller can roll back that state and exit non-zero.
+    """
+    totals = StateSummary(0, 0, 0)
+    finished: list[str] = []
+    for state_code in states:
+        try:
+            summary = run_one(state_code)
+        except Exception as exc:
+            raise StateRunFailed(state_code, tuple(finished)) from exc
+        totals = StateSummary(
+            totals.to_true + summary.to_true,
+            totals.to_false + summary.to_false,
+            totals.mc_rows + summary.mc_rows,
+        )
+        finished.append(state_code)
+    return totals
+
+
+def run_one_state(
+    conn: psycopg.Connection,
+    state_code: str,
+    dry_run: bool,
+) -> StateSummary:
+    """The per-state path. Commits, or rolls back a dry-run, before returning.
+
+    A caller that loops states gets a separate transaction for each one.
+    """
+    print(f"Recomputing publishable flags for state: {state_code}")
+
+    before = get_before_counts(conn, state_code)
+    print("\nBefore counts (LICENSED facilities only):")
+    print(f"  serves_memory_care = true:  {before['serves_mc_before']:>4}")
+    print(f"  publishable = true:         {before['publishable_before']:>4}")
+    print(f"  mc_review_status = needs_review: {before['needs_review_before']:>4}")
+
+    if dry_run:
+        print("\n--- Dry-run mode ---")
+
+    # Count memory-care flips before step 1 writes the new flag.
+    mc_rows = count_memory_care_changes(conn, state_code)
+
+    # Unified path for all states (Option C tier model + state-specific freshness gate).
+    # Step 4 (promote) runs BEFORE step 3 (queue chain-only) so promotions
+    # don't get re-queued in the same run.
+    step1_updated = recompute_serves_memory_care(conn, state_code, dry_run)
+    if state_code.upper() == "CO":
+        sync_colorado_care_category(conn, dry_run)
+    step2_updated, to_true, to_false = recompute_publishable(conn, state_code, dry_run)
+    step4_updated = promote_queue_with_tier1_signals(conn, state_code, dry_run)
+    step3a_updated = mark_chain_only_for_review(conn, state_code, dry_run)
+    step3b_updated = mark_single_directory_for_review(conn, state_code, dry_run)
+    step5_updated = recompute_has_inspection_text(conn, state_code, dry_run)
+
+    if not dry_run:
+        # Count before commit. This transaction already sees its own writes.
+        # Commit stays last so a failed count rolls this state back.
+        after = get_after_counts(conn, state_code)
+        print("\nAfter counts (LICENSED facilities only):")
+        print(f"  serves_memory_care = true:  {after['serves_mc_after']:>4} (Δ{after['serves_mc_after'] - before['serves_mc_before']:+})")
+        print(f"  publishable = true:         {after['publishable_after']:>4} (Δ{after['publishable_after'] - before['publishable_before']:+})")
+        print(f"  mc_review_status = needs_review: {after['needs_review_after']:>4} (Δ{after['needs_review_after'] - before['needs_review_before']:+})")
+
+        total_rows_touched = (
+            step1_updated
+            + step2_updated
+            + step3a_updated
+            + step3b_updated
+            + step4_updated
+            + step5_updated
+        )
+        print(
+            f"\nTotal database rows touched: {total_rows_touched} "
+            f"(step4 promote: {step4_updated}, step3a chain-only: {step3a_updated}, "
+            f"step3b single-dir: {step3b_updated}, step5 has_inspection_text: {step5_updated})"
+        )
+        conn.commit()
+    else:
+        # End this state's read transaction. The next state starts its own.
+        conn.rollback()
+
+    return StateSummary(to_true=to_true, to_false=to_false, mc_rows=mc_rows)
+
+
+def main(argv: list[str] | None = None) -> None:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    cli = sys.argv[1:] if argv is None else argv
+    if conflicting_state_flags(cli, args.all_states):
+        parser.error("--all-states and --state cannot be used together")
 
     load_env()
 
@@ -1001,64 +1244,56 @@ def main() -> None:
         )
         sys.exit(1)
 
+    states = states_to_run(args)
+    if args.all_states:
+        for skipped in states_skipped_by_all_states():
+            print(
+                f"Skipping {skipped}. --all-states does not recompute Texas. "
+                "Run --state TX to do that state alone."
+            )
+    print(
+        "Summary columns: publishable_to_true = rows flipping to publishable, "
+        "publishable_to_false = rows flipping off, "
+        "mc_rows = rows whose serves_memory_care flag changes."
+    )
+
     dsn = os.environ.get("DATABASE_URL", "")
 
     with psycopg.connect(dsn) as conn:
-        print(f"Recomputing publishable flags for state: {args.state}")
+        def run_one(state_code: str) -> StateSummary:
+            summary = run_one_state(conn, state_code, args.dry_run)
+            print(format_summary(state_code, summary))
+            return summary
 
-        # Get before counts
-        before = get_before_counts(conn, args.state)
-        print(f"\nBefore counts (LICENSED facilities only):")
-        print(f"  serves_memory_care = true:  {before['serves_mc_before']:>4}")
-        print(f"  publishable = true:         {before['publishable_before']:>4}")
-        print(f"  mc_review_status = needs_review: {before['needs_review_before']:>4}")
-
-        if args.dry_run:
-            print(f"\n--- Dry-run mode ---")
-
-        step1_updated = 0
-        step2_updated = 0
-        step4_updated = 0
-        step3a_updated = 0
-        step3b_updated = 0
-
-        # Unified path for all states (Option C tier model + state-specific freshness gate).
-        # Step 4 (promote) runs BEFORE step 3 (queue chain-only) so promotions
-        # don't get re-queued in the same run.
-        step1_updated = recompute_serves_memory_care(conn, args.state, args.dry_run)
-        if args.state.upper() == "CO":
-            sync_colorado_care_category(conn, args.dry_run)
-        step2_updated = recompute_publishable(conn, args.state, args.dry_run)
-        step4_updated = promote_queue_with_tier1_signals(conn, args.state, args.dry_run)
-        step3a_updated = mark_chain_only_for_review(conn, args.state, args.dry_run)
-        step3b_updated = mark_single_directory_for_review(conn, args.state, args.dry_run)
-        step5_updated = recompute_has_inspection_text(conn, args.state, args.dry_run)
-
-        if not args.dry_run:
-            conn.commit()
-
-            # Get after counts
-            after = get_after_counts(conn, args.state)
-            print(f"\nAfter counts (LICENSED facilities only):")
-            print(f"  serves_memory_care = true:  {after['serves_mc_after']:>4} (Δ{after['serves_mc_after'] - before['serves_mc_before']:+})")
-            print(f"  publishable = true:         {after['publishable_after']:>4} (Δ{after['publishable_after'] - before['publishable_before']:+})")
-            print(f"  mc_review_status = needs_review: {after['needs_review_after']:>4} (Δ{after['needs_review_after'] - before['needs_review_before']:+})")
-
-            total_rows_touched = (
-                step1_updated
-                + step2_updated
-                + step3a_updated
-                + step3b_updated
-                + step4_updated
-                + step5_updated
-            )
+        try:
+            totals = accumulate_state_runs(states, run_one)
+        except StateRunFailed as failure:
+            cause = failure.__cause__
+            try:
+                conn.rollback()
+            except Exception as rollback_exc:
+                print(
+                    f"ERROR: rollback failed for {failure.state}: {rollback_exc}",
+                    file=sys.stderr,
+                )
+            cause_name = type(cause).__name__ if cause else "Exception"
+            cause_text = str(cause) if cause else ""
             print(
-                f"\nTotal database rows touched: {total_rows_touched} "
-                f"(step4 promote: {step4_updated}, step3a chain-only: {step3a_updated}, "
-                f"step3b single-dir: {step3b_updated}, step5 has_inspection_text: {step5_updated})"
+                f"ERROR: stopped on state {failure.state}. "
+                "That state's transaction was rolled back. "
+                f"{cause_name}: {cause_text}",
+                file=sys.stderr,
             )
-        else:
-            print(f"\nDry-run complete. No changes made to database.")
+            if failure.finished and not args.dry_run:
+                print(
+                    "States already committed: " + ", ".join(failure.finished),
+                    file=sys.stderr,
+                )
+            traceback.print_exc()
+            sys.exit(1)
+        print(format_summary("TOTAL", totals))
+        if args.dry_run:
+            print("\nDry-run complete. No changes made to database.")
 
 
 if __name__ == "__main__":
