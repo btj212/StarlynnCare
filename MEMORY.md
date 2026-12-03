@@ -18,6 +18,16 @@ Asis (license 754652, full report 2023-10-05) is still stored at 12 in the citat
 
 ---
 
+## 2026-12-03 — Washington review summary, reviewer, and a second look
+
+**Decided:** `wa_report_reviews.summary` is the editable plain-language draft under the PDF. Approving requires that text and `reviewer`. `reviewer_note` stays a separate note. `needs_second_look` is a status, and that row cannot be approved until the status is changed. The draft wording follows `scrapers/summarize_inspections.py` (`SYSTEM_PROMPT_WA`): a few factual sentences that name the visit and what was found. This tool's wording check has no window exception, and it strips the home's own name first. Asis stays at the stored count of 12. The review screen says the letter lists 13, including `388-112A-0200`.
+
+**Rejected:** A summary that adds memory care, dementia, or Alzheimer. Treating "Best Choice" or "Best Select" as the banned word "best".
+
+**Source:** Review of the Washington letter queue, 2026-12-03. No database write.
+
+---
+
 ## 2026-12-02 — Listing goal
 
 **Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.

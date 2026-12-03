@@ -23,7 +23,7 @@ CREATE TABLE public.wa_report_reviews (
   agent_prefill jsonb,
 
   status text NOT NULL DEFAULT 'pending'
-    CHECK (status IN ('pending', 'approved', 'skipped')),
+    CHECK (status IN ('pending', 'approved', 'skipped', 'needs_second_look')),
 
   inspection_date date,
   inspection_type text
@@ -35,6 +35,8 @@ CREATE TABLE public.wa_report_reviews (
   citation_count integer,
   is_complaint boolean,
   back_in_compliance_date date,
+  summary text,
+  reviewer text,
   reviewer_note text,
   decided_at timestamptz,
 
@@ -62,6 +64,15 @@ COMMENT ON COLUMN public.wa_report_reviews.agent_prefill IS
 
 COMMENT ON COLUMN public.wa_report_reviews.inspection_type IS
   'Kind of the one visit this approval stores. complaint is allowed.';
+
+COMMENT ON COLUMN public.wa_report_reviews.summary IS
+  'Editable plain-language summary. Required before a row can be approved.';
+
+COMMENT ON COLUMN public.wa_report_reviews.reviewer IS
+  'Name of the person who approved the row. Required before approval.';
+
+COMMENT ON COLUMN public.wa_report_reviews.status IS
+  'needs_second_look cannot be approved until the status is changed.';
 
 ALTER TABLE public.wa_report_reviews ENABLE ROW LEVEL SECURITY;
 

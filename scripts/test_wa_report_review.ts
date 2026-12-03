@@ -13,11 +13,12 @@ import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { findBannedPhrases } from "../src/lib/wa-review/bannedPhrases";
+import { findBannedPhrases, homeNameForms } from "../src/lib/wa-review/bannedPhrases";
 import { decide, formStart, visitsFromPrefill } from "../src/lib/wa-review/decide";
 import { MISSING_FILE_LABEL, PREFILL_BOX_LABEL, reviewRecords } from "../src/lib/wa-review/loadQueue";
 import { fortressPdfAllowed, pdfBytes } from "../src/lib/wa-review/pdfProxy";
-import { INSPECTION_TYPES, type LoaderGuess } from "../src/lib/wa-review/types";
+import { draftSummary } from "../src/lib/wa-review/summaryDraft";
+import { ASIS_COUNT_NOTE, INSPECTION_TYPES, type LoaderGuess } from "../src/lib/wa-review/types";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -139,12 +140,125 @@ const banned = decide({
   inspectionDate: "2026-06-12",
   inspectionType: "complaint",
   sections: ["388-76-10400"],
+  summary: "DSHS completed a complaint inspection on June 12, 2026. The state cited 1 requirement: 388-76-10400.",
+  reviewer: "Ada",
   note: "This home is the best.",
+  facilityName: "Bridgeview Adult Family Home LLC",
 });
 assert.equal(banned.ok, false);
-assert.deepEqual(findBannedPhrases("None on record"), ["None on record", "on record"]);
+assert.deepEqual(findBannedPhrases("on record"), ["on record"]);
 assert.deepEqual(findBannedPhrases("No deficiencies were written."), []);
-assert.deepEqual(findBannedPhrases("No citations in the last 3 years."), []);
+assert.deepEqual(findBannedPhrases("No citations in the last 3 years."), ["no citations"]);
+
+const phraseCases: [string, string][] = [
+  ["does not offer memory care", "The home does not offer memory care."],
+  ["memory care", "The page mentions memory care."],
+  ["dementia", "The page mentions dementia."],
+  ["Alzheimer", "The page mentions Alzheimer."],
+  ["Alzheimer", "The page mentions Alzheimer's."],
+  ["top-rated", "Called top-rated in a brochure."],
+  ["clean record", "It has a clean record."],
+  ["0 citations", "The file shows 0 citations."],
+  ["zero citations", "The file shows zero citations."],
+  ["no citations", "The file shows no citations."],
+  ["on record", "Nothing is on record."],
+  ["best", "This is the best home."],
+  ["rank", "The home is ranked first."],
+  ["rank", "A high rank."],
+  ["rank", "The ranking is high."],
+  ["percentile", "It sits at the 90th percentile."],
+];
+for (const [name, text] of phraseCases) {
+  assert.ok(findBannedPhrases(text).includes(name), `${name} in ${text}`);
+}
+
+const choice = "Best Choice Adult Family Home LLC";
+const select = "Best Select AFH LLC";
+assert.deepEqual(findBannedPhrases(`Visited ${choice} on June 1.`, choice), []);
+assert.deepEqual(findBannedPhrases("Best Choice is the best home.", choice), ["best"]);
+assert.deepEqual(findBannedPhrases(`Visited ${select} on June 1.`, select), []);
+assert.deepEqual(findBannedPhrases("Best Select is the best home.", select), ["best"]);
+assert.ok(homeNameForms(choice).includes("Best Choice"));
+assert.ok(homeNameForms(select).includes("Best Select"));
+
+const emptySummary = decide({
+  action: "approve",
+  sourceMissing: false,
+  inspectionDate: "2026-06-12",
+  inspectionType: "complaint",
+  sections: ["388-76-10400"],
+  summary: "   ",
+  reviewer: "Ada",
+  note: "",
+});
+assert.equal(emptySummary.ok, false);
+
+const emptyReviewer = decide({
+  action: "approve",
+  sourceMissing: false,
+  inspectionDate: "2026-06-12",
+  inspectionType: "complaint",
+  sections: ["388-76-10400"],
+  summary: "DSHS completed a complaint inspection on June 12, 2026. The state cited 1 requirement: 388-76-10400.",
+  reviewer: " ",
+  note: "",
+});
+assert.equal(emptyReviewer.ok, false);
+
+const held = decide({
+  action: "approve",
+  currentStatus: "needs_second_look",
+  sourceMissing: false,
+  inspectionDate: "2026-06-12",
+  inspectionType: "complaint",
+  sections: ["388-76-10400"],
+  summary: "DSHS completed a complaint inspection on June 12, 2026. The state cited 1 requirement: 388-76-10400.",
+  reviewer: "Ada",
+  note: "",
+});
+assert.equal(held.ok, false);
+const reopened = decide({
+  action: "reopen",
+  currentStatus: "needs_second_look",
+  sourceMissing: false,
+  inspectionDate: "",
+  inspectionType: "",
+  sections: [],
+  summary: "",
+  reviewer: "",
+  note: "",
+});
+assert.equal(reopened.ok && reopened.status, "pending");
+
+assert.equal(
+  draftSummary(complaint.prefill, null),
+  "DSHS completed a complaint inspection on June 12, 2026. The state cited 1 requirement: 388-76-10400. DSHS found the home back in compliance as of June 30, 2026.",
+);
+const clean = byLicense("0000755382");
+assert.equal(
+  draftSummary(clean.prefill, null),
+  "DSHS completed a full inspection on September 10, 2025 and reported no deficiencies.",
+);
+assert.equal(
+  draftSummary(followUpReport.prefill, null),
+  "DSHS completed a follow-up inspection on April 7, 2026. The state cited 1 requirement: 388-76-10430. DSHS found the home back in compliance as of May 18, 2026.",
+);
+assert.equal(
+  draftSummary(null, loader),
+  "DSHS completed a full inspection on January 1, 2020. The state cited 1 requirement: 388-76-10000.",
+);
+
+assert.equal(complaint.queue.license, "0000754358");
+for (const record of reviewRecords()) {
+  assert.match(record.queue.license, /^\d{10}$/);
+  assert.ok(record.queue.facility_name.length > 0);
+}
+assert.match(byLicense("0000754347").queue.facility_name, /Best Choice/);
+assert.match(byLicense("0000754541").queue.facility_name, /Best Select/);
+assert.equal(
+  ASIS_COUNT_NOTE,
+  "Stored count 12; letter lists 13 including 388-112A-0200. Check before approving.",
+);
 
 assert.equal(PREFILL_BOX_LABEL, "Unverified machine reading. Check against the PDF");
 assert.equal(MISSING_FILE_LABEL, "Source file missing at DSHS");
@@ -157,6 +271,9 @@ assert.match(migration, /agent_prefill_note text/);
 assert.match(migration, /agent_prefill jsonb/);
 assert.match(migration, /'complaint'/);
 assert.match(migration, /source_missing = false OR status <> 'approved'/);
+assert.match(migration, /summary text/);
+assert.match(migration, /reviewer text/);
+assert.match(migration, /needs_second_look/);
 
 const asis = byLicense("0000754652");
 assert.equal(asis.prefill.cited_report_sections.length, 13);

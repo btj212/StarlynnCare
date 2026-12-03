@@ -8,6 +8,9 @@ import { canonicalFor } from "@/lib/seo/canonical";
 import { buildBreadcrumbList } from "@/lib/seo/schema";
 import { formStart } from "@/lib/wa-review/decide";
 import { MISSING_FILE_LABEL, reviewRecord } from "@/lib/wa-review/loadQueue";
+import { readStatus } from "@/lib/wa-review/store";
+import { draftSummary } from "@/lib/wa-review/summaryDraft";
+import { ASIS_COUNT_NOTE, ASIS_LICENSE } from "@/lib/wa-review/types";
 
 type Props = { params: Promise<{ license: string }> };
 
@@ -26,6 +29,8 @@ export default async function WaReviewDetailPage({ params }: Props) {
   if (!record) notFound();
 
   const start = formStart(record.prefill, record.loader);
+  const summary = draftSummary(record.prefill, record.loader);
+  const currentStatus = (await readStatus(license)) ?? "pending";
   const crumbs = buildBreadcrumbList([
     { name: "StarlynnCare", url: canonicalFor("/") },
     { name: "Washington report review", url: canonicalFor("/internal/wa-review") },
@@ -49,6 +54,15 @@ export default async function WaReviewDetailPage({ params }: Props) {
         {record.queue.reason ?? "queued"} · {record.queue.posted_month ?? "month unknown"}
       </p>
 
+      {license === ASIS_LICENSE && (
+        <p
+          className="mt-6 rounded-lg px-4 py-3 text-[15px]"
+          style={{ background: "var(--color-rust-soft)", color: "var(--color-rust)" }}
+        >
+          {ASIS_COUNT_NOTE}
+        </p>
+      )}
+
       {record.queue.source_missing && (
         <p
           className="mt-6 rounded-lg px-4 py-3 text-[15px]"
@@ -66,12 +80,6 @@ export default async function WaReviewDetailPage({ params }: Props) {
             </p>
           ) : (
             <>
-              <iframe
-                title={`DSHS PDF for ${license}`}
-                src={`/internal/wa-review/pdf?license=${encodeURIComponent(license)}`}
-                className="h-[70vh] w-full rounded-xl border"
-                style={{ borderColor: "var(--color-paper-rule)", background: "white" }}
-              />
               <a
                 className="inline-block text-[14px]"
                 style={{ color: "var(--color-teal)" }}
@@ -81,13 +89,21 @@ export default async function WaReviewDetailPage({ params }: Props) {
               >
                 Open the PDF
               </a>
+              <iframe
+                title={`DSHS PDF for ${license}`}
+                src={`/internal/wa-review/pdf?license=${encodeURIComponent(license)}`}
+                className="h-[70vh] w-full rounded-xl border"
+                style={{ borderColor: "var(--color-paper-rule)", background: "white" }}
+              />
             </>
           )}
           <ReviewForm
             license={license}
             start={start}
+            summaryDraft={summary}
             sourceMissing={record.queue.source_missing}
             closesCitedReport={record.prefill.letter_kind === "follow_up"}
+            currentStatus={currentStatus}
           />
         </section>
         <PrefillBox prefill={record.prefill} />

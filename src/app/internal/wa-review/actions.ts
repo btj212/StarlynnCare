@@ -4,12 +4,12 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { decide, parseSectionField } from "@/lib/wa-review/decide";
 import { reviewRecord } from "@/lib/wa-review/loadQueue";
+import { readStatus, saveDecision } from "@/lib/wa-review/store";
 import {
   REVIEW_COOKIE,
   passwordMatches,
   reviewCookieValue,
 } from "@/lib/wa-review/password";
-import { saveDecision } from "@/lib/wa-review/store";
 
 export async function unlockReview(formData: FormData): Promise<void> {
   const attempt = String(formData.get("password") ?? "");
@@ -33,7 +33,7 @@ export async function unlockReview(formData: FormData): Promise<void> {
 
 export type ReviewActionState = {
   error?: string;
-  status?: "approved" | "skipped";
+  status?: "approved" | "skipped" | "needs_second_look" | "pending";
   stored?: boolean;
   visitLabel?: string;
 };
@@ -47,14 +47,27 @@ export async function submitReview(
   if (!record) {
     return { error: "That license is not in this queue." };
   }
-  const action = formData.get("action") === "skip" ? "skip" : "approve";
+  const rawAction = String(formData.get("action") ?? "approve");
+  const action =
+    rawAction === "skip" || rawAction === "needs_second_look" || rawAction === "reopen"
+      ? rawAction
+      : "approve";
+  const storedStatus = await readStatus(license);
+  const postedStatus = formData.get("current_status") === "needs_second_look"
+    ? "needs_second_look"
+    : storedStatus ?? "pending";
+  const currentStatus = storedStatus === "needs_second_look" ? "needs_second_look" : postedStatus;
   const decision = decide({
     action,
+    currentStatus,
     sourceMissing: record.queue.source_missing,
     inspectionDate: String(formData.get("inspection_date") ?? ""),
     inspectionType: String(formData.get("inspection_type") ?? ""),
     sections: parseSectionField(String(formData.get("sections") ?? "")),
+    summary: String(formData.get("summary") ?? ""),
+    reviewer: String(formData.get("reviewer") ?? ""),
     note: String(formData.get("note") ?? ""),
+    facilityName: record.queue.facility_name,
   });
   if (!decision.ok) {
     return { error: decision.error };
@@ -63,6 +76,8 @@ export async function submitReview(
     license,
     status: decision.status,
     visit: decision.status === "approved" ? decision.visit : null,
+    summary: String(formData.get("summary") ?? ""),
+    reviewer: String(formData.get("reviewer") ?? ""),
     note: String(formData.get("note") ?? ""),
   });
   if (decision.status === "skipped") {
@@ -71,6 +86,23 @@ export async function submitReview(
       stored: saved.stored,
       error: saved.stored ? undefined : saved.reason,
     };
+  }
+  if (decision.status === "needs_second_look") {
+    return {
+      status: "needs_second_look",
+      stored: saved.stored,
+      error: saved.stored ? undefined : saved.reason,
+    };
+  }
+  if (decision.status === "pending") {
+    return {
+      status: "pending",
+      stored: saved.stored,
+      error: saved.stored ? undefined : saved.reason,
+    };
+  }
+  if (decision.status !== "approved") {
+    return { error: "That decision did not approve a visit." };
   }
   const visit = decision.visit;
   return {

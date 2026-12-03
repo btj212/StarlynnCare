@@ -6,6 +6,7 @@ import {
   type FormStart,
   type InspectionType,
   type LoaderGuess,
+  type ReviewStatus,
   type StoredVisit,
 } from "@/lib/wa-review/types";
 
@@ -83,42 +84,79 @@ export function formStart(
 }
 
 export type DecisionInput = {
-  action: "approve" | "skip";
+  action: "approve" | "skip" | "needs_second_look" | "reopen";
+  currentStatus?: ReviewStatus;
   sourceMissing: boolean;
   inspectionDate: string;
   inspectionType: string;
   sections: readonly string[];
+  summary: string;
+  reviewer: string;
   note: string;
+  facilityName?: string | null;
 };
 
 export type Decision =
-  | { ok: true; status: "skipped" }
+  | { ok: true; status: "skipped" | "needs_second_look" | "pending" }
   | { ok: true; status: "approved"; visit: StoredVisit }
   | { ok: false; error: string };
+
+function bannedWording(input: DecisionInput): string | null {
+  const summaryHits = findBannedPhrases(input.summary ?? "", input.facilityName);
+  const noteHits = findBannedPhrases(input.note ?? "", input.facilityName);
+  const hits = [...new Set([...summaryHits, ...noteHits])];
+  if (hits.length === 0) return null;
+  const where = [
+    summaryHits.length > 0 ? "summary" : "",
+    noteHits.length > 0 ? "note" : "",
+  ].filter(Boolean).join(" and ");
+  return `The ${where} uses wording this review refuses: ${hits.join(", ")}.`;
+}
 
 /**
  * Approve stores one visit: the cited report. A follow-up letter is not a
  * second visit. is_complaint follows the kind. A missing PDF can only be skipped.
+ * A row marked needs_second_look cannot be approved until that status changes.
  */
 export function decide(input: DecisionInput): Decision {
   if (input.action === "skip") {
+    const banned = bannedWording(input);
+    if (banned) return { ok: false, error: banned };
     return { ok: true, status: "skipped" };
+  }
+  if (input.action === "needs_second_look") {
+    if (input.sourceMissing) {
+      return { ok: false, error: "Source file missing at DSHS" };
+    }
+    const banned = bannedWording(input);
+    if (banned) return { ok: false, error: banned };
+    return { ok: true, status: "needs_second_look" };
+  }
+  if (input.action === "reopen") {
+    return { ok: true, status: "pending" };
   }
   if (input.sourceMissing) {
     return { ok: false, error: "Source file missing at DSHS" };
   }
-  const banned = findBannedPhrases(input.note);
-  if (banned.length > 0) {
+  if (input.currentStatus === "needs_second_look") {
     return {
       ok: false,
-      error: `The note uses wording the public pages refuse: ${banned.join(", ")}.`,
+      error: "This row needs a second look. Change that status before approving.",
     };
   }
+  const banned = bannedWording(input);
+  if (banned) return { ok: false, error: banned };
   if (!isInspectionType(input.inspectionType)) {
     return { ok: false, error: "Choose the report kind. Complaint is allowed." };
   }
   if (!DATE.test(input.inspectionDate)) {
     return { ok: false, error: "The cited report needs a date." };
+  }
+  if (!(input.summary ?? "").trim()) {
+    return { ok: false, error: "Write a summary before approving." };
+  }
+  if (!(input.reviewer ?? "").trim()) {
+    return { ok: false, error: "Enter the reviewer name before approving." };
   }
   const sections = normalizeSections(input.sections);
   return {
@@ -150,6 +188,8 @@ export function visitsFromPrefill(
     inspectionDate: start.inspection_date,
     inspectionType: start.inspection_type,
     sections: start.sections,
+    summary: "Draft summary for the visit mapping.",
+    reviewer: "Reviewer",
     note: "",
   });
   if (!decision.ok || decision.status !== "approved") return [];

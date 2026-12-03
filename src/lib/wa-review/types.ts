@@ -31,8 +31,16 @@ export type LoaderGuess = {
   sections: string[];
 };
 
+export type ReviewStatus = "pending" | "approved" | "skipped" | "needs_second_look";
+
+export const ASIS_LICENSE = "0000754652";
+
+export const ASIS_COUNT_NOTE =
+  "Stored count 12; letter lists 13 including 388-112A-0200. Check before approving.";
+
 export type QueueRow = {
   license: string;
+  facility_name: string;
   url: string;
   posted_month: string | null;
   cohort: string | null;
