@@ -7,12 +7,26 @@ import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { citationRecordPhrase } from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
 import { OlderVisits } from "./OlderVisits";
 import Link from "next/link";
 
 // ─── Timeline rail ─────────────────────────────────────────────────────────
 
-function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; windowMonths: number }) {
+function TimelineRail({
+  timeline,
+  windowMonths,
+  draftLegend,
+}: {
+  timeline: TimelinePoint[];
+  windowMonths: number;
+  /**
+   * Undefined on production, which keeps the snapshot legend.
+   * A string names the draft cohort. Null means the draft layer is not ready,
+   * so the dashed line is omitted.
+   */
+  draftLegend?: string | null;
+}) {
   if (timeline.length === 0) {
     return (
       <div className="flex h-[130px] items-center justify-center border-b border-ink">
@@ -31,13 +45,23 @@ function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; w
     : null;
 
   const peerMedianY = 50; // visual mid-point of the rail (percentage)
+  const draftChart = draftLegend !== undefined;
+  const showDashed = draftLegend !== null;
 
-  // Compute a representative peer-median score for the legend.
-  // Use the most recent non-zero value from the series.
-  const repPeerMedian = (() => {
-    const vals = [...timeline].reverse().map((p) => p.peerMedianScore).filter((v) => v > 0);
-    return vals[0] ?? null;
-  })();
+  // Production only. This score comes from the stored snapshot series.
+  const repPeerMedian = draftChart
+    ? null
+    : (() => {
+        const vals = [...timeline].reverse().map((p) => p.peerMedianScore).filter((v) => v > 0);
+        return vals[0] ?? null;
+      })();
+  const legend = draftLegend
+    ? draftLegend
+    : draftChart
+      ? null
+      : repPeerMedian !== null
+        ? `Peer median ${repPeerMedian.toFixed(0)} · dashed`
+        : "Peer median shown dashed";
 
   const lastPoint = timeline[timeline.length - 1];
   const isLastCurrent = lastPoint?.isCurrent ?? false;
@@ -59,28 +83,35 @@ function TimelineRail({ timeline, windowMonths }: { timeline: TimelinePoint[]; w
     <div className="space-y-3">
       <div className="flex items-end justify-between">
         <div className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.06em] text-ink-3">
-          {repPeerMedian !== null ? `Peer median ${repPeerMedian.toFixed(0)} · dashed` : "Peer median shown dashed"}
+          {legend}
         </div>
         <div className="max-w-[38ch] text-right font-[family-name:var(--font-display)] text-[17px] italic text-ink-2">
           {lastCited == null
             ? "No citation activity in this window."
-            : `${lastCitedLabel ? `Last citation: ${lastCitedLabel}.` : ""} Compared against peer median (dashed).`}
+            : draftChart
+              ? lastCitedLabel
+                ? `Last citation: ${lastCitedLabel}.`
+                : ""
+              : `${lastCitedLabel ? `Last citation: ${lastCitedLabel}.` : ""} Compared against peer median (dashed).`}
         </div>
       </div>
 
       {/* Rail */}
       <div className="relative h-[130px] border-b border-ink">
-        {/* Peer median dashed line */}
-        <div
-          className="absolute left-0 right-0 border-t border-dashed border-ink-4"
-          style={{ top: `${peerMedianY}%` }}
-        />
-        <div
-          className="absolute right-1 font-[family-name:var(--font-mono)] text-[9.5px] text-ink-3 tracking-[0.06em]"
-          style={{ top: `calc(${peerMedianY}% - 16px)` }}
-        >
-          peer median
-        </div>
+        {showDashed ? (
+          <>
+            <div
+              className="absolute left-0 right-0 border-t border-dashed border-ink-4"
+              style={{ top: `${peerMedianY}%` }}
+            />
+            <div
+              className="absolute right-1 font-[family-name:var(--font-mono)] text-[9.5px] text-ink-3 tracking-[0.06em]"
+              style={{ top: `calc(${peerMedianY}% - 16px)` }}
+            >
+              peer median
+            </div>
+          </>
+        ) : null}
 
         {/* Month bars */}
         {timeline.map((p, i) => {
@@ -379,7 +410,21 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
         {/* Top row: timeline rail (left) + scope×severity grid (right) */}
         <div className={showSeverityGrid ? "grid gap-7 md:grid-cols-[1.6fr_1fr]" : ""}>
           <div className="border border-paper-rule bg-paper-2 p-8">
-            <TimelineRail timeline={timeline} windowMonths={cfg.timelineWindowMonths} />
+            <TimelineRail
+              timeline={timeline}
+              windowMonths={cfg.timelineWindowMonths}
+              draftLegend={
+                profile.draftCohorts
+                  ? draftChartMedianLabel({
+                      stateName: profile.state.name,
+                      servesMemoryCare:
+                        profile.facility.serves_memory_care === true ||
+                        profile.memoryCareBasis.kind === "memory-care",
+                      figures: profile.draftCohorts,
+                    })
+                  : undefined
+              }
+            />
           </div>
           {showSeverityGrid && (
             <ScopeSeverityGrid grid={scopeSeverityGrid} agencyShort={cfg.agencyShort} />

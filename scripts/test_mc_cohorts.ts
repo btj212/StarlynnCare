@@ -21,6 +21,7 @@ import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
 import {
   cohortSizes,
   draftCohortSizes,
+  draftChartMedianLabel,
   draftNamedCohortSentence,
   eligibleUnderNewGate,
   inDraftCohort,
@@ -30,6 +31,7 @@ import {
   type GateHome,
 } from "../src/lib/facility/peerCohort.ts";
 import { GOVERNANCE_24_WORDS } from "../src/lib/seo/governance.ts";
+import { footerCareHomesSentence } from "../src/lib/states.ts";
 import { buildFacilityDirectAnswer } from "../src/lib/seo/meta.ts";
 import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
 import { loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
@@ -382,6 +384,27 @@ const nonBasisPage = [
 assert.doesNotMatch(nonBasisPage, /memory care/i);
 const cityHeading = "Memory care in Oakland";
 assert.match(cityHeading, /memory care/i);
+
+const chartLabel = draftChartMedianLabel({
+  stateName: "California",
+  servesMemoryCare: false,
+  figures,
+});
+assert.equal(chartLabel, "Median among 194 California licensed facilities · dashed");
+assert.equal(
+  draftChartMedianLabel({
+    stateName: "Oregon",
+    servesMemoryCare: true,
+    figures: { ...figures, memoryCareN: 7 },
+  }),
+  null,
+);
+const footerSentence = footerCareHomesSentence(["Missouri", "Colorado"]);
+assert.equal(
+  footerSentence,
+  "We index licensed care homes in Missouri, Colorado against each state's own public inspection record.",
+);
+assert.doesNotMatch(footerSentence, /Coloradoagainst/);
 
 async function draftStaysOff(): Promise<void> {
   const saved = process.env.VERCEL_ENV;

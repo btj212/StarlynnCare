@@ -234,6 +234,26 @@ export function layerPresentation(line: CohortLine): { heading: string; figure: 
   return null;
 }
 
+/**
+ * Draft chart legend. Names the same layer and N as the peer block.
+ * Returns null when that layer is under 10 peers, so the caller drops the line.
+ * The stored snapshot score is not used here.
+ */
+export function draftChartMedianLabel(input: {
+  stateName: string;
+  servesMemoryCare: boolean;
+  figures: DraftLayerFigures;
+}): string | null {
+  const memoryCare = input.servesMemoryCare;
+  const n = memoryCare ? input.figures.memoryCareN : input.figures.overallN;
+  const median = memoryCare ? input.figures.memoryCareMedian : input.figures.overallMedian;
+  if (!cohortMeetsMinimum(n) || median == null) return null;
+  const who = memoryCare
+    ? `${input.stateName} memory-care facilities`
+    : `${input.stateName} licensed facilities`;
+  return `Median among ${n.toLocaleString("en-US")} ${who} · dashed`;
+}
+
 /** Draft direct answer. Names the layer the peer block leads with. */
 export function draftNamedCohortSentence(input: {
   stateName: string;

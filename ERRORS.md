@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — The draft record chart printed the stored snapshot median
+
+**What went wrong:** The record chart legend read `trajectory_series.peer_median_score` from the live `facility_snapshot` function (migration 0088). On Pasadena that rendered as "Peer median 2 · dashed" with no cohort. The draft peer block uses a different number, the weighted-citations median.
+
+**What worked instead:** On draft pages the legend is `draftChartMedianLabel`, the same layer and N as the peer block. Under 10 peers, the dashed line is omitted. Production still uses the snapshot score.
+
+**Source:** Review of PR 289 at head `5ef9589`. No database write.
+
+---
+
 ## 2026-12-03 — A deficiencies embed filtered on `inspections.facility_id` hits the 3-second cap
 
 **What went wrong:** The draft peer figure joined `deficiencies` to `inspections!inner` and filtered `inspections.facility_id` plus `inspection_date`. The anon role canceled the statement. The page then had a heading and no figures.
