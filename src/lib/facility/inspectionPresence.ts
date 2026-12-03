@@ -18,7 +18,8 @@ export function hasAnyInspection(inspectionCount: number | null | undefined): bo
 
 /**
  * The count query succeeded. An error, or a missing count, throws.
- * The page must not turn that into "No inspection data available".
+ * The page must not turn that into "No inspection data available",
+ * "0 inspections", or an empty-window sentence.
  */
 export function inspectionCountFromQuery(result: {
   count: number | null;
@@ -28,4 +29,18 @@ export function inspectionCountFromQuery(result: {
     throw new Error(result.error?.message ?? "Inspection count failed");
   }
   return result.count;
+}
+
+/**
+ * The short inspection list loaded. An error throws.
+ * A successful empty list is empty. An error is not an empty list.
+ */
+export function inspectionListFromQuery<T>(result: {
+  data: T[] | null;
+  error: { message: string } | null;
+}): T[] {
+  if (result.error) {
+    throw new Error(result.error.message || "Inspection list failed");
+  }
+  return result.data ?? [];
 }

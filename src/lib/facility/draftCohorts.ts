@@ -12,6 +12,7 @@ import {
   type GateHome,
 } from "@/lib/facility/peerCohort";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
+import { waAfhBlocksPublish } from "@/lib/facility/waAfhPublishGate";
 
 const FRESHNESS_MONTHS: Record<string, number | null> = {
   CA: null,
@@ -157,6 +158,32 @@ async function valuePassIds(
   return passed;
 }
 
+/**
+ * Freshness for the draft list. A Washington adult family home uses the
+ * DSHS records check, the same check production uses: the records have been
+ * read, and no Tier 1 flag is waiting on a person. Other homes use the
+ * inspection window. California has no window, so a licensed home is fresh.
+ */
+export function draftRowIsFresh(
+  row: {
+    state_code: string;
+    wa_facility_type: string | null;
+    state_records_checked_at: string | null;
+  },
+  hasRecentInspection: boolean,
+  blockedByUnapprovedTier1: boolean,
+  months: number | null,
+): boolean {
+  if (row.state_code.toUpperCase() === "WA" && (row.wa_facility_type ?? "") === "AFH") {
+    return !waAfhBlocksPublish(
+      row,
+      blockedByUnapprovedTier1 ? { tier: 1, review_status: null } : null,
+    );
+  }
+  if (months == null) return true;
+  return hasRecentInspection;
+}
+
 function gateHome(
   row: FacilityRow,
   fresh: boolean,
@@ -182,6 +209,30 @@ function gateHome(
     passesValue,
     inspectionCount,
   };
+}
+
+/** Unapproved Tier 1 flags. Washington adult family homes stay unpublished while one is open. */
+async function unapprovedTier1Ids(
+  supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
+  state: string,
+): Promise<Set<string>> {
+  const blocked = new Set<string>();
+  if (state !== "WA") return blocked;
+  const flags = await pageAll<{ facility_id: string }>((from, to) =>
+    supabase
+      .from("facility_compliance_flags")
+      .select("facility_id")
+      .eq("tier", 1)
+      .or("review_status.is.null,review_status.neq.approved")
+      .order("facility_id")
+      .range(from, to)
+      .then((result) => ({
+        data: (result.data ?? null) as { facility_id: string }[] | null,
+        error: result.error,
+      })),
+  );
+  for (const flag of flags) blocked.add(flag.facility_id);
+  return blocked;
 }
 
 /** Any inspections row, with or without a date. A query error throws. */
@@ -287,23 +338,7 @@ export async function loadDraftCohortCounts(input: {
     }
   }
 
-  const blockedAfh = new Set<string>();
-  if (state === "WA") {
-    const flags = await pageAll<{ facility_id: string }>((from, to) =>
-      supabase
-        .from("facility_compliance_flags")
-        .select("facility_id")
-        .eq("tier", 1)
-        .or("review_status.is.null,review_status.neq.approved")
-        .order("facility_id")
-        .range(from, to)
-        .then((result) => ({
-          data: (result.data ?? null) as { facility_id: string }[] | null,
-          error: result.error,
-        })),
-    );
-    for (const flag of flags) blockedAfh.add(flag.facility_id);
-  }
+  const blockedAfh = await unapprovedTier1Ids(supabase, state);
 
   const valued = await valuePassIds(supabase, facilities, state);
   const inspectedIds = await idsWithAnyInspection(
@@ -311,12 +346,7 @@ export async function loadDraftCohortCounts(input: {
     facilities.map((row) => row.id),
   );
   const homes: GateHome[] = facilities.map((row) => {
-    let fresh = months == null;
-    if (state === "WA" && (row.wa_facility_type ?? "") === "AFH") {
-      fresh = row.state_records_checked_at != null && !blockedAfh.has(row.id);
-    } else if (months != null) {
-      fresh = freshIds.has(row.id);
-    }
+    const fresh = draftRowIsFresh(row, freshIds.has(row.id), blockedAfh.has(row.id), months);
     return gateHome(row, fresh, valued.has(row.id), inspectedIds.has(row.id) ? 1 : 0);
   });
 
@@ -521,11 +551,11 @@ export async function loadDraftCityHomes(input: {
     supabase,
     facilities.map((row) => row.id),
   );
+  const blockedAfh = await unapprovedTier1Ids(supabase, state);
 
   const listed: DraftCityHome[] = [];
   for (const row of facilities) {
-    let fresh = months == null;
-    if (months != null) fresh = freshIds.has(row.id);
+    const fresh = draftRowIsFresh(row, freshIds.has(row.id), blockedAfh.has(row.id), months);
     const home = gateHome(row, fresh, valued.has(row.id), inspectedIds.has(row.id) ? 1 : 0);
     if (!inDraftCohort(home) || !row.slug || !row.name) continue;
     listed.push({

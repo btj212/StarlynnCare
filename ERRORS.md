@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — A window or complaint count error was shown as zero
+
+**What went wrong:** The all-time inspection count threw on a query error. The window count, the complaint count, and the short inspection list logged the error and continued with 0 or an empty list. A timeout then read as "0 inspections" or as an empty window.
+
+**What worked instead:** Those three reads throw through `inspectionCountFromQuery` and `inspectionListFromQuery`. The page does not render a zero or an empty-window sentence from a failed query. A successful zero still uses the existing sentence.
+
+**Source:** Review of PR 289, round 9. No database write.
+
+---
+
 ## 2026-12-03 — The draft dashed line used a different unit from the bars
 
 **What went wrong:** The record bars mark a month that has a citation. The draft legend named the median of weighted citations per bed (0.22 on Pasadena) and drew the line above every bar. That median is not a monthly citation count.

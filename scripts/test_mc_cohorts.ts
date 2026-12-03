@@ -36,7 +36,7 @@ import { GOVERNANCE_24_WORDS } from "../src/lib/seo/governance.ts";
 import { footerCareHomesSentence } from "../src/lib/states.ts";
 import { buildFacilityDirectAnswer } from "../src/lib/seo/meta.ts";
 import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
-import { loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
+import { draftRowIsFresh, loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
 
 const BANNED = /does not offer memory care|clean record|top-rated|\bbest\b/i;
 
@@ -475,6 +475,63 @@ assert.equal(
   "We index licensed care homes in Missouri, Colorado against each state's own public inspection record.",
 );
 assert.doesNotMatch(footerSentence, /Coloradoagainst/);
+
+// Draft city pages use the same Washington adult-family-home records check
+// as production. A missing check, or an unapproved Tier 1 flag, is not fresh.
+// A recent inspection does not replace that check. A live home stays listed.
+const waAfh = {
+  state_code: "WA",
+  wa_facility_type: "AFH",
+  state_records_checked_at: "2026-10-01",
+};
+assert.equal(draftRowIsFresh(waAfh, false, false, 48), true);
+assert.equal(draftRowIsFresh({ ...waAfh, state_records_checked_at: null }, true, false, 48), false);
+assert.equal(draftRowIsFresh(waAfh, true, true, 48), false);
+assert.equal(draftRowIsFresh({ ...waAfh, wa_facility_type: "ALF" }, false, false, 48), false);
+assert.equal(draftRowIsFresh({ ...waAfh, wa_facility_type: "ALF" }, true, true, 48), true);
+assert.equal(
+  draftRowIsFresh(
+    { state_code: "CA", wa_facility_type: null, state_records_checked_at: null },
+    false,
+    false,
+    null,
+  ),
+  true,
+);
+const unpublishedAfh = home({
+  id: "wa-afh-unpublished",
+  servesMemoryCare: true,
+  stateCode: "WA",
+  waFacilityType: "AFH",
+  licenseType: null,
+  publishable: false,
+  fresh: draftRowIsFresh(waAfh, false, false, 48),
+});
+assert.equal(eligibleUnderNewGate(unpublishedAfh), true);
+assert.equal(
+  eligibleUnderNewGate({
+    ...unpublishedAfh,
+    fresh: draftRowIsFresh({ ...waAfh, state_records_checked_at: null }, false, false, 48),
+  }),
+  false,
+);
+assert.equal(
+  inDraftCohort(
+    home({
+      id: "wa-afh-live",
+      servesMemoryCare: true,
+      stateCode: "WA",
+      waFacilityType: "AFH",
+      publishable: true,
+      fresh: false,
+    }),
+  ),
+  true,
+);
+const cityLoader = readFileSync("src/lib/facility/draftCohorts.ts", "utf8");
+const cityFn = cityLoader.slice(cityLoader.indexOf("export async function loadDraftCityHomes"));
+assert.equal(cityFn.includes("draftRowIsFresh"), true);
+assert.equal(cityFn.includes("unapprovedTier1Ids"), true);
 
 async function draftStaysOff(): Promise<void> {
   const saved = process.env.VERCEL_ENV;

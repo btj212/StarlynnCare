@@ -17,7 +17,11 @@
 
 import { notFound } from "next/navigation";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
-import { hasAnyInspection, inspectionCountFromQuery } from "@/lib/facility/inspectionPresence";
+import {
+  hasAnyInspection,
+  inspectionCountFromQuery,
+  inspectionListFromQuery,
+} from "@/lib/facility/inspectionPresence";
 import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
@@ -631,13 +635,12 @@ async function fetchInspectionsAndDeficiencies(
     .order("inspection_date", { ascending: false })
     .order("id", { ascending: false })
     .limit(LIGHT_LIST_CAP);
-  if (lightError) {
-    console.error("[loadFacilityProfile] light inspection list:", lightError.message);
-  }
-  const light = ((lightData ?? []) as LightInspection[]).filter((row) =>
-    isUsableInspectionDate(row.inspection_date, today),
-  );
-  if ((lightData ?? []).length >= LIGHT_LIST_CAP) {
+  const lightRows = inspectionListFromQuery({
+    data: (lightData ?? null) as LightInspection[] | null,
+    error: lightError,
+  });
+  const light = lightRows.filter((row) => isUsableInspectionDate(row.inspection_date, today));
+  if (lightRows.length >= LIGHT_LIST_CAP) {
     console.error("[loadFacilityProfile] light inspection list hit 500", facilityId);
   }
 
@@ -653,12 +656,7 @@ async function fetchInspectionsAndDeficiencies(
     if (windowed) query = query.gte("inspection_date", windowStart);
     if (complaintsOnly) query = query.eq("is_complaint", true);
     const { count, error } = await query;
-    if (!windowed && !complaintsOnly) return inspectionCountFromQuery({ count, error });
-    if (error || count == null) {
-      console.error("[loadFacilityProfile] inspection count:", error?.message);
-      return 0;
-    }
-    return count;
+    return inspectionCountFromQuery({ count, error });
   }
 
   const [allTimeInspections, windowInspections, windowComplaints] = await Promise.all([

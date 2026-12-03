@@ -135,7 +135,8 @@ function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCel
 }
 
 export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
-  if (!hasAnyInspection(profile.totals.inspectionRows)) return null;
+  // A known empty file has no comparison. An omitted count is not that file.
+  if (profile.totals.inspectionRows != null && !hasAnyInspection(profile.totals.inspectionRows)) return null;
   const { facility, snapshot, state, cfg } = profile;
   const careLabel =
     state.code === "CO" && facility.care_category === "alf_memory_care"

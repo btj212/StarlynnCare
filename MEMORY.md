@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A failed window, complaint, or list read is not a zero
+
+**Decided:** The window count, the complaint count, and the short inspection list throw when the query errors, the same way the all-time count throws. A zero or an empty list is shown only when that query succeeded. The peer band and the full-record deck use the empty-file sentence only when that loaded count is zero. An omitted count is not that sentence. Draft city pages use the Washington adult-family-home records check (`state_records_checked_at`, and no unapproved Tier 1 flag) instead of the 48-month inspection window. That is the same check production and the draft cohort count already use. This adds to the empty-file entry. It does not change who is published. No live home changes cohort because of it.
+
+**Rejected:** Logging the error and showing "0 inspections" or an empty-window sentence. Leaving draft city pages on the inspection window for adult family homes.
+
+**Source:** Review of PR 289, round 9. No database write.
+
+---
+
 ## 2026-12-03 — An empty inspection file is not a peer
 
 **Decided:** A home with zero inspection rows stays listed, says "No inspection data available," and stays out of the sitemap. Blake confirmed that for the 351 Washington adult family homes as well as the 12 Arizona homes. Those homes are not peers. They are out of the elder, memory-care, and nursing sets, including the count N, the median, and the percentile. Any `inspections` row counts, dated or not. The same predicate is `hasAnyInspection` / `ANY_INSPECTION_EXISTS_SQL` in `src/lib/facility/inspectionPresence.ts` and `has_any_inspection` / `ANY_INSPECTION_EXISTS_SQL` in `scrapers/recompute_publishable.py`. A failed inspection-count query throws. It does not render the empty-file sentence. This adds to the entry below. It does not unpublish the homes.

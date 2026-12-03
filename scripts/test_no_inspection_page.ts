@@ -18,7 +18,8 @@ import {
   buildFacilitySnippet,
 } from "../src/lib/seo/meta.ts";
 import { withoutZeroInspectionHomes } from "../src/lib/sitemap/buildSitemapEntries.ts";
-import { inspectionCountFromQuery } from "../src/lib/facility/inspectionPresence.ts";
+import { readFileSync } from "node:fs";
+import { inspectionCountFromQuery, inspectionListFromQuery } from "../src/lib/facility/inspectionPresence.ts";
 
 const BANNED = /0 citations|no citations|clean record|no violations|compared to|percentile|citations per bed/i;
 
@@ -160,5 +161,84 @@ assert.deepEqual(
   waSitemap.map((row) => row.id),
   ["wa-visited"],
 );
+
+// A real zero may say "0 inspections" or that the window is empty.
+// A query error must not. The section is omitted because the read throws.
+const ZERO_OR_EMPTY =
+  /0 inspections|0 citations|0 complaint|No inspection is in the records we hold|No citations in the|on file yet|no DSHS reports posted|No inspection data available/i;
+
+function renderLoadedSection(input: {
+  window: { count: number | null; error: { message: string } | null };
+  complaints: { count: number | null; error: { message: string } | null };
+  list: { data: { id: string }[] | null; error: { message: string } | null };
+}): string {
+  const windowCount = inspectionCountFromQuery(input.window);
+  const complaintCount = inspectionCountFromQuery(input.complaints);
+  const rows = inspectionListFromQuery(input.list);
+  const summary = renderToStaticMarkup(
+    createElement(InspectionSummary, {
+      lastInspected: null,
+      inspectionCount: windowCount,
+      citationCount: 0,
+      complaintCount,
+    }),
+  );
+  const deck = rows.length === 0 ? "No inspection is in the records we hold." : `${rows.length} inspections`;
+  const complaints = `${complaintCount} complaint investigations`;
+  return `${summary} ${deck} ${complaints}`;
+}
+
+const loadedZero = renderLoadedSection({
+  window: { count: 0, error: null },
+  complaints: { count: 0, error: null },
+  list: { data: [], error: null },
+});
+assert.match(loadedZero, /0 inspections/);
+assert.match(loadedZero, /0 citations/);
+assert.match(loadedZero, /0 complaint investigations/);
+assert.match(loadedZero, /No inspection is in the records we hold/);
+
+const timeout = { message: "canceling statement due to statement timeout" };
+const loaded = { count: 2, error: null as { message: string } | null };
+const visits = { data: [{ id: "visit-1" }], error: null as { message: string } | null };
+const errored = [
+  {
+    name: "window count",
+    window: { count: null, error: timeout },
+    complaints: loaded,
+    list: visits,
+  },
+  {
+    name: "complaint count",
+    window: loaded,
+    complaints: { count: null, error: timeout },
+    list: visits,
+  },
+  {
+    name: "short inspection list",
+    window: loaded,
+    complaints: loaded,
+    list: { data: null, error: timeout },
+  },
+];
+for (const item of errored) {
+  let markup = "rendered";
+  try {
+    markup = renderLoadedSection(item);
+  } catch (err) {
+    markup = "omitted";
+    assert.match(err instanceof Error ? err.message : "", /statement timeout/, item.name);
+  }
+  assert.equal(markup, "omitted", item.name);
+  assert.doesNotMatch(markup, ZERO_OR_EMPTY, item.name);
+}
+
+const loader = readFileSync("src/lib/facility/loadFacilityProfile.ts", "utf8");
+const head = loader.slice(loader.indexOf("async function inspectionHead"), loader.indexOf("const [allTimeInspections"));
+assert.equal(head.includes("return 0"), false);
+assert.equal(head.includes("inspectionCountFromQuery"), true);
+assert.equal(loader.includes("inspectionListFromQuery"), true);
+assert.equal(loader.includes('console.error("[loadFacilityProfile] light inspection list:"'), false);
+assert.equal(loader.includes('console.error("[loadFacilityProfile] inspection count:"'), false);
 
 console.log("test_no_inspection_page: ok");
