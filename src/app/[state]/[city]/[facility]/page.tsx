@@ -204,6 +204,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
           basisRecorded: profile.memoryCareBasis.recorded,
+          licenseType: facility.license_type,
           severityValue:
             (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.value ?? null

@@ -3,6 +3,7 @@ import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
   BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
+  emptyWindowSummary,
   facilityPageNoun,
   NO_INSPECTION_RECORDS_HELD,
   OLDER_INSPECTIONS_HELD,
@@ -378,20 +379,8 @@ export function buildFacilityRecordSentence(input: {
       : NO_INSPECTION_RECORDS_HELD;
   }
   if (input.recordsHeld === "older" && input.inspectionCount < 1) {
-    const cite = citationRecordPhrase({
-      stateCode: input.stateCode,
-      regulatorAbbr: input.regulatorAbbr,
-      windowCount: input.citationCount,
-      inspectionCount: input.inspectionCount,
-      heldCount: input.heldCount,
-      olderCitation: input.olderCitation,
-      lastCitationDate: input.lastCitationDate,
-      earliestInspectionDate: input.earliestInspectionDate,
-    });
-    const parts = [cite];
-    if (input.lastInspected) parts.push(`last inspected ${input.lastInspected}`);
-    if (input.licenseNumber) parts.push(`license ${input.licenseNumber}`);
-    return `${parts.join(", ")}.`;
+    const line = emptyWindowSummary(input.lastInspected);
+    return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
   }
   if (input.inspectionCount < 1) {
     return input.licenseNumber
@@ -441,6 +430,8 @@ export function buildFacilityDescription(f: {
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
   /** Non-Texas. When "older", an empty window is not "no inspection in the records we hold". */
   recordsHeld?: InspectionRecordsHeld | null;
   severityValue?: number | null;
@@ -461,27 +452,39 @@ export function buildFacilityDescription(f: {
     lastCitationDate: f.lastCitationDate,
     earliestInspectionDate: f.earliestInspectionDate,
   });
+  const emptyWindow =
+    !unpublishedTexas &&
+    (f.recordsHeld === "none" || f.recordsHeld === "older") &&
+    inspectionCount < 1;
   const citations =
     f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas
-      ? cite
+      ? emptyWindowSummary(f.lastInspected).replace(/\.$/, "")
       : inspectionCount < 1 && !unpublishedTexas
-        ? `no ${f.agency} inspection is in the records we hold`
+        ? `No ${f.agency} inspection is in the records we hold`
         : cite;
-  const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
+  const inspPart =
+    emptyWindow && f.recordsHeld === "older"
+      ? ""
+      : f.lastInspected
+        ? ` · last inspected ${f.lastInspected}`
+        : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
   const reviewCta =
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
-  const peer = weightedCitationsPerBedPhrase({
-    value: f.severityValue,
-    peerMedian: f.severityPeerMedian,
-    agencyShort: f.agency,
-    windowMonths: f.windowMonths,
-  });
+  const peer = emptyWindow
+    ? null
+    : weightedCitationsPerBedPhrase({
+        value: f.severityValue,
+        peerMedian: f.severityPeerMedian,
+        agencyShort: f.agency,
+        windowMonths: f.windowMonths,
+      });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
     basisRecorded: f.basisRecorded === true,
+    licenseType: f.licenseType,
   });
 
   if (peer) {
@@ -602,8 +605,10 @@ export function buildFacilityDirectAnswer(input: {
   facilityNoun?: string;
   /** When set and not Directed Care, the Arizona sentence does not use that license level. */
   azLicenseLevel?: string | null;
-  /** When set, "licensed memory care home" is used only if this is true. */
+  /** When set, a memory-care license noun is used only if this is true. */
   basisRecorded?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
   heldCount?: number | null;
   olderCitation?: boolean;
   lastCitationDate?: string | null;
@@ -672,6 +677,7 @@ export function buildFacilityDirectAnswer(input: {
       : facilityPageNoun({
           stateCode: input.stateCode ?? "",
           basisRecorded: input.basisRecorded,
+          licenseType: input.licenseType,
         }));
   const basisNote =
     input.basisRecorded === false ? ` ${BASIS_NOT_RECORDED_SENTENCE}` : "";

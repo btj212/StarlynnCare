@@ -185,7 +185,7 @@ assert.match(sunriseAnswer, new RegExp(BASIS_NOT_RECORDED_SENTENCE.replace(/[.*+
 assert.doesNotMatch(sunriseAnswer, /licensed memory care home/);
 assert.equal(
   facilityPageNoun({ stateCode: "CA", basisRecorded: true }),
-  "licensed memory care home",
+  "state-licensed residential care home for the elderly (RCFE)",
 );
 
 const sunriseRecorded = buildFacilityDirectAnswer({
@@ -204,7 +204,8 @@ const sunriseRecorded = buildFacilityDirectAnswer({
   olderCitation: sunrise.olderCitation,
   lastCitationDate: sunrise.lastCitationDate,
 });
-assert.match(sunriseRecorded ?? "", /licensed memory care home/);
+assert.match(sunriseRecorded ?? "", /state-licensed residential care home for the elderly \(RCFE\)/);
+assert.doesNotMatch(sunriseRecorded ?? "", /licensed memory care home/);
 assert.doesNotMatch(sunriseRecorded ?? "", /has not yet recorded a memory-care designation/);
 
 const sunriseFaq = buildFacilityFaqPairs({

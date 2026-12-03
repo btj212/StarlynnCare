@@ -229,7 +229,7 @@ const desc = buildFacilityDescription({
   lastInspected: null,
 });
 assert.equal(/review/i.test(desc), false);
-assert.match(desc, /no OR DHS inspection is in the records we hold/);
+assert.match(desc, /No OR DHS inspection is in the records we hold/);
 assert.doesNotMatch(desc, /\bon record\b/);
 assert.doesNotMatch(desc, /\bTop \d/);
 

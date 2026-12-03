@@ -39,6 +39,7 @@ import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import {
   citationRecordPhrase,
+  emptyWindowSummary,
   facilityPageNoun,
   NO_INSPECTION_RECORDS_HELD,
   nonTexasRecordsHeld,
@@ -192,6 +193,12 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
     if (recordsHeld === "none") {
       return `${beds} ${licType}. ${NO_INSPECTION_RECORDS_HELD}`;
     }
+    if (recordsHeld === "older") {
+      const when = profile.latestInspection
+        ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
+        : null;
+      return `${beds} ${licType}. ${emptyWindowSummary(when)}`;
+    }
     if (facility.state_code === "TX" && totals.deficiencies === 0) {
       return `${beds} ${licType}. HHSC has not published a citation count for this home in the last 3 years.`;
     }
@@ -271,7 +278,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
         )}
 
         {/* Severity callout — per-bed weighted citations vs. size-matched peers */}
-        {peerPhrase ? (
+        {peerPhrase && recordsHeld !== "older" ? (
           <div className="hidden md:block mt-4 border-t border-white/15 pt-3.5">
             <div className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-gold/70 mb-0.5">
               Citation severity vs. similar-size peers
@@ -457,6 +464,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             : facilityPageNoun({
                 stateCode: state.code,
                 basisRecorded: profile.memoryCareBasis.recorded,
+                licenseType: facility.license_type,
               }),
         ...citationArgs,
         recordsHeld,

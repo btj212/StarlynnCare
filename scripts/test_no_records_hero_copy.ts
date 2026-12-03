@@ -21,9 +21,12 @@ import {
 } from "../src/lib/facility/memoryCareBasis.ts";
 import {
   citationRecordPhrase,
+  emptyWindowSummary,
+  facilityPageNoun,
   inspectionRecordsHeld,
   NO_INSPECTION_RECORDS_HELD,
   OLDER_INSPECTIONS_HELD,
+  utahStoredLicenseNoun,
 } from "../src/lib/facility/pageCopy.ts";
 import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord.ts";
 import {
@@ -158,9 +161,13 @@ const azDesc = buildFacilityDescription({
   lastInspected: null,
   recordsHeld: "none",
   basisRecorded: true,
+  severityValue: 0,
+  severityPeerMedian: 0.9,
+  windowMonths: 36,
 });
-assert.match(azDesc, /no ADHS inspection is in the records we hold/);
+assert.match(azDesc, /No ADHS inspection is in the records we hold/);
 assert.doesNotMatch(azDesc, /0 inspections and 0 citations/);
+assert.doesNotMatch(azDesc, /Weighted citations per bed/);
 
 const waTitle = buildFacilityTitle({
   name: "Amani Peace AFH LLC",
@@ -204,8 +211,21 @@ const rosemountCite = citationRecordPhrase({
   olderCitation: true,
   lastCitationDate: "2023-07-12",
 });
-assert.equal(rosemountCite, "0 citations in the last 3 years; Last citation Jul 12, 2023");
+assert.equal(
+  rosemountCite,
+  "No inspections in the last 3 years. Last citation Jul 12, 2023",
+);
+assert.doesNotMatch(rosemountCite, /0 citations/);
 assert.doesNotMatch(rosemountCite, /clean/i);
+
+const olderVerdict = `A 115-bed ALF · Memory Care. ${emptyWindowSummary("July 12, 2023")}`;
+assert.equal(
+  olderVerdict,
+  "A 115-bed ALF · Memory Care. No inspections in the last 3 years. Last inspected July 12, 2023.",
+);
+assert.doesNotMatch(olderVerdict, /0 citations/);
+assert.doesNotMatch(olderVerdict, /Weighted citations per bed/);
+assert.doesNotMatch(olderVerdict, /Last citation/);
 
 const olderDesc = buildFacilityDescription({
   name: "The Rosemount",
@@ -222,11 +242,38 @@ const olderDesc = buildFacilityDescription({
   lastCitationDate: "2023-07-12",
   recordsHeld: "older",
   basisRecorded: true,
+  severityValue: 0,
+  severityPeerMedian: 0.19,
+  windowMonths: 36,
 });
-assert.match(olderDesc, /0 citations in the last 3 years; Last citation Jul 12, 2023/);
-assert.match(olderDesc, /last inspected July 12, 2023/);
+assert.match(olderDesc, /No inspections in the last 3 years\. Last inspected July 12, 2023/);
+assert.doesNotMatch(olderDesc, /0 citations/);
+assert.doesNotMatch(olderDesc, /Weighted citations per bed/);
+assert.doesNotMatch(olderDesc, /Last citation/);
 assert.doesNotMatch(olderDesc, /no MDH inspection is in the records we hold/);
 assert.doesNotMatch(olderDesc, /clean/i);
+
+const citationBacked = citationRecordPhrase({
+  stateCode: "MN",
+  regulatorAbbr: "MDH",
+  windowCount: 0,
+  inspectionCount: 4,
+  heldCount: 9,
+  olderCitation: true,
+  lastCitationDate: "2023-07-12",
+});
+assert.match(citationBacked, /Last citation Jul 12, 2023/);
+const dateWithoutRow = citationRecordPhrase({
+  stateCode: "MN",
+  regulatorAbbr: "MDH",
+  windowCount: 0,
+  inspectionCount: 0,
+  heldCount: 1,
+  olderCitation: false,
+  lastCitationDate: "2023-07-12",
+});
+assert.doesNotMatch(dateWithoutRow, /Last citation/);
+assert.match(dateWithoutRow, /No inspections in the last 3 years/);
 
 const windowHero = visible(
   createElement(InspectionSummary, {
@@ -292,6 +339,77 @@ assert.equal(utahZero.label, MEMORY_CARE_BASIS_UNRECORDED);
 const pennsylvania = memoryCareBasis({ state_code: "PA", secure_beds: 12 });
 assert.equal(pennsylvania.label, MEMORY_CARE_BASIS_UNRECORDED);
 assert.doesNotMatch(pennsylvania.label, /secure beds/);
+
+function utahAnswer(name: string, city: string, license: string, beds: number, licenseType: string) {
+  return buildFacilityDirectAnswer({
+    name,
+    city,
+    stateName: "Utah",
+    stateCode: "UT",
+    regulatorAbbr: "DLBC",
+    licenseNumber: license,
+    inspectionCount: 12,
+    citationCount: 26,
+    lastInspected: "May 11, 2026",
+    beds,
+    basisRecorded: true,
+    licenseType,
+  });
+}
+const peaksAnswer = utahAnswer(
+  "The Peaks at Clinton",
+  "Clinton",
+  "F23-106605",
+  66,
+  "Assisted Living Facility - Type II",
+);
+const lodgeAnswer = utahAnswer(
+  "The Lodge at Riverton",
+  "Riverton",
+  "F23-106552",
+  53,
+  "Assisted Living Facility - Type II",
+);
+for (const answer of [peaksAnswer, lodgeAnswer]) {
+  assert.match(answer ?? "", /licensed assisted living home/);
+  assert.doesNotMatch(answer ?? "", /licensed memory care/i);
+  assert.doesNotMatch(answer ?? "", /memory care/i);
+}
+assert.equal(utahStoredLicenseNoun("Nursing Care Facility"), "licensed nursing care facility");
+assert.equal(utahStoredLicenseNoun("Hospital"), "licensed hospital");
+assert.equal(utahStoredLicenseNoun(null), "licensed home");
+assert.equal(
+  facilityPageNoun({ stateCode: "MN", basisRecorded: true }),
+  "licensed memory care home",
+);
+assert.equal(
+  facilityPageNoun({ stateCode: "OR", basisRecorded: true }),
+  "licensed memory care home",
+);
+assert.equal(
+  facilityPageNoun({ stateCode: "TX", basisRecorded: true }),
+  "licensed memory care home",
+);
+assert.equal(
+  facilityPageNoun({ stateCode: "AZ", basisRecorded: true }),
+  "Directed Care licensed home",
+);
+assert.equal(
+  facilityPageNoun({ stateCode: "WA", basisRecorded: true }),
+  "licensed home that may serve residents with dementia",
+);
+assert.doesNotMatch(
+  facilityPageNoun({ stateCode: "CA", basisRecorded: true }),
+  /licensed memory care/i,
+);
+assert.doesNotMatch(
+  facilityPageNoun({ stateCode: "IL", basisRecorded: true }),
+  /licensed memory care/i,
+);
+assert.doesNotMatch(
+  facilityPageNoun({ stateCode: "MO", basisRecorded: true }),
+  /licensed memory care/i,
+);
 
 const fresh = [NO_INSPECTION_RECORDS_HELD, OLDER_INSPECTIONS_HELD, peaks.label, riverton.label];
 for (const line of fresh) {

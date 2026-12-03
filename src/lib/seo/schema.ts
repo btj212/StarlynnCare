@@ -195,6 +195,7 @@ function facilityDescription(
   const noun = facilityPageNoun({
     stateCode: facility.state_code,
     basisRecorded: memoryCare?.recorded === true,
+    licenseType: facility.license_type,
   });
   const label = noun.charAt(0).toUpperCase() + noun.slice(1);
   return `${label} profile for ${facility.name} in ${location}, with state inspection context from StarlynnCare.`;
