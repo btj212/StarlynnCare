@@ -46,21 +46,14 @@ export function InspectionSummary({
   combinedNote = null,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
-  const citations =
-    citationCount === 0
-      ? "no citations in the last 3 years"
-      : countWord(citationCount, "citation", "citations");
+  const citations = countWord(citationCount, "citation", "citations");
   const unpublishedTexas = texasRecordUrl !== undefined && inspectionCount < 1 && citationCount < 1;
   const counts =
     zeroCitationNote && citationCount < 1
       ? `${inspections} in the last ${PROFILE_CITATION_WINDOW_YEARS} years. ${zeroCitationNote}`
-      : citationCount === 0
-        ? complaintCount > 0
-          ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
-          : `${inspections} and ${citations}`
-        : complaintCount > 0
-          ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
-          : `${inspections} and ${citations}`;
+      : complaintCount > 0
+        ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
+        : `${inspections} and ${citations}`;
   return (
     <p className={inspectionSummaryClassName}>
       {lastInspected ? `Last inspection ${lastInspected}. ` : null}
@@ -78,9 +71,7 @@ export function InspectionSummary({
         <>
           {zeroCitationNote && citationCount < 1
             ? counts
-            : citationCount === 0
-              ? `${counts}.`
-              : `${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
+            : `${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
           {combinedNote ? ` ${combinedNote}` : null}
         </>
       )}
