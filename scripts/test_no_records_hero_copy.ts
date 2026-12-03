@@ -166,6 +166,8 @@ const azDesc = buildFacilityDescription({
   windowMonths: 36,
 });
 assert.match(azDesc, /No ADHS inspection is in the records we hold/);
+assert.match(azDesc, /See its state license details on StarlynnCare\./);
+assert.doesNotMatch(azDesc, /inspection record on StarlynnCare/);
 assert.doesNotMatch(azDesc, /0 inspections and 0 citations/);
 assert.doesNotMatch(azDesc, /Weighted citations per bed/);
 
@@ -247,6 +249,7 @@ const olderDesc = buildFacilityDescription({
   windowMonths: 36,
 });
 assert.match(olderDesc, /No inspections in the last 3 years\. Last inspected July 12, 2023/);
+assert.match(olderDesc, /Read the full MDH inspection record on StarlynnCare\./);
 assert.doesNotMatch(olderDesc, /0 citations/);
 assert.doesNotMatch(olderDesc, /Weighted citations per bed/);
 assert.doesNotMatch(olderDesc, /Last citation/);
@@ -284,6 +287,21 @@ const windowHero = visible(
   }),
 );
 assert.equal(windowHero, "Last inspection July 1, 2026. 2 inspections and 1 citation in the last 3 years.");
+const windowDesc = buildFacilityDescription({
+  name: "The Peaks at Clinton",
+  percentile: null,
+  stateName: "Utah",
+  stateCode: "UT",
+  city: "Clinton",
+  citationCount: 26,
+  inspectionCount: 12,
+  agency: "DLBC",
+  lastInspected: "May 11, 2026",
+  recordsHeld: "window",
+  licenseType: "Assisted Living Facility - Type II",
+});
+assert.match(windowDesc, /Read the full DLBC inspection record on StarlynnCare\./);
+assert.doesNotMatch(windowDesc, /See its state license details on StarlynnCare/);
 
 const txHero = visible(
   createElement(InspectionSummary, {

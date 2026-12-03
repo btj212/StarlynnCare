@@ -469,8 +469,13 @@ export function buildFacilityDescription(f: {
         ? ` · last inspected ${f.lastInspected}`
         : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
-  const reviewCta =
-    (f.reviewCount ?? 0) > 0
+  // No inspection rows means there is no record to open. The profile still
+  // shows the license number, type chip, and status in FacilityHero.
+  const noRows = f.recordsHeld === "none" && inspectionCount < 1 && !unpublishedTexas;
+  const licenseTail = " See its state license details on StarlynnCare.";
+  const reviewCta = noRows
+    ? licenseTail
+    : (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
   const peer = emptyWindow
@@ -496,6 +501,7 @@ export function buildFacilityDescription(f: {
   const base = `${f.name} in ${f.city}, ${f.stateName} · ${citations}${inspPart}.`;
   const core = base + reviewCta;
   if (core.length >= MIN_DESC) return core;
+  if (noRows) return `${base}${licenseTail}`;
   return `${base} ${padNoun.charAt(0).toUpperCase()}${padNoun.slice(1)}. ${ctaSuffix}`;
 }
 
