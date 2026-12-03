@@ -15,15 +15,17 @@ export function FullHistoryWaitlist({
   stateCode,
   hiddenCount,
   oldestYear,
+  newestYear,
 }: {
   facilityId: string;
   facilityName: string;
   stateCode: string;
   hiddenCount: number;
   oldestYear: number;
+  newestYear: number;
 }) {
   const alertsAvailable = isWatchStateEligible(stateCode);
-  const hiddenNote = olderInspectionsHiddenNote(hiddenCount, oldestYear);
+  const hiddenNote = olderInspectionsHiddenNote(hiddenCount, oldestYear, newestYear);
   const [email, setEmail] = useState("");
   const [alerts, setAlerts] = useState(true);
   const [alertsRequested, setAlertsRequested] = useState(false);

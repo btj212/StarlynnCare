@@ -254,7 +254,7 @@ export function FacilityFullInspections({
   profile,
   showPaidWatch = false,
 }: FacilityFullInspectionsProps) {
-  const { inspections, deficienciesByInspection, totals, cfg, hiddenOlderCount, oldestHiddenYear, hasRealInspectionText } = profile;
+  const { inspections, deficienciesByInspection, totals, cfg, hiddenOlderCount, hiddenOldestYear, hiddenNewestYear, hasRealInspectionText } = profile;
   const visitList = listedOlderVisits(inspections);
 
   // Prefer the first inspection that has a usable plain-language summary; else first row.
@@ -390,13 +390,14 @@ export function FacilityFullInspections({
           </div>
         )}
 
-        {hiddenOlderCount > 0 && oldestHiddenYear !== null && (
+        {hiddenOlderCount > 0 && hiddenOldestYear !== null && hiddenNewestYear !== null && (
           <FullHistoryWaitlist
             facilityId={profile.facility.id}
             facilityName={profile.facility.name}
             stateCode={profile.facility.state_code}
             hiddenCount={hiddenOlderCount}
-            oldestYear={oldestHiddenYear}
+            oldestYear={hiddenOldestYear}
+            newestYear={hiddenNewestYear}
           />
         )}
       </div>

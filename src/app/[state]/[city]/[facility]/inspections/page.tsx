@@ -245,13 +245,16 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               </div>
             </>
           )}
-          {profile.hiddenOlderCount > 0 && profile.oldestHiddenYear !== null ? (
+          {profile.hiddenOlderCount > 0 &&
+          profile.hiddenOldestYear !== null &&
+          profile.hiddenNewestYear !== null ? (
             <FullHistoryWaitlist
               facilityId={facility.id}
               facilityName={facility.name}
               stateCode={facility.state_code}
               hiddenCount={profile.hiddenOlderCount}
-              oldestYear={profile.oldestHiddenYear}
+              oldestYear={profile.hiddenOldestYear}
+              newestYear={profile.hiddenNewestYear}
             />
           ) : null}
           <aside className="mt-10 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7">
