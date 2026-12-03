@@ -460,22 +460,125 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
 _ROLE_CODE = re.compile(r"\b[A-Z]{2,4}-[A-Z]\b")
 
 
+# The closing line that only says more orders exist. It is not a finding.
+_FURTHER_LINE = re.compile(
+    r"^the report lists\s+\d+\s+further\s+"
+    r"(?:correction orders?|deficiencies|findings|citations|violations)\b",
+    re.I,
+)
+# The code-built visit line and the issued-count line. Not what anyone did.
+_HEADER_SENTENCE = re.compile(
+    r"\bcompleted\s+an?\s+(?:[\w-]+\s+){0,3}(?:survey|inspection|investigation|visit)\b"
+    r"|\bissued\s+\d+\s+(?:correction orders?|citations?|deficiencies|violations|findings)\b"
+    r"|\b\d+\s+(?:correction orders?|citations?|deficiencies|violations|findings)\s+were issued\b"
+    r"|\bfines totaling\b"
+    r"|\bmaltreatment occurred\b"
+    r"|\bat this visit\b",
+    re.I,
+)
+_FINDING_ACT = re.compile(
+    r"\b(?:failed to|did not|does not|was not|were not|lacked)\b",
+    re.I,
+)
+# The visit word is the whole word survey or surveys. surveyor and surveyors
+# are the inspector's title and are not this. survey plan is a form column.
+_SURVEY_VISIT = re.compile(r"\bsurveys?\b(?!\s+plan\b)", re.I)
+_COMPLAINT_VISIT = re.compile(
+    r"\b(?:complaint|onsite)\s+investigation\b|\binvestigation of complaint\b",
+    re.I,
+)
+_COMPLAINT_TYPE = re.compile(r"\b(?:complaint|investigation)\b", re.I)
+
+
+def _row_is_complaint(
+    is_complaint: bool,
+    inspection_type: str | None,
+    source: str,
+) -> bool:
+    """The row is a complaint from the flag, the visit type, or the source."""
+    if is_complaint:
+        return True
+    if _COMPLAINT_TYPE.search(inspection_type or ""):
+        return True
+    return _COMPLAINT_VISIT.search(source or "") is not None
+
+
+def no_finding_summary(text: str) -> str | None:
+    """A header and a 'further orders' line, with nothing the home did.
+
+    A finding sentence says what the licensee, the facility, or staff did or
+    failed to do. Any other sentence that is not the visit line or the
+    issued-count line counts as that finding. The further line by itself does not.
+    """
+    sentences = [part.strip() for part in _split_sentences(text or "") if part.strip()]
+    if not sentences:
+        return None
+    further = False
+    finding = False
+    for sentence in sentences:
+        if _FINDING_ACT.search(sentence):
+            finding = True
+            continue
+        if _FURTHER_LINE.match(sentence):
+            further = True
+            continue
+        if _HEADER_SENTENCE.search(sentence):
+            continue
+        finding = True
+    if further and not finding:
+        return "no finding sentence"
+    return None
+
+
+def survey_on_complaint(
+    text: str,
+    *,
+    is_complaint: bool = False,
+    inspection_type: str | None = None,
+    source: str = "",
+) -> str | None:
+    """The summary calls a complaint a survey.
+
+    The row is a complaint when the flag says so, when the visit type is a
+    complaint or an investigation, or when the source says complaint
+    investigation or onsite investigation. The whole words survey and surveys
+    are the visit. surveyor and surveyors are the inspector's title.
+    """
+    if not _row_is_complaint(is_complaint, inspection_type, source):
+        return None
+    if _SURVEY_VISIT.search(text or ""):
+        return "survey on a complaint"
+    return None
+
+
 def narrative_hold(
     text: str,
     *,
     state_code: str = "",
     evidence: str = "",
     facility: str | None = None,
+    is_complaint: bool = False,
+    inspection_type: str | None = None,
 ) -> str | None:
     """A stored summary that still contains a rejected sentence.
 
     One function for a single finding and for a long report. A hit holds the
     whole row. The header is checked with the findings, one sentence at a time,
-    so a lead-in is not excused by a later sentence.
+    so a lead-in is not excused by a later sentence. A summary that never says
+    what the home did, and a complaint the summary calls a survey, hold here
+    on every path that stores.
     """
     raw = (text or "").strip()
     if not raw:
         return None
+    why = no_finding_summary(raw) or survey_on_complaint(
+        raw,
+        is_complaint=is_complaint,
+        inspection_type=inspection_type,
+        source=evidence,
+    )
+    if why:
+        return why
     state = (state_code or "").upper()
     sentences = _split_sentences(raw)
     for sentence in sentences or [raw]:
@@ -506,14 +609,22 @@ def identifier_problem(text: str) -> str | None:
 def scrub_person_codes(text: str) -> str:
     """Replace a staff or resident code before a fallback sentence is stored.
 
-    R1, (R1), and Resident #2 become 'a resident'. ULP-K, RN-A, and
-    Caregiver #1 become 'a staff member'. A code that is still there after
-    this is a hold.
+    A bare (R1) and Resident #2 become 'a resident'. A parenthesised (R3)
+    that follows the word resident or residents is dropped, so 'one of three
+    residents (R3)' stays 'one of three residents' and does not become
+    'residents a resident'. ULP-K, RN-A, and Caregiver #1 become 'a staff
+    member'. A code that is still there after this is a hold.
     """
     cleaned = text or ""
     cleaned = re.sub(r"\bCaregiver\s+#?\s*\d+\b", "a staff member", cleaned, flags=re.I)
     cleaned = re.sub(r"\bStaff\s+#?\s*\d+\b", "a staff member", cleaned, flags=re.I)
     cleaned = re.sub(r"\bResident\s+#?\s*\d+\b", "a resident", cleaned, flags=re.I)
+    cleaned = re.sub(
+        r"(\bresidents?\b)(?:\s*\(\s*R\d+\s*\))+",
+        r"\1",
+        cleaned,
+        flags=re.I,
+    )
     cleaned = re.sub(r"\(\s*R\d+\s*\)", "a resident", cleaned, flags=re.I)
     cleaned = re.sub(r"\bR\d+\b", "a resident", cleaned)
     cleaned = _ROLE_CODE.sub("a staff member", cleaned)

@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — A resident code became "a resident", and a complaint was called a survey
+
+**What went wrong:** "one of three residents (R3)" was rewritten as "one of three residents a resident", and that phrase was then held as a garbled replacement. Refresh Tears was held as a person's name. A summary that only said the department completed a survey and then listed further correction orders was stored, with no sentence about what the home did. A complaint whose summary said "survey" was stored. Matching the letters survey inside surveyor would have held the inspector's title.
+
+**What worked instead:** Drop the parenthesised code when it follows resident or residents. Leave a bare (R1) as "a resident". Put the product names on the allowlist, and treat a capitalised pair followed by a form word as the product. Hold the finished summary when it has the further-orders line and no finding sentence, and when it uses the whole word survey or surveys on a complaint. surveyor and surveyors do not match. The swapped phrase still holds when the report or the model wrote it. "(ULP" still holds.
+
+**Source:** v12.15. `test_v12_15_parenthesised_resident_code_is_dropped`, `test_v12_15_otc_names_and_a_form_store`, `test_v12_15_summary_with_no_finding_holds`, `test_v12_15_complaint_called_a_survey_holds`, and `test_v12_15_surveyor_on_a_complaint_stores`.
+
+---
+
 ## 2026-12-02 — A drug name, a broken code, and a cut-off rule were stored
 
 **What went wrong:** "Polyethylene Glycol", "Bisacodyl Suppository", "Providing Inclusive Care", "National Healthcare Safety Network", and "Uniform Disclosure" were held as a person's name. "(ULP)-A and a staff member) .", "((ULP)-F)", and "one of three residents a resident" were stored, including when the sentence was the regulator's own wording after the model missed. "(as indicated in Minnesota Administrative Rule 4659." was stored the same way. "Based on observation, interview, and record review the licensee failed" kept the method list because the comma before the subject was missing.

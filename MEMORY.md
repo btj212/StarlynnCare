@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — A resident code after the word is dropped, and a complaint is not called a survey
+
+**Decided:** A parenthesised resident code that follows the word resident or residents is removed, so "one of three residents (R3)" stays "one of three residents". A bare (R1) is still "a resident". The swapped phrase "residents a resident" still holds when the report or the model wrote it. The scrubber must not be what creates that phrase. Over-the-counter and brand names are not people: Refresh Tears, Systane, Tylenol, Miralax, Senokot, Colace, Ensure, Boost, Depends, Thick-It, Ativan, Seroquel, and Eliquis. A capitalised pair followed by eye drops, drops, ointment, cream, spray, patch, inhaler, liquid, or supplement is the product. Jane Smith still holds. A finished summary that is only a visit or header sentence plus "The report lists N further correction orders" (or deficiencies, findings, citations, or violations), with no sentence about what the licensee, the facility, or staff did or failed to do, holds on every path. The same text stores once that sentence is present. A finished summary that uses the whole word survey or surveys holds when the row is a complaint: is_complaint is true, or the visit type is a complaint or an investigation, or the source says complaint investigation or onsite investigation. surveyor and surveyors are the inspector's title and do not trigger that hold. A complaint called a complaint investigation stores. A survey that is not a complaint stores. summarize() already receives is_complaint and the visit type from the selected row. The finished-summary check now uses them. No schema change. "(ULP" still holds.
+
+**This narrows** the 2026-12-02 swapped-resident hold. That hold stays for a sentence that actually says "residents a resident". It does not fire on text the scrubber produced by turning "(R3)" into "a resident".
+
+**Rejected:** Replacing every parenthesised (R#) with "a resident", which turned "residents (R3)" into the swapped phrase and then held it. Treating the letters survey inside surveyor as the visit word.
+
+**Source:** v12.15.
+
+---
+
 ## 2026-12-02 — A drug name is not a person, and a broken cite does not store
 
 **Decided:** The two-capitalised-words check stays. It does not apply to an allowlist (Polyethylene Glycol, Bisacodyl Suppository, Providing Inclusive Care, National Healthcare Safety Network, Uniform Disclosure, Uniform Disclosure Statement, and the agency names from the same day) or to a capitalised pair immediately followed by mg, mL, tablet, suppository, capsule, or solution. A single capitalised word at the start of a sentence is not a name. A pair that starts a sentence still is, unless it is on that allowlist or its first word is The, A, An, This, That, Staff, Residents, During, On, At, In, When, Based, Facility, or Licensee. A title plus a surname, and a first and last name, still hold. '(ULP' in any form, '((' anywhere, and 'residents a resident' or 'resident a resident' in either order hold. An unclosed parenthesis holds, and so does a rule cite whose number ends in a dot with nothing after it ('Rule 4659.'). A leading 'Based on' list of observation, interview, record review, or review of records is removed when a subject follows ('the licensee', 'the facility', 'staff'), with or without a comma before that subject, and the rest is capitalised. A list with no subject is left as written. One 'Based on observation,' in front of what staff did is still left as written. The same checks read the finished summary on a model sentence and on the regulator's own wording.

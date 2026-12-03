@@ -1760,7 +1760,12 @@ def _describe_each_finding(
                 description = ""
         if description:
             hit = narrative_hold(
-                description, state_code=state_code, evidence=span, facility=facility,
+                description,
+                state_code=state_code,
+                evidence=span,
+                facility=facility,
+                is_complaint=is_complaint,
+                inspection_type=inspection_type,
             )
             if hit:
                 if _drop(code, span, hit):
@@ -1923,7 +1928,12 @@ def summarize(
         if not released:
             return None
         why = narrative_hold(
-            released, state_code=state_code, evidence=narrative, facility=facility,
+            released,
+            state_code=state_code,
+            evidence=narrative,
+            facility=facility,
+            is_complaint=is_complaint,
+            inspection_type=inspection_type,
         )
         if why:
             _hold(warning_log, inspection_id, why)

@@ -1261,6 +1261,19 @@ _OFFICIAL_NAME = re.compile(
     r"|\bUniform Disclosure\b"
     r"|\bPolyethylene Glycol\b"
     r"|\bBisacodyl Suppository\b"
+    r"|\bRefresh Tears\b"
+    r"|\bThick-It\b"
+    r"|\bSystane\b"
+    r"|\bTylenol\b"
+    r"|\bMiralax\b"
+    r"|\bSenokot\b"
+    r"|\bColace\b"
+    r"|\bEnsure\b"
+    r"|\bBoost\b"
+    r"|\bDepends\b"
+    r"|\bAtivan\b"
+    r"|\bSeroquel\b"
+    r"|\bEliquis\b"
     r"|\bCDC\b",
     re.I,
 )
@@ -1770,8 +1783,10 @@ _SENTENCE_OPENER = frozenset(
     "the a an this that staff residents during on at in when based facility licensee".split()
 )
 # The pair is the drug. The word after it is the dose or the form.
+# 'eye drops' is the form, so it is listed before the shorter 'drops'.
 _DOSE_FORM = re.compile(
-    r"\s+(?:mg|ml|tablet|suppository|capsule|solution)\b",
+    r"\s+(?:mg|ml|tablet|suppository|capsule|solution|eye\s+drops|drops|"
+    r"ointment|cream|spray|patch|inhaler|liquid|supplement)\b",
     re.I,
 )
 # '(ULP' in any form, and a doubled open parenthesis, are a broken code.

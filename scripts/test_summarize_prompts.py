@@ -3701,6 +3701,8 @@ def _v12_13_mn(
     narrative: str,
     *,
     count: int | None = None,
+    is_complaint: bool = False,
+    inspection_type: str = "survey",
 ) -> tuple[str | None, str]:
     """One Minnesota summary. The warning is empty when the row stores."""
     import tempfile
@@ -3710,8 +3712,8 @@ def _v12_13_mn(
         path = f"{tmp}/warnings.jsonl"
         stored = si.summarize(
             _json_client(json.dumps(descriptions)),
-            "survey",
-            False,
+            inspection_type,
+            is_complaint,
             None,
             narrative,
             state_code="MN",
@@ -3968,6 +3970,146 @@ def test_v12_14_fallback_holds_the_production_strings() -> None:
         assert stored is None and reason and "held:" in reason, phrase
         assert "count word" not in reason, reason
         assert "garbled" in reason or "statute" in reason, reason
+
+
+def test_v12_15_parenthesised_resident_code_is_dropped() -> None:
+    """'(R3)' after the word residents is the same person. Drop the code.
+
+    A bare (R1) is still 'a resident'. The swapped phrase, when the model
+    wrote it, still holds. The scrubber must not be what creates that phrase.
+    """
+    phrase = "for one of three residents (R3) reviewed"
+    stored, warning = _v12_13_mn(
+        [{"tag": "0510", "description": "The count was ninety."}],
+        _V12_13_OPENING + "0510 not met as evidenced by " + phrase,
+    )
+    assert stored and "for one of three residents reviewed" in stored, warning
+    assert "(R3)" not in stored and "residents a resident" not in stored
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": "one of three residents a resident"}],
+        _V12_13_OPENING + "0510 not met as evidenced by the licensee failed to document the medication.",
+    )
+    assert held is None and reason and "garbled" in reason
+
+
+def test_v12_15_otc_names_and_a_form_store() -> None:
+    """An over-the-counter product is not a person. A first and last name still is."""
+    sentences = (
+        "Staff did not administer Refresh Tears as ordered.",
+        "The resident's Systane eye drops were not labeled.",
+        "Staff applied Soothing Cream ointment.",
+    )
+    for sentence in sentences:
+        stored, warning = _v12_13_mn(
+            [{"tag": "0510", "description": sentence}],
+            _V12_13_OPENING + "0510 not met as evidenced by " + sentence,
+        )
+        assert stored and sentence in stored, warning or sentence
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": "Jane Smith administered the medication."}],
+        _V12_13_OPENING + "0510 not met as evidenced by Jane Smith administered the medication.",
+    )
+    assert held is None and reason and "named person" in reason
+
+
+def test_v12_15_summary_with_no_finding_holds() -> None:
+    """A visit line and a 'further orders' line, with nothing the home did, holds.
+
+    The same text stores once a sentence says what the licensee failed to do.
+    """
+    bare = (
+        "Minnesota Department of Health completed a licensing survey on 5/1/2026 "
+        "and issued 3 correction orders. The report lists 2 further correction orders."
+    )
+    assert asm.narrative_hold(bare) == "no finding sentence"
+    kept = (
+        "Minnesota Department of Health completed a licensing survey on 5/1/2026 "
+        "and issued 3 correction orders. The licensee failed to label two medications. "
+        "The report lists 2 further correction orders."
+    )
+    assert asm.narrative_hold(kept) is None
+    assert asm.narrative_hold(
+        "Minnesota Department of Health completed a licensing survey. "
+        "The report lists 2 further deficiencies."
+    ) == "no finding sentence"
+    assert asm.narrative_hold(
+        "The department completed a survey. The report lists 4 further findings."
+    ) == "no finding sentence"
+
+
+def test_v12_15_complaint_called_a_survey_holds() -> None:
+    """A complaint the summary calls a survey does not store.
+
+    The same complaint called a complaint investigation stores. A survey that
+    is not a complaint stores. The flag, the visit type, and the source header
+    are each enough to make the row a complaint.
+    """
+    survey = "Minnesota Department of Health completed a survey on 3/2/2026."
+    assert asm.narrative_hold(survey, is_complaint=True) == "survey on a complaint"
+    complaint = (
+        "Minnesota Department of Health completed a complaint investigation on 3/2/2026."
+    )
+    assert asm.narrative_hold(complaint, is_complaint=True) is None
+    full = "Minnesota Department of Health completed a full survey on 3/2/2026."
+    assert asm.narrative_hold(full, is_complaint=False) is None
+    assert asm.narrative_hold(survey, inspection_type="complaint") == "survey on a complaint"
+    assert asm.narrative_hold(full, inspection_type="investigation") == "survey on a complaint"
+    assert asm.narrative_hold(
+        survey,
+        evidence="Complaint investigation conducted on site.",
+    ) == "survey on a complaint"
+    assert asm.narrative_hold(
+        survey,
+        evidence="Onsite investigation of the home.",
+    ) == "survey on a complaint"
+    sentence = "The licensee failed to label two medications."
+    held, reason = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        "0510 not met as evidenced by " + sentence,
+        is_complaint=True,
+    )
+    assert held is None and reason and "survey on a complaint" in reason
+    stored, warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        "On March 10, 2024, the Minnesota Department of Health completed a complaint investigation. "
+        "0510 not met as evidenced by " + sentence,
+        is_complaint=True,
+    )
+    assert stored and sentence in stored, warning
+    assert "complaint investigation" in stored
+    kept, clear = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        "On March 10, 2024, the Minnesota Department of Health completed a full survey. "
+        "0510 not met as evidenced by " + sentence,
+        is_complaint=False,
+    )
+    assert kept and "full survey" in kept, clear
+    assert asm.narrative_hold(
+        "Minnesota Department of Health completed surveys on 3/2/2026.",
+        is_complaint=True,
+    ) == "survey on a complaint"
+
+
+def test_v12_15_surveyor_on_a_complaint_stores() -> None:
+    """surveyor is the inspector's title. It is not the word survey.
+
+    The whole words survey and surveys hold on a complaint. surveyor and
+    surveyors do not, including on the finished summary.
+    """
+    sentence = "The facility could not produce records for the surveyor."
+    assert asm.narrative_hold(sentence, is_complaint=True) is None
+    assert asm.narrative_hold(
+        "The facility could not produce records for the surveyors.",
+        is_complaint=True,
+    ) is None
+    stored, warning = _v12_13_mn(
+        [{"tag": "0510", "description": sentence}],
+        "On March 10, 2024, the Minnesota Department of Health completed a complaint investigation. "
+        "0510 not met as evidenced by " + sentence,
+        is_complaint=True,
+    )
+    assert stored and sentence in stored, warning
 
 
 if __name__ == "__main__":
