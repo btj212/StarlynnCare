@@ -113,7 +113,7 @@ Unregistered states fall back to `makeNullConfig()` in `src/lib/states/profileCo
 | 00 | (hero) | `FacilityHero` | Always renders. Derives fallback copy from `totals.deficiencies` + `totals.lastCitation`. |
 | QF | (strip) | `FacilityQuickFacts` | Always renders. Individual cells show "—" dash when data is absent. |
 | 01 | `#snapshot` | `FacilitySnapshot` | Gallery shows gradient placeholders when no `photoUrls`. Map shows SVG gridpaper sketch when `mapState` is null. |
-| 02 | `#peer` | `FacilityPeerRank` | Shows "data still indexing" message when `snapshot` is null or `!snapshot.has_inspections`. |
+| 02 | `#peer` | `FacilityPeerRank` | With no inspection in the last 3 years: Texas says HHS has not published recent results; a home with only older visits says those visits are outside that window; a home with no inspection rows says we hold none. The "at least 10 homes" line stays only when that window has inspections and the peer set is under 10. |
 | 03 | `#record` | `FacilityRecord` | Timeline rail shows "No inspection activity" label. Heatmap shows "No findings in last 36 months". |
 | 04 | `#rules` | `FacilityRules` | Returns `null` (hidden entirely) when `rulesCards.length === 0`. |
 | 05 | `#tour` | `FacilityTourPrep` | Returns `null` when `tourQuestions.length < 3`. |

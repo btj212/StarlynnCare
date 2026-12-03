@@ -11,8 +11,10 @@
  * Run: npm run test:page-copy
  */
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { FacilityPeerRank } from "../src/components/facility/profile/FacilityPeerRank";
 import { FacilityQuickFacts } from "../src/components/facility/profile/FacilityQuickFacts";
 import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile";
 import { inspectionInProfileWindow } from "../src/lib/facility/citationWindow";
@@ -659,6 +661,119 @@ const emptyFileCited = citedAnswer({
 });
 assert.equal(emptyFileCited, "No citations in the ADHS records we hold since Jan 2, 2020.");
 
+/**
+ * The peer band used to say every home with no visit in the last 3 years was
+ * "still being indexed." That was false for Texas (HHS has not published a
+ * recent result), for a home whose visits are only older than that window,
+ * and for a home with no inspection rows. The "at least 10 homes" line stays
+ * only when the window has inspections and the peer set is under 10.
+ */
+const TX_PEER =
+  "Texas HHS has not published recent inspection results for this home, so we can't compare it with peers.";
+const OLDER_PEER =
+  "The inspection visits we hold for this home are older than the last 3 years, so we can't compare it with peers on that window.";
+const NONE_PEER =
+  "We don't hold any inspection records for this home, so we can't compare it with peers.";
+const FEW_PEER =
+  "Not enough homes in this care setting for a comparison. The inspection record below is the record.";
+const NEUTRAL_PEER_HEADING = "No recent published results to compare.";
+const FEW_PEER_HEADING = "A comparison needs at least 10 homes.";
+
+function visiblePeer(html: string): string {
+  return html.replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+}
+
+function peerMarkup(input: {
+  stateCode: string;
+  stateName: string;
+  hasInspections: boolean;
+  peerN: number;
+  hiddenOlder: number;
+  windowVisits?: number;
+}): string {
+  const metric = { value: 1, percentile: 40, peer_median: 1 };
+  return renderToStaticMarkup(
+    createElement(FacilityPeerRank, {
+      profile: {
+        facility: { care_category: "alf_memory_care", beds: 20, state_code: input.stateCode },
+        state: { code: input.stateCode, name: input.stateName, slug: input.stateName.toLowerCase() },
+        cfg: { agencyLong: "Example Agency", agencyShort: "EX", inspectionWindowMonths: 36 },
+        inspections: [],
+        totals: { inspections: input.windowVisits ?? 0 },
+        hiddenOlderCount: input.hiddenOlder,
+        gateInspections: input.hiddenOlder > 0 ? [{ date: "2022-01-01" }] : [],
+        snapshot: {
+          has_inspections: input.hasInspections,
+          peer_set: { n: input.peerN, fallback_level: 1, definition: "test" },
+          metrics: { severity: metric, repeats: metric, frequency: metric, trajectory: metric },
+        },
+      } as FacilityProfile,
+    }),
+  );
+}
+
+const txPeer = visiblePeer(peerMarkup({
+  stateCode: "TX",
+  stateName: "Texas",
+  hasInspections: false,
+  peerN: 1,
+  hiddenOlder: 2,
+}));
+assert.match(txPeer, new RegExp(TX_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(txPeer, new RegExp(NEUTRAL_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(txPeer, /at least 10 homes/);
+assert.doesNotMatch(txPeer, /older than the last 3 years/);
+
+const olderPeer = visiblePeer(peerMarkup({
+  stateCode: "MN",
+  stateName: "Minnesota",
+  hasInspections: false,
+  peerN: 40,
+  hiddenOlder: 3,
+}));
+assert.match(olderPeer, new RegExp(OLDER_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(olderPeer, new RegExp(NEUTRAL_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(olderPeer, /at least 10 homes/);
+assert.doesNotMatch(olderPeer, /Compared to/);
+
+const nonePeer = visiblePeer(peerMarkup({
+  stateCode: "WA",
+  stateName: "Washington",
+  hasInspections: false,
+  peerN: 80,
+  hiddenOlder: 0,
+}));
+assert.match(nonePeer, new RegExp(NONE_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.doesNotMatch(nonePeer, /No recent published results to compare/);
+assert.doesNotMatch(nonePeer, /at least 10 homes/);
+assert.doesNotMatch(nonePeer, /<h2/);
+
+const fewPeer = visiblePeer(peerMarkup({
+  stateCode: "CO",
+  stateName: "Colorado",
+  hasInspections: true,
+  peerN: 1,
+  hiddenOlder: 0,
+}));
+assert.match(fewPeer, new RegExp(FEW_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(fewPeer, new RegExp(FEW_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(fewPeer, /A comparison needs at least 10 homes in the same care setting/);
+assert.doesNotMatch(fewPeer, /still being indexed|not yet available/i);
+for (const html of [txPeer, olderPeer, nonePeer, fewPeer]) {
+  assert.equal(html.includes("NaN"), false);
+  assert.doesNotMatch(html, /0 citations|clean record|top-rated|does not offer memory care/i);
+}
+
+const peerSource = readFileSync(
+  new URL("../src/components/facility/profile/FacilityPeerRank.tsx", import.meta.url),
+  "utf8",
+);
+assert.equal(peerSource.includes("still being indexed"), false);
+assert.equal(peerSource.includes("not yet available"), false);
+for (const sentence of [TX_PEER, OLDER_PEER, NONE_PEER, FEW_PEER, NEUTRAL_PEER_HEADING]) {
+  assert.equal(peerSource.includes(sentence), true, sentence);
+}
+
 const rendered = [
   sunriseCite,
   sunriseSnippet,
@@ -681,6 +796,10 @@ const rendered = [
   engelCited,
   mercysCited,
   emptyFileCited,
+  txPeer,
+  olderPeer,
+  nonePeer,
+  fewPeer,
 ].join("\n");
 
 assert.doesNotMatch(rendered, /\bon record\b/i);

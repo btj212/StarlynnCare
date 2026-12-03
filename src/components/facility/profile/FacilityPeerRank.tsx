@@ -72,30 +72,60 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
     ? <><em>{peerNLabel} {state.name} facilities with a similar number of beds.</em></>
     : <><em>{peerNLabel} {state.name} facilities.</em></>;
 
+  // The profile already loaded these counts. No extra query.
+  const pageHasWindowVisits =
+    profile.inspections.length > 0 || profile.totals.inspections > 0;
+  const noWindow = (!snapshot || !snapshot.has_inspections) && !pageHasWindowVisits;
+  const hasOlderVisits =
+    profile.hiddenOlderCount > 0 || profile.gateInspections.length > 0;
+  const txNoWindow = noWindow && state.code === "TX";
+  const olderOnly = noWindow && !txNoWindow && hasOlderVisits;
+  const noRows = noWindow && !txNoWindow && !hasOlderVisits;
+  const neutralHeading = txNoWindow || olderOnly;
+  const emptyBody = txNoWindow
+    ? "Texas HHS has not published recent inspection results for this home, so we can't compare it with peers."
+    : olderOnly
+      ? "The inspection visits we hold for this home are older than the last 3 years, so we can't compare it with peers on that window."
+      : noRows
+        ? "We don't hold any inspection records for this home, so we can't compare it with peers."
+        : null;
+
   return (
     <section id="peer" className="scroll-mt-36 md:scroll-mt-28 bg-ink py-16 text-paper">
       <div className="mx-auto max-w-[1280px] px-4 md:px-8">
-        <SectionHead
-          label="Peer Comparison"
-          title={peerN < 10 ? <>A comparison needs at least 10 homes.</> : <>Compared to {peerTitle}</>}
-          deck={
-            peerN < 10
-              ? `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.agencyLong}. A comparison needs at least 10 homes in the same care setting.`
-              : `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.inspectionWindowMonths}-month window. The figure is this home's measure against the similar-size peer median.` +
-                ` Source: ${cfg.agencyLong}.`
-          }
-          invert
-        />
-
-        {!snapshot || !snapshot.has_inspections ? (
-          <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
-            Peer comparison data not yet available — inspection records for this facility are still being indexed.
-          </div>
-        ) : peerN < 10 ? (
-          <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
-            Not enough homes in this care setting for a comparison. The inspection record below is the record.
+        {noRows ? (
+          <div className="mb-8 md:mb-12">
+            <div className="font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-gold">
+              Peer Comparison
+            </div>
           </div>
         ) : (
+          <SectionHead
+            label="Peer Comparison"
+            title={
+              neutralHeading
+                ? <>No recent published results to compare.</>
+                : peerN < 10
+                  ? <>A comparison needs at least 10 homes.</>
+                  : <>Compared to {peerTitle}</>
+            }
+            deck={
+              neutralHeading
+                ? undefined
+                : peerN < 10
+                  ? `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.agencyLong}. A comparison needs at least 10 homes in the same care setting.`
+                  : `${careLabel.charAt(0).toUpperCase() + careLabel.slice(1)} · ${cfg.inspectionWindowMonths}-month window. The figure is this home's measure against the similar-size peer median.` +
+                    ` Source: ${cfg.agencyLong}.`
+            }
+            invert
+          />
+        )}
+
+        {emptyBody ? (
+          <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
+            {emptyBody}
+          </div>
+        ) : snapshot && (snapshot.has_inspections || pageHasWindowVisits) && peerN >= 10 ? (
           <>
             <div className="grid gap-1 md:grid-cols-3">
               <MetricCell
@@ -131,6 +161,10 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                 : `Figures are this home's measure against the similar-size peer median over ${cfg.inspectionWindowMonths} months (${cfg.agencyShort}). A lower weighted-citation figure means fewer citations per bed.`}
             </p>
           </>
+        ) : (
+          <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
+            Not enough homes in this care setting for a comparison. The inspection record below is the record.
+          </div>
         )}
       </div>
     </section>
