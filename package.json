@@ -14,7 +14,9 @@
     "test:visit-labels": "tsx scripts/test_visit_labels.ts",
     "test:banned-copy": "tsx scripts/test_banned_copy.ts",
     "test:countable-citation": "tsx scripts/test_countable_citation.ts",
-    "test:null-percentile": "tsx scripts/test_null_percentile.ts"
+    "test:null-percentile": "tsx scripts/test_null_percentile.ts",
+    "test:older-visits": "tsx scripts/test_older_visits.ts",
+    "test:older-inspection-note": "tsx scripts/test_older_inspection_note.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.7",

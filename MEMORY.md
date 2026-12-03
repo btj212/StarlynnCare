@@ -6,6 +6,36 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — The older-inspections footnote names the hidden years
+
+**Decided:** The footnote uses the oldest and newest calendar years of visits dated before the three-year window. One year stays "from 2021". A span says "from 2021 to 2023". Those years come from the light inspection list the profile already loads. When that list is cut off at 500 and hidden visits remain, one `inspection_date` min/max read supplies the span. "is" is for one inspection. A count of 0 renders nothing.
+
+**Rejected:** Naming only the oldest year of every loaded visit, including visits already shown. A second pass over homes. A new column.
+
+**Source:** The footnote "24 older inspections from 2021 are not shown above" on a home whose hidden visits continue through 2023. No database write.
+
+---
+
+## 2026-12-03 — The older-visit count is the loaded list, and the cap is not a client export
+
+**Decided:** The "Show N older visits" control counts `olderVisitCount`: the exact number of visits loaded for that list, minus the visits already rendered. A missing or non-finite head count or rendered count uses the loaded visits that are not shown. The result is an integer at or above 0. Zero hides the control. `PROFILE_VISIBLE_VISITS` is read from `citationWindow.ts`. Window visits the profile did not load stay on the full-record link (`olderWindowVisits`).
+
+**Rejected:** Importing `VISIBLE_VISITS` from `OlderVisits.tsx`. That file is a client component, so the server received a value that is not 25. Subtracting it was NaN, and `slice` treated it as 0, which hid every visit behind the control. Also rejected: adding `olderWindowVisits` into this count. Those rows are not in the list the button opens.
+
+**Source:** Production facility pages, including Lebanon Veterans Home, rendered "Show NaN older visits". No database write.
+
+---
+
+## 2026-12-03 — The older-inspections footnote uses "is" for one, and the full record repeats it
+
+**Decided:** The sentence is "1 older inspection from {year} is not shown above." For more than one it stays "are". A count of 0 renders nothing. `/inspections` uses the same `FullHistoryWaitlist` and the counts the profile already loaded. The year is still the single oldest year.
+
+**Rejected:** A new sentence on the full-record page. A year range. Another inspection query.
+
+**Source:** The footnote on facility pages. No database write.
+
+---
+
 ## 2026-12-03 — A peer percentile is null when the group has no spread
 
 **Decided:** In the draft `facility_snapshot` (0088, not applied), each of severity, repeat, frequency, and trajectory is null when fewer than two peers have a value or every peer with a value is tied. Otherwise the figure stays `(1 - percent_rank()) * 100`. Frequency is ordered only among peers that have a value. The composite is the plain average of the non-null severity, repeat, and frequency figures, and there is no grade without a severity figure. On the page, a null figure says "No peer comparison". A null grade or composite does not print a letter.

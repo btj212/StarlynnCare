@@ -27,6 +27,7 @@ import {
   inspectionInProfileWindow,
   profileWindowStart,
 } from "@/lib/facility/citationWindow";
+import { hiddenVisitYearSpan } from "@/lib/facility/olderInspectionNote";
 import {
   COUNTABLE_CITATION_OR_FILTER,
   isCountableCitation,
@@ -343,6 +344,10 @@ export interface FacilityProfile {
   combinedVisitNote: string | null;
   /** Year of the oldest inspection on record (used for footer copy). Null when no inspections exist. */
   oldestHiddenYear: number | null;
+  /** Oldest calendar year among visits dated before the 3-year window. */
+  hiddenOldestYear: number | null;
+  /** Newest calendar year among those same hidden visits. Equal to the oldest when they share a year. */
+  hiddenNewestYear: number | null;
   /** Depth of historical coverage based on full ingested history span. */
   dataDepth: DataDepth;
   /** True when fewer than 4 inspections exist within the INSPECTION_DISPLAY_YEARS window. */
@@ -542,6 +547,9 @@ type ProfileInspectionBundle = {
   /** Newest older visit that has a deficiency row. Null when the window already has one. */
   olderCitationDate: string | null;
   earliestInspectionDate: string | null;
+  /** Oldest and newest years of visits dated before the profile window. */
+  hiddenOldestYear: number | null;
+  hiddenNewestYear: number | null;
 };
 
 function withPrecision(row: Omit<InspectionRow, "datePrecision">): InspectionRow {
@@ -575,6 +583,8 @@ async function fetchInspectionsAndDeficiencies(
     olderCitationCount: 0,
     olderCitationDate: null,
     earliestInspectionDate: null,
+    hiddenOldestYear: null,
+    hiddenNewestYear: null,
   };
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return empty;
@@ -838,6 +848,33 @@ async function fetchInspectionsAndDeficiencies(
     }
   }
 
+  // The light list is the newest 500 visits. It carries both hidden years
+  // when it is complete. Past that cap, one min/max read names the real span.
+  const hiddenDates = light.map((row) => row.inspection_date);
+  let hiddenSpan = hiddenVisitYearSpan(hiddenDates, windowStart);
+  if ((lightData ?? []).length >= LIGHT_LIST_CAP && allTimeInspections > windowInspections) {
+    const { data, error } = await db
+      .from("inspections")
+      .select("oldest:inspection_date.min(), newest:inspection_date.max()")
+      .eq("facility_id", facilityId)
+      .lt("inspection_date", windowStart)
+      .lte("inspection_date", today)
+      .not("inspection_date", "is", null);
+    if (error) {
+      console.error("[loadFacilityProfile] hidden year span:", error.message);
+    } else {
+      const raw = (Array.isArray(data) ? data[0] : data) as unknown;
+      const row =
+        raw && typeof raw === "object"
+          ? (raw as { oldest?: unknown; newest?: unknown })
+          : null;
+      const queried = hiddenVisitYearSpan(
+        [row?.oldest, row?.newest].filter((date): date is string => typeof date === "string"),
+      );
+      if (queried) hiddenSpan = queried;
+    }
+  }
+
   return {
     displayInspections,
     walkInspections,
@@ -854,6 +891,8 @@ async function fetchInspectionsAndDeficiencies(
     olderCitationCount,
     olderCitationDate,
     earliestInspectionDate,
+    hiddenOldestYear: hiddenSpan?.oldest ?? null,
+    hiddenNewestYear: hiddenSpan?.newest ?? null,
   };
 }
 
@@ -1492,6 +1531,8 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     windowComplaints: bundle.windowComplaints,
     combinedVisitNote: combinedNote,
     oldestHiddenYear,
+    hiddenOldestYear: bundle.hiddenOldestYear,
+    hiddenNewestYear: bundle.hiddenNewestYear,
     dataDepth,
     limitedHistory: bundle.windowInspections < 4,
     visibilityTier: "free" as InspectionVisibilityTier,

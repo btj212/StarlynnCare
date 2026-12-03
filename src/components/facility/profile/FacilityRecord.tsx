@@ -6,7 +6,7 @@ import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { citationRecordPhrase } from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
-import { PROFILE_VISIBLE_VISITS } from "@/lib/facility/citationWindow";
+import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { OlderVisits } from "./OlderVisits";
 import Link from "next/link";
 
@@ -286,8 +286,7 @@ function recordDeck(profile: FacilityProfile): string {
 function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
   const { inspections, deficienciesByInspection, cfg } = profile;
 
-  const visible = inspections.slice(0, PROFILE_VISIBLE_VISITS);
-  const older = inspections.slice(PROFILE_VISIBLE_VISITS);
+  const { shown: visible, older, count: olderCount } = listedOlderVisits(inspections);
   const row = (insp: (typeof inspections)[number]) => {
         const defs = deficienciesByInspection.get(insp.id) ?? [];
         const outcome = insp.raw_data?.outcome;
@@ -339,7 +338,7 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
   return (
     <div className="border border-paper-rule bg-paper-2">
       {visible.map(row)}
-      <OlderVisits count={older.length}>{older.map(row)}</OlderVisits>
+      <OlderVisits count={olderCount}>{older.map(row)}</OlderVisits>
     </div>
   );
 }
