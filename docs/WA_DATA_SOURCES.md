@@ -43,4 +43,4 @@ There is **no** confirmed bulk inspection export comparable to Oregon CSV. Pipel
 
 ## Publish gate
 
-`python3 scrapers/recompute_publishable.py --state WA` — `WA_PUBLISH_GATE_MONTHS` (48) + `wa_dementia_care_contract = true`. `wa_dementia_care_contract` is a memory-care label, not the listing goal. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+`python3 scrapers/recompute_publishable.py --state WA` — `WA_PUBLISH_GATE_MONTHS` (48) + `wa_dementia_care_contract = true`. `wa_dementia_care_contract` is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.

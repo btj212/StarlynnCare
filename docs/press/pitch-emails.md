@@ -12,7 +12,7 @@ All live asset URLs are confirmed working on main as of 2026-07-01.
 
 Hi [Name],
 
-I'm reaching out from StarlynnCare, a free directory built from state inspection records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. We've published original research that I think could be a compelling consumer-protection story for KQED's health coverage:
+I'm reaching out from StarlynnCare, a free directory of California memory care facilities built from state inspection records. We've published original research that I think could be a compelling consumer-protection story for KQED's health coverage:
 
 **The finding, in one sentence:** Across 484 California memory care facilities, the correlation between price and inspection-derived safety is r = 0.27 — too weak to use cost as a proxy for quality in either direction.
 
@@ -78,7 +78,7 @@ The broader finding: San Francisco is the state's most expensive memory care mar
 
 Full analysis: https://starlynncare.com/research/california-geographic-equity
 
-StarlynnCare (https://starlynncare.com) is free and takes nothing from facility referrals. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+StarlynnCare (https://starlynncare.com) is a free, no-commission directory of California memory care facilities — we take nothing from facility referrals.
 
 Happy to share more data or get on a quick call.
 
@@ -89,11 +89,11 @@ Happy to share more data or get on a quick call.
 ## 4. AARP California
 
 **To:** [AARP CA state office — ca@aarp.org or state director]  
-**Subject:** Free resource for AARP CA members: no-commission inspection directory + Medi-Cal guide
+**Subject:** Free resource for AARP CA members: no-commission memory care directory + Medi-Cal guide
 
 Hi [Name],
 
-I'm writing from StarlynnCare, a free directory built entirely from state inspection records. No paid placements, no referral fees, no commission on tours. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+I'm writing from StarlynnCare, a free directory of licensed memory care facilities in California built entirely from state inspection records. No paid placements, no referral fees, no commission on tours.
 
 Two resources I think would be directly useful for AARP CA members:
 
@@ -118,7 +118,7 @@ https://starlynncare.com
 
 Hi [Name],
 
-I'm reaching out from StarlynnCare (https://starlynncare.com), a free consumer directory built from state inspection records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. We've recently published original research using California's CDSS Community Care Licensing data and wanted to flag it as a potential resource for UCSF researchers working in long-term care quality or dementia care settings.
+I'm reaching out from StarlynnCare (https://starlynncare.com), a free consumer directory of licensed memory care facilities built from state inspection records. We've recently published original research using California's CDSS Community Care Licensing data and wanted to flag it as a potential resource for UCSF researchers working in long-term care quality or dementia care settings.
 
 Our dataset currently covers 484 California RCFEs with:
 - Full CDSS citation history (inspection dates, deficiency codes, severity levels)
@@ -144,7 +144,7 @@ StarlynnCare
 
 Hi [Name],
 
-I'm writing from StarlynnCare (https://starlynncare.com), a free directory built from CDSS Community Care Licensing inspection records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+I'm writing from StarlynnCare, a free directory of California memory care facilities (https://starlynncare.com) built from CDSS Community Care Licensing inspection records.
 
 We've published two original analyses that may be relevant to Stanford researchers studying long-term care quality or dementia care environments:
 
@@ -165,7 +165,7 @@ StarlynnCare
 
 Dear [Regional Ombudsman],
 
-I'm writing from StarlynnCare (https://starlynncare.com), a free, no-commission online directory built entirely from CDSS Community Care Licensing inspection records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+I'm writing from StarlynnCare (https://starlynncare.com), a free, no-commission online directory of California memory care facilities that is built entirely from CDSS Community Care Licensing inspection records.
 
 Our goal is to help families access the same inspection information ombudsman offices work with — citations, complaint investigations, enforcement actions — in a readable, searchable format. Every record links back to the original CDSS source.
 
@@ -187,11 +187,11 @@ https://starlynncare.com
 ## 8. Local Senior Advocacy Groups (Alameda & Contra Costa)
 
 **To:** [Local advocacy groups — e.g. Alameda County Area Agency on Aging, Contra Costa Senior Legal Services, etc.]  
-**Subject:** Free inspection-record resource for the families you serve
+**Subject:** Free memory care resource for the families you serve
 
 Hi [Name],
 
-I'm reaching out from StarlynnCare (https://starlynncare.com), a free online directory built from California state inspection records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+I'm reaching out from StarlynnCare (https://starlynncare.com), a free online directory of licensed memory care facilities built from California state inspection records.
 
 We work with families navigating memory care placement — often under time pressure, with limited information and no guide through the process. Our directory surfaces the public inspection record for every licensed RCFE in California in plain language, at no charge and with no paid placements from operators.
 
@@ -212,7 +212,7 @@ https://starlynncare.com
 
 Dear [Name],
 
-I'm writing from StarlynnCare (https://starlynncare.com), a free consumer directory built from CDSS Community Care Licensing records. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+I'm writing from StarlynnCare (https://starlynncare.com), a free consumer directory of California memory care facilities built from CDSS Community Care Licensing records.
 
 Our perspective on CALCAL members: operators with strong inspection records benefit from a directory that makes those records readable and searchable for families — and operators who have improved their records over time benefit from that trajectory being visible, not just the oldest citations.
 

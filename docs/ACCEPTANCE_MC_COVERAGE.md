@@ -4,7 +4,7 @@ This document records how to compare **publishable** facility counts to expectat
 
 ## Definitions
 
-- **Publishable** — as computed by `scrapers/recompute_publishable.py`. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+- **Publishable** — as computed by `scrapers/recompute_publishable.py` (licensed CA RCFEs meeting site editorial + data-quality rules for memory care). Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 - **Industry / directory signals** — APFM and Caring listings (`mc_signal_apfm_listed`, `mc_signal_caring_listed`) are *signals*, not ground truth; chain-curated rows are similarly directional.
 
 ## Per-county publishable (run in SQL)

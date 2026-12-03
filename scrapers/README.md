@@ -95,7 +95,9 @@ at `/tmp/ccld_facility_all_cache.json`.
 migration `0002_alameda_beachhead.sql`. Keep the script for CA SNF re-ingest
 if we later need to enrich CCRC records with CMS star ratings.
 
-## Oregon / Minnesota / Washington (licensed roster + inspections)
+## Oregon / Minnesota / Washington (memory-care roster + inspections)
+
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
 Shared HTTP helpers: [`_http_helpers.py`](./_http_helpers.py) (User-Agent, CSRF, ASP.NET ViewState).
 

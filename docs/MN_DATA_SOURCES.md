@@ -70,11 +70,11 @@ python3 scrapers/mn_mdh_directory_ingest.py \
 
 ## Phase B — Inspections (pending implementation)
 
-MN is **not yet in `COVERED_STATES`** — will be added after inspections produce ≥ 1 publishable facility whose page adds value from state inspection and licensing data. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+MN is **not yet in `COVERED_STATES`** — will be added after inspections produce ≥ 1 publishable ALDC facility. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
 **Publish gate** (`recompute_publishable.py --state MN`):
 - `license_status = 'LICENSED'` ✓ (587 facilities ready)
-- `mn_dementia_care_licensed = true` ✓ (all 594). This flag is the memory-care label, not the listing goal.
+- `mn_dementia_care_licensed = true` ✓ (all 594). This flag is the memory-care label.
 - Fresh inspection within 48 months ✗ **(blocking)**
 
 The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.

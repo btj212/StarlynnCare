@@ -9,7 +9,7 @@
 
 **Never constrain scraping to what you think is memory care.** Pull the full licensed
 universe for a state's Assisted Living tier, then apply tiered signal detection to
-label which facilities serve memory care.
+determine which facilities serve memory care residents and which should be published.
 
 StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
@@ -36,7 +36,7 @@ Benefits:
 8. Streetview Fetch     — photo_url for publishable facilities
 ```
 
-Step 6 still writes `publishable` from the memory-care signal. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ---
 
@@ -141,7 +141,7 @@ See `_FRESHNESS_MONTHS` constant in `scrapers/recompute_publishable.py`.
 | Inspections | OHA LTC portal | ~10K records ingested; severity mapping fixed May 2026 |
 | Deficiencies | OHA structured data | Fixed; re-ingested May 2026 |
 | History | 3–5 years | Standard |
-| Notes | AFHs (≤5 beds) dominate. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
+| Notes | AFHs (≤5 beds) dominate; families unlikely to choose them for MC → publishable gate filters most. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
 
 ### Washington (WA)
 | Layer | Source | Status |
@@ -168,7 +168,7 @@ See `_FRESHNESS_MONTHS` constant in `scrapers/recompute_publishable.py`.
 | Inspections | HHSC TULIP | Present for Alzheimer-certified facilities |
 | Deficiencies | HHSC structured data | Present |
 | History | 2–4 years | Shallow–Standard |
-| Notes | Alzheimer certification is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
+| Notes | Only Alzheimer-certified facilities are currently publishable. Alzheimer certification is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. |
 
 ---
 

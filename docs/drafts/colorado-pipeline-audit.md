@@ -1,3 +1,5 @@
+Note (Dec 2, 2026): this document was written under the older memory-care listing rule. The current listing goal is in CLAUDE.md. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
 # Colorado Pipeline Audit
 
 **Date:** 2026-10-31  
@@ -84,7 +86,7 @@ A home can be labeled as serving memory care only through the existing corrobora
 
 Two independent directory matches can qualify a home. One directory, or a chain name by itself, stays `needs_review`. An ordinary assisted living residence with none of these signals is not memory care. It is not an "uncertain" home.
 
-CMS nursing homes without a defensible dementia signal are the rows that stay `needs_review`, `serves_memory_care = false`, and `publishable = false`. "Uncertain" is an internal review state. It is not a public sentence saying the home offers memory care. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+CMS nursing homes without a defensible dementia signal are the rows that stay `needs_review`, `serves_memory_care = false`, and `publishable = false`. "Uncertain" is an internal review state. It is not a public sentence saying the home offers memory care.
 
 ## 5. What must be true before public launch
 
@@ -141,7 +143,7 @@ Assisted-living totals in section 7 do not include these homes.
 
 ## 9. Memory-care classification, reconciled 2026-10-31
 
-Signals are the existing model. A home serves memory care only with an explicit memory or dementia name, a verified curated chain, or both A Place for Mom and Caring.com. One directory, or a chain name alone, stays in review and does not set the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision. CDPHE does not have a facility-level Secure Environment roster, so no page says the state verified memory care.
+Signals are the existing model. A home serves memory care only with an explicit memory or dementia name, a verified curated chain, or both A Place for Mom and Caring.com. One directory, or a chain name alone, stays in review and is not published. CDPHE does not have a facility-level Secure Environment roster, so no page says the state verified memory care.
 
 | Check | Result |
 |---|---|
