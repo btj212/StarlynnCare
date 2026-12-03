@@ -4,7 +4,11 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
-import { citationRecordPhrase } from "@/lib/facility/pageCopy";
+import {
+  citationRecordPhrase,
+  NO_INSPECTION_RECORDS_HELD,
+  nonTexasRecordsHeld,
+} from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { OlderVisits } from "./OlderVisits";
@@ -261,6 +265,16 @@ function ScopeSeverityGrid({
 
 function recordDeck(profile: FacilityProfile): string {
   const { facility, totals, cfg } = profile;
+  const recordsHeld = profile.gateInspections
+    ? nonTexasRecordsHeld({
+        stateCode: facility.state_code,
+        windowInspectionCount: totals.inspections,
+        windowComplaintCount: facility.state_code === "WA" ? profile.windowComplaints : 0,
+        hiddenOlderCount: profile.hiddenOlderCount ?? 0,
+        lightDates: profile.gateInspections.map((row) => row.date),
+      })
+    : undefined;
+  if (recordsHeld === "none") return NO_INSPECTION_RECORDS_HELD;
   const phrase = citationRecordPhrase({
     stateCode: facility.state_code,
     regulatorAbbr: cfg.agencyShort,

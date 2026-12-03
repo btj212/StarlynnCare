@@ -1,4 +1,9 @@
 import { PROFILE_CITATION_WINDOW_YEARS } from "@/lib/facility/citationWindow";
+import {
+  NO_INSPECTION_RECORDS_HELD,
+  OLDER_INSPECTIONS_HELD,
+  type InspectionRecordsHeld,
+} from "@/lib/facility/pageCopy";
 import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 
 type Props = {
@@ -13,6 +18,11 @@ type Props = {
   distribution?: string | null;
   /** Texas, when the window has no published results. */
   texasRecordUrl?: string | null;
+  /**
+   * Non-Texas. "none" is no inspection rows. "older" is visits, all of them
+   * outside the 3-year window. Texas leaves this unset.
+   */
+  recordsHeld?: InspectionRecordsHeld | null;
   /**
    * Texas, when visits are on file and a citation count was not published.
    * The summary names that gap instead of a zero.
@@ -44,10 +54,27 @@ export function InspectionSummary({
   texasRecordUrl,
   zeroCitationNote = null,
   combinedNote = null,
+  recordsHeld = null,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
   const citations = countWord(citationCount, "citation", "citations");
   const unpublishedTexas = texasRecordUrl !== undefined && inspectionCount < 1 && citationCount < 1;
+  if (!unpublishedTexas && recordsHeld === "none") {
+    return <p className={inspectionSummaryClassName}>{NO_INSPECTION_RECORDS_HELD}</p>;
+  }
+  if (
+    !unpublishedTexas &&
+    recordsHeld === "older" &&
+    inspectionCount < 1 &&
+    complaintCount < 1
+  ) {
+    return (
+      <p className={inspectionSummaryClassName}>
+        {lastInspected ? `Last inspection ${lastInspected}. ` : null}
+        {OLDER_INSPECTIONS_HELD}
+      </p>
+    );
+  }
   const counts =
     zeroCitationNote && citationCount < 1
       ? `${inspections} in the last ${PROFILE_CITATION_WINDOW_YEARS} years. ${zeroCitationNote}`

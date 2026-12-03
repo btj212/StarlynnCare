@@ -141,6 +141,11 @@ export type MemoryCareBasisInput = {
   state_records_checked_at?: string | null;
   /** Colorado care setting. Nursing homes are CMS-certified, not CDPHE-licensed. */
   co_care_setting?: "ALR" | "NH" | null;
+  /**
+   * Utah UGRC facility-layer locked-unit count. Pennsylvania stores a count
+   * in the same column; only Utah uses it as a memory-care basis.
+   */
+  secure_beds?: number | null;
   /** Official facility record. Used for a Colorado nursing home's Care Compare link. */
   source_url?: string | null;
   /**
@@ -399,6 +404,15 @@ export function memoryCareBasis(facility: MemoryCareBasisInput): MemoryCareBasis
   }
   if (facility.mo_alzheimer_scu) {
     return recorded("Missouri DHSS lists an Alzheimer's special care unit for this home.");
+  }
+  // UGRC Licensed Health Care Facilities SECURE_BEDS. Null and 0 stay unrecorded.
+  if (facility.state_code === "UT") {
+    const beds = facility.secure_beds;
+    if (typeof beds === "number" && Number.isFinite(beds) && beds > 0) {
+      return recorded(
+        `The Utah state facility record lists ${beds} secure beds at this home.`,
+      );
+    }
   }
   if (azDirectedCareLicense(facility.az_license_level)) {
     return recorded(AZ_DIRECTED_CARE_LABEL);

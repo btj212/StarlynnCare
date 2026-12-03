@@ -438,6 +438,7 @@ export default async function RegionPage({ params }: PageProps) {
             az_mc_subclass: f.az_mc_subclass,
             az_license_level: f.az_license_level,
             license_type: f.license_type,
+            secure_beds: f.secure_beds,
           };
           const basis = memoryCareBasis(basisInput);
           const tier = dementiaAcceptanceTier(basisInput);

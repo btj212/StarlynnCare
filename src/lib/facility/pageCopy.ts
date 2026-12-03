@@ -1,8 +1,10 @@
-import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
+import { inspectionInProfileWindow } from "@/lib/facility/citationWindow";
 import {
   TEXAS_RECENT_RESULTS,
   texasRecentResultsUnpublished,
 } from "@/lib/facility/texasRecord";
+import { todayIsoDate } from "@/lib/data/inspectionDates";
+import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 
 /**
  * Facility-page sentences that name a citation, a license noun, or a peer
@@ -30,6 +32,57 @@ export type CitationRecordInput = {
   /** Oldest inspection date we hold, ISO yyyy-mm-dd. */
   earliestInspectionDate?: string | null;
 };
+
+/** A non-Texas home whose light list and older-visit count are both empty. */
+export const NO_INSPECTION_RECORDS_HELD =
+  "We don't hold any inspection records for this home.";
+
+/**
+ * A non-Texas home whose visits are all older than the 3-year window.
+ * Names that the visits exist, so a window of zero is not a clean inspection.
+ */
+export const OLDER_INSPECTIONS_HELD =
+  "No inspections in the last 3 years. The visits we hold are older.";
+
+export type InspectionRecordsHeld = "none" | "older" | "window";
+
+/**
+ * Distinguish "no inspection rows" from "older visits only" using counts
+ * the profile already loaded. Texas callers skip this and keep their own line.
+ */
+export function inspectionRecordsHeld(input: {
+  windowInspectionCount: number;
+  windowComplaintCount: number;
+  hiddenOlderCount: number;
+  lightDates: readonly (string | null | undefined)[];
+  today?: string;
+}): InspectionRecordsHeld {
+  const today = input.today ?? todayIsoDate();
+  const lightDates = input.lightDates.filter((date): date is string => Boolean(date));
+  const lightInWindow = lightDates.some((date) => inspectionInProfileWindow(date, today));
+  if (
+    input.windowInspectionCount > 0 ||
+    input.windowComplaintCount > 0 ||
+    lightInWindow
+  ) {
+    return "window";
+  }
+  if (input.hiddenOlderCount > 0 || lightDates.length > 0) return "older";
+  return "none";
+}
+
+/** Undefined for Texas, so Texas copy stays on its own branch. */
+export function nonTexasRecordsHeld(input: {
+  stateCode: string;
+  windowInspectionCount: number;
+  windowComplaintCount: number;
+  hiddenOlderCount: number;
+  lightDates: readonly (string | null | undefined)[];
+  today?: string;
+}): InspectionRecordsHeld | undefined {
+  if (input.stateCode.toUpperCase() === "TX") return undefined;
+  return inspectionRecordsHeld(input);
+}
 
 export function formatCopyDate(iso: string): string {
   return formatInspectionListDate(iso, "day");

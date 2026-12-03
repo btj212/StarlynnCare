@@ -1,6 +1,10 @@
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { formatFacilityName } from "@/lib/facility/displayName";
-import { citationRecordPhrase } from "@/lib/facility/pageCopy";
+import {
+  citationRecordPhrase,
+  NO_INSPECTION_RECORDS_HELD,
+  nonTexasRecordsHeld,
+} from "@/lib/facility/pageCopy";
 import { missingPhoneRecordLabel, parsePhone } from "@/lib/facility/phone";
 import { texasRecentResultsUnpublished } from "@/lib/facility/texasRecord";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
@@ -44,13 +48,24 @@ export function FacilityQuickFacts({ profile }: { profile: FacilityProfile }) {
     : regulatorLicensePageFor(facility.state_code, facility.license_number);
   const phoneRecordLabel = phone ? null : missingPhoneRecordLabel(facility.state_code);
   const agency = profile.cfg?.agencyShort ?? REGULATOR_ABBR[facility.state_code] ?? "state";
+  const recordsHeld = profile.gateInspections
+    ? nonTexasRecordsHeld({
+        stateCode: facility.state_code,
+        windowInspectionCount: totals.inspections ?? 0,
+        windowComplaintCount: isWa ? profile.windowComplaints : 0,
+        hiddenOlderCount: profile.hiddenOlderCount ?? 0,
+        lightDates: profile.gateInspections.map((row) => row.date),
+      })
+    : undefined;
   const citationText = texasRecentResultsUnpublished(
     facility.state_code,
     totals.inspections ?? 0,
     totals.deficiencies ?? 0,
   )
     ? "Not published"
-    : citationRecordPhrase({
+    : recordsHeld === "none"
+      ? NO_INSPECTION_RECORDS_HELD
+      : citationRecordPhrase({
         stateCode: facility.state_code,
         regulatorAbbr: agency,
         windowCount: totals.deficiencies ?? 0,

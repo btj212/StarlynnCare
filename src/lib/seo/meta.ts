@@ -4,6 +4,9 @@ import {
   BASIS_NOT_RECORDED_SENTENCE,
   citationRecordPhrase,
   facilityPageNoun,
+  NO_INSPECTION_RECORDS_HELD,
+  OLDER_INSPECTIONS_HELD,
+  type InspectionRecordsHeld,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import {
@@ -360,12 +363,35 @@ export function buildFacilityRecordSentence(input: {
   lastCitationDate?: string | null;
   /** ISO date of the oldest inspection we hold. */
   earliestInspectionDate?: string | null;
+  /** Non-Texas. Distinguishes no rows from older visits. Omit to keep the previous sentence. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (
     input.stateCode &&
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     return texasRecentResultsSentence(texasRegulatorRecordUrl());
+  }
+  if (input.recordsHeld === "none") {
+    return input.licenseNumber
+      ? `${NO_INSPECTION_RECORDS_HELD} License ${input.licenseNumber}.`
+      : NO_INSPECTION_RECORDS_HELD;
+  }
+  if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    const cite = citationRecordPhrase({
+      stateCode: input.stateCode,
+      regulatorAbbr: input.regulatorAbbr,
+      windowCount: input.citationCount,
+      inspectionCount: input.inspectionCount,
+      heldCount: input.heldCount,
+      olderCitation: input.olderCitation,
+      lastCitationDate: input.lastCitationDate,
+      earliestInspectionDate: input.earliestInspectionDate,
+    });
+    const parts = [cite];
+    if (input.lastInspected) parts.push(`last inspected ${input.lastInspected}`);
+    if (input.licenseNumber) parts.push(`license ${input.licenseNumber}`);
+    return `${parts.join(", ")}.`;
   }
   if (input.inspectionCount < 1) {
     return input.licenseNumber
@@ -415,25 +441,32 @@ export function buildFacilityDescription(f: {
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
+  /** Non-Texas. When "older", an empty window is not "no inspection in the records we hold". */
+  recordsHeld?: InspectionRecordsHeld | null;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
 }): string {
   const inspectionCount = f.inspectionCount ?? 0;
+  const unpublishedTexas =
+    f.stateCode != null &&
+    texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
+  const cite = citationRecordPhrase({
+    stateCode: f.stateCode,
+    regulatorAbbr: f.agency,
+    windowCount: f.citationCount,
+    inspectionCount,
+    heldCount: f.heldCount,
+    olderCitation: f.olderCitation,
+    lastCitationDate: f.lastCitationDate,
+    earliestInspectionDate: f.earliestInspectionDate,
+  });
   const citations =
-    inspectionCount < 1 &&
-    !(f.stateCode && texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount))
-      ? `no ${f.agency} inspection is in the records we hold`
-      : citationRecordPhrase({
-          stateCode: f.stateCode,
-          regulatorAbbr: f.agency,
-          windowCount: f.citationCount,
-          inspectionCount,
-          heldCount: f.heldCount,
-          olderCitation: f.olderCitation,
-          lastCitationDate: f.lastCitationDate,
-          earliestInspectionDate: f.earliestInspectionDate,
-        });
+    f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas
+      ? cite
+      : inspectionCount < 1 && !unpublishedTexas
+        ? `no ${f.agency} inspection is in the records we hold`
+        : cite;
   const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
   const reviewCta =
@@ -575,6 +608,8 @@ export function buildFacilityDirectAnswer(input: {
   olderCitation?: boolean;
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
+  /** Non-Texas. "none" and "older" replace "on file yet" for an empty window. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionCount < 1 && !input.licenseNumber) return null;
 
@@ -593,6 +628,10 @@ export function buildFacilityDirectAnswer(input: {
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     record = texasRecentResultsSentence(texasRegulatorRecordUrl());
+  } else if (input.recordsHeld === "none" && input.inspectionCount < 1) {
+    record = NO_INSPECTION_RECORDS_HELD;
+  } else if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
   } else if (input.stateCode === "TX" && input.citationCount === 0) {
