@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — Six license strings that were leaving live pages with no cohort
+
+**Decided:** These exact strings are elder care, on top of the Dec 3 list: Utah `Assisted Living Facility - Type I` and `Type II`, Missouri `mo_level_of_care` `ALF**`, Pennsylvania `PERSONAL CARE HOMES`, Washington `wa_facility_type` `AFH` (the license type is null), and Illinois `ALE`. Name exclusions and the home-care name rule still run first. The home-care name rule was not loosened. The 12 Arizona homes with no inspection stay on the existing freshness rule.
+
+**Rejected:** Treating those six as out because they were absent from the first filled list. Adding a string for the Arizona group-home and behavioral names, which the name rule already excludes.
+
+**Source:** Data Pipeline check of PR 289 at `5c8b9ee`, and the reviewer's round 6 additions. No database write.
+
+---
+
 ## 2026-12-03 — Blake filled the list, the value rule, and a nursing layer
 
 **Decided:** The production license-type list is filled. Elder care is CA RCFE and RCFE-CCRC (including "Home Care" in the name), CO ALR ONLY and ALR/ACF, MN AL and ALDC, MO RCF, RCF*, and ALF, OR ALF plus AFH and RCF only when or_facility_type is AFH or RCF, PA ASSISTED LIVING*, WA BH/ALF, AZ ALC and ALH. Nursing is its own cohort: facility_type Nursing Home, OR NF, UT Nursing Care Facility. Name exclusions still run first. The 145 Minnesota ids in mn_moved_to_elder.csv are elder even when the name would exclude them. CO ALR/BISL, home-care names outside California, and Oregon rows with an empty or unknown type stay out. A home that is not already publishable and is not memory-care labeled also needs a fresh inspection (36 months for California, in this rule only), report text or a deficiency row, and phone, street, and lat/lng. Already-publishable homes and memory-care-labeled homes keep the previous checks. Texas unpublished homes stay unpublished. The 155 newly added Minnesota homes with an expired MDH license are flagged, not gated. Migration 0089 computes the same three layers and is still not applied. This replaces the empty-list decision in the entries below.

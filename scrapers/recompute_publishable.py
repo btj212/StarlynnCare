@@ -208,12 +208,17 @@ LICENSE_TYPE_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "AZ": ("ALC", "ALH", "Assisted Living Center", "Assisted Living Home"),
     "CA": ("RCFE", "RCFE-CCRC", "RESIDENTIAL CARE ELDERLY"),
     "CO": ("ALR ONLY", "ALR/ACF"),
+    "IL": ("ALE",),
     "MN": ("AL", "ALDC"),
-    "MO": ("RCF", "RCF*", "ALF"),
+    "MO": ("RCF", "RCF*", "ALF", "ALF**"),
     "OR": ("ALF", "AFH", "RCF", "NF"),
-    "PA": ("ASSISTED LIVING",),
-    "UT": ("Nursing Care Facility",),
-    "WA": ("BH", "ALF", "BH/ALF"),
+    "PA": ("ASSISTED LIVING", "PERSONAL CARE HOMES"),
+    "UT": (
+        "Nursing Care Facility",
+        "Assisted Living Facility - Type I",
+        "Assisted Living Facility - Type II",
+    ),
+    "WA": ("BH", "ALF", "BH/ALF", "AFH"),
 }
 
 # DP v2.3 name rule, applied before the license list. Postgres word boundaries.
@@ -303,13 +308,22 @@ def listing_bucket(
         elder = True
     elif state == "MN" and license in ("AL", "ALDC"):
         elder = True
-    elif state == "MO" and (level in ("RCF", "RCF*", "ALF") or license in ("RCF", "RCF*", "ALF")):
+    elif state == "IL" and license == "ALE":
+        elder = True
+    elif state == "MO" and (
+        level in ("RCF", "RCF*", "ALF", "ALF**") or license in ("RCF", "RCF*", "ALF", "ALF**")
+    ):
         elder = True
     elif state == "OR" and (license == "ALF" or (license in ("AFH", "RCF") and or_type in ("AFH", "RCF"))):
         elder = True
-    elif state == "PA" and license.upper().startswith("ASSISTED LIVING"):
+    elif state == "PA" and (license.upper().startswith("ASSISTED LIVING") or license == "PERSONAL CARE HOMES"):
         elder = True
-    elif state == "WA" and (license in ("BH", "ALF", "BH/ALF") or wa in ("ALF", "BH")):
+    elif state == "UT" and license in (
+        "Assisted Living Facility - Type I",
+        "Assisted Living Facility - Type II",
+    ):
+        elder = True
+    elif state == "WA" and (license in ("BH", "ALF", "BH/ALF") or wa in ("ALF", "BH", "AFH")):
         elder = True
     elif state == "AZ" and (
         license.upper() in ("ALC", "ALH") or license in ("Assisted Living Center", "Assisted Living Home")
@@ -332,12 +346,15 @@ def new_home_rule_sql() -> str:
     elder = """(
       (state_code = 'CA' AND (btrim(license_type) ILIKE 'RCFE%' OR btrim(license_type) ILIKE 'RESIDENTIAL CARE ELDERLY'))
       OR (state_code = 'CO' AND btrim(license_type) IN ('ALR ONLY','ALR/ACF'))
+      OR (state_code = 'IL' AND btrim(license_type) = 'ALE')
       OR (state_code = 'MN' AND btrim(license_type) IN ('AL','ALDC'))
-      OR (state_code = 'MO' AND btrim(coalesce(mo_level_of_care, license_type, '')) IN ('RCF','RCF*','ALF'))
+      OR (state_code = 'MO' AND btrim(coalesce(mo_level_of_care, license_type, '')) IN ('RCF','RCF*','ALF','ALF**'))
       OR (state_code = 'OR' AND btrim(license_type) = 'ALF')
       OR (state_code = 'OR' AND btrim(license_type) IN ('AFH','RCF') AND upper(btrim(coalesce(or_facility_type,''))) IN ('AFH','RCF'))
       OR (state_code = 'PA' AND btrim(license_type) ILIKE 'ASSISTED LIVING%')
-      OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH')))
+      OR (state_code = 'PA' AND btrim(license_type) = 'PERSONAL CARE HOMES')
+      OR (state_code = 'UT' AND btrim(license_type) IN ('Assisted Living Facility - Type I','Assisted Living Facility - Type II'))
+      OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH','AFH')))
       OR (state_code = 'AZ' AND (upper(btrim(license_type)) IN ('ALC','ALH') OR btrim(license_type) IN ('Assisted Living Center','Assisted Living Home')))
     )"""
     return f"""AND (

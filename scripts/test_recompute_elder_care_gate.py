@@ -9,6 +9,7 @@ still fail. A CLOSED row that names a successor keeps its flag.
 
 from __future__ import annotations
 
+import re
 import sys
 from pathlib import Path
 
@@ -118,6 +119,35 @@ def test_exclude_reasons_mn_exception_or1_and_nursing() -> None:
     assert moved in sql
 
 
+def test_six_license_strings_and_ts_parity() -> None:
+    """These strings are the live pages that had no comparison group."""
+    cases = [
+        ("UT", {"license_type": "Assisted Living Facility - Type II"}),
+        ("UT", {"license_type": "Assisted Living Facility - Type I"}),
+        ("MO", {"mo_level_of_care": "ALF**"}),
+        ("PA", {"license_type": "PERSONAL CARE HOMES"}),
+        ("WA", {"wa_facility_type": "AFH"}),
+        ("IL", {"license_type": "ALE"}),
+    ]
+    sql = new_home_rule_sql()
+    migration = (ROOT / "supabase" / "migrations" / "0089_peer_cohort_by_memory_care.sql").read_text()
+    for state, fields in cases:
+        assert listing_bucket(state_code=state, name="Plain Home", **fields) == "elder", fields
+        needle = next(iter(fields.values()))
+        assert needle in sql
+        assert migration.count(needle) >= 2
+    assert listing_bucket(state_code="IL", name="Youth House", license_type="ALE") == "out"
+    assert listing_bucket(state_code="WA", name="A Home Care", wa_facility_type="AFH") == "out"
+    ts = (ROOT / "src" / "lib" / "facility" / "productionAllowList.ts").read_text()
+    body = ts.split("LICENSE_TYPE_ALLOWLIST", 1)[1]
+    body = body[body.find("{") + 1 : body.find("};")]
+    parts = re.split(r"\n  ([A-Z]{2}): ", "\n" + body)
+    ts_lists: dict[str, tuple[str, ...]] = {}
+    for index in range(1, len(parts), 2):
+        ts_lists[parts[index]] = tuple(re.findall(r'"([^"]+)"', parts[index + 1]))
+    assert ts_lists == LICENSE_TYPE_ALLOWLIST
+
+
 def test_fake_allow_list_drops_a_non_elder_care_type() -> None:
     assert license_type_allowed("CA", "GENERAL ACUTE CARE HOSPITAL", FAKE) is False
     assert license_type_allowed("CA", "RESIDENTIAL CARE ELDERLY", FAKE) is True
@@ -141,5 +171,6 @@ if __name__ == "__main__":
     test_closed_successor_keeps_the_current_flag()
     test_filled_allow_list_keeps_elder_care_and_nursing()
     test_exclude_reasons_mn_exception_or1_and_nursing()
+    test_six_license_strings_and_ts_parity()
     test_fake_allow_list_drops_a_non_elder_care_type()
     print("test_recompute_elder_care_gate: ok")

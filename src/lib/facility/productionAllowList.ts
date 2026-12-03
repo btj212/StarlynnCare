@@ -24,12 +24,17 @@ export const LICENSE_TYPE_ALLOWLIST: Record<string, readonly string[]> = {
   AZ: ["ALC", "ALH", "Assisted Living Center", "Assisted Living Home"],
   CA: ["RCFE", "RCFE-CCRC", "RESIDENTIAL CARE ELDERLY"],
   CO: ["ALR ONLY", "ALR/ACF"],
+  IL: ["ALE"],
   MN: ["AL", "ALDC"],
-  MO: ["RCF", "RCF*", "ALF"],
+  MO: ["RCF", "RCF*", "ALF", "ALF**"],
   OR: ["ALF", "AFH", "RCF", "NF"],
-  PA: ["ASSISTED LIVING"],
-  UT: ["Nursing Care Facility"],
-  WA: ["BH", "ALF", "BH/ALF"],
+  PA: ["ASSISTED LIVING", "PERSONAL CARE HOMES"],
+  UT: [
+    "Nursing Care Facility",
+    "Assisted Living Facility - Type I",
+    "Assisted Living Facility - Type II",
+  ],
+  WA: ["BH", "ALF", "BH/ALF", "AFH"],
 };
 
 const NAME_EXCLUDE =
@@ -82,18 +87,23 @@ function elderLicense(home: ListingHome): boolean {
       return type === "ALR ONLY" || type === "ALR/ACF";
     case "MN":
       return type === "AL" || type === "ALDC";
+    case "IL":
+      return type === "ALE";
     case "MO": {
       const level = (home.moLevelOfCare ?? "").trim();
-      return level === "RCF" || level === "RCF*" || level === "ALF" || type === "RCF" || type === "RCF*" || type === "ALF";
+      const mo = ["RCF", "RCF*", "ALF", "ALF**"];
+      return mo.includes(level) || mo.includes(type);
     }
     case "OR":
       if (type === "ALF") return true;
       return (type === "AFH" || type === "RCF") && orTypeKnown(home);
     case "PA":
-      return typeUp.startsWith("ASSISTED LIVING");
+      return typeUp.startsWith("ASSISTED LIVING") || type === "PERSONAL CARE HOMES";
+    case "UT":
+      return type === "Assisted Living Facility - Type I" || type === "Assisted Living Facility - Type II";
     case "WA": {
       const wa = upper(home.waFacilityType);
-      return type === "BH" || type === "ALF" || type === "BH/ALF" || wa === "ALF" || wa === "BH";
+      return type === "BH" || type === "ALF" || type === "BH/ALF" || wa === "ALF" || wa === "BH" || wa === "AFH";
     }
     case "AZ":
       return (
