@@ -20,7 +20,7 @@ type SiteNavProps = {
   badge?: string;
   /** CTA href (defaults to "/california"). */
   ctaHref?: string;
-  /** CTA aria-label suffix (defaults to "California memory care facilities"). */
+  /** CTA aria-label suffix. The visible count is the live published total. */
   ctaLabel?: string;
   /** When true, shows "States" nav link instead of a state link. */
   national?: boolean;
@@ -38,7 +38,7 @@ export async function SiteNav({
   countStateCode,
   badge = "California",
   ctaHref = "/california",
-  ctaLabel = "California memory care facilities",
+  ctaLabel = "licensed facilities",
   national = false,
   stateNavHref = "/california",
   hideStateLink = false,

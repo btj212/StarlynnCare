@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — Draft stand-in, Texas hold, and the empty production allow-list
+
+**Decided:** Draft cohort counts use a stand-in allow-list marked "PLACEHOLDER from Data Pipeline dry run v2 elder-care bucket, pending Blake. Nursing homes excluded." Homes already publishable stay in those counts. Nursing homes and can't-tell homes are off. The production allow-list in `scrapers/recompute_publishable.py` stays empty. `scripts/test_production_allowlist_is_filled.ts` fails on purpose until Blake fills it. Texas rows keep today's `publishable` flag, in Python, in the SQL UPDATE, and in the TypeScript mirror, so the 109 unpublished Texas homes do not go live from this change. Draft peer figures use the snapshot weights (1, 3, 10, 25) over 36 months. Migration 0089 is still not applied.
+
+**Rejected:** Filling the production allow-list before Blake approves it. Using the memory-care rent band as an assisted-living price. Treating the old snapshot median as the new cohort median.
+
+**Source:** Review of PR 289, 2026-12-03. No database write.
+
+---
+
 ## 2026-12-03 — Two peer layers, and the listing gate is no longer pending
 
 **Decided:** Blake's decision replaces the "pending" sentence in the 2026-12-02 listing-goal entry. A licensed, fresh, not-rejected home can be listed without a memory-care signal. `serves_memory_care` stays a label. Peer comparison is two layers in the same state and size group: overall is every home the new gate would list, and memory care is only `serves_memory_care`. A labeled home shows memory care first, then overall. Each layer needs 10 peers on its own. Migration `0089_peer_cohort_by_memory_care.sql` is in the repo and is not applied. The live snapshot stays the old cohort until Blake runs it. Draft pages under `/draft` render only when `VERCEL_ENV` is `preview`. There is no reliable field for standalone versus mixed memory care, so none was invented. The license-type allow-list is empty until Blake approves types.

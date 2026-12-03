@@ -260,6 +260,10 @@ def publishable_from_signals(
     comes down, except a CLOSED row whose status-detail note names a
     successor: that row is left at its current publishable value.
     """
+    # Texas stays as it is. Newly eligible Texas homes do not go live from
+    # this change. Blake decides Texas separately.
+    if (state_code or "").upper() == "TX":
+        return publishable
     if hold_closed_successor(license_status, license_status_detail):
         return publishable
     licensed = license_status in ("LICENSED", "ON PROBATION")
@@ -443,6 +447,7 @@ def recompute_publishable(
     # the dry-run preview agree. The WHERE keeps the UPDATE from writing it.
     predicate = f"""(
           CASE
+            WHEN state_code = 'TX' THEN publishable
             WHEN {CLOSED_SUCCESSOR_HOLD_SQL} THEN publishable
             ELSE (
           -- A probationary license is still a license: the page shows the

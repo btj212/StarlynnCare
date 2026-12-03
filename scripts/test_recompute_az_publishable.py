@@ -76,7 +76,8 @@ def test_arizona_licensed_fresh_home_is_eligible_without_memory_care() -> None:
 
 
 def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> None:
-    for state in ("CA", "OR", "TX", "CO", "PA", "IL", "MN", "MO", "UT"):
+    # Texas is held: unpublished Texas homes stay unpublished.
+    for state in ("CA", "OR", "CO", "PA", "IL", "MN", "MO", "UT"):
         assert publishable_from_signals(
             state_code=state,
             license_status="LICENSED",

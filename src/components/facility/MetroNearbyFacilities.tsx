@@ -9,6 +9,8 @@ type Props = {
   facilityId: string;
   citySlug: string;
   stateSlug: string;
+  /** When false, the deck does not call the nearby homes memory care. */
+  memoryCare?: boolean;
 };
 
 type Row = {
@@ -25,7 +27,12 @@ const MAX_NEARBY = 8;
  * The nearest homes in other cities within the same county region (cross-metro discovery).
  * Only homes that are in the sitemap are listed.
  */
-export async function MetroNearbyFacilities({ facilityId, citySlug, stateSlug }: Props) {
+export async function MetroNearbyFacilities({
+  facilityId,
+  citySlug,
+  stateSlug,
+  memoryCare = true,
+}: Props) {
   const stateInfo = stateFromSlug(stateSlug);
   if (!stateInfo) return null;
 
@@ -49,7 +56,7 @@ export async function MetroNearbyFacilities({ facilityId, citySlug, stateSlug }:
   if (!raw?.length) return null;
 
   const ranked = raw as Row[];
-  const nearbyNoun = careSettingCopy(stateInfo.code).hubNoun;
+  const nearbyNoun = memoryCare ? careSettingCopy(stateInfo.code).hubNoun : "licensed care homes";
 
   return (
     <section className="border-t border-paper-rule pt-12 mt-12">

@@ -104,6 +104,11 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
 
   const cityLabel = facility.city ?? "this city";
   const countyLabel = county?.name ?? null;
+  const memoryCare =
+    facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care";
+  const nearbyDeck = memoryCare
+    ? `Other memory care facilities ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`} with similar care offerings.`
+    : `Other licensed homes ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`}.`;
 
   return (
     <section id="siblings" className="border-b border-paper-rule py-16">
@@ -115,9 +120,7 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
               Other facilities <em>in {countyLabel ?? cityLabel}.</em>
             </>
           }
-          deck={
-            `Other memory care facilities ${countyLabel ? `in ${countyLabel}` : `near ${cityLabel}`} with similar care offerings.`
-          }
+          deck={nearbyDeck}
         />
 
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-4">

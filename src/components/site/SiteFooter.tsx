@@ -52,7 +52,7 @@ export async function SiteFooter() {
               </span>
             </div>
             <p className="mb-3 max-w-[36ch] text-[13.5px] leading-relaxed text-[#9DB6AF]">
-              An independent civic-data publisher. We index every licensed memory care facility in{" "}
+              An independent civic-data publisher. We index licensed care homes in{" "}
               {COVERED_STATES.map((s) => s.name).join(", ")} against each state&rsquo;s own public inspection record.
             </p>
             <p

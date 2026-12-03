@@ -10,17 +10,26 @@
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
 import { listedInMemoryCareGroup } from "../src/lib/city-hub/careSetting.ts";
+import { FacilityBrowseLinks } from "../src/components/facility/FacilityBrowseLinks.tsx";
+import { FacilityCost } from "../src/components/facility/profile/FacilityCost.tsx";
 import { draftPreviewEnabled } from "../src/lib/facility/draftPreview.ts";
 import { basisLineVisible } from "../src/lib/facility/memoryCareBasis.ts";
 import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
 import {
   cohortSizes,
+  draftCohortSizes,
+  draftNamedCohortSentence,
   eligibleUnderNewGate,
+  inDraftCohort,
+  layerPresentation,
   otherLicensedSectionTitle,
   peerComparisonLines,
   type GateHome,
 } from "../src/lib/facility/peerCohort.ts";
+import { GOVERNANCE_24_WORDS } from "../src/lib/seo/governance.ts";
 import { buildFacilityDirectAnswer } from "../src/lib/seo/meta.ts";
 import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
 import { loadDraftCohortCounts } from "../src/lib/facility/draftCohorts.ts";
@@ -236,6 +245,143 @@ assert.equal(draftPreviewEnabled({ VERCEL_ENV: "production" }), false);
 assert.equal(draftPreviewEnabled({}), false);
 assert.equal(draftPreviewEnabled({ VERCEL_ENV: undefined }), false);
 assert.equal(draftPreviewEnabled({ VERCEL_ENV: "preview" }), true);
+
+const unpublished = home({ id: "new", servesMemoryCare: false, publishable: false });
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "ALF", name: "Redwood Terrace" }),
+  true,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "NF", facilityType: "Nursing Home", name: "Lebanon Veterans Home" }),
+  false,
+);
+assert.equal(
+  inDraftCohort({
+    ...unpublished,
+    stateCode: "OR",
+    licenseType: "RCF",
+    orFacilityType: "",
+    name: "Autumn Garden Memory Rcf",
+    servesMemoryCare: true,
+  }),
+  false,
+);
+assert.equal(
+  inDraftCohort({ ...home({ id: "pub", servesMemoryCare: true, publishable: true }), stateCode: "OR", licenseType: "NF" }),
+  true,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "CA", licenseType: "RESIDENTIAL CARE ELDERLY", name: "A Grand Home Care" }),
+  true,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "ALF", name: "A Grand Home Care" }),
+  false,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "ALF", name: "Fountain of Youth" }),
+  true,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "OR", licenseType: "ALF", name: "Youth House" }),
+  false,
+);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "CO", licenseType: "ALR/BISL", name: "Plain Home" }),
+  false,
+);
+assert.equal(inDraftCohort({ ...unpublished, stateCode: "TX", licenseType: "TYPE B", name: "Texas Home" }), false);
+assert.equal(
+  inDraftCohort({ ...unpublished, stateCode: "TX", publishable: true, licenseType: "TYPE B", name: "Texas Published" }),
+  true,
+);
+assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable: false }), false);
+assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable: true }), true);
+
+const standInHomes: GateHome[] = [
+  home({ id: "alf", servesMemoryCare: false, stateCode: "OR", licenseType: "ALF", name: "Elder ALF" }),
+  home({ id: "nf", servesMemoryCare: false, stateCode: "OR", licenseType: "NF", name: "Nursing" }),
+  home({ id: "kept", servesMemoryCare: true, publishable: true, stateCode: "OR", licenseType: "NF", name: "Already listed" }),
+];
+assert.deepEqual(draftCohortSizes(standInHomes, "small"), { overall: 2, memoryCare: 1 });
+
+const figures = {
+  overallN: 194,
+  memoryCareN: 40,
+  severityValue: 1.25,
+  overallMedian: 0.4,
+  memoryCareMedian: 0.9,
+};
+const labeledSentence = draftNamedCohortSentence({ stateName: "Oregon", servesMemoryCare: true, figures });
+assert.match(labeledSentence ?? "", /against a median of 0\.90 among 40 Oregon memory-care homes of similar size/);
+const unlabeledSentence = draftNamedCohortSentence({ stateName: "California", servesMemoryCare: false, figures });
+assert.match(unlabeledSentence ?? "", /against a median of 0\.40 among 194 California licensed homes of similar size/);
+assert.doesNotMatch(unlabeledSentence ?? "", /memory-care/);
+assert.equal(
+  layerPresentation({
+    kind: "overall",
+    n: 194,
+    line: "compared to 194 California licensed facilities",
+    fromSnapshot: false,
+    severityValue: 1.2,
+    severityMedian: 0.4,
+  })?.figure,
+  "Weighted citations per bed 1.20. The cohort median is 0.40.",
+);
+assert.equal(
+  layerPresentation({
+    kind: "overall",
+    n: 7,
+    line: "compared to 7 Colorado licensed facilities",
+    fromSnapshot: false,
+    severityValue: 1,
+    severityMedian: 0.2,
+  })?.figure,
+  null,
+);
+assert.equal(
+  layerPresentation({
+    kind: "overall",
+    n: 194,
+    line: "compared to 194 California licensed facilities",
+    fromSnapshot: false,
+  }),
+  null,
+);
+
+const nonBasisPage = [
+  facilityPageNoun({ stateCode: "CA", basisRecorded: false }),
+  facilityPageNoun({ stateCode: "OR", basisRecorded: false }),
+  GOVERNANCE_24_WORDS,
+  unlabeledSentence ?? "",
+  renderToStaticMarkup(
+    createElement(FacilityCost, {
+      rows: [],
+      stateCode: "CA",
+      stateName: "California",
+      memoryCare: false,
+    }),
+  ),
+  renderToStaticMarkup(
+    createElement(FacilityCost, {
+      rows: [],
+      stateCode: "OR",
+      stateName: "Oregon",
+      memoryCare: false,
+    }),
+  ),
+  renderToStaticMarkup(
+    createElement(FacilityBrowseLinks, {
+      cityDisplayName: "Pasadena",
+      citySlug: "pasadena",
+      stateSlug: "california",
+      stateDisplayName: "California",
+    }),
+  ),
+].join("\n");
+assert.doesNotMatch(nonBasisPage, /memory care/i);
+const cityHeading = "Memory care in Oakland";
+assert.match(cityHeading, /memory care/i);
 
 async function draftStaysOff(): Promise<void> {
   const saved = process.env.VERCEL_ENV;

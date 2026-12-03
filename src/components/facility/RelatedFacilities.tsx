@@ -9,6 +9,8 @@ interface RelatedFacilitiesProps {
   stateSlug: string;
   /** Optional county name hint for fallback broadening */
   countySlug?: string;
+  /** When false, the heading does not call these homes memory care. */
+  memoryCare?: boolean;
 }
 
 type RelatedRow = {
@@ -49,6 +51,7 @@ export async function RelatedFacilities({
   facilityId,
   citySlug,
   stateSlug,
+  memoryCare = true,
 }: RelatedFacilitiesProps) {
   const related = await loadRelated(facilityId, citySlug);
   if (related.length === 0) return null;
@@ -61,7 +64,11 @@ export async function RelatedFacilities({
       <h2
         className="font-[family-name:var(--font-sans)] font-semibold text-[28px] leading-[1.1] tracking-[-0.01em] text-ink mb-8"
       >
-        Other memory care options <em>nearby.</em>
+        {memoryCare ? (
+          <>Other memory care options <em>nearby.</em></>
+        ) : (
+          <>Other licensed homes <em>nearby.</em></>
+        )}
       </h2>
 
       <div className="grid gap-3 md:grid-cols-3">

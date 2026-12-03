@@ -70,6 +70,14 @@ def test_closed_successor_keeps_the_current_flag() -> None:
     ) is False
 
 
+def test_texas_keeps_today_and_blocks_newly_eligible() -> None:
+    """109 unpublished Texas homes must not go live from this gate."""
+    assert _gate(state_code="TX", publishable=False) is False
+    assert _gate(state_code="TX", publishable=True, license_status="CLOSED", fresh=False) is True
+    source = (ROOT / "scrapers" / "recompute_publishable.py").read_text()
+    assert "WHEN state_code = 'TX' THEN publishable" in source
+
+
 def test_empty_allow_list_filters_nothing() -> None:
     assert LICENSE_TYPE_ALLOWLIST == {}
     assert license_type_sql() == ""

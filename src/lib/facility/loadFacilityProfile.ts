@@ -17,7 +17,7 @@
 
 import { notFound } from "next/navigation";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
-import { loadDraftCohortCounts } from "@/lib/facility/draftCohorts";
+import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
 import { cache } from "react";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
@@ -387,7 +387,7 @@ export interface FacilityProfile {
    * Draft-preview counts when the snapshot has no layer field.
    * Null on production pages.
    */
-  draftCohorts: { overallN: number; memoryCareN: number } | null;
+  draftCohorts: DraftCohortView | null;
   /** 24-month trajectory derived from snapshot.trajectory_series. */
   timeline: TimelinePoint[];
   /** 4×3 scope×severity grid derived from snapshot.heatmap. */
@@ -1392,6 +1392,16 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     basisRecorded: careBasis.recorded,
   });
   const faqName = facilityDisplayName(facility);
+  const draftCohorts =
+    draft && degradedSnapshot?.peer_set.layer !== "overall"
+      ? await loadDraftCohortCounts({
+          stateCode: facility.state_code,
+          beds: facility.beds,
+          servesMemoryCare: facility.serves_memory_care === true,
+          facilityId: facility.id,
+          stateName: state.name,
+        })
+      : null;
   const faqPairs = buildFacilityFaqPairs({
     facilityName: faqName,
     stateName: state.name,
@@ -1429,14 +1439,17 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
       (degradedSnapshot?.peer_set.n ?? 0) >= 10
         ? degradedSnapshot?.grade?.composite_percentile ?? null
         : null,
-    severityValue:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
+    severityValue: draftCohorts
+      ? null
+      : (degradedSnapshot?.peer_set.n ?? 0) >= 10
         ? degradedSnapshot?.metrics.severity.value ?? null
         : null,
-    severityPeerMedian:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
+    severityPeerMedian: draftCohorts
+      ? null
+      : (degradedSnapshot?.peer_set.n ?? 0) >= 10
         ? degradedSnapshot?.metrics.severity.peer_median ?? null
         : null,
+    peerSentence: draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
     memoryCareRecorded: careBasis.recorded,
@@ -1487,14 +1500,17 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
         olderCitation,
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
-        severityValue:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
+        severityValue: draftCohorts
+          ? null
+          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.value ?? null
             : null,
-        severityPeerMedian:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
+        severityPeerMedian: draftCohorts
+          ? null
+          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.metrics.severity.peer_median ?? null
             : null,
+        peerSentence: draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },
       memoryCare: careBasis,
@@ -1567,14 +1583,7 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
 
     hasRealInspectionText,
     snapshot: degradedSnapshot,
-    draftCohorts:
-      draft && degradedSnapshot?.peer_set.layer !== "overall"
-        ? await loadDraftCohortCounts({
-            stateCode: facility.state_code,
-            beds: facility.beds,
-            servesMemoryCare: facility.serves_memory_care === true,
-          })
-        : null,
+    draftCohorts,
     timeline,
     scopeSeverityGrid,
 

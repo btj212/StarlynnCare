@@ -59,6 +59,8 @@ export type FacilitySchemaExtras = {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. Names the cohort and its count. Production leaves this unset. */
+  peerSentence?: string | null;
 };
 
 export type BreadcrumbItem = { name: string; url?: string };
@@ -187,6 +189,7 @@ function facilityDescription(
       earliestInspectionDate: extras.earliestInspectionDate,
       severityValue: extras.severityValue,
       severityPeerMedian: extras.severityPeerMedian,
+      peerSentence: extras.peerSentence,
       windowMonths: extras.windowMonths,
     });
   }
@@ -1032,6 +1035,8 @@ export type FacilityFaqInput = {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   peerWindowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
   memoryCareLabel: string;
   /** When false, the page does not ask whether the home provides memory care. */
   memoryCareRecorded?: boolean;
@@ -1255,12 +1260,14 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   });
   if (secured) pairs.push(secured);
 
-  const peer = weightedCitationsPerBedPhrase({
-    value: input.severityValue,
-    peerMedian: input.severityPeerMedian,
-    agencyShort: input.regulatorAbbr,
-    windowMonths: input.peerWindowMonths,
-  });
+  const peer =
+    input.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: input.severityValue,
+      peerMedian: input.severityPeerMedian,
+      agencyShort: input.regulatorAbbr,
+      windowMonths: input.peerWindowMonths,
+    });
   if (peer) {
     pairs.push({
       q: `How does ${name} compare to similar ${input.stateName} facilities?`,

@@ -417,6 +417,8 @@ export function buildFacilityDescription(f: {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
 }): string {
   const inspectionCount = f.inspectionCount ?? 0;
   const citations =
@@ -439,12 +441,14 @@ export function buildFacilityDescription(f: {
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
-  const peer = weightedCitationsPerBedPhrase({
-    value: f.severityValue,
-    peerMedian: f.severityPeerMedian,
-    agencyShort: f.agency,
-    windowMonths: f.windowMonths,
-  });
+  const peer =
+    f.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: f.severityValue,
+      peerMedian: f.severityPeerMedian,
+      agencyShort: f.agency,
+      windowMonths: f.windowMonths,
+    });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
     basisRecorded: f.basisRecorded === true,
@@ -496,6 +500,8 @@ export interface FacilitySnippetArgs {
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
+  /** Draft view only. When set, this replaces the stored-snapshot peer sentence. */
+  peerSentence?: string | null;
 }
 
 /**
@@ -527,12 +533,14 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
-  const peer = weightedCitationsPerBedPhrase({
-    value: args.severityValue,
-    peerMedian: args.severityPeerMedian,
-    agencyShort: reg,
-    windowMonths: args.windowMonths,
-  });
+  const peer =
+    args.peerSentence ??
+    weightedCitationsPerBedPhrase({
+      value: args.severityValue,
+      peerMedian: args.severityPeerMedian,
+      agencyShort: reg,
+      windowMonths: args.windowMonths,
+    });
   const peerBit = peer ? ` ${peer}.` : "";
 
   if (variant === "prose") {

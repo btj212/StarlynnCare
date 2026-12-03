@@ -49,6 +49,7 @@ import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
 async function facilityEditorialLinks(
   stateCode: string,
   stateName: string,
+  memoryCare: boolean,
 ): Promise<Array<{ href: string; label: string }>> {
   const licensingHref: Partial<Record<string, string>> = {
     TX: "/texas/type-a-b-c-licensing",
@@ -103,6 +104,7 @@ async function facilityEditorialLinks(
     });
   }
 
+  if (!memoryCare) return links.filter((link) => !/memory care/i.test(link.label));
   return links;
 }
 
@@ -215,14 +217,17 @@ export async function generateFacilityMetadata(
           lastCitationDate: profile.totals.lastCitationAllTime,
           earliestInspectionDate: profile.totals.earliestInspectionDate,
           basisRecorded: profile.memoryCareBasis.recorded,
-          severityValue:
-            (profile.snapshot?.peer_set.n ?? 0) >= 10
+          severityValue: profile.draftCohorts
+            ? null
+            : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.value ?? null
               : null,
-          severityPeerMedian:
-            (profile.snapshot?.peer_set.n ?? 0) >= 10
+          severityPeerMedian: profile.draftCohorts
+            ? null
+            : (profile.snapshot?.peer_set.n ?? 0) >= 10
               ? profile.snapshot?.metrics.severity.peer_median ?? null
               : null,
+          peerSentence: profile.draftCohorts?.peerSentence ?? null,
           windowMonths: profile.cfg.inspectionWindowMonths,
         }),
   );
@@ -480,12 +485,18 @@ export async function FacilityProfilePage(
             facilityId={facility.id}
             citySlug={facility.city_slug}
             stateSlug={state.slug}
+            memoryCare={
+              facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+            }
           />
 
           <MetroNearbyFacilities
             facilityId={facility.id}
             citySlug={facility.city_slug}
             stateSlug={state.slug}
+            memoryCare={
+              facility.serves_memory_care === true || profile.memoryCareBasis.kind === "memory-care"
+            }
           />
 
           <SameOperatorFacilities
@@ -496,7 +507,11 @@ export async function FacilityProfilePage(
 
           {/* Editorial resource links */}
           <div className="border-t border-paper-rule pt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:gap-6 text-[13.5px]">
-            {(await facilityEditorialLinks(facility.state_code, state.name)).map(({ href, label }) => (
+            {(await facilityEditorialLinks(
+              facility.state_code,
+              state.name,
+              profile.memoryCareBasis.kind === "memory-care" || facility.serves_memory_care === true,
+            )).map(({ href, label }) => (
               <a key={href} href={href} className="text-teal hover:underline underline-offset-4">
                 {label}
               </a>

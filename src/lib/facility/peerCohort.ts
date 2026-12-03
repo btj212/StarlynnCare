@@ -5,6 +5,8 @@
  * and do not claim a memory-care-only cohort.
  */
 
+import { passesDraftStandIn } from "@/lib/facility/draftAllowList";
+
 export type SizeBand = "small" | "medium" | "large" | "xl";
 
 export type PeerSetShape = {
@@ -21,6 +23,18 @@ export type CohortLine = {
   line: string;
   /** True when this line comes from the stored snapshot, not a draft count. */
   fromSnapshot: boolean;
+  /** This home's weighted citations per bed. Draft layers only. */
+  severityValue?: number | null;
+  /** Median of the same measure across this layer. Draft layers only. */
+  severityMedian?: number | null;
+};
+
+export type DraftLayerFigures = {
+  overallN: number;
+  memoryCareN: number;
+  severityValue: number | null;
+  overallMedian: number | null;
+  memoryCareMedian: number | null;
 };
 
 const MIN_PEERS = 10;
@@ -69,8 +83,8 @@ export function peerComparisonLines(input: {
   beds: number | null;
   peerSet: PeerSetShape | null | undefined;
   memoryCarePeerSet?: PeerSetShape | null;
-  /** Counts computed for the draft view when the migration is not applied. */
-  draft?: { overallN: number; memoryCareN: number } | null;
+  /** Counts and severity computed for the draft view when the migration is not applied. */
+  draft?: DraftLayerFigures | null;
 }): CohortLine[] {
   const peer = input.peerSet;
   const mcSet = input.memoryCarePeerSet;
@@ -104,6 +118,8 @@ export function peerComparisonLines(input: {
         n: input.draft.memoryCareN,
         line: memoryCareCohortLine(input.draft.memoryCareN, input.stateName),
         fromSnapshot: false,
+        severityValue: input.draft.severityValue,
+        severityMedian: input.draft.memoryCareMedian,
       });
     }
     lines.push({
@@ -111,6 +127,8 @@ export function peerComparisonLines(input: {
       n: input.draft.overallN,
       line: overallCohortLine(input.draft.overallN, input.stateName),
       fromSnapshot: false,
+      severityValue: input.draft.severityValue,
+      severityMedian: input.draft.overallMedian,
     });
     return lines;
   }
@@ -142,6 +160,10 @@ export type GateHome = {
   licenseStatusDetail?: string | null;
   licenseType?: string | null;
   stateCode: string;
+  name?: string | null;
+  facilityType?: string | null;
+  orFacilityType?: string | null;
+  waFacilityType?: string | null;
 };
 
 const SUCCESSOR_NOTE =
@@ -159,12 +181,74 @@ export function eligibleUnderNewGate(
   home: Omit<GateHome, "id" | "beds" | "servesMemoryCare">,
   allowlist: Record<string, readonly string[]> = {},
 ): boolean {
+  // Texas stays as it is. Blake decides those homes separately.
+  if (home.stateCode.toUpperCase() === "TX") return home.publishable;
   if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
   const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
   const reviewOk = home.mcReviewStatus !== "reviewed_reject";
   const allowed = allowlist[home.stateCode.toUpperCase()] ?? [];
   const typeOk = allowed.length === 0 || allowed.includes((home.licenseType ?? "").trim());
   return licensed && reviewOk && home.fresh && typeOk;
+}
+
+/**
+ * Draft cohort membership. Homes published today stay. Everyone else must
+ * pass the live gate and the draft stand-in. Texas unpublished homes stay out.
+ */
+export function inDraftCohort(home: GateHome): boolean {
+  if (home.stateCode.toUpperCase() === "TX") return home.publishable;
+  if (home.publishable) return true;
+  if (!eligibleUnderNewGate(home)) return false;
+  return passesDraftStandIn(home);
+}
+
+export function draftCohortSizes(
+  homes: GateHome[],
+  band: SizeBand,
+): { overall: number; memoryCare: number } {
+  const eligible = homes.filter((home) => inDraftCohort(home) && sizeBand(home.beds) === band);
+  return {
+    overall: eligible.length,
+    memoryCare: eligible.filter((home) => home.servesMemoryCare).length,
+  };
+}
+
+/**
+ * Draft peer block. A heading appears only with the home's figure and the
+ * cohort median under it. Fewer than 10 peers uses the under-minimum text.
+ */
+export function layerPresentation(line: CohortLine): { heading: string; figure: string | null } | null {
+  if (line.fromSnapshot) return null;
+  if (cohortMeetsMinimum(line.n) && line.severityValue != null && line.severityMedian != null) {
+    return {
+      heading: line.line,
+      figure: `Weighted citations per bed ${line.severityValue.toFixed(2)}. The cohort median is ${line.severityMedian.toFixed(2)}.`,
+    };
+  }
+  if (!cohortMeetsMinimum(line.n)) {
+    return {
+      heading: `A comparison needs at least 10 homes. ${line.line}.`,
+      figure: null,
+    };
+  }
+  return null;
+}
+
+/** Draft direct answer. Names the layer the peer block leads with. */
+export function draftNamedCohortSentence(input: {
+  stateName: string;
+  servesMemoryCare: boolean;
+  figures: DraftLayerFigures;
+}): string | null {
+  const memoryCare = input.servesMemoryCare;
+  const n = memoryCare ? input.figures.memoryCareN : input.figures.overallN;
+  const median = memoryCare ? input.figures.memoryCareMedian : input.figures.overallMedian;
+  if (!cohortMeetsMinimum(n) || input.figures.severityValue == null || median == null) return null;
+  const who = memoryCare
+    ? `${input.stateName} memory-care homes of similar size`
+    : `${input.stateName} licensed homes of similar size`;
+  const value = input.figures.severityValue.toFixed(2);
+  return `Weighted citations per bed: ${value}, against a median of ${median.toFixed(2)} among ${n.toLocaleString("en-US")} ${who}`;
 }
 
 export function cohortSizes(

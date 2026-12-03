@@ -1,8 +1,11 @@
+import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import {
-  cohortSizes,
-  eligibleUnderNewGate,
+  draftCohortSizes,
+  draftNamedCohortSentence,
+  inDraftCohort,
   sizeBand,
+  type DraftLayerFigures,
   type GateHome,
 } from "@/lib/facility/peerCohort";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
@@ -33,6 +36,8 @@ type FacilityRow = {
   publishable: boolean | null;
   license_status_detail: string | null;
   license_type: string | null;
+  facility_type?: string | null;
+  or_facility_type?: string | null;
   state_code: string;
   wa_facility_type: string | null;
   state_records_checked_at: string | null;
@@ -42,7 +47,7 @@ type FacilityRow = {
 };
 
 const FACILITY_COLUMNS =
-  "id, name, slug, city_slug, beds, serves_memory_care, license_status, mc_review_status, publishable, license_status_detail, license_type, state_code, wa_facility_type, state_records_checked_at, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level";
+  "id, name, slug, city_slug, beds, serves_memory_care, license_status, mc_review_status, publishable, license_status_detail, license_type, facility_type, or_facility_type, state_code, wa_facility_type, state_records_checked_at, memory_care_disclosure_filed, tx_alzheimer_certified, az_license_level";
 
 async function pageAll<T>(
   load: (
@@ -66,11 +71,15 @@ async function pageAll<T>(
  * Real cohort counts for the draft view. Uses the new gate in memory so the
  * numbers match a later publish, and does not write. Returns null outside preview.
  */
+export type DraftCohortView = DraftLayerFigures & { peerSentence: string | null };
+
 export async function loadDraftCohortCounts(input: {
   stateCode: string;
   beds: number | null;
   servesMemoryCare: boolean;
-}): Promise<{ overallN: number; memoryCareN: number } | null> {
+  facilityId?: string;
+  stateName?: string;
+}): Promise<DraftCohortView | null> {
   if (!draftPreviewEnabled()) return null;
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return null;
@@ -152,11 +161,140 @@ export async function loadDraftCohortCounts(input: {
       licenseStatusDetail: row.license_status_detail,
       licenseType: row.license_type,
       stateCode: row.state_code,
+      name: row.name,
+      facilityType: row.facility_type,
+      orFacilityType: row.or_facility_type,
+      waFacilityType: row.wa_facility_type,
     };
   });
 
-  const counts = cohortSizes(homes, sizeBand(input.beds));
-  return { overallN: counts.overall, memoryCareN: counts.memoryCare };
+  const band = sizeBand(input.beds);
+  const members = homes.filter((home) => inDraftCohort(home) && sizeBand(home.beds) === band);
+  const counts = draftCohortSizes(homes, band);
+  const scores = await severityByFacility(supabase, members);
+  const severityValue = input.facilityId ? scores.get(input.facilityId) ?? null : null;
+  const overallValues = members.map((home) => scores.get(home.id) ?? 0);
+  const memoryValues = members
+    .filter((home) => home.servesMemoryCare)
+    .map((home) => scores.get(home.id) ?? 0);
+  const figures: DraftLayerFigures = {
+    overallN: counts.overall,
+    memoryCareN: counts.memoryCare,
+    severityValue,
+    overallMedian: median(overallValues),
+    memoryCareMedian: median(memoryValues),
+  };
+  return {
+    ...figures,
+    peerSentence: input.stateName
+      ? draftNamedCohortSentence({
+          stateName: input.stateName,
+          servesMemoryCare: input.servesMemoryCare,
+          figures,
+        })
+      : null,
+  };
+}
+
+type DeficiencyScoreRow = {
+  inspection_id: string;
+  code: string | null;
+  severity: number | null;
+  class: string | null;
+  immediate_jeopardy: boolean | null;
+};
+
+function effectiveSeverity(row: DeficiencyScoreRow): number {
+  if (row.severity != null && Number.isFinite(Number(row.severity))) return Number(row.severity);
+  if (row.immediate_jeopardy) return 4;
+  const label = (row.class ?? "").trim().toLowerCase();
+  if (label === "type a") return 3;
+  if (label === "type b") return 2;
+  return 1;
+}
+
+function severityWeight(severity: number): number {
+  if (severity === 1) return 1;
+  if (severity === 2) return 3;
+  if (severity === 3) return 10;
+  return 25;
+}
+
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid] ?? null;
+  const left = sorted[mid - 1];
+  const right = sorted[mid];
+  if (left == null || right == null) return null;
+  return (left + right) / 2;
+}
+
+function bedsForScore(beds: number | null): number {
+  return Math.max(beds ?? 1, 1);
+}
+
+/**
+ * Weighted citations per bed, same weights as the snapshot: 1, 3, 10, 25.
+ * Homes with no countable citation in 36 months score 0.
+ */
+async function severityByFacility(
+  supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
+  members: GateHome[],
+): Promise<Map<string, number>> {
+  const scores = new Map<string, number>();
+  const beds = new Map<string, number>();
+  for (const home of members) {
+    scores.set(home.id, 0);
+    beds.set(home.id, bedsForScore(home.beds));
+  }
+  const since = new Date();
+  since.setUTCMonth(since.getUTCMonth() - 36);
+  const iso = since.toISOString().slice(0, 10);
+  const ids = members.map((home) => home.id);
+  const facilityByVisit = new Map<string, string>();
+  for (let i = 0; i < ids.length; i += 150) {
+    const slice = ids.slice(i, i + 150);
+    const visits = await pageAll<{ id: string; facility_id: string }>((from, to) =>
+      supabase
+        .from("inspections")
+        .select("id, facility_id")
+        .in("facility_id", slice)
+        .gte("inspection_date", iso)
+        .order("id")
+        .range(from, to)
+        .then((result) => ({
+          data: (result.data ?? null) as { id: string; facility_id: string }[] | null,
+          error: result.error,
+        })),
+    );
+    for (const visit of visits) facilityByVisit.set(visit.id, visit.facility_id);
+  }
+  const visitIds = [...facilityByVisit.keys()];
+  for (let i = 0; i < visitIds.length; i += 150) {
+    const slice = visitIds.slice(i, i + 150);
+    const rows = await pageAll<DeficiencyScoreRow>((from, to) =>
+      supabase
+        .from("deficiencies")
+        .select("inspection_id, code, severity, class, immediate_jeopardy")
+        .in("inspection_id", slice)
+        .order("id")
+        .range(from, to)
+        .then((result) => ({
+          data: (result.data ?? null) as DeficiencyScoreRow[] | null,
+          error: result.error,
+        })),
+    );
+    for (const row of rows) {
+      if (!isCountableCitation(row.code)) continue;
+      const facilityId = facilityByVisit.get(row.inspection_id);
+      if (!facilityId || !scores.has(facilityId)) continue;
+      const weight = severityWeight(effectiveSeverity(row));
+      scores.set(facilityId, (scores.get(facilityId) ?? 0) + weight / (beds.get(facilityId) ?? 1));
+    }
+  }
+  return scores;
 }
 
 export type DraftCityHome = {
@@ -227,7 +365,10 @@ export async function loadDraftCityHomes(input: {
   for (const row of facilities) {
     let fresh = months == null;
     if (months != null) fresh = freshIds.has(row.id);
-    const ok = eligibleUnderNewGate({
+    const ok = inDraftCohort({
+      id: row.id,
+      beds: row.beds,
+      servesMemoryCare: row.serves_memory_care === true,
       licenseStatus: row.license_status,
       mcReviewStatus: row.mc_review_status,
       fresh,
@@ -235,6 +376,10 @@ export async function loadDraftCityHomes(input: {
       licenseStatusDetail: row.license_status_detail,
       licenseType: row.license_type,
       stateCode: row.state_code,
+      name: row.name,
+      facilityType: row.facility_type,
+      orFacilityType: row.or_facility_type,
+      waFacilityType: row.wa_facility_type,
     });
     if (!ok || !row.slug || !row.name) continue;
     listed.push({

@@ -4,6 +4,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import {
   COHORT_MIGRATION_NOTE,
   cohortMeetsMinimum,
+  layerPresentation,
   peerComparisonLines,
   type CohortLine,
 } from "@/lib/facility/peerCohort";
@@ -38,6 +39,15 @@ function LayerFigures({
   agencyShort: string;
   windowMonths: number;
 }) {
+  if (!line.fromSnapshot) {
+    const view = layerPresentation(line);
+    if (!view?.figure) return null;
+    return (
+      <p className="mt-4 font-[family-name:var(--font-mono)] text-[15px] tracking-[0.04em] text-paper">
+        {view.figure}
+      </p>
+    );
+  }
   if (!cohortMeetsMinimum(line.n)) {
     return (
       <div className="mt-4 rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
@@ -150,6 +160,13 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
     draft: profile.draftCohorts,
   });
   const legacyOnly = lines.every((line) => line.kind === "legacy");
+  const draftLayers = lines.some((line) => !line.fromSnapshot);
+  const draftViews = draftLayers
+    ? lines.flatMap((line) => {
+        const view = layerPresentation(line);
+        return view ? [view] : [];
+      })
+    : [];
   const plainCare =
     profile.memoryCareBasis?.kind === "memory-care"
       ? careLabel
@@ -173,6 +190,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   // A visit is on the page, but this snapshot was built before it. Peer size
   // from that snapshot is not a comparison, and it is not "fewer than 10 homes."
   const figuresNotReady =
+    !draftLayers &&
     pageHasWindowVisits && (!snapshot || !snapshot.has_inspections) && peerN >= 10;
   const fewPeers =
     (Boolean(snapshot?.has_inspections) || pageHasWindowVisits) && peerN < 10;
@@ -189,7 +207,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   return (
     <section id="peer" className="scroll-mt-36 md:scroll-mt-28 bg-ink py-16 text-paper">
       <div className="mx-auto max-w-[1280px] px-4 md:px-8">
-        {noRows || figuresNotReady ? (
+        {(noRows || figuresNotReady) && !(draftLayers && draftViews.length > 0) ? (
           <div className="mb-8 md:mb-12">
             <div className="font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-gold">
               Peer Comparison
@@ -207,7 +225,9 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                     ? <>A comparison needs at least 10 homes.</>
                     : legacyOnly
                       ? <>Compared to {peerTitle}</>
-                      : <>{lines[0]?.line}</>
+                      : draftLayers
+                        ? <>{draftViews[0]?.heading ?? "Peer comparison"}</>
+                        : <>{lines[0]?.line}</>
             }
             deck={
               txNoWindow || olderOnly
@@ -223,9 +243,29 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
           />
         )}
 
-        {emptyBody ? (
+        {emptyBody && !(draftLayers && draftViews.length > 0) ? (
           <div className="rounded-sm bg-paper-2/10 px-6 py-8 text-center text-paper/60 font-[family-name:var(--font-mono)] text-[13px] tracking-wide">
             {emptyBody}
+          </div>
+        ) : draftLayers ? (
+          <div className="space-y-10">
+            {draftViews.map((view, index) => (
+              <div key={view.heading}>
+                {index > 0 ? (
+                  <h3 className="font-[family-name:var(--font-display)] text-[28px] italic leading-tight text-paper">
+                    {view.heading}
+                  </h3>
+                ) : null}
+                {view.figure ? (
+                  <p className="mt-4 font-[family-name:var(--font-mono)] text-[15px] tracking-[0.04em] text-paper">
+                    {view.figure}
+                  </p>
+                ) : null}
+              </div>
+            ))}
+            <p className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-paper/60">
+              {COHORT_MIGRATION_NOTE}
+            </p>
           </div>
         ) : !legacyOnly ? (
           <div className="space-y-10">

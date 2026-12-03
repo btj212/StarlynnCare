@@ -71,7 +71,7 @@ export default function ComparisonTable() {
             Built for families. Not for facilities.
           </h2>
           <p className="text-white/65 text-base max-w-[540px] mx-auto leading-[1.7]">
-            The memory care site on the family's side: StarlynnCare receives no referral
+            On the family&apos;s side: StarlynnCare receives no referral
             commissions, lead fees, or paid placement from facilities.
           </p>
         </div>

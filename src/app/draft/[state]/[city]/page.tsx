@@ -91,6 +91,7 @@ export default async function DraftCityPage({ params }: PageProps) {
           {other.length > 0 ? (
             <section className="mt-12">
               <SectionHead
+                label="Other licensed homes"
                 title={<>{otherLicensedSectionTitle(region.name)} <em>({other.length})</em></>}
               />
               <ul className="mt-6 space-y-2">

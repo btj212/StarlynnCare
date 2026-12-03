@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-03 — A deficiencies embed filtered on `inspections.facility_id` hits the 3-second cap
+
+**What went wrong:** The draft peer figure joined `deficiencies` to `inspections!inner` and filtered `inspections.facility_id` plus `inspection_date`. The anon role canceled the statement. The page then had a heading and no figures.
+
+**What worked instead:** Read the window's inspection ids with `.in("facility_id", chunk)`, then read deficiencies with `.in("inspection_id", chunk)`.
+
+**Source:** Draft preview of Pasadena Villa on PR 289. No database write.
+
+---
+
 ## 2026-11-28 — A `.range()` page with no `order` skips or repeats the next thousand rows
 
 **What went wrong:** Three walks in `loadStateMemoryCareStats` paged with `.range(from, from + 999)` and never called `.order()`. PostgREST can return a different thousand rows on the next page. California has more than 1,000 publishable homes, so `/data` could drop or double a home. The same gap made the FAQ "tagged Type A" sentence count only the newest 25 visits.

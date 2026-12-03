@@ -133,8 +133,9 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
   const sevMetric = snapshot?.metrics.severity ?? null;
-  const peerPhrase =
-    (snapshot?.peer_set.n ?? 0) >= 10
+  const peerPhrase = profile.draftCohorts
+    ? profile.draftCohorts.peerSentence
+    : (snapshot?.peer_set.n ?? 0) >= 10
       ? weightedCitationsPerBedPhrase({
           value: sevMetric?.value,
           peerMedian: sevMetric?.peer_median,
@@ -354,9 +355,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const formsUrl = noReportsPosted
     ? dshsFormsUrl(facility.license_number, facility.wa_facility_type)
     : null;
-  const peersReady = (profile.snapshot?.peer_set.n ?? 0) >= 10;
+  const peersReady = (profile.snapshot?.peer_set.n ?? 0) >= 10 && !profile.draftCohorts;
   const severityValue = peersReady ? profile.snapshot?.metrics.severity.value ?? null : null;
   const severityPeerMedian = peersReady ? profile.snapshot?.metrics.severity.peer_median ?? null : null;
+  const draftPeerSentence = profile.draftCohorts?.peerSentence ?? null;
   const heroPeerPhrase = weightedCitationsPerBedPhrase({
     value: severityValue,
     peerMedian: severityPeerMedian,
@@ -398,6 +400,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         regulatorAbbr: profile.cfg.agencyShort,
         severityValue,
         severityPeerMedian,
+        peerSentence: draftPeerSentence,
         windowMonths: profile.cfg.inspectionWindowMonths,
         ...citationArgs,
       });
