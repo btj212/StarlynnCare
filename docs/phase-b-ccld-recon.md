@@ -168,6 +168,8 @@ The `REPORTPAGE` URLs use the placeholder host `fakeout.gov` — **ignore these*
 | `license_expiration` | — | RCFE licenses do not have an expiration in CA's sense (annual renewal). Leave null. |
 | `publishable` | derived | `license_status == "LICENSED" AND serves_memory_care AND manually_reviewed` |
 
+`serves_memory_care` in that publishable formula is the memory-care label. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
 ### `inspections` + `deficiencies` tables (Phase D)
 
 | Inspection row | Source |
@@ -208,7 +210,7 @@ Once inspection HTML is ingested, scan for `§87705` (dementia care requirements
 **Pass 3 (manual, pre-launch) — Blake review:**
 The ~50–80 facilities that make it through passes 1+2 get hand-reviewed. Because you live in Alameda County, you can visit or call the top 20 to ground-truth. Only manually-reviewed facilities flip `publishable = true`.
 
-This is the "moat" the validation doc called out: commission-driven competitors use whatever marketing a facility self-reports. StarlynnCare publishes only verified memory-care facilities — the verification itself is the product.
+This is the "moat" the validation doc called out: commission-driven competitors use whatever marketing a facility self-reports. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
 ---
 
@@ -236,7 +238,7 @@ This is the "moat" the validation doc called out: commission-driven competitors 
 Before I write `scrapers/ccld_rcfe_ingest.py`, please confirm:
 
 1. **Ingest scope — all 364 Alameda rows, or only the 231 LICENSED ones?**
-   Recommendation: ingest **all 364** (so we can detect status changes over time), but only mark `publishable = true` for LICENSED facilities that pass memory-care verification.
+   Recommendation: ingest **all 364** (so we can detect status changes over time). Memory-care verification sets the label. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 2. **Memory-care name regex — the list above look right?**
    Candidate words: `memory, dementia, alzheimer, cognitive, reminiscence, legacy, silverado`. Add any you know of, or subtract ones you think will false-positive.

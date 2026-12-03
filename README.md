@@ -1,6 +1,6 @@
 # StarlynnCare
 
-Memory care quality transparency: primary-source CMS and state agency data, cited facility profiles, no paid placement.
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. Profiles cite primary-source CMS and state agency data. No paid placement.
 
 ## Stack
 
@@ -36,7 +36,7 @@ Full steps: [`docs/SUPABASE_MIGRATION.md`](docs/SUPABASE_MIGRATION.md).
 |-------|---------|
 | `/` | Marketing home |
 | `/[state]` | State hub — lists covered counties + cities |
-| `/[state]/[city]` | Region (county or city) memory-care comparison; only `publishable = true` facilities |
+| `/[state]/[city]` | Region (county or city) comparison of licensed facilities; only `publishable = true` facilities |
 | `/[state]/[city]/[facility]` | Facility profile — Federal (CMS) + State (CDSS) cards, explicit "not yet indexed" when data is pending |
 | `/data` | Dataset overview + `Dataset` JSON-LD (inspection corpus description) |
 | `/llms.txt` | AI crawler hints + governance statement |

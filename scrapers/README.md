@@ -71,8 +71,8 @@ Expected outcome (live as of 2026-04-19):
 | PENDING | rcfe_general | — | — | 21 |
 
 Memory-care identification uses Pass 1 (name regex). After Phase D runs the
-CDSS citation scraper, §87705/§87706 citations will promote more facilities.
-Only `publishable = true` facilities appear on the public site.
+CDSS citation scraper, §87705/§87706 citations add the memory-care label.
+Only `publishable = true` facilities appear on the public site. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Memory-care disclosure smoke test (read-only)
 
@@ -95,7 +95,7 @@ at `/tmp/ccld_facility_all_cache.json`.
 migration `0002_alameda_beachhead.sql`. Keep the script for CA SNF re-ingest
 if we later need to enrich CCRC records with CMS star ratings.
 
-## Oregon / Minnesota / Washington (memory-care roster + inspections)
+## Oregon / Minnesota / Washington (licensed roster + inspections)
 
 Shared HTTP helpers: [`_http_helpers.py`](./_http_helpers.py) (User-Agent, CSRF, ASP.NET ViewState).
 

@@ -50,7 +50,7 @@ After inspection ingest, run:
 python3 scrapers/recompute_publishable.py --state OR
 ```
 
-Uses `OR_PUBLISH_GATE_MONTHS` (36) in [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py): LICENSED + `or_memory_care_endorsed` + recent inspection + not `reviewed_reject`.
+Uses `OR_PUBLISH_GATE_MONTHS` (36) in [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py): LICENSED + `or_memory_care_endorsed` + recent inspection + not `reviewed_reject`. `or_memory_care_endorsed` is the memory-care label, not the listing goal. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ## QA checklist
 

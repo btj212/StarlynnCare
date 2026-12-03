@@ -9,7 +9,7 @@
 
 ## One-sentence pitch
 
-StarlynnCare is a free, no-commission directory of licensed memory care facilities in California (and 9 other states) built entirely from state inspection records — and our original research shows that in California, neither price nor ZIP code predicts safety.
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. It is free, takes no commission, and is built from state inspection records. Our original research shows that in California, neither price nor ZIP code predicts safety.
 
 ---
 

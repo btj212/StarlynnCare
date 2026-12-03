@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-03 — List every licensed home whose inspection record adds value; memory care is a label
+
+**Decided:** StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
+
+**Why:** The owner pivoted to showing all facilities regardless of memory care, as long as the page adds value with the inspection report data. Evidence rules for the memory-care label stay as already written.
+
+**Rejected:** Editing `scrapers/recompute_publishable.py`, `src/lib/quality/gate.ts`, publishable SQL, or migrations in this change. Treating a missing memory-care label as a reason the product should omit the home.
+
+**This supersedes** reading the 2026-05 decision that the publishable gate is `serves_memory_care` as the product goal. That entry still describes the code until Blake changes it. Label evidence rules in later entries are unchanged.
+
+**Source:** Owner, 2026-12-03. `scrapers/recompute_publishable.py` `publishable_from_signals` (lines 220–224) still requires a license, `serves_memory_care` (or an already-published Washington or Arizona row), a review status other than `reviewed_reject`, and freshness. `src/lib/quality/gate.ts` line 22 keeps `GATE_ENFORCED` false and does not set `publishable`. No database write.
+
+---
+
 ## 2026-12-03 — The older-inspections footnote names the hidden years
 
 **Decided:** The footnote uses the oldest and newest calendar years of visits dated before the three-year window. One year stays "from 2021". A span says "from 2021 to 2023". Those years come from the light inspection list the profile already loads. When that list is cut off at 500 and hidden visits remain, one `inspection_date` min/max read supplies the span. "is" is for one inspection. A count of 0 renders nothing.

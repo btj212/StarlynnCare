@@ -126,7 +126,7 @@ Expect **200** when each region has ≥1 publishable facility; **404** if empty/
 1. Save HHSC fulfillment under `.firecrawl/tx-pia/` (gitignored at scale).
 2. `python3 scrapers/tx_pia_to_bundle.py …` → `format_version: 1` bundle JSON.
 3. `python3 scrapers/tx_inspections_ingest.py --import-json <bundle>` (idempotent).
-4. `python3 scrapers/recompute_publishable.py --state TX` — gate uses **fresh inspection window** per [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py) / [`docs/TX_DATA_SOURCES.md`](./TX_DATA_SOURCES.md) (`TX_PUBLISH_GATE_MONTHS`).
+4. `python3 scrapers/recompute_publishable.py --state TX` — gate uses **fresh inspection window** per [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py) / [`docs/TX_DATA_SOURCES.md`](./TX_DATA_SOURCES.md) (`TX_PUBLISH_GATE_MONTHS`). The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 5. `python3 scrapers/summarize_inspections.py --state TX` → `fetch_photos.py --state TX` → `generate_content.py --state TX`.
 6. Backfill **Metrics to backfill after production ingest** (section above) into this doc.
 7. Run **Production hub HTTP sweep** `curl` loop; expect **200** per metro hub when publishable facilities exist.

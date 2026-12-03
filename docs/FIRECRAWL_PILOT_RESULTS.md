@@ -91,7 +91,7 @@ Additional real hits: Dimond Care (Trellis.Law docket), Diana's Care Home (feder
 - **Rows extracted: 10** on first run (first page only)
 - License numbers match production format (e.g. `0000050433`)
 - Coverage vs. production: **0 / 244** publishable OR facilities matched
-- Reason: the portal's default first-page view is **adult foster homes** (3–5 beds), not the assisted-living / memory-care subset we publish. Our 244 production OR facilities are larger licensed AL/MC operators whose license numbers appear on later pages we didn't crawl.
+- Reason: the portal's default first-page view is **adult foster homes** (3–5 beds). Our 244 production OR facilities are larger licensed AL/MC operators whose license numbers appear on later pages we didn't crawl. StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
 
 ### OR sample (all real licenses, all valid data)
 ```

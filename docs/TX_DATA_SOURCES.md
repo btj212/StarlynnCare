@@ -175,9 +175,9 @@ After matching against the metro-filtered roster (1,389 facilities) and the Alzh
 1. **Join:** `(state_code, license_number)` or `tx_facility_id` → TULIP Account Id (one-time resolution table or cache in Postgres optional).
 2. **Fetch:** inspection index JSON/HTML/PDF links → normalize into `inspections` (`source_url`, `inspection_date`, `raw_data`).
 3. **Parse:** deficiency rows → `deficiencies` with `state_severity_raw` verbatim + mapped `severity` / flags.
-4. **Publish gate:** separate TX rule module; flip `publishable` only after editorial agrees inspection coverage is sufficient.
+4. **Publish gate:** separate TX rule module; flip `publishable` only after editorial agrees inspection coverage is sufficient. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
-**Ingest (Phase 2 — implemented):** [`scrapers/tx_inspections_ingest.py`](../scrapers/tx_inspections_ingest.py) loads **`format_version: 1` JSON bundles** (import-json / `--smoke` fixture) into `inspections` + `deficiencies` with `source_agency = 'TX HHSC LTCR'`, `raw_data` jsonb, verbatim `state_severity_raw`, and (for complaint events) `inspections.incident_date` distinct from `inspection_date`. Run `recompute_publishable.py --state TX` after ingest. **Publish gate:** 48 months of inspection freshness (see `TX_PUBLISH_GATE_MONTHS` in [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py)) — bumped from 36 after first TULIP smoke captures showed shallow history.
+**Ingest (Phase 2 — implemented):** [`scrapers/tx_inspections_ingest.py`](../scrapers/tx_inspections_ingest.py) loads **`format_version: 1` JSON bundles** (import-json / `--smoke` fixture) into `inspections` + `deficiencies` with `source_agency = 'TX HHSC LTCR'`, `raw_data` jsonb, verbatim `state_severity_raw`, and (for complaint events) `inspections.incident_date` distinct from `inspection_date`. Run `recompute_publishable.py --state TX` after ingest. **Publish gate:** 48 months of inspection freshness (see `TX_PUBLISH_GATE_MONTHS` in [`scrapers/recompute_publishable.py`](../scrapers/recompute_publishable.py)) — bumped from 36 after first TULIP smoke captures showed shallow history. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Two parallel ingest paths
 

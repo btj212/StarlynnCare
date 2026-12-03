@@ -66,9 +66,7 @@ which lists all licensed ALFs, ARCs, EARCs, and Boarding Homes regardless of con
 Washington DSHS estimates roughly **500–700 licensed residential care facilities** statewide.
 None of the non-dementia-contract facilities have been ingested.
 
-This design choice was intentional per `wa.ts` methodology ("StarlynnCare indexes only facilities
-holding an active DSHS Specialized Dementia Care contract"), but it sharply limits coverage
-relative to OR, which ingests all ALFs and RCFs.
+StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement. The dementia-contract filter above is the older scraper scope, and it sharply limits coverage relative to OR, which ingests all ALFs and RCFs. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### 3b. Inspection records are PDF index entries, not text (primary cause of low inspection quality)
 
@@ -182,8 +180,7 @@ type may require its own `BHForms.aspx` inspection page scrape.
 This would require:
 - A new scraper targeting `BHPubLookup.aspx` (no contract filter)
 - A `wa_facility_type` expansion to include non-BH types
-- Deciding whether non-dementia-contract WA facilities should have `serves_memory_care = true`
-  (they may not; editorial policy choice before building)
+- `serves_memory_care` for a home without a dementia contract stays a label question (they may not qualify). It is not a listing requirement. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
 
 ### Priority 3 — Re-scrape historical BHForms pages (increases depth)
 

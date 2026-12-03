@@ -230,5 +230,5 @@ python3 scrapers/summarize_inspections.py --state OR
 - The **10,218** inspection count is accurate and matches the live hub stat.
 - **No fabricated data** was identified. All OR facility profiles that are publishable have real inspection records joined through `or_provider_id`.
 - The **0 severe citations** display on the OR hub is technically correct given the current schema but is misleading — Oregon does record substantiated abuse and neglect, which are de facto "severe" but not captured as such in the DB.
-- The 6 non-publishable NF facilities are correctly suppressed (nursing homes are out of scope for the memory care product).
-- The `or_memory_care_endorsed = true` flag is correctly set on all 244 publishable OR facilities, consistent with the hub's methodology (Memory Care Endorsement only).
+- The 6 non-publishable NF facilities are correctly suppressed (they have no inspection data, so the page would not add inspection value). StarlynnCare lists every licensed elder-care facility (assisted living, memory care, residential care, and similar) in the states we cover when its page adds value from state inspection and licensing data. Memory-care status is a label backed by evidence, not a listing requirement.
+- The `or_memory_care_endorsed = true` flag is correctly set on all 244 publishable OR facilities. Memory Care Endorsement is the memory-care label for Oregon. The publish gate in code still reflects the older memory-care rule; changing it is pending Blake's decision.
