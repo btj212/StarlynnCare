@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -97,6 +98,7 @@ export default async function Home() {
     loadNationalHomeData(),
     loadGradeCardFacilities(),
   ]);
+  if (data.fetchError) await connection();
 
   // Single homepage @graph chains Organization ↔ WebSite ↔ founder ↔ reviewer Person
   // so search engines can read the editorial trust chain in one node graph.

@@ -1,4 +1,6 @@
 import { unstable_cache } from "next/cache";
+import { readWithCooldown } from "@/lib/cache/failureCooldown";
+import { LruMap } from "@/lib/cache/lruMap";
 import { readWithStaleOnError, type CacheEntry } from "@/lib/cache/staleOnError";
 import type { SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
@@ -6,7 +8,13 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 /** 24 hours. Matches the Next data-cache `revalidate` below. */
 export const SNAPSHOT_TTL_SECONDS = 86_400;
 
-const memory = new Map<string, CacheEntry<SnapshotPayload>>();
+/**
+ * Per-instance last-good map. One warm instance can see thousands of
+ * facility ids; past this cap the oldest entry is dropped.
+ */
+export const SNAPSHOT_MEMORY_CAP = 2_000;
+
+const memory = new LruMap<string, CacheEntry<SnapshotPayload>>(SNAPSHOT_MEMORY_CAP);
 
 async function readSnapshotFromDatabase(facilityId: string): Promise<SnapshotPayload> {
   const supabase = tryPublicSupabaseClient();
@@ -48,12 +56,29 @@ export async function fetchFacilitySnapshot(
 ): Promise<SnapshotPayload | null> {
   if (!tryPublicSupabaseClient()) return null;
 
-  const result = await readWithStaleOnError({
-    key: facilityId,
-    ttlMs: SNAPSHOT_TTL_SECONDS * 1000,
-    now: Date.now(),
-    store: memory,
-    load: () => readSnapshotFromNextCache(facilityId),
+  const now = Date.now();
+  const { value: result } = await readWithCooldown({
+    now,
+    load: () =>
+      readWithStaleOnError({
+        key: facilityId,
+        ttlMs: SNAPSHOT_TTL_SECONDS * 1000,
+        now,
+        store: memory,
+        load: () => readSnapshotFromNextCache(facilityId),
+      }),
+    fallback: () => {
+      const cached = memory.get(facilityId);
+      if (cached) {
+        return {
+          value: cached.value,
+          servedStale: true,
+          errorMessage: "database cooldown",
+        };
+      }
+      return { value: null, servedStale: false, errorMessage: "database cooldown" };
+    },
+    ok: (read) => read.value != null && read.errorMessage == null,
   });
 
   if (result.errorMessage) {

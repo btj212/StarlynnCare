@@ -123,7 +123,7 @@ import { loadPreviousLicensesAtAddress } from "@/lib/facility/previousLicense";
 import { PreviousLicenseNote } from "@/components/facility/profile/PreviousLicenseNote";
 import { PreviousFacilityInspections } from "@/components/facility/profile/PreviousFacilityInspections";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {

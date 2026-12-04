@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Facility and hub pages revalidate every six hours
+
+**Decided:** This overrides the same-day note below that left `revalidate` at one hour. Facility profiles, their inspection pages, city hubs, state and city facility lists, and the state hub use `revalidate = 21600`. The state hub was `force-dynamic`; it only reads `params` (no cookies, headers, or searchParams), so it is ISR now. A failed snapshot or hub query opens one 45-second cooldown for the whole server process, then serves the last good payload or calls `connection()` when there is none. The snapshot map keeps at most 2,000 entries. `ca_memory_care_designation_basis` stays off the profile select.
+
+**Rejected:** A per-facility cooldown, which would keep querying the hub while one facility was already timing out. Caching a degraded hub count for six hours. Leaving the state hub dynamic after confirming it has no per-request input.
+
+**Source:** Follow-up on draft PR 294. No database write.
+
+---
+
 ## 2026-12-04 — A failed facility snapshot keeps the last good value
 
 **Decided:** `facility_snapshot` is cached for 24 hours under the tags `facility-snapshot` and `facility-snapshot:<id>`. A null or failed read is not stored, and the next call retries. When a good value is already cached, a later failure returns that value and logs `served_stale=true`. The facility profile calls `connection()` when the snapshot is still missing, so that render is not stored for the one-hour ISR window. A first visit with nothing cached still renders. City-hub metadata and the page share one request-scoped read of facilities, inspections, and deficiencies. The profile and the state-hub counts select the columns they read. `ca_memory_care_designation_basis` stays off the profile select because it is not a live column.

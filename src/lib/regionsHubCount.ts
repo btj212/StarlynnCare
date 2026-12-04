@@ -73,7 +73,9 @@ function emptySummary(fetchError: string | null): RegionHubSummary {
 
 export function summarizeCityHubSource(source: CityHubSource): RegionHubSummary {
   if (source.status !== "ready") return emptySummary(null);
-  if (source.facilityError) return emptySummary(source.facilityError);
+  if (source.facilityError || source.extraError) {
+    return emptySummary(source.facilityError || source.extraError);
+  }
 
   const region = source.region;
   const mergedRows = source.facilitiesSummaryOrder;

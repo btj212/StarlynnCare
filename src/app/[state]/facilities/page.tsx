@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -16,13 +17,18 @@ import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
+import { settleLastGoodNow } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string }>;
 };
+
+const stateFacilitiesMemory = new LruMap<string, ListFacility[]>(32);
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { state: stateSlug } = await params;
@@ -73,9 +79,14 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
   const supabase = tryPublicSupabaseClient();
   let facilities: ListFacility[] = [];
   let fetchError: string | null = null;
+  let countsIncomplete = false;
 
   if (!supabase) {
     fetchError = "Supabase is not configured.";
+  } else if (cooldownOpenNow()) {
+    const cached = stateFacilitiesMemory.get(state.code);
+    if (cached) facilities = cached;
+    else fetchError = "The facility list could not be loaded.";
   } else {
     const facilityPage = await collectInPages<{
       id: string;
@@ -154,6 +165,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
           );
           if (inspPage.error) {
             console.error("[facilities] inspections chunk failed:", inspPage.error);
+            countsIncomplete = true;
             break;
           }
           allInspData.push(...inspPage.rows);
@@ -193,6 +205,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
           );
           if (defPage.error) {
             console.error("[facilities] deficiencies chunk failed:", defPage.error);
+            countsIncomplete = true;
             break;
           }
           allDefs.push(...defPage.rows);
@@ -234,7 +247,22 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
         }));
       }
     }
+    const good = fetchError == null && !countsIncomplete;
+    const settled = settleLastGoodNow({
+      key: state.code,
+      value: facilities,
+      good,
+      store: stateFacilitiesMemory,
+    });
+    if (settled.servedStale) {
+      facilities = settled.value;
+      fetchError = null;
+    } else if (settled.degraded) {
+      await connection();
+    }
   }
+
+  if (fetchError && cooldownOpenNow()) await connection();
 
   const hiddenSmallCount = facilities.filter((f) => f.capacity_tier === "small").length;
   const nonSmallCount = facilities.length - hiddenSmallCount;

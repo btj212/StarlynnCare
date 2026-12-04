@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -75,7 +76,7 @@ import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
 import { HubEligibility } from "@/components/hub/HubEligibility";
 import { HubDifferentiators, type RegionHubStats } from "@/components/editorial/HubDifferentiators";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {
@@ -86,7 +87,11 @@ type PageProps = {
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { state: stateSlug, city: regionSlug } = await params;
   const source = await loadCityHubSource(stateSlug, regionSlug);
-  if (source.status === "not_found") return { title: "Region not found | StarlynnCare" };
+  if (source.status === "not_found") {
+    if (source.degraded) await connection();
+    return { title: "Region not found | StarlynnCare" };
+  }
+  if (source.status === "ready" && source.degraded && !source.servedStale) await connection();
   const region = source.region;
 
   // Thin hub guardrail: empty regions 404 — avoids indexing placeholder shells (CA + future states).
@@ -153,7 +158,11 @@ export default async function RegionPage({ params }: PageProps) {
 
   const supabase = tryPublicSupabaseClient();
   const source = await loadCityHubSource(stateSlug, regionSlug);
-  if (source.status === "not_found") notFound();
+  if (source.status === "not_found") {
+    if (source.degraded) await connection();
+    notFound();
+  }
+  if (source.status === "ready" && source.degraded && !source.servedStale) await connection();
   const region = source.region;
   const isCounty = region.kind === "county";
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
@@ -175,8 +184,8 @@ export default async function RegionPage({ params }: PageProps) {
 
   if (source.status === "unconfigured") {
     fetchError = "Supabase is not configured.";
-  } else if (source.facilityError) {
-    fetchError = source.facilityError;
+  } else if (source.facilityError || source.extraError) {
+    fetchError = source.facilityError || source.extraError;
   } else {
     const raw = source.facilitiesPageOrder;
     allInspData.push(...source.inspections);
@@ -346,13 +355,18 @@ export default async function RegionPage({ params }: PageProps) {
   // Returns a single row; result is null when Supabase is unavailable.
   let hubStats: RegionHubStats | null = null;
   if (supabase) {
-    const { data: hubStatsRows } = await supabase
+    const { data: hubStatsRows, error: hubStatsError } = await supabase
       .rpc("region_hub_stats", {
         p_state_code: region.state.code,
         p_city_slugs: region.citySlugs as unknown as string[],
       })
       .limit(1);
-    hubStats = (hubStatsRows as RegionHubStats[] | null)?.[0] ?? null;
+    if (hubStatsError) {
+      console.error(`[hub] region_hub_stats failed: ${hubStatsError.message}`);
+      await connection();
+    } else {
+      hubStats = (hubStatsRows as RegionHubStats[] | null)?.[0] ?? null;
+    }
   }
 
   const totalCount = facilities.length;
@@ -534,8 +548,12 @@ export default async function RegionPage({ params }: PageProps) {
           .order("id", { ascending: true })
           .range(from, to),
       );
-      const chunkData = trendPage.rows;
-      if (chunkData) trendInspRows.push(...(chunkData as typeof trendInspRows));
+      if (trendPage.error) {
+        console.error(`[hub] county trend inspections failed: ${trendPage.error}`);
+        await connection();
+        break;
+      }
+      trendInspRows.push(...trendPage.rows);
     }
 
     const facilityByInsp = new Map(
@@ -547,11 +565,16 @@ export default async function RegionPage({ params }: PageProps) {
     const TREND_CHUNK = 200;
     for (let ti = 0; ti < inspIds.length; ti += TREND_CHUNK) {
       const chunk = inspIds.slice(ti, ti + TREND_CHUNK);
-      const { data: defs } = await supabase
+      const { data: defs, error: trendDefError } = await supabase
         .from("deficiencies")
         .select("inspection_id")
         .in("inspection_id", chunk)
         .gte("severity", 3);
+      if (trendDefError) {
+        console.error(`[hub] county trend deficiencies failed: ${trendDefError.message}`);
+        await connection();
+        break;
+      }
       for (const d of defs ?? []) {
         const fid = facilityByInsp.get(d.inspection_id as string);
         if (!fid) continue;

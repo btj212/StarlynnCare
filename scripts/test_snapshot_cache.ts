@@ -11,11 +11,23 @@
  */
 import assert from "node:assert/strict";
 import * as React from "react";
+import {
+  DB_FAILURE_COOLDOWN_MS,
+  dbCooldownOpen,
+  readWithCooldown,
+  resetDbCooldownForTests,
+} from "../src/lib/cache/failureCooldown";
+import { LruMap } from "../src/lib/cache/lruMap";
 import { memoizeRequest } from "../src/lib/cache/requestMemo";
 import {
   readWithStaleOnError,
   type CacheEntry,
 } from "../src/lib/cache/staleOnError";
+import { SNAPSHOT_MEMORY_CAP } from "../src/lib/facility/snapshotCache";
+import {
+  cityHubDegraded,
+  takeExtraFacilityRows,
+} from "../src/lib/city-hub/loadCityHubSource";
 
 type Internals = {
   A: {
@@ -190,6 +202,107 @@ async function read<T>(args: {
   await load({ id: "same" });
   await load({ id: "same" });
   assert.equal(calls, 2);
+}
+
+// The in-process snapshot map drops the oldest id once it is past the cap.
+{
+  assert.equal(SNAPSHOT_MEMORY_CAP, 2_000);
+  const lru = new LruMap<string, number>(3);
+  lru.set("a", 1);
+  lru.set("b", 2);
+  lru.set("c", 3);
+  assert.equal(lru.get("a"), 1);
+  lru.set("d", 4);
+  assert.equal(lru.get("b"), undefined);
+  assert.equal(lru.get("a"), 1);
+  assert.equal(lru.get("d"), 4);
+  assert.equal(lru.size, 3);
+
+  const capped = new LruMap<string, number>(SNAPSHOT_MEMORY_CAP);
+  for (let i = 0; i < SNAPSHOT_MEMORY_CAP + 1; i += 1) capped.set(`id-${i}`, i);
+  assert.equal(capped.size, SNAPSHOT_MEMORY_CAP);
+  assert.equal(capped.get("id-0"), undefined);
+  assert.equal(capped.get(`id-${SNAPSHOT_MEMORY_CAP}`), SNAPSHOT_MEMORY_CAP);
+}
+
+// A failed database read skips the next call until the cooldown ends.
+// `clock` is the fake timer: nothing waits on the wall clock.
+{
+  resetDbCooldownForTests();
+  let clock = 0;
+  let calls = 0;
+  const load = async () => {
+    calls += 1;
+    return null as string | null;
+  };
+  const first = await readWithCooldown({
+    now: clock,
+    load,
+    fallback: () => "stale",
+    ok: (value) => value != null,
+  });
+  assert.equal(first.skipped, false);
+  assert.equal(first.value, null);
+  assert.equal(calls, 1);
+  assert.equal(dbCooldownOpen(clock), true);
+
+  clock += 1_000;
+  const skipped = await readWithCooldown({
+    now: clock,
+    load,
+    fallback: () => "stale",
+    ok: (value) => value != null,
+  });
+  assert.equal(skipped.skipped, true);
+  assert.equal(skipped.value, "stale");
+  assert.equal(calls, 1);
+  assert.equal(dbCooldownOpen(clock + DB_FAILURE_COOLDOWN_MS - 1_001), true);
+
+  clock += DB_FAILURE_COOLDOWN_MS;
+  const resumed = await readWithCooldown({
+    now: clock,
+    load: async () => {
+      calls += 1;
+      return "ok";
+    },
+    fallback: () => "stale",
+    ok: (value) => value != null,
+  });
+  assert.equal(resumed.skipped, false);
+  assert.equal(resumed.value, "ok");
+  assert.equal(calls, 2);
+  assert.equal(dbCooldownOpen(clock), false);
+  resetDbCooldownForTests();
+}
+
+// A Pennsylvania or Washington extra-query error is a degraded hub, and its rows are not merged.
+{
+  const taken = takeExtraFacilityRows({
+    data: [{ id: "partial" }],
+    error: { message: "statement timeout" },
+  });
+  assert.deepEqual(taken.rows, []);
+  assert.equal(taken.error, "statement timeout");
+  assert.equal(
+    cityHubDegraded({
+      facilityError: null,
+      extraError: taken.error,
+      inspectionError: null,
+      deficiencyError: null,
+    }),
+    true,
+  );
+  const ok = takeExtraFacilityRows({ data: [], error: null });
+  assert.equal(ok.error, null);
+  assert.equal(
+    cityHubDegraded({
+      facilityError: null,
+      extraError: null,
+      inspectionError: null,
+      deficiencyError: null,
+    }),
+    false,
+  );
 }
 
 console.log("test_snapshot_cache: ok");

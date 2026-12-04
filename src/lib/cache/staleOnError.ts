@@ -28,7 +28,10 @@ export async function readWithStaleOnError<T>(args: {
   key: string;
   ttlMs: number;
   now: number;
-  store: Map<string, CacheEntry<T>>;
+  store: {
+    get(key: string): CacheEntry<T> | undefined;
+    set(key: string, value: CacheEntry<T>): unknown;
+  };
   load: () => Promise<T | null>;
 }): Promise<StaleRead<T>> {
   const cached = args.store.get(args.key);

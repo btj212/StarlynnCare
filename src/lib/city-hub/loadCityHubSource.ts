@@ -1,3 +1,6 @@
+import { dbCooldownOpen } from "@/lib/cache/failureCooldown";
+import { settleLastGood } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 import { memoizeRequest } from "@/lib/cache/requestMemo";
 import {
   belongsOnCityPage,
@@ -78,7 +81,7 @@ export type CityHubDeficiencyRow = {
 };
 
 export type CityHubSource =
-  | { status: "not_found" }
+  | { status: "not_found"; /** True when the lookup was skipped during the database cooldown. */ degraded?: boolean }
   | { status: "unconfigured"; region: Region }
   | {
       status: "ready";
@@ -95,11 +98,47 @@ export type CityHubSource =
        * keep the first of a duplicate pair use this order.
        */
       facilitiesSummaryOrder: HubFacilityRow[];
+      /** Pennsylvania or Washington override query failed. Those homes are missing. */
+      extraError: string | null;
       inspections: CityHubInspectionRow[];
       inspectionError: string | null;
       deficiencies: CityHubDeficiencyRow[];
       deficiencyError: string | null;
+      /**
+       * True when any query failed and no earlier complete payload was available.
+       * The page calls `connection()` so ISR does not store that render.
+       */
+      degraded: boolean;
+      /** True when a failed read returned the last complete payload instead. */
+      servedStale: boolean;
     };
+
+/** A hub count is only trustworthy when every query that feeds it succeeded. */
+export function cityHubDegraded(source: {
+  facilityError: string | null;
+  extraError: string | null;
+  inspectionError: string | null;
+  deficiencyError: string | null;
+}): boolean {
+  return (
+    source.facilityError != null ||
+    source.extraError != null ||
+    source.inspectionError != null ||
+    source.deficiencyError != null
+  );
+}
+
+/**
+ * A failed extra query used to look like "no override homes". Drop the rows
+ * so a partial PostgREST payload cannot be merged into the count.
+ */
+export function takeExtraFacilityRows(result: {
+  data: unknown;
+  error: { message: string } | null;
+}): { rows: HubFacilityRow[]; error: string | null } {
+  if (result.error) return { rows: [], error: result.error.message };
+  return { rows: (result.data ?? []) as HubFacilityRow[], error: null };
+}
 
 function keepOnHub(row: HubFacilityRow, region: Region): boolean {
   if (region.kind !== "city") return true;
@@ -115,6 +154,26 @@ function keepOnHub(row: HubFacilityRow, region: Region): boolean {
     region.slug,
   );
 }
+
+type ReadyHub = Extract<CityHubSource, { status: "ready" }>;
+
+function readyHub(
+  source: Omit<ReadyHub, "status" | "degraded" | "servedStale">,
+): ReadyHub {
+  return {
+    status: "ready",
+    ...source,
+    degraded: cityHubDegraded(source),
+    servedStale: false,
+  };
+}
+
+/**
+ * Hub payloads include the inspection rows for the region. The cap stays
+ * small so a warm instance does not keep hundreds of those lists.
+ */
+const HUB_LAST_GOOD_CAP = 64;
+const hubMemory = new LruMap<string, ReadyHub>(HUB_LAST_GOOD_CAP);
 
 function mergeRows(base: HubFacilityRow[], extras: HubFacilityRow[]): HubFacilityRow[] {
   const seen = new Map<string, HubFacilityRow>();
@@ -154,38 +213,60 @@ async function queryCityHub(stateSlug: string, regionSlug: string): Promise<City
 
   if (facilityError) {
     console.error("[loadRegionHubSummary] facilities:", facilityError);
-    return {
-      status: "ready",
+    return readyHub({
       region,
       facilityError,
+      extraError: null,
       facilitiesPageOrder: [],
       facilitiesSummaryOrder: [],
       inspections: [],
       inspectionError: null,
       deficiencies: [],
       deficiencyError: null,
-    };
+    });
   }
 
   const extras: HubFacilityRow[] = [];
+  let extraError: string | null = null;
   const isCity = region.kind === "city";
   if (isCity && region.state.code === "PA" && paOverridePageSlugs().includes(region.slug)) {
-    const { data } = await supabase
-      .from("facilities")
-      .select(HUB_FACILITY_SELECT)
-      .eq("state_code", "PA")
-      .eq("publishable", true)
-      .or(paOverrideOrFilter());
-    for (const row of (data ?? []) as HubFacilityRow[]) extras.push(row);
+    const taken = takeExtraFacilityRows(
+      await supabase
+        .from("facilities")
+        .select(HUB_FACILITY_SELECT)
+        .eq("state_code", "PA")
+        .eq("publishable", true)
+        .or(paOverrideOrFilter()),
+    );
+    if (taken.error) extraError = taken.error;
+    else extras.push(...taken.rows);
   }
   if (isCity && region.state.code === "WA" && waOverridePageSlugs().includes(region.slug)) {
-    const { data } = await supabase
-      .from("facilities")
-      .select(HUB_FACILITY_SELECT)
-      .eq("state_code", "WA")
-      .eq("publishable", true)
-      .or(waOverrideOrFilter());
-    for (const row of (data ?? []) as HubFacilityRow[]) extras.push(row);
+    const taken = takeExtraFacilityRows(
+      await supabase
+        .from("facilities")
+        .select(HUB_FACILITY_SELECT)
+        .eq("state_code", "WA")
+        .eq("publishable", true)
+        .or(waOverrideOrFilter()),
+    );
+    if (taken.error) extraError = taken.error;
+    else extras.push(...taken.rows);
+  }
+  if (extraError) {
+    console.error(`[hub] extra facility query failed: ${extraError}`);
+    const pageBase = [...base].sort((a, b) => a.name.localeCompare(b.name));
+    return readyHub({
+      region,
+      facilityError: null,
+      extraError,
+      facilitiesPageOrder: mergeRows(pageBase, []).filter((row) => keepOnHub(row, region)),
+      facilitiesSummaryOrder: mergeRows(base, []).filter((row) => keepOnHub(row, region)),
+      inspections: [],
+      inspectionError: null,
+      deficiencies: [],
+      deficiencyError: null,
+    });
   }
 
   const pageBase = [...base].sort((a, b) => a.name.localeCompare(b.name));
@@ -246,18 +327,62 @@ async function queryCityHub(stateSlug: string, regionSlug: string): Promise<City
     }
   }
 
-  return {
-    status: "ready",
+  return readyHub({
     region,
     facilityError: null,
+    extraError,
     facilitiesPageOrder,
     facilitiesSummaryOrder,
     inspections,
     inspectionError,
     deficiencies,
     deficiencyError,
-  };
+  });
+}
+
+function hubKey(stateSlug: string, regionSlug: string): string {
+  return `${stateSlug}\n${regionSlug}`;
+}
+
+function cooldownHub(region: Region): ReadyHub {
+  return readyHub({
+    region,
+    facilityError: "database cooldown",
+    extraError: null,
+    facilitiesPageOrder: [],
+    facilitiesSummaryOrder: [],
+    inspections: [],
+    inspectionError: null,
+    deficiencies: [],
+    deficiencyError: null,
+  });
+}
+
+async function loadCityHubOnce(stateSlug: string, regionSlug: string): Promise<CityHubSource> {
+  const now = Date.now();
+  const key = hubKey(stateSlug, regionSlug);
+  if (dbCooldownOpen(now)) {
+    const cached = hubMemory.get(key);
+    if (cached) return { ...cached, servedStale: true, degraded: false };
+    const region = await resolveListingRegion(stateSlug, regionSlug, null);
+    if (!region) return { status: "not_found", degraded: true };
+    return cooldownHub(region);
+  }
+
+  const fresh = await queryCityHub(stateSlug, regionSlug);
+  if (fresh.status !== "ready") return fresh;
+
+  const good = !fresh.degraded;
+  const settled = settleLastGood({
+    key,
+    value: good ? fresh : { ...fresh, degraded: true, servedStale: false },
+    good,
+    store: hubMemory,
+    now,
+  });
+  if (settled.servedStale) return { ...settled.value, servedStale: true, degraded: false };
+  return settled.value;
 }
 
 /** One hub read per request. Both arguments are URL slugs, so the memo hits. */
-export const loadCityHubSource = memoizeRequest(queryCityHub);
+export const loadCityHubSource = memoizeRequest(loadCityHubOnce);

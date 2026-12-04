@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
+import { connection } from "next/server";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -17,6 +18,9 @@ import { contentAliasFields, nameMatchesQuery } from "@/lib/facility/aliases";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
+import { settleLastGoodNow } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
@@ -27,13 +31,15 @@ import {
   cityBrowsePageNumber,
 } from "@/lib/seo/cityBrowse";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;
   searchParams: Promise<{ page?: string; q?: string; homes?: string }>;
 };
+
+const cityFacilitiesMemory = new LruMap<string, ListFacility[]>(64);
 
 function firstParam(value: string | undefined): string {
   return (value ?? "").trim();
@@ -119,9 +125,15 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
 
   let facilities: ListFacility[] = [];
   let fetchError: string | null = null;
+  let countsIncomplete = false;
+  const browseKey = `${region.state.code}:${region.slug}`;
 
   if (!supabase) {
     fetchError = "Supabase is not configured.";
+  } else if (cooldownOpenNow()) {
+    const cached = cityFacilitiesMemory.get(browseKey);
+    if (cached) facilities = cached;
+    else fetchError = "The facility list could not be loaded.";
   } else {
     const { data: rawFacilities, error } = await supabase
       .from("facilities")
@@ -174,6 +186,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
           );
           if (inspPage.error) {
             console.error("[city facilities] inspections chunk failed:", inspPage.error);
+            countsIncomplete = true;
             break;
           }
           allInspections.push(...inspPage.rows);
@@ -213,6 +226,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
           );
           if (defPage.error) {
             console.error("[city facilities] deficiencies chunk failed:", defPage.error);
+            countsIncomplete = true;
             break;
           }
           allDeficiencies.push(...defPage.rows);
@@ -265,7 +279,22 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
         }));
       }
     }
+    const good = fetchError == null && !countsIncomplete;
+    const settled = settleLastGoodNow({
+      key: browseKey,
+      value: facilities,
+      good,
+      store: cityFacilitiesMemory,
+    });
+    if (settled.servedStale) {
+      facilities = settled.value;
+      fetchError = null;
+    } else if (settled.degraded) {
+      await connection();
+    }
   }
+
+  if (fetchError && cooldownOpenNow()) await connection();
 
   if (!fetchError && facilities.length === 0) notFound();
 

@@ -26,7 +26,7 @@ import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWa
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {

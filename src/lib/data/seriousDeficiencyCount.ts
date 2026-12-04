@@ -19,7 +19,7 @@ export function seriousDeficiencyCutoffDate(
 export async function countSeriousDeficiencies(
   supabase: SupabaseClient,
   opts?: { stateCode?: string; since?: string },
-): Promise<number> {
+): Promise<number | null> {
   const { data, error } = await supabase.rpc("count_serious_deficiencies", {
     p_since: opts?.since ?? seriousDeficiencyCutoffDate(),
     p_state_code: opts?.stateCode ?? null,
@@ -27,7 +27,7 @@ export async function countSeriousDeficiencies(
 
   if (error) {
     console.error("count_serious_deficiencies RPC failed:", error.message);
-    return 0;
+    return null;
   }
 
   return Number(data ?? 0);
