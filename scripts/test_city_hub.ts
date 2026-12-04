@@ -5,10 +5,11 @@ import {
   belongsOnCityPage,
   displayMunicipality,
 } from "../src/lib/city-hub/municipality.ts";
-import { cityHubTitle, cityHubH1, cityHubMetaDescription, cityFaqExtras } from "../src/lib/city-hub/copy.ts";
+import { cityHubTitle, cityHubH1, cityHubLede, cityHubMetaDescription, cityFaqExtras } from "../src/lib/city-hub/copy.ts";
 import {
   CITY_HUB_SECTION_ORDER,
   SMALL_HOMES_PREVIEW_COUNT,
+  careSettingCopy,
   cityHubCardGroup,
   cityHubSectionId,
   listCareChip,
@@ -174,14 +175,18 @@ function city(code: string, slug: string, name: string, stateSlug: string, state
 }
 
 const sanDiego = city("CA", "san-diego", "San Diego", "california", "California");
-assert.equal(cityHubTitle(sanDiego, 23), "San Diego Memory Care: CA Inspection Records for 23 Homes");
+// Omitting memoryCareCount used to hide the undercount, because it defaulted
+// to the listed count. The title still has to lead with that listed count.
+assert.equal(cityHubTitle(sanDiego, 23), "San Diego, CA: Inspection Records for 23 Licensed Homes");
 assert.match(cityHubH1(sanDiego, 23), /Memory care in San Diego: California inspection records/);
 
 const stPaul = city("MN", "st-paul", "St. Paul", "minnesota", "Minnesota");
+// The dementia-license tally is 18. The title leads with the 20 listed homes.
 assert.equal(
   cityHubTitle(stPaul, 20, { dementiaLicenseCount: 18 }),
-  "St. Paul Memory Care: MDH Records for 18 Dementia Care Homes",
+  "St. Paul, MN: Inspection Records for 20 Licensed Homes",
 );
+assert.doesNotMatch(cityHubTitle(stPaul, 20, { dementiaLicenseCount: 18 }), /\b18\b/);
 assert.match(cityHubH1(stPaul, 20), /Minnesota dementia care licenses/);
 assert.match(
   cityHubMetaDescription({
@@ -190,11 +195,20 @@ assert.match(
     withCitation: 7,
     regulatorAbbr: "MDH",
   }),
-  /13 of 20/,
+  /Compare 20/,
+);
+assert.match(
+  cityHubMetaDescription({
+    region: stPaul,
+    listedCount: 20,
+    withCitation: 7,
+    regulatorAbbr: "MDH",
+  }),
+  /13 of the homes with memory care have no finding/,
 );
 
 const kc = city("MO", "kansas-city", "Kansas City", "missouri", "Missouri");
-assert.match(cityHubTitle(kc, 19), /Kansas City Memory Care: MO Inspection Records for 19 Homes/);
+assert.equal(cityHubTitle(kc, 19), "Kansas City, MO: Inspection Records for 19 Licensed Homes");
 const kcFaqs = buildCityFaqs(kc, { totalCount: 19, facilitiesWithDeficiency: 18 });
 assert.ok(kcFaqs.every((p) => !/Medi-Cal|CDSS|RCFE|Type-A or Type-B deficiency from CDSS/i.test(p.q + p.a)));
 assert.ok(kcFaqs.some((p) => /MO HealthNet/i.test(p.q)));
@@ -211,7 +225,7 @@ assert.equal(hasReliable12MonthWindow(5), false);
 assert.equal(hasReliable12MonthWindow(8), true);
 
 const portland = city("OR", "portland", "Portland", "oregon", "Oregon");
-assert.match(cityHubTitle(portland, 17), /Portland Memory Care: Oregon Inspection Records for 17 Homes/);
+assert.equal(cityHubTitle(portland, 17), "Portland, OR: Inspection Records for 17 Licensed Homes");
 assert.equal(
   listLicenseLabel({
     stateCode: "OR",
@@ -625,5 +639,222 @@ const pittsburgh = quoteHomesOnPage(
 );
 assert.equal(pittsburgh.length, 2);
 assert.equal(quoteHomesOnPage(pittsburgh, "AZ").length, 2);
+
+// The title, meta, and lede have to count every listed home. A memory-care
+// count is only a clause. These fixtures are the cities where the list and
+// the memory-care subset diverged.
+const oakland = city("CA", "oakland", "Oakland", "california", "California");
+const oaklandParenthetical = "Oakland, CA: Inspection Records for 26 Homes (10 Memory Care)";
+// One character over the 60-character title limit, so the Licensed Homes form is used.
+assert.equal(oaklandParenthetical.length, 61);
+const oaklandTitle = cityHubTitle(oakland, 26, { memoryCareCount: 10 });
+assert.equal(oaklandTitle, "Oakland, CA: Inspection Records for 26 Licensed Homes");
+assert.ok(oaklandTitle.length <= 60, oaklandTitle);
+assert.match(oaklandTitle, /^Oakland, CA: Inspection Records for 26/);
+assert.doesNotMatch(oaklandTitle, /\b10\b/);
+// The same pattern is kept when it is exactly 60 characters.
+assert.equal("Oakland, CA: Inspection Records for 26 Homes (8 Memory Care)".length, 60);
+assert.equal(
+  cityHubTitle(oakland, 26, { memoryCareCount: 8 }),
+  "Oakland, CA: Inspection Records for 26 Homes (8 Memory Care)",
+);
+const oaklandMeta = cityHubMetaDescription({
+  region: oakland,
+  listedCount: 26,
+  withCitation: 8,
+  regulatorAbbr: "CDSS",
+  memoryCareCount: 10,
+});
+assert.match(oaklandMeta, /^26\b/);
+assert.match(oaklandMeta, /including 10 with memory care/);
+const oaklandLede = cityHubLede(26, 10, "CDSS");
+assert.match(oaklandLede, /^26 licensed homes, including 10 with memory care on record\./);
+assert.match(oaklandLede, /Every citation comes from CDSS primary data\. No referral fees\.$/);
+
+// Large lists do not fit the parenthetical, so the title still leads with n.
+const sanDiegoListed = cityHubTitle(sanDiego, 164, { memoryCareCount: 23 });
+assert.equal(sanDiegoListed, "San Diego, CA: Inspection Records for 164 Licensed Homes");
+assert.ok(sanDiegoListed.length <= 60, sanDiegoListed);
+assert.match(cityHubLede(164, 23, "CDSS"), /^164 licensed homes, including 23 with memory care on record\./);
+const portlandListed = cityHubTitle(portland, 334, { memoryCareCount: 17 });
+assert.equal(portlandListed, "Portland, OR: Inspection Records for 334 Licensed Homes");
+assert.ok(portlandListed.length <= 60, portlandListed);
+assert.match(cityHubLede(334, 17, "OR DHS"), /^334 licensed homes, including 17 with memory care on record\./);
+assert.match(
+  cityHubMetaDescription({
+    region: portland,
+    listedCount: 334,
+    withCitation: 17,
+    regulatorAbbr: "OR DHS",
+    memoryCareCount: 17,
+  }),
+  /^334\b/,
+);
+assert.match(
+  cityHubMetaDescription({
+    region: portland,
+    listedCount: 334,
+    withCitation: 17,
+    regulatorAbbr: "OR DHS",
+    memoryCareCount: 17,
+  }),
+  /including 17 with memory care/,
+);
+
+// A long California name skips the Licensed Homes form and uses the older
+// shorter fallback, still within 60 characters and still counting listed homes.
+const rancho = city(
+  "CA",
+  "rancho-santa-margarita",
+  "Rancho Santa Margarita",
+  "california",
+  "California",
+);
+const ranchoTitle = cityHubTitle(rancho, 12, { memoryCareCount: 3 });
+assert.equal(ranchoTitle, "Rancho Santa Margarita, CA: 12 Homes — Inspection Records");
+assert.ok(ranchoTitle.length <= 60, ranchoTitle);
+assert.match(ranchoTitle, /\b12\b/);
+assert.doesNotMatch(ranchoTitle, /Memory Care|Licensed Homes/);
+const longCa = cityHubTitle(
+  city("CA", "long", "Rancho Santa Margarita Foothills", "california", "California"),
+  4,
+  { memoryCareCount: 1 },
+);
+assert.ok(longCa.length <= 60, longCa);
+assert.match(longCa, /\b4\b/);
+
+// No memory-care clause when none of the listed homes are memory care.
+const fresno = city("CA", "fresno", "Fresno", "california", "California");
+assert.equal(
+  cityHubTitle(fresno, 8, { memoryCareCount: 0 }),
+  "Fresno, CA: Inspection Records for 8 Licensed Homes",
+);
+assert.doesNotMatch(cityHubTitle(fresno, 8, { memoryCareCount: 0 }), /[Mm]emory [Cc]are/);
+const fresnoMeta = cityHubMetaDescription({
+  region: fresno,
+  listedCount: 8,
+  withCitation: 3,
+  regulatorAbbr: "CDSS",
+  memoryCareCount: 0,
+});
+assert.match(fresnoMeta, /\b8\b/);
+assert.doesNotMatch(fresnoMeta, /memory care|including/i);
+assert.equal(
+  cityHubLede(8, 0, "CDSS"),
+  "8 licensed homes. Every citation comes from CDSS primary data. No referral fees.",
+);
+
+// A mixed list is not named as if every home were memory care.
+assert.equal(careSettingCopy("CA").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("OR").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("MO").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("IL").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("CA").memoryCareNoun, "licensed memory care facilities");
+assert.equal(careSettingCopy("OR").memoryCareNoun, "memory care endorsed homes");
+assert.equal(
+  careSettingCopy("MO").memoryCareNoun,
+  "DHSS-licensed assisted living and residential care homes",
+);
+assert.equal(careSettingCopy("AZ").hubNoun, "Directed Care homes");
+assert.equal(careSettingCopy("AZ").memoryCareNoun, undefined);
+for (const sample of [
+  { region: oakland, n: 26, mc: 10 },
+  { region: portland, n: 334, mc: 17 },
+  { region: kc, n: 19, mc: 7 },
+  { region: city("IL", "chicago", "Chicago", "illinois", "Illinois"), n: 40, mc: 9 },
+]) {
+  assert.ok(sample.n > sample.mc);
+  const blob = [
+    cityHubTitle(sample.region, sample.n, { memoryCareCount: sample.mc }),
+    cityHubMetaDescription({
+      region: sample.region,
+      listedCount: sample.n,
+      withCitation: 2,
+      regulatorAbbr: "CDSS",
+      memoryCareCount: sample.mc,
+    }),
+    cityHubLede(sample.n, sample.mc, "CDSS"),
+    careSettingCopy(sample.region.state.code).hubNoun,
+  ].join("\n");
+  assert.doesNotMatch(blob, /licensed memory care facilities/);
+}
+
+// Texas copy must not turn an empty citation file into a clean record.
+const houston = city("TX", "houston", "Houston", "texas", "Texas");
+const houstonTitle = cityHubTitle(houston, 40, { memoryCareCount: 12 });
+const houstonMeta = cityHubMetaDescription({
+  region: houston,
+  listedCount: 40,
+  withCitation: 0,
+  regulatorAbbr: "HHSC",
+  memoryCareCount: 12,
+});
+const houstonLede = cityHubLede(40, 12, "HHSC");
+const houstonZero = cityHubMetaDescription({
+  region: houston,
+  listedCount: 40,
+  withCitation: 0,
+  regulatorAbbr: "HHSC",
+  memoryCareCount: 0,
+});
+const texasCopy = [houstonTitle, houstonMeta, houstonLede, houstonZero].join("\n");
+assert.doesNotMatch(texasCopy, /0 citations|no citations|clean record/i);
+assert.match(houstonTitle, /\b40\b/);
+assert.match(houstonMeta, /^40\b/);
+assert.match(houstonMeta, /including 12 with memory care/);
+assert.doesNotMatch(houstonZero, /memory care|including/i);
+
+// Missouri uses the shared listed-count title. The parenthetical fits Joplin.
+const joplin = city("MO", "joplin", "Joplin", "missouri", "Missouri");
+assert.equal(
+  cityHubTitle(joplin, 8, { memoryCareCount: 3 }),
+  "Joplin, MO: Inspection Records for 8 Homes (3 Memory Care)",
+);
+assert.match(cityHubLede(8, 3, "DHSS"), /^8 licensed homes, including 3 with memory care on record\./);
+
+// Minnesota no longer leads with the dementia-license count.
+const duluth = city("MN", "duluth", "Duluth", "minnesota", "Minnesota");
+const duluthTitle = cityHubTitle(duluth, 12, { dementiaLicenseCount: 9, memoryCareCount: 4 });
+assert.equal(duluthTitle, "Duluth, MN: Inspection Records for 12 Homes (4 Memory Care)");
+assert.doesNotMatch(duluthTitle, /\b9\b/);
+assert.match(
+  cityHubMetaDescription({
+    region: duluth,
+    listedCount: 12,
+    withCitation: 3,
+    regulatorAbbr: "MDH",
+    memoryCareCount: 4,
+  }),
+  /^Compare 12\b/,
+);
+assert.match(
+  cityHubMetaDescription({
+    region: duluth,
+    listedCount: 12,
+    withCitation: 3,
+    regulatorAbbr: "MDH",
+    memoryCareCount: 4,
+  }),
+  /including 4 with memory care/,
+);
+
+// Arizona, Washington, and Pennsylvania already led with the listed count.
+assert.equal(
+  cityHubTitle(mesa, 145, { memoryCareCount: 10 }),
+  "Mesa, AZ: 145 Directed Care Homes — Inspection Records",
+);
+assert.doesNotMatch(cityHubTitle(mesa, 145, { memoryCareCount: 10 }), /\b10\b/);
+const seattle = city("WA", "seattle", "Seattle", "washington", "Washington");
+assert.equal(
+  cityHubTitle(seattle, 30, { memoryCareCount: 5 }),
+  "Seattle, WA: 30 Homes and Their Inspection Records",
+);
+assert.doesNotMatch(cityHubTitle(seattle, 30, { memoryCareCount: 5 }), /5 Memory Care/);
+const erie = city("PA", "erie", "Erie", "pennsylvania", "Pennsylvania");
+assert.equal(
+  cityHubTitle(erie, 8, { memoryCareCount: 3 }),
+  "Erie, PA: 8 Homes and Their Inspection Records",
+);
+assert.doesNotMatch(cityHubTitle(erie, 8, { memoryCareCount: 3 }), /3 Memory Care/);
 
 console.log("city hub accuracy checks passed");

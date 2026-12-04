@@ -43,6 +43,11 @@ const PROSE_EXTENSIONS = new Set([".md", ".mdx", ".html", ".txt"]);
  * same file, and an unused entry fails the test.
  */
 const ALLOWLIST: { file: string; includes: string; why: string }[] = [
+  {
+    file: "src/lib/city-hub/copy.ts",
+    includes: "with memory care on record",
+    why: "The city lede says how many listed homes have memory care on the state record. It is not a claim that the city has no findings.",
+  },
   // Colorado names two regulators so a reader does not treat them as one list.
   {
     file: "src/app/[state]/page.tsx",

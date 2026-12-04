@@ -25,8 +25,13 @@ import {
 import { GATE_ENFORCED } from "@/lib/quality/gate";
 
 export type CareSettingCopy = {
-  /** Short noun for titles and stats: "Directed Care homes" */
+  /** Short noun for the whole listed set: "Directed Care homes", "licensed homes". */
   hubNoun: string;
+  /**
+   * Noun for a memory-care subset. Nearby facility copy uses this when hubNoun
+   * names every listed home, so that sentence keeps its old meaning.
+   */
+  memoryCareNoun?: string;
   /** Singular, for a facility sentence. */
   facilityNoun: string;
   /** H1 topic: "Directed Care homes in Mesa, AZ" */
@@ -104,7 +109,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
 
   if (code === "OR") {
     return {
-      hubNoun: "memory care endorsed homes",
+      hubNoun: "licensed homes",
+      memoryCareNoun: "memory care endorsed homes",
       facilityNoun: "Oregon memory care endorsed home",
       h1Topic: "Memory care",
       collectionName: (city) => `Memory care in ${city}`,
@@ -128,7 +134,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
 
   if (code === "MO") {
     return {
-      hubNoun: "DHSS-licensed assisted living and residential care homes",
+      hubNoun: "licensed homes",
+      memoryCareNoun: "DHSS-licensed assisted living and residential care homes",
       facilityNoun: "Missouri ALF or RCF",
       h1Topic: "Memory care",
       collectionName: (city) => `Memory care in ${city}`,
@@ -140,7 +147,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
 
   if (code === "CA") {
     return {
-      hubNoun: "licensed memory care facilities",
+      hubNoun: "licensed homes",
+      memoryCareNoun: "licensed memory care facilities",
       facilityNoun: "CDSS-licensed RCFE",
       h1Topic: "Memory care",
       collectionName: (city) => `Memory care in ${city}`,
@@ -151,7 +159,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
   }
 
   return {
-    hubNoun: "licensed memory care facilities",
+    hubNoun: "licensed homes",
+    memoryCareNoun: "licensed memory care facilities",
     facilityNoun: "licensed memory care home",
     h1Topic: "Memory care",
     collectionName: (city) => `Memory care in ${city}`,

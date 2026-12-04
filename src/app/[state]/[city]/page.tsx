@@ -43,6 +43,7 @@ import {
   cityFaqExtras,
   cityGlanceStats,
   cityHubH1,
+  cityHubLede,
   cityHubMetaDescription,
   cityHubTitle,
 } from "@/lib/city-hub/copy";
@@ -957,14 +958,7 @@ export default async function RegionPage({ params }: PageProps) {
               {fetchError ? (
                 INSPECTION_RECORDS_UNAVAILABLE
               ) : (
-                <>
-                  {listedCount > 0
-                    ? memoryCareCount > 0
-                      ? `${memoryCareCount} ${setting.hubNoun}. `
-                      : `${listedCount} licensed homes. `
-                    : ""}
-                  Every citation comes from {reg} primary data. No referral fees.
-                </>
+                cityHubLede(listedCount, memoryCareCount, reg)
               )}
             </p>
             {answer && !fetchError && !citationReadsFailed && (
