@@ -24,13 +24,33 @@ export function FacilityCost({
   stateCode,
   stateName,
   memoryCare = false,
+  unavailable = false,
 }: {
   rows: CostRow[];
   stateCode: string;
   stateName: string;
   /** When false, do not quote the memory-care price band for this home. */
   memoryCare?: boolean;
+  /** The price read failed. Do not describe that as "no price listed". */
+  unavailable?: boolean;
 }) {
+  if (unavailable) {
+    return (
+      <section id="cost" className="scroll-mt-36 border-b border-clearing-rule py-16 md:scroll-mt-28">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px]">
+          <SectionHead
+            label="Cost"
+            title={
+              <>
+                What it <em>costs.</em>
+              </>
+            }
+          />
+          <p className={prose}>Prices for this home could not be loaded.</p>
+        </div>
+      </section>
+    );
+  }
   const cost = summarizeHomeCost(rows);
   const state = getStateCostBand(stateCode);
 

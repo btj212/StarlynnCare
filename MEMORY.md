@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — State hub headlines page ids; they do not use a new SQL function
+
+**Decided:** `loadStateHubData` counts every publishable home in the state. Inspections are visits with `inspection_date` on or before today. Severe is `deficiencies.severity >= 3` on a visit in the last 24 months, through today. Facility ids and in-window inspection ids are read with `.order("id").range()` because PostgREST stops at 1,000 rows. Counts use `{ count: "exact", head: true }` in chunks of 200. A failed page or chunk is a hub `fetchError` and the total is not a partial sum. California on 2026-12-04 is 3,551 publishable homes, 35,033 inspections on or before that day, and 3,792 severe deficiencies in the window. The 24-month inspection count (17,063) is not the headline.
+
+**Rejected:** A new count RPC, view, or migration. Using `count_serious_deficiencies`, which is Type A or severity >= 3 with no end date. Treating the first 1,000 facility ids as the state. Summing the chunks that succeeded after one chunk failed.
+
+**Source:** Read-only SQL on project `fwvrupjgwvvzqiutwwdg`. No database write.
+
+---
+
 ## 2026-12-04 — The PA facility-size insight does not use parser severity
 
 **Decided:** `/pennsylvania/insights/bigger-not-safer` keeps that URL. Its title is "Facility size and PA DHS inspection records". The page says PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800, by regulation section, and that bed count is not that record. It does not call `pa_bed_tier_severity`. That loader's average counts deficiency rows with `severity >= 3`, so those averages, the 4× ratio, the tier sample sizes, and the words severe, serious, severity, and IJ are off the page and off its cards, registry line, and llms line. Class I/II/III is Missouri's scale, not Pennsylvania's, and is not used here.

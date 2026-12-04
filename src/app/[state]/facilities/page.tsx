@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -20,6 +21,10 @@ import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
 import { settleLastGoodNow } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
+import {
+  browseCitationCountsUnavailable,
+  stateFacilitiesRobots,
+} from "@/lib/facility/recordAvailability";
 
 export const revalidate = 21600;
 export const maxDuration = 60;
@@ -51,10 +56,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         : `Browse licensed care homes in ${state.name} — searchable and filtered by size, citation history, and care type. Independent ${reg} data, no commissions.`,
   );
 
+  const browse = await loadStateFacilitiesBrowse(state.code);
+  const robots = stateFacilitiesRobots(browse.skipStore);
+
   return {
     title,
     description: desc,
     alternates: { canonical },
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description: desc,
@@ -71,20 +80,28 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function StateFacilitiesPage({ params }: PageProps) {
-  const { state: stateSlug } = await params;
-  const state = stateFromSlug(stateSlug);
-  if (!state) notFound();
+type StateBrowseLoad = {
+  facilities: ListFacility[];
+  fetchError: string | null;
+  citationCountsUnavailable: boolean;
+  /** Failed read with nothing cached. The page calls connection() and is noindex. */
+  skipStore: boolean;
+};
 
+const loadStateFacilitiesBrowse = cache(async function loadStateFacilitiesBrowse(
+  stateCode: string,
+): Promise<StateBrowseLoad> {
   const supabase = tryPublicSupabaseClient();
   let facilities: ListFacility[] = [];
   let fetchError: string | null = null;
   let countsIncomplete = false;
+  let servedStale = false;
+  let degradedSettle = false;
 
   if (!supabase) {
     fetchError = "Supabase is not configured.";
   } else if (cooldownOpenNow()) {
-    const cached = stateFacilitiesMemory.get(state.code);
+    const cached = stateFacilitiesMemory.get(stateCode);
     if (cached) facilities = cached;
     else fetchError = "The facility list could not be loaded.";
   } else {
@@ -112,7 +129,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
         .select(
           "id, name, city, street, zip, city_slug, slug, beds, care_category, photo_url, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, capacity_tier, content, az_license_level, license_type",
         )
-        .eq("state_code", state.code)
+        .eq("state_code", stateCode)
         .eq("publishable", true)
         .order("name", { ascending: true })
         .order("id", { ascending: true })
@@ -249,7 +266,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
     }
     const good = fetchError == null && !countsIncomplete;
     const settled = settleLastGoodNow({
-      key: state.code,
+      key: stateCode,
       value: facilities,
       good,
       store: stateFacilitiesMemory,
@@ -257,12 +274,30 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
     if (settled.servedStale) {
       facilities = settled.value;
       fetchError = null;
+      servedStale = true;
     } else if (settled.degraded) {
-      await connection();
+      degradedSettle = true;
     }
   }
 
-  if (fetchError && cooldownOpenNow()) await connection();
+  const skipStore = degradedSettle || (fetchError != null && cooldownOpenNow());
+  return {
+    facilities,
+    fetchError,
+    citationCountsUnavailable: browseCitationCountsUnavailable(countsIncomplete, servedStale),
+    skipStore,
+  };
+});
+
+export default async function StateFacilitiesPage({ params }: PageProps) {
+  const { state: stateSlug } = await params;
+  const state = stateFromSlug(stateSlug);
+  if (!state) notFound();
+
+  const browse = await loadStateFacilitiesBrowse(state.code);
+  if (browse.skipStore) await connection();
+  const facilities = browse.facilities;
+  const fetchError = browse.fetchError;
 
   const hiddenSmallCount = facilities.filter((f) => f.capacity_tier === "small").length;
   const nonSmallCount = facilities.length - hiddenSmallCount;
@@ -356,6 +391,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
             stateSlug={state.slug}
             regionName={state.name}
             hiddenSmallCount={hiddenSmallCount}
+            citationCountsUnavailable={browse.citationCountsUnavailable}
           />
         </div>
       </main>

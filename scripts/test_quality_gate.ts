@@ -518,6 +518,11 @@ const preExistingNoindex = new Set([
   "src/app/not-found.tsx",
   "src/lib/content/articleReview.ts",
   "src/lib/seo/indexability.ts",
+  // Degraded-read noindex from PR 294. facilityMetadataRobots (and the state
+  // facility list, which calls it) marks a page noindex when a profile or
+  // browse read failed. That is not a publishability decision, and it does
+  // not go through the quality gate.
+  "src/lib/facility/recordAvailability.ts",
 ]);
 
 for (const file of srcFiles) {

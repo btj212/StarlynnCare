@@ -19,6 +19,7 @@ import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
+import { browseCitationCountsUnavailable } from "@/lib/facility/recordAvailability";
 import { settleLastGoodNow } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
@@ -127,6 +128,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
   let facilities: ListFacility[] = [];
   let fetchError: string | null = null;
   let countsIncomplete = false;
+  let servedStale = false;
   const browseKey = `${region.state.code}:${region.slug}`;
 
   if (!supabase) {
@@ -290,12 +292,14 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
     if (settled.servedStale) {
       facilities = settled.value;
       fetchError = null;
+      servedStale = true;
     } else if (settled.degraded) {
       await connection();
     }
   }
 
   if (fetchError && cooldownOpenNow()) await connection();
+  const citationCountsUnavailable = browseCitationCountsUnavailable(countsIncomplete, servedStale);
 
   if (!fetchError && facilities.length === 0) notFound();
 
@@ -434,6 +438,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
               regionName={region.name}
               hiddenSmallCount={0}
               resultsOnly
+              citationCountsUnavailable={citationCountsUnavailable}
             />
           )}
 

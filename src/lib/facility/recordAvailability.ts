@@ -37,6 +37,29 @@ export function facilityMetadataRobots(input: {
 }
 
 /**
+ * State facility list. A degraded load (failed counts, nothing cached) is
+ * noindex. A good load, including a served last-good list, stays indexable.
+ */
+export function stateFacilitiesRobots(
+  degraded: boolean,
+): { index: false; follow: true } | undefined {
+  const robots = facilityMetadataRobots({ draft: false, degraded, thin: false });
+  if (!robots) return undefined;
+  return { index: false, follow: true };
+}
+
+/**
+ * Browse cards keep their homes when a citation count fails and nothing is
+ * cached. The chips would otherwise read a partial zero as "No citations on file".
+ */
+export function browseCitationCountsUnavailable(
+  countsIncomplete: boolean,
+  servedStale: boolean,
+): boolean {
+  return countsIncomplete && !servedStale;
+}
+
+/**
  * The sentence an inspection or citation section prints.
  * A degraded profile never becomes a count, a clean record, or a Texas zero.
  */

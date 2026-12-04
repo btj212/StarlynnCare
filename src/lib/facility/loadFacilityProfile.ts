@@ -29,6 +29,12 @@ import { cache } from "react";
 import { clearDbCooldown, cooldownOpenNow, tripDbCooldown } from "@/lib/cache/failureCooldown";
 import { fetchFacilitySnapshot } from "@/lib/facility/snapshotCache";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
+import type { CostRow } from "@/lib/cost/costBand";
+import {
+  loadPreviousLicensesAtAddress,
+  type PreviousLicense,
+} from "@/lib/facility/previousLicense";
 import { regionFromSlug } from "@/lib/regions";
 import {
   PROFILE_CITATION_WINDOW_YEARS,
@@ -518,6 +524,10 @@ export interface FacilityProfile {
   previousFacilitiesAtAddress: PreviousFacilityAtAddress[];
   /** Set on a closed row when the new home at this address is publishable. */
   addressSuccessor: AddressSuccessorLink | null;
+  /** Other licenses at this street. Empty when the read failed; see degradedReasons. */
+  previousLicenses: PreviousLicense[];
+  /** Listed prices. Empty when the read failed; see degradedReasons. */
+  costRows: CostRow[];
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1347,7 +1357,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   const region = regionFromSlug(stateSlug, regionSlug);
   const countyHub = countyRegionContainingCitySlug(state.code, facility.city_slug);
 
-  const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory] = await Promise.all([
+  const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory, previousLicenseLoad, costLoad] =
+    await Promise.all([
     fetchInspectionsAndDeficiencies(facility.id, detail),
     fetchSnapshot(facility.id),
     loadPublishedReviews(facility.id),
@@ -1362,6 +1373,14 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       licenseStatus: facility.license_status,
       licenseStatusDetail: facility.license_status_detail ?? null,
     }),
+    loadPreviousLicensesAtAddress({
+      id: facility.id,
+      stateCode: facility.state_code,
+      street: facility.street,
+      zip: facility.zip,
+      stateSlug: state.slug,
+    }),
+    loadFacilityCosts([facility.id]),
   ]);
   const reviews = reviewLoad.reviews;
   const complianceFlag = complianceLoad.flag;
@@ -1373,6 +1392,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     ...(complianceLoad.reason ? [complianceLoad.reason] : []),
     ...(waLoad.reason ? [waLoad.reason] : []),
     ...(addressHistory.degradedReason ? [addressHistory.degradedReason] : []),
+    ...(previousLicenseLoad.degradedReason ? [previousLicenseLoad.degradedReason] : []),
+    ...(costLoad.degradedReason ? [costLoad.degradedReason] : []),
   ];
   const recordsDegraded = degradedReasons.length > 0;
   // A snapshot or inspection success clears the profile cooldown. Re-open it
@@ -1870,6 +1891,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     isAfhResidential: facility.wa_afh_residential_flag === true,
     previousFacilitiesAtAddress: addressHistory.previousFacilities,
     addressSuccessor: addressHistory.successor,
+    previousLicenses: previousLicenseLoad.licenses,
+    costRows: costLoad.rows,
   };
 });
 

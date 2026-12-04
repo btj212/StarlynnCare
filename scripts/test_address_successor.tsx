@@ -9,6 +9,11 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import React from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+import { SearchParamsContext } from "next/dist/shared/lib/hooks-client-context.shared-runtime";
+import { ShortlistProvider } from "../src/lib/shortlist/context";
+import { FacilityListClient } from "../src/components/facility/FacilityListClient";
+import { FacilityCost } from "../src/components/facility/profile/FacilityCost";
+import { PreviousLicenseNote } from "../src/components/facility/profile/PreviousLicenseNote";
 import { InspectionSummary } from "../src/components/facility/profile/InspectionSummary.tsx";
 import {
   ClosedSuccessorLink,
@@ -208,7 +213,7 @@ const california = await loadAddressHistory({
   licenseStatus: "CLOSED",
   licenseStatusDetail: "Closed, Change of Ownership",
 });
-assert.deepEqual(california, { previousFacilities: [], successor: null });
+assert.deepEqual(california, { previousFacilities: [], successor: null, degradedReason: null });
 
 const washington = await loadAddressHistory({
   facilityId: "00000000-0000-4000-8000-000000000002",
@@ -217,7 +222,102 @@ const washington = await loadAddressHistory({
   licenseStatus: "LICENSED",
   licenseStatusDetail: null,
 });
-assert.deepEqual(washington, { previousFacilities: [], successor: null });
+assert.deepEqual(washington, { previousFacilities: [], successor: null, degradedReason: null });
+
+function failingAddressClient() {
+  const builder = {
+    select() { return builder; },
+    eq() { return builder; },
+    ilike() { return builder; },
+    neq() { return builder; },
+    limit() { return builder; },
+    lte() { return builder; },
+    order() { return builder; },
+    maybeSingle() {
+      return Promise.resolve({ data: null, error: { message: "statement timeout" } });
+    },
+    then(
+      resolve: (value: { data: null; error: { message: string } }) => unknown,
+      reject?: (err: unknown) => unknown,
+    ) {
+      return Promise.resolve({ data: null, error: { message: "statement timeout" } }).then(resolve, reject);
+    },
+  };
+  return { from() { return builder; } };
+}
+
+const failedAddress = await loadAddressHistory(
+  {
+    facilityId: "00000000-0000-4000-8000-000000000003",
+    stateCode: "AZ",
+    stateSlug: "arizona",
+    licenseStatus: "LICENSED",
+    licenseStatusDetail: null,
+  },
+  failingAddressClient() as never,
+);
+assert.deepEqual(failedAddress.previousFacilities, []);
+assert.equal(failedAddress.successor, null);
+assert.equal(failedAddress.degradedReason?.startsWith("address-history"), true);
+
+const unavailableNote = renderToStaticMarkup(<PreviousLicenseNote licenses={[]} unavailable />);
+assert.equal(unavailableNote.includes("could not be loaded"), true);
+assert.equal(unavailableNote.toLowerCase().includes("no other"), false);
+assert.equal(renderToStaticMarkup(<PreviousLicenseNote licenses={[]} />), "");
+
+const unavailableCost = renderToStaticMarkup(
+  <FacilityCost rows={[]} stateCode="CA" stateName="California" unavailable />,
+);
+assert.equal(unavailableCost.includes("could not be loaded"), true);
+assert.equal(unavailableCost.includes("No price for this home is listed"), false);
+
+const browseCard = {
+  id: "home-1",
+  name: "Oak House",
+  city: "Oakland",
+  street: "1 Main",
+  zip: "94611",
+  city_slug: "oakland",
+  slug: "oak-house",
+  beds: 20,
+  care_category: "alf_general" as const,
+  photo_url: null,
+  serves_memory_care: false,
+  memory_care_disclosure_filed: false,
+  capacity_tier: "medium" as const,
+  inspections: 4,
+  serious_citations: 0,
+  total_citations: 0,
+};
+const withParams = (node: React.ReactNode) =>
+  renderToStaticMarkup(
+    <ShortlistProvider>
+      <SearchParamsContext.Provider value={new URLSearchParams()}>{node}</SearchParamsContext.Provider>
+    </ShortlistProvider>,
+  );
+const hiddenCards = withParams(
+  <FacilityListClient
+    facilities={[browseCard]}
+    stateSlug="california"
+    regionName="California"
+    hiddenSmallCount={0}
+    resultsOnly
+    citationCountsUnavailable
+  />,
+);
+assert.equal(hiddenCards.includes("No citations on file"), false);
+assert.equal(hiddenCards.includes("serious citation"), false);
+assert.equal(hiddenCards.includes("citation"), false);
+const shownCards = withParams(
+  <FacilityListClient
+    facilities={[browseCard]}
+    stateSlug="california"
+    regionName="California"
+    hiddenSmallCount={0}
+    resultsOnly
+  />,
+);
+assert.equal(shownCards.includes("No citations on file"), true);
 
 writeFileSync("/tmp/previous-facility-section.html", html);
 console.log("test_address_successor: ok");

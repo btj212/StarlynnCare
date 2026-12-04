@@ -1,6 +1,24 @@
 import type { PreviousLicense } from "@/lib/facility/previousLicense";
 
-export function PreviousLicenseNote({ licenses }: { licenses: PreviousLicense[] }) {
+export function PreviousLicenseNote({
+  licenses,
+  unavailable = false,
+}: {
+  licenses: PreviousLicense[];
+  /** The address read failed. Do not treat a missing list as "no other license". */
+  unavailable?: boolean;
+}) {
+  if (unavailable) {
+    return (
+      <aside className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px] py-4">
+        <div className="rounded-[16px] border border-clearing-rule-2 bg-paper-2 px-5 py-4">
+          <p className="m-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+            Other licenses at this address could not be loaded.
+          </p>
+        </div>
+      </aside>
+    );
+  }
   if (licenses.length === 0) return null;
 
   return (

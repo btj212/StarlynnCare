@@ -440,10 +440,12 @@ export default async function RegionPage({ params }: PageProps) {
     : [];
   const setting = careSettingCopy(region.state.code);
   const localHelp = !isCounty ? localHelpFor(region.state.code, region.slug) : null;
-  const cityCostEarly =
-    !isCounty && !fetchError && region.state.code !== "CO"
-      ? cityMemoryCareBand(await loadFacilityCosts(facilities.map((f) => f.id)))
-      : null;
+  let cityCostEarly: ReturnType<typeof cityMemoryCareBand> = null;
+  if (!isCounty && !fetchError && region.state.code !== "CO") {
+    const loaded = await loadFacilityCosts(facilities.map((f) => f.id));
+    // A failed read is omitted. It is not "no listed price".
+    cityCostEarly = loaded.degradedReason ? null : cityMemoryCareBand(loaded.rows);
+  }
   const answer = !isCounty
     ? cityDirectAnswer({
         region,

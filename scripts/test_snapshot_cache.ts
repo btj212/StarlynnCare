@@ -717,6 +717,185 @@ async function read<T>(args: {
   resetDbCooldownForTests();
 }
 
+// State hub headlines must count every publishable id. PostgREST returns at
+// most 1,000 rows unless the query calls .range(). A failed chunk is not a
+// partial total.
+{
+  const { loadStateHeadlineCounts } = await import("../src/lib/data/stateHub");
+  const { dbCooldownOpen: hubCooldownOpen } = await import("../src/lib/cache/failureCooldown");
+  const FACILITIES = 1500;
+  const PER_HOME = 6;
+  const facilityIds = Array.from({ length: FACILITIES }, (_, index) => `f-${index}`);
+
+  function headlineClient(failLaterCount: boolean) {
+    let inspectionCountCalls = 0;
+    return {
+      from(table: string) {
+        const state = {
+          table,
+          head: false,
+          ranged: false,
+          rangeFrom: 0,
+          rangeTo: 0,
+          ids: null as string[] | null,
+        };
+        const builder = {
+          select(_columns: string, options?: { head?: boolean }) {
+            state.head = Boolean(options?.head);
+            return builder;
+          },
+          eq() { return builder; },
+          lte() { return builder; },
+          gte() { return builder; },
+          in(_column: string, values: string[]) {
+            state.ids = values;
+            return builder;
+          },
+          order() { return builder; },
+          range(from: number, to: number) {
+            state.ranged = true;
+            state.rangeFrom = from;
+            state.rangeTo = to;
+            return builder;
+          },
+          limit() { return builder; },
+          maybeSingle() {
+            return Promise.resolve({ data: null, error: null, count: null });
+          },
+          then(
+            resolve: (value: { data: unknown; error: { message: string } | null; count: number | null }) => unknown,
+            reject?: (err: unknown) => unknown,
+          ) {
+            return Promise.resolve(answer()).then(resolve, reject);
+          },
+        };
+
+        function inspectionIds(ids: string[]): string[] {
+          const out: string[] = [];
+          for (const id of ids) {
+            const n = Number(id.slice(2));
+            for (let k = 0; k < PER_HOME; k += 1) out.push(`i-${n}-${k}`);
+          }
+          return out;
+        }
+
+        function cap<T>(rows: T[]): T[] {
+          if (state.ranged) return rows.slice(state.rangeFrom, state.rangeTo + 1);
+          return rows.slice(0, 1000);
+        }
+
+        function answer(): { data: unknown; error: { message: string } | null; count: number | null } {
+          if (state.table === "facilities" && state.head) {
+            return { data: null, error: null, count: FACILITIES };
+          }
+          if (state.table === "facilities") {
+            return { data: cap(facilityIds).map((id) => ({ id })), error: null, count: null };
+          }
+          if (state.table === "inspections" && state.head) {
+            const call = inspectionCountCalls;
+            inspectionCountCalls += 1;
+            if (failLaterCount && call > 0) {
+              return { data: null, error: { message: "statement timeout" }, count: null };
+            }
+            return { data: null, error: null, count: (state.ids ?? []).length * PER_HOME };
+          }
+          if (state.table === "inspections") {
+            const rows = cap(inspectionIds(state.ids ?? [])).map((id) => ({ id }));
+            return { data: rows, error: null, count: null };
+          }
+          return { data: null, error: null, count: (state.ids ?? []).length };
+        }
+
+        return builder;
+      },
+    };
+  }
+
+  resetDbCooldownForTests();
+  const full = await loadStateHeadlineCounts(headlineClient(false) as never, "CA", new Date("2026-12-04T12:00:00Z"));
+  assert.equal(full.error, null);
+  assert.equal(full.facilityIds.length, FACILITIES);
+  assert.equal(full.inspections, FACILITIES * PER_HOME);
+  assert.equal(full.severeCitations, FACILITIES * PER_HOME);
+  assert.equal(hubCooldownOpen(Date.now(), "hub"), false);
+  console.log("state headline counts include every facility id past the 1000-row cap");
+
+  resetDbCooldownForTests();
+  const failed = await loadStateHeadlineCounts(headlineClient(true) as never, "CA", new Date("2026-12-04T12:00:00Z"));
+  assert.equal(failed.error, "statement timeout");
+  assert.equal(failed.inspections, 0);
+  assert.equal(failed.severeCitations, 0);
+  assert.notEqual(failed.inspections, 200 * PER_HOME);
+  console.log("state headline failed chunk: degraded, not a partial total");
+  resetDbCooldownForTests();
+}
+
+{
+  const { loadPreviousLicensesAtAddress } = await import("../src/lib/facility/previousLicense");
+  const { loadFacilityCosts } = await import("../src/lib/cost/loadFacilityCosts");
+  const { browseCitationCountsUnavailable, stateFacilitiesRobots } = await import(
+    "../src/lib/facility/recordAvailability"
+  );
+  const { listAbsenceLabel } = await import("../src/lib/facility/pageCopy");
+
+  function licenseClient(message: string | null) {
+    const builder = {
+      select() { return builder; },
+      eq() { return builder; },
+      like() { return builder; },
+      neq() { return builder; },
+      limit() { return builder; },
+      then(
+        resolve: (value: { data: unknown; error: { message: string } | null }) => unknown,
+        reject?: (err: unknown) => unknown,
+      ) {
+        const result = message
+          ? { data: null, error: { message } }
+          : { data: [], error: null };
+        return Promise.resolve(result).then(resolve, reject);
+      },
+    };
+    return { from() { return builder; } };
+  }
+
+  resetDbCooldownForTests();
+  const previous = await loadPreviousLicensesAtAddress(
+    {
+      id: "home-1",
+      stateCode: "CA",
+      street: "1 Main St",
+      zip: "94611",
+      stateSlug: "california",
+    },
+    licenseClient("statement timeout") as never,
+  );
+  assert.deepEqual(previous.licenses, []);
+  assert.equal(previous.degradedReason?.startsWith("previous-license"), true);
+  assert.equal(dbCooldownOpen(Date.now(), "profile"), true);
+  assert.equal(dbCooldownOpen(Date.now(), "hub"), false);
+  console.log("previous-license error: profile degraded, section is not an empty none");
+
+  resetDbCooldownForTests();
+  const costs = await loadFacilityCosts(
+    ["home-1"],
+    { rpc: async () => ({ data: null, error: { message: "statement timeout" } }) } as never,
+  );
+  assert.deepEqual(costs.rows, []);
+  assert.equal(costs.degradedReason?.startsWith("facility-costs"), true);
+  assert.equal(dbCooldownOpen(Date.now(), "profile"), true);
+  assert.equal(dbCooldownOpen(Date.now(), "hub"), false);
+  console.log("facility-costs error: profile degraded, section is not an empty none");
+  resetDbCooldownForTests();
+
+  const absence = listAbsenceLabel("CA");
+  assert.equal(absence, "No citations on file (all years)");
+  assert.equal(browseCitationCountsUnavailable(true, false), true);
+  assert.equal(browseCitationCountsUnavailable(true, true), false);
+  assert.deepEqual(stateFacilitiesRobots(true), { index: false, follow: true });
+  assert.equal(stateFacilitiesRobots(false), undefined);
+  console.log("degraded browse: citation chips hidden, state list noindex");
+}
+
 console.log("test_snapshot_cache: ok");
 }
 
