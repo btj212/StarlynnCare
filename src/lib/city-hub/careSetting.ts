@@ -97,8 +97,9 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
 
   if (code === "CO") {
     return {
-      hubNoun: "memory care facilities",
-      facilityNoun: "memory care facility",
+      hubNoun: "licensed homes",
+      memoryCareNoun: "memory care facilities",
+      facilityNoun: "licensed home",
       h1Topic: "Memory care",
       collectionName: (city) => `Memory care in ${city}`,
       licenseExplainer:

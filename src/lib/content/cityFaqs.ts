@@ -47,7 +47,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF and a nursing home in Oregon?`,
       facilityVsNursingA: `Oregon ALFs and RCFs provide non-medical residential care — room, board, ADL assistance, medication management. Nursing facilities (NFs) provide skilled nursing care with licensed nurses on staff 24/7 for residents needing medical-level support. If your family member requires IV medications, wound care, or complex medical management, a nursing facility may be more appropriate than a memory-care ALF.`,
       deficiencyLabel: "licensing violation or abuse investigation",
-      indexedNoun: "memory care endorsed homes",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Oregon Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Oregon Health Plan (Medicaid) can cover care in a DHS-contracted ALF or RCF through the Medicaid Long-Term Care program, but not all facilities hold Medicaid contracts. Eligibility, available beds, and waitlists vary. Each StarlynnCare profile notes Medicaid acceptance status where documented in the DHS roster. Contact Oregon DHS at 1-800-282-8096 for current contract and availability information in ${city}.`,
@@ -65,7 +65,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF and a nursing home in Washington?`,
       facilityVsNursingA: `Washington ALFs provide residential care — room, board, personal assistance, and medication management — in a community setting. Nursing homes (Skilled Nursing Facilities) provide licensed medical nursing care 24/7 for residents needing IV therapy, wound care, or complex medication management. Dementia care ALFs are appropriate for residents who need memory-specific programming but not continuous skilled nursing.`,
       deficiencyLabel: "inspection or investigation finding",
-      indexedNoun: "homes that serve people with dementia",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Apple Health (Medicaid) cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Washington Apple Health (Medicaid) can cover care in contracted ALFs through the Community Options Program Entry System (COPES) and other waiver programs, but not all facilities hold Medicaid contracts and waitlists exist. Eligibility depends on functional and financial criteria. Each StarlynnCare profile notes contract status where documented. Contact DSHS at 1-800-422-3263 for current contract and availability information in ${city}.`,
@@ -101,7 +101,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF with Dementia Care and a nursing home in Minnesota?`,
       facilityVsNursingA: `Minnesota ALFs with Dementia Care provide residential personal care and dementia programming in a community setting. Nursing homes (Skilled Nursing Facilities certified under Title 18/19) provide licensed medical nursing around the clock for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "inspection or complaint finding",
-      indexedNoun: "licensed ALFs with dementia care",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Minnesota Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Minnesota Medical Assistance (Medicaid) can cover care in a licensed ALF with Dementia Care through the Consumer Support Grant or the Elderly Waiver (EW) program, but not all facilities are Medicaid-enrolled and waitlists exist. Each StarlynnCare profile notes payment acceptance where known. Contact Minnesota Senior LinkAge Line at 1-800-333-2433 for guidance on options in ${city}.`,
@@ -137,7 +137,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALE and a nursing home in Illinois?`,
       facilityVsNursingA: `Illinois ALEs and SHEs provide residential personal care in a community setting. Skilled nursing facilities are regulated by IDPH and CMS under a separate framework, with 24-hour licensed nursing for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "Type 1, 2, or 3 violation",
-      indexedNoun: "assisted living establishments with a dementia focus",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Illinois Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Illinois Medicaid can cover certain supportive services in participating assisted living settings through waiver programs, but room and board in an ALE are typically the family's responsibility. Not all facilities accept Medicaid-funded residents. Each StarlynnCare profile notes payment acceptance where documented. Contact the Illinois Department of Healthcare and Family Services or your county AAA for current options in ${city}.`,
@@ -155,7 +155,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF and a nursing home in Utah?`,
       facilityVsNursingA: `Utah ALFs provide residential care — room, board, personal assistance, and medication management. Nursing facilities provide licensed nursing care 24/7 for residents needing IV therapy, wound care, or continuous medical management. CMS-regulated nursing facilities operate under a separate inspection record from DLBC-licensed ALFs.`,
       deficiencyLabel: "DLBC inspection or complaint finding",
-      indexedNoun: "licensed assisted living facilities",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Utah Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Utah Medicaid can cover certain services in participating ALFs through Home and Community-Based Services waiver programs, but room and board are typically not covered. Not all facilities hold Medicaid contracts. Each StarlynnCare profile notes payment acceptance where documented. Contact the Utah Department of Health and Human Services for current options in ${city}.`,
@@ -173,7 +173,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between assisted living and a nursing home in Colorado?`,
       facilityVsNursingA: `An assisted living residence is licensed by CDPHE. Citations use Level A through E, and Level E is immediate jeopardy. A nursing home is certified by CMS. Its citations are F-tags with letters A through L. A letter E on a nursing home is not a Colorado Level E. StarlynnCare does not score the two against each other.`,
       deficiencyLabel: "CDPHE Level C, D, or E citation, or a CMS deficiency at severity 3 or higher, depending on the care setting",
-      indexedNoun: "memory care facilities",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Health First Colorado cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Health First Colorado can pay for some services in a certified Alternative Care Facility. It does not automatically pay room and board in every assisted living residence. A nursing home that takes Medicaid is a different benefit. Ask the home which program it accepts in ${city}.`,
@@ -191,7 +191,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF and a nursing home in Missouri?`,
       facilityVsNursingA: `Missouri ALFs and RCFs provide residential personal care under DHSS Section for Long-Term Care Regulation. Nursing facilities provide licensed nursing around the clock and are inspected under a different DHSS and CMS framework. If your family member needs IV medications, complex wound care, or continuous medical monitoring, a nursing facility may be more appropriate than an ALF or RCF.`,
       deficiencyLabel: "DHSS citation (Class I, II, or III under 19 CSR 30)",
-      indexedNoun: "DHSS-licensed assisted living and residential care homes",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does MO HealthNet pay for memory care in ${city}?`,
       medicaidA: (city) =>
         `MO HealthNet (Missouri Medicaid) can cover some services in a participating assisted living or residential care facility, but room and board are typically the family's responsibility and not every ${city} home holds a contract. Eligibility is through the Department of Social Services. Ask each home which programs it accepts, and contact your local Area Agency on Aging.`,
@@ -230,7 +230,7 @@ function getStateStrings(stateCode: string): StateStrings {
     facilityVsNursingQ: `What's the difference between an RCFE and a nursing home?`,
     facilityVsNursingA: `RCFEs provide non-medical care: room, board, supervision, ADL help, medication assistance. Nursing homes (SNFs) provide medical care: licensed nurses on staff 24/7, medication administration (not just assistance), wound care, rehab. Most California memory care indexed here lives in RCFEs. If your family member needs ongoing skilled nursing — feeding tubes, IV medications, complex wound care — an RCFE memory unit may not fit.`,
     deficiencyLabel: "Type-A or Type-B deficiency from CDSS",
-    indexedNoun: "licensed memory care facilities",
+    indexedNoun: "licensed homes",
     medicaidQ: (city) => `Does Medi-Cal cover memory care in ${city}?`,
     medicaidA: (city) =>
       `Traditional Medi-Cal does not cover room and board in an RCFE memory care setting. The Assisted Living Waiver (ALW) can cover services in participating RCFEs for income-qualified residents, but waitlists are long and the program runs in a limited set of counties — whether ${city} is in an ALW service area depends on county (see <a href="${alwUrl}" class="text-teal underline underline-offset-4">CDSS ALW portal</a>). Medi-Cal does cover skilled nursing care in a Medi-Cal-certified SNF, including SNF dementia units, for residents meeting medical eligibility. Each facility profile documents payment acceptance when known.`,
@@ -286,7 +286,9 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
       a:
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`
-          : `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
+          : facilitiesWithDeficiency > 0
+            ? `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
+            : `StarlynnCare lists ${totalCount} ${s.indexedNoun} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,
@@ -294,8 +296,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         stateCode === "CO"
           ? `Assisted living residences are compared with other Colorado assisted living residences. A nursing home is compared only with other Colorado nursing homes, and only when at least 10 homes share that care setting. Level A–E is the CDPHE scale. CMS letters A–L are the nursing-home scale. A home with too few peers shows its inspection record and no combined score. Methodology: <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`
           : stateCode === "CA"
-            ? `StarlynnCare does not assign a single letter grade. Instead, each profile shows four independent signals derived from CDSS inspection records: Type-A vs. Type-B deficiency class, repeat citation rate, inspection frequency relative to peers, and trajectory over time. Facilities with too few inspections in the records we hold show a "limited history" notice rather than a misleading score. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`
-            : `StarlynnCare does not assign a single letter grade. Each profile shows the state's own inspection record — ${s.deficiencyLabel} — with dates and source links. Facilities with too few inspections in the records we hold show a "limited history" notice rather than a misleading score. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`,
+            ? `StarlynnCare does not publish letter grades. Each profile shows the CDSS inspection record: Type-A and Type-B class, repeat citations, and inspection dates. A short history is labeled limited history. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`
+            : `StarlynnCare does not publish letter grades. Each profile shows the state's inspection record — ${s.deficiencyLabel} — with dates and source links. A short history is labeled limited history. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`,
     },
     {
       q: `What should I look for on a memory care tour in ${cityName}?`,

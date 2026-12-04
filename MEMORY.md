@@ -66,6 +66,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — City hub copy counts every listed home and does not treat a zero as a clean record
+
+**Decided:** City hub title, meta, and lede lead with the listed-home count. The memory-care clause (`, including {mc} with memory care`) is only for California, Missouri, Oregon, Minnesota, and the default states (Colorado, Illinois, Utah). Arizona, Washington, Pennsylvania, and Texas do not get that clause. Colorado's whole-list noun is "licensed homes". "memory care facilities" remains only as `memoryCareNoun` for a memory-care subset, such as a nearby deck. A zero citation or finding count is omitted. Copy does not say "no finding", "no citations", "clean record", "none on listed homes", or any other sentence that turns a missing count into reassurance. A data limitation can stay: Oregon severity is not in the records we hold, the default meta can say "Includes the citation history we hold", and Colorado can say CDPHE does not publish a memory-care roster. The short disclaimer "StarlynnCare does not publish letter grades" stays in the city FAQ. Titles and metas do not say top N%, bottom N%, percentile, rank, ranked, ranking, or a letter grade such as Grade B.
+
+**Rejected:** Leading a title with the memory-care subset or Minnesota's dementia-license count. Calling a mixed Colorado list "memory care facilities". The Minnesota sentence "{clean} of the homes with memory care have no finding on file". The Arizona footnote that said small homes have no citations. The Pennsylvania label "No citations in the PA DHS records we hold".
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy only. No database write.
+
+---
+
 ## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
 
 **Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.

@@ -5,7 +5,15 @@ import {
   belongsOnCityPage,
   displayMunicipality,
 } from "../src/lib/city-hub/municipality.ts";
-import { cityHubTitle, cityHubH1, cityHubLede, cityHubMetaDescription, cityFaqExtras } from "../src/lib/city-hub/copy.ts";
+import {
+  cityHubTitle,
+  cityHubH1,
+  cityHubLede,
+  cityHubMetaDescription,
+  cityDirectAnswer,
+  cityGlanceStats,
+  cityFaqExtras,
+} from "../src/lib/city-hub/copy.ts";
 import {
   CITY_HUB_SECTION_ORDER,
   SMALL_HOMES_PREVIEW_COUNT,
@@ -197,14 +205,14 @@ assert.match(
   }),
   /Compare 20/,
 );
-assert.match(
+assert.doesNotMatch(
   cityHubMetaDescription({
     region: stPaul,
     listedCount: 20,
     withCitation: 7,
     regulatorAbbr: "MDH",
   }),
-  /13 of the homes with memory care have no finding/,
+  /no finding|clean record/i,
 );
 
 const kc = city("MO", "kansas-city", "Kansas City", "missouri", "Missouri");
@@ -667,7 +675,7 @@ const oaklandMeta = cityHubMetaDescription({
 });
 assert.match(oaklandMeta, /^26\b/);
 assert.match(oaklandMeta, /including 10 with memory care/);
-const oaklandLede = cityHubLede(26, 10, "CDSS");
+const oaklandLede = cityHubLede(26, 10, "CDSS", "CA");
 assert.match(oaklandLede, /^26 licensed homes, including 10 with memory care on record\./);
 assert.match(oaklandLede, /Every citation comes from CDSS primary data\. No referral fees\.$/);
 
@@ -675,11 +683,11 @@ assert.match(oaklandLede, /Every citation comes from CDSS primary data\. No refe
 const sanDiegoListed = cityHubTitle(sanDiego, 164, { memoryCareCount: 23 });
 assert.equal(sanDiegoListed, "San Diego, CA: Inspection Records for 164 Licensed Homes");
 assert.ok(sanDiegoListed.length <= 60, sanDiegoListed);
-assert.match(cityHubLede(164, 23, "CDSS"), /^164 licensed homes, including 23 with memory care on record\./);
+assert.match(cityHubLede(164, 23, "CDSS", "CA"), /^164 licensed homes, including 23 with memory care on record\./);
 const portlandListed = cityHubTitle(portland, 334, { memoryCareCount: 17 });
 assert.equal(portlandListed, "Portland, OR: Inspection Records for 334 Licensed Homes");
 assert.ok(portlandListed.length <= 60, portlandListed);
-assert.match(cityHubLede(334, 17, "OR DHS"), /^334 licensed homes, including 17 with memory care on record\./);
+assert.match(cityHubLede(334, 17, "OR DHS", "OR"), /^334 licensed homes, including 17 with memory care on record\./);
 assert.match(
   cityHubMetaDescription({
     region: portland,
@@ -757,6 +765,9 @@ assert.equal(
 );
 assert.equal(careSettingCopy("AZ").hubNoun, "Directed Care homes");
 assert.equal(careSettingCopy("AZ").memoryCareNoun, undefined);
+assert.equal(careSettingCopy("CO").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("CO").memoryCareNoun, "memory care facilities");
+assert.equal(careSettingCopy("CO").facilityNoun, "licensed home");
 for (const sample of [
   { region: oakland, n: 26, mc: 10 },
   { region: portland, n: 334, mc: 17 },
@@ -789,7 +800,7 @@ const houstonMeta = cityHubMetaDescription({
   regulatorAbbr: "HHSC",
   memoryCareCount: 12,
 });
-const houstonLede = cityHubLede(40, 12, "HHSC");
+const houstonLede = cityHubLede(40, 12, "HHSC", "TX");
 const houstonZero = cityHubMetaDescription({
   region: houston,
   listedCount: 40,
@@ -801,7 +812,8 @@ const texasCopy = [houstonTitle, houstonMeta, houstonLede, houstonZero].join("\n
 assert.doesNotMatch(texasCopy, /0 citations|no citations|clean record/i);
 assert.match(houstonTitle, /\b40\b/);
 assert.match(houstonMeta, /^40\b/);
-assert.match(houstonMeta, /including 12 with memory care/);
+assert.doesNotMatch(houstonMeta, /with memory care/);
+assert.doesNotMatch(houstonLede, /with memory care/);
 assert.doesNotMatch(houstonZero, /memory care|including/i);
 
 // Missouri uses the shared listed-count title. The parenthetical fits Joplin.
@@ -810,7 +822,7 @@ assert.equal(
   cityHubTitle(joplin, 8, { memoryCareCount: 3 }),
   "Joplin, MO: Inspection Records for 8 Homes (3 Memory Care)",
 );
-assert.match(cityHubLede(8, 3, "DHSS"), /^8 licensed homes, including 3 with memory care on record\./);
+assert.match(cityHubLede(8, 3, "DHSS", "MO"), /^8 licensed homes, including 3 with memory care on record\./);
 
 // Minnesota no longer leads with the dementia-license count.
 const duluth = city("MN", "duluth", "Duluth", "minnesota", "Minnesota");
@@ -856,5 +868,164 @@ assert.equal(
   "Erie, PA: 8 Homes and Their Inspection Records",
 );
 assert.doesNotMatch(cityHubTitle(erie, 8, { memoryCareCount: 3 }), /3 Memory Care/);
+
+// Arizona, Washington, and Pennsylvania do not add a memory-care clause.
+for (const sample of [
+  { region: mesa, n: 145, mc: 10, reg: "ADHS" },
+  { region: seattle, n: 30, mc: 5, reg: "DSHS" },
+  { region: erie, n: 8, mc: 3, reg: "PA DHS" },
+]) {
+  const title = cityHubTitle(sample.region, sample.n, { memoryCareCount: sample.mc });
+  const meta = cityHubMetaDescription({
+    region: sample.region,
+    listedCount: sample.n,
+    withCitation: 2,
+    regulatorAbbr: sample.reg,
+    memoryCareCount: sample.mc,
+  });
+  const lede = cityHubLede(sample.n, sample.mc, sample.reg, sample.region.state.code);
+  assert.match(title, new RegExp(`\\b${sample.n}\\b`));
+  assert.match(meta, new RegExp(`\\b${sample.n}\\b`));
+  assert.match(lede, new RegExp(`^${sample.n} licensed homes\\.`));
+  for (const text of [title, meta, lede]) {
+    assert.doesNotMatch(text, /with memory care/);
+  }
+}
+
+// A zero citation count is not written as a clean record.
+function zeroGlance(listedCount: number, patch: Partial<CityHubGlance> = {}): CityHubGlance {
+  return {
+    listedCount,
+    publishableCount: listedCount,
+    excludedCount: 0,
+    bedsTotal: 0,
+    zipCount: 0,
+    withCitation: 0,
+    withCitationPct: 0,
+    inspectionsLast12: 8,
+    citationsLast12: 0,
+    citationsPrior12: 0,
+    citationsLast36: 0,
+    seriousLast12: 0,
+    homesWithSeriousLast12: 0,
+    typeALast12: 0,
+    homesWithTypeALast12: 0,
+    newestInspection: null,
+    severityMeasured: true,
+    size: { lte6: 0, from7to10: 0, gte11: 0 },
+    sdcCount: 0,
+    pchCount: 0,
+    alrCount: 0,
+    dementiaLicenseCount: 0,
+    ccrcCount: 0,
+    topCitedLast12Name: null,
+    topCitedLast12Count: 0,
+    ...patch,
+  };
+}
+
+const REASSURANCE =
+  /\bno findings?\b|\bno citations?\b|\bclean record\b|\bclean\b|\bzero violations\b|\bnone on file\b|\bspotless\b|\bno deficiencies\b|\bnone has a finding\b|\bnone on listed\b|\b0 citations\b/i;
+
+for (const sample of [
+  { region: stPaul, reg: "MDH" },
+  { region: mesa, reg: "ADHS" },
+  { region: oakland, reg: "CDSS" },
+  { region: portland, reg: "OR DHS" },
+]) {
+  const code = sample.region.state.code;
+  const glance = zeroGlance(12, {
+    severityMeasured: code !== "OR",
+    dementiaLicenseCount: code === "MN" ? 4 : 0,
+  });
+  const answer = cityDirectAnswer({
+    region: sample.region,
+    glance,
+    regulatorAbbr: sample.reg,
+    listedPrice: null,
+  });
+  const stats = cityGlanceStats(sample.region, glance, "src")
+    .map((item) => `${item.n} ${item.label} ${item.delta ?? ""}`)
+    .join("\n");
+  const extras = cityFaqExtras({ region: sample.region, glance })
+    .map((pair) => `${pair.q} ${pair.a}`)
+    .join("\n");
+  const faqs = buildCityFaqs(sample.region, { totalCount: 12, facilitiesWithDeficiency: 0 })
+    .map((pair) => `${pair.q} ${pair.a}`)
+    .join("\n");
+  const meta = cityHubMetaDescription({
+    region: sample.region,
+    listedCount: 12,
+    withCitation: 0,
+    homesWithSeriousLast12: 0,
+    homesWithTypeALast12: 0,
+    regulatorAbbr: sample.reg,
+    memoryCareCount: 3,
+  });
+  const blob = [
+    cityHubTitle(sample.region, 12, { memoryCareCount: 3 }),
+    meta,
+    cityHubLede(12, 3, sample.reg, code),
+    answer.q,
+    answer.a,
+    stats,
+    extras,
+    faqs,
+  ].join("\n");
+  assert.doesNotMatch(blob, REASSURANCE, `${code} zero-citation copy:\n${blob}`);
+  if (code === "OR") {
+    assert.match(stats, /severity is not in the records we hold/);
+  }
+}
+
+// Titles and metas must stay clear of grade, rank, and percentile claims.
+const SERP_BANNED =
+  /\btop \d+%|\bbottom \d+%|\bpercentiles?\b|\brank(?:ed|ing|ings)?\b|\bgrade\s+[A-F][+-]?\b|\b[A-F][+-]?\s+grade\b/i;
+const serpSamples = [
+  { region: oakland, n: 26, mc: 10 },
+  { region: oakland, n: 26, mc: 0 },
+  { region: sanDiego, n: 164, mc: 23 },
+  { region: portland, n: 334, mc: 17 },
+  { region: portland, n: 17, mc: 0 },
+  { region: stPaul, n: 20, mc: 4 },
+  { region: kc, n: 19, mc: 7 },
+  { region: joplin, n: 8, mc: 3 },
+  { region: duluth, n: 12, mc: 4 },
+  { region: mesa, n: 145, mc: 10 },
+  { region: seattle, n: 30, mc: 5 },
+  { region: erie, n: 8, mc: 3 },
+  { region: houston, n: 40, mc: 12 },
+  { region: fresno, n: 8, mc: 0 },
+  { region: city("CO", "denver", "Denver", "colorado", "Colorado"), n: 40, mc: 6 },
+  { region: city("IL", "chicago", "Chicago", "illinois", "Illinois"), n: 40, mc: 9 },
+  { region: city("UT", "provo", "Provo", "utah", "Utah"), n: 9, mc: 2 },
+];
+for (const sample of serpSamples) {
+  for (const withCitation of [0, 3]) {
+    const title = cityHubTitle(sample.region, sample.n, { memoryCareCount: sample.mc });
+    const meta = cityHubMetaDescription({
+      region: sample.region,
+      listedCount: sample.n,
+      withCitation,
+      homesWithSeriousLast12: withCitation,
+      homesWithTypeALast12: withCitation,
+      regulatorAbbr: "REG",
+      memoryCareCount: sample.mc,
+    });
+    assert.doesNotMatch(title, SERP_BANNED, title);
+    assert.doesNotMatch(meta, SERP_BANNED, meta);
+  }
+}
+
+const caFaqs = buildCityFaqs(oakland, { totalCount: 26, facilitiesWithDeficiency: 4 });
+assert.match(
+  caFaqs.find((pair) => pair.q.startsWith("How does"))?.a ?? "",
+  /does not publish letter grades/,
+);
+const orFaqs = buildCityFaqs(portland, { totalCount: 17, facilitiesWithDeficiency: 4 });
+assert.match(
+  orFaqs.find((pair) => pair.q.startsWith("How does"))?.a ?? "",
+  /does not publish letter grades/,
+);
 
 console.log("city hub accuracy checks passed");
