@@ -860,7 +860,8 @@ const houstonZero = cityHubMetaDescription({
 const texasCopy = [houstonTitle, houstonMeta, houstonLede, houstonZero].join("\n");
 assert.doesNotMatch(texasCopy, /0 citations|no citations|clean record/i);
 assert.match(houstonTitle, /\b40\b/);
-assert.match(houstonMeta, /^40\b/);
+assert.equal(houstonMeta, "40 licensed homes in Houston. HHSC inspection records.");
+assert.doesNotMatch(houstonMeta, /referral|commission|lead fee|paid placement/i);
 assert.doesNotMatch(houstonMeta, /with memory care/);
 assert.doesNotMatch(houstonLede, /with memory care/);
 assert.doesNotMatch(houstonZero, /memory care|including/i);

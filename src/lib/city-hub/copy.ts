@@ -169,7 +169,7 @@ export function cityHubMetaDescription(input: {
 
   let text: string;
   if (input.memoryCareCount === 0 && listedCount > 0) {
-    text = `Compare ${n} licensed homes in ${city} by ${regulatorAbbr} inspection record. No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by ${regulatorAbbr} inspection record.`;
   } else if (code === "AZ") {
     const serious =
       homesWithSeriousLast12 != null && homesWithSeriousLast12 > 0
@@ -181,13 +181,13 @@ export function cityHubMetaDescription(input: {
         : serious
           ? ` ${serious.slice(2)}.`
           : "";
-    text = `Compare ${n} licensed homes in ${city} by Arizona inspection record.${cited} No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by Arizona inspection record.${cited}`;
   } else if (code === "WA") {
-    text = `Compare ${n} licensed homes in ${city}, using ${regulatorAbbr} inspection records. No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city}, using ${regulatorAbbr} inspection records.`;
   } else if (code === "PA") {
-    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record. Independent data, no referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record. Independent data.`;
   } else if (code === "TX") {
-    text = `${n} licensed homes in ${city}. HHSC inspection records. No referral fees.`;
+    text = `${n} licensed homes in ${city}. HHSC inspection records.`;
   } else if (code === "CA") {
     const head = `${n} licensed homes in ${city}${aside}. `;
     const fact =
@@ -196,15 +196,15 @@ export function cityHubMetaDescription(input: {
         : withCitation > 0
           ? `${withCitation} of the homes with memory care have a CDSS citation on file. `
           : "";
-    text = `${head}${fact}Compare CDSS inspection records, citations and listed prices. No referral fees.`;
+    text = `${head}${fact}Compare CDSS inspection records, citations and listed prices.`;
   } else if (code === "MN") {
-    text = `Compare ${n} ${city} assisted living homes${aside}. MDH license and inspection record. Free, no referral fees.`;
+    text = `Compare ${n} ${city} assisted living homes${aside}. MDH license and inspection record.`;
   } else if (code === "MO") {
     const cited =
       withCitation > 0
         ? `${withCitation} of the homes with memory care have a Missouri DHSS citation on file. `
         : "";
-    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare citations, inspection dates and care levels. No referral fees.`;
+    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare citations, inspection dates and care levels.`;
   } else if (code === "OR") {
     const cited =
       withCitation === mc && mc > 0
@@ -212,7 +212,7 @@ export function cityHubMetaDescription(input: {
         : withCitation > 0
           ? `${withCitation} of the homes with memory care have an Oregon DHS citation on file. `
           : "";
-    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare violations, inspection dates and license type. No referral fees.`;
+    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare violations, inspection dates and license type.`;
   } else {
     text = `${n} ${setting.hubNoun} in ${city}${aside}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} of the homes with memory care have citations on file.` : "Includes the citation history we hold."}`;
   }
