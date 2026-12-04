@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
-import { profileSkipsStoredPage, INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
+import {
+  facilityMetadataRobots,
+  INSPECTION_RECORDS_UNAVAILABLE,
+  profileSkipsStoredPage,
+} from "@/lib/facility/recordAvailability";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -303,15 +307,12 @@ export async function generateFacilityMetadata(
     },
   });
 
+  const robots = facilityMetadataRobots({ draft, degraded: profile.degraded, thin: isThin });
   return {
     title,
     description: desc,
     alternates: { canonical },
-    ...(draft
-      ? { robots: { index: false, follow: false } }
-      : isThin
-        ? { robots: { index: false, follow: true } }
-        : {}),
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description: desc,
@@ -498,7 +499,18 @@ export async function FacilityProfilePage(
         />
 
         {/* § 04 · Rulebook accordion (hidden when state has no rules configured) */}
-        <FacilityRules rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({ id, icon, question, regCite, plain, ask, citedDate } satisfies SerializableRuleCard))} />
+        <FacilityRules
+          recordsUnavailable={profile.degraded}
+          rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({
+            id,
+            icon,
+            question,
+            regCite,
+            plain,
+            ask,
+            citedDate: profile.degraded ? null : citedDate,
+          } satisfies SerializableRuleCard))}
+        />
 
         {/* § 05 · Tour prep cards (hidden when < 3 tour questions) */}
         <FacilityTourPrep profile={profile} />
@@ -529,6 +541,7 @@ export async function FacilityProfilePage(
           <ReviewsSection
             facilityId={facility.id}
             initialReviews={profile.reviews}
+            reviewsUnavailable={profile.degradedReasons.some((reason) => reason.startsWith("reviews"))}
           />
 
           <FacilityBrowseLinks

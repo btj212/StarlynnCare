@@ -65,9 +65,11 @@ function fmtCiteDate(iso: string): string {
 
 type Props = {
   rulesCards: SerializableRuleCard[];
+  /** A failed deficiency read. Hide cited dates so a missing pill is not "not cited". */
+  recordsUnavailable?: boolean;
 };
 
-export function FacilityRules({ rulesCards }: Props) {
+export function FacilityRules({ rulesCards, recordsUnavailable = false }: Props) {
   const [openId, setOpenId] = useState<string | null>(rulesCards[0]?.id ?? null);
 
   if (rulesCards.length === 0) return null;
@@ -82,7 +84,11 @@ export function FacilityRules({ rulesCards }: Props) {
               The rules that <em>apply to this facility.</em>
             </>
           }
-          deck="State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour. Rules this facility has been cited for appear first."
+          deck={
+            recordsUnavailable
+              ? "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour."
+              : "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour. Rules this facility has been cited for appear first."
+          }
         />
 
         <div className="overflow-hidden rounded-[18px] border border-clearing-rule-2 bg-clearing-card shadow-[var(--shadow-card)]">
@@ -114,7 +120,7 @@ export function FacilityRules({ rulesCards }: Props) {
                       {rule.regCite}
                     </span>
                   </div>
-                  {rule.citedDate ? (
+                  {!recordsUnavailable && rule.citedDate ? (
                     <span className="shrink-0 bg-gold-soft px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-[#6E5520]">
                       Cited {fmtCiteDate(rule.citedDate)}
                     </span>

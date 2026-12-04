@@ -4,6 +4,7 @@ import { notFound, permanentRedirect, redirect } from "next/navigation";
 import { connection } from "next/server";
 import {
   INSPECTION_RECORDS_UNAVAILABLE,
+  facilityMetadataRobots,
   profileSkipsStoredPage,
 } from "@/lib/facility/recordAvailability";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -71,32 +72,36 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       );
 
   const tourQs = (facility.content as { tour_questions?: string[] } | null)?.tour_questions;
-  const noindex =
-    profileRobotsNoindex({
-      legacy: {
-        stateCode: facility.state_code,
-        beds: facility.beds,
-        deficiencyCount: result.totals.allTimeDeficiencies,
-        inspectionCount: result.totals.inspections,
-        reviewCount: result.reviews.length,
-        tourQuestionCount: tourQs?.length ?? 0,
-        photoCount: result.photoUrls.length,
-      },
-      home: {
-        ...facility,
-        title,
-        h1: name,
-        canonical,
-        inspections: result.gateInspections,
-        jsonLd: result.jsonLd,
-      },
-    }) || !hasPrintableFindings(result);
+  const robots = facilityMetadataRobots({
+    draft: false,
+    degraded: result.degraded,
+    thin:
+      profileRobotsNoindex({
+        legacy: {
+          stateCode: facility.state_code,
+          beds: facility.beds,
+          deficiencyCount: result.totals.allTimeDeficiencies,
+          inspectionCount: result.totals.inspections,
+          reviewCount: result.reviews.length,
+          tourQuestionCount: tourQs?.length ?? 0,
+          photoCount: result.photoUrls.length,
+        },
+        home: {
+          ...facility,
+          title,
+          h1: name,
+          canonical,
+          inspections: result.gateInspections,
+          jsonLd: result.jsonLd,
+        },
+      }) || !hasPrintableFindings(result),
+  });
 
   return {
     title,
     description,
     alternates: { canonical },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(robots ? { robots } : {}),
     openGraph: { title, description, url: canonical, type: "website" },
   };
 }

@@ -59,6 +59,7 @@ export async function fetchFacilitySnapshot(
   const now = Date.now();
   const { value: result } = await readWithCooldown({
     now,
+    family: "profile",
     load: () =>
       readWithStaleOnError({
         key: facilityId,

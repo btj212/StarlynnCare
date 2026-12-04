@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Profile and hub cooldowns are separate
+
+**Decided:** This narrows the same-day note that opened one 45-second cooldown for the whole process. Facility-profile reads (snapshot, inspection bundle, compliance flag, reviews, the Washington posted report, Arizona address history, and slug redirects) share one key. City hubs, state hubs, the national homepage, and the facility browse lists share another. A failure in one family does not skip the other. A success clears only its own family. The key is still the family, not the facility. A degraded facility page is noindex. A slug-redirect read error calls `connection()` and throws instead of becoming a stored not-found. A compliance-flag, review, Washington report, or Arizona address-history error sets `degraded`. Sibling cards stay silent on a failed read.
+
+**Rejected:** Keeping one process-wide cooldown after a routine hub count failure was marking healthy profiles degraded. A per-facility cooldown. Confirming the coupling from production logs before splitting the key. Returning HTTP 404 when a slug lookup itself failed.
+
+**Source:** Third review of draft PR 294. No database write.
+
+---
+
 ## 2026-12-04 — A failed inspection read is not a zero
 
 **Decided:** This extends the same-day snapshot entry. When a profile inspection or citation read errors, times out, or is skipped because the database cooldown is open, the profile sets `degraded` and `degradedReasons`. The facility page and the inspections page call `connection()` in that case, and the citation sections say the records could not be loaded. They do not say zero citations, no findings, a clean record, or the Texas unpublished sentence. A city hub with no last-good payload uses a title with no count, `noindex`, and the same notice. `connection()` keeps that render out of the six-hour cache. A city hub whose inspection or deficiency query fails still lists the homes, without per-home citation counts. App Router pages do not have a reliable 503 with Retry-After, so the hub uses noindex plus `connection()` instead.

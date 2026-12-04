@@ -29,6 +29,7 @@ import type { InspectionReadClient } from "../src/lib/facility/loadFacilityProfi
 import {
   INSPECTION_RECORDS_UNAVAILABLE,
   citationSectionText,
+  facilityMetadataRobots,
   profileSkipsStoredPage,
   unavailableCityHubTitle,
 } from "../src/lib/facility/recordAvailability";
@@ -518,7 +519,7 @@ async function read<T>(args: {
   }
 
   resetDbCooldownForTests();
-  tripDbCooldown(Date.now());
+  tripDbCooldown(Date.now(), "profile");
   const cooled = fakeClient(null, "window");
   const skipped = await readInspectionBundle(cooled, "facility-1", "summary");
   assert.equal(cooled.calls, 0);
@@ -555,6 +556,164 @@ async function read<T>(args: {
   const neutral = unavailableCityHubTitle("Oakland", "CA");
   assert.equal(neutral, "Oakland, CA memory care homes");
   assert.equal(/\b0\b/.test(neutral), false);
+  resetDbCooldownForTests();
+
+  // A hub failure must not skip a profile read. A profile failure must skip the next one.
+  tripDbCooldown(Date.now(), "hub");
+  const duringHub = fakeClient(null, "window");
+  const duringHubBundle = await readInspectionBundle(duringHub, "facility-1", "summary");
+  assert.equal(duringHub.calls > 0, true);
+  assert.deepEqual(duringHubBundle.degradedReasons, []);
+  resetDbCooldownForTests();
+  tripDbCooldown(Date.now(), "profile");
+  const duringProfile = fakeClient(null, "window");
+  const duringProfileBundle = await readInspectionBundle(duringProfile, "facility-1", "summary");
+  assert.equal(duringProfile.calls, 0);
+  assert.equal(duringProfileBundle.degradedReasons[0], "database cooldown");
+  console.log("cooldown families: hub failure does not skip a profile read; profile failure does");
+  resetDbCooldownForTests();
+
+  const { LIGHT_LIST_CAP, lookupFacilityRedirect } = await import("../src/lib/facility/loadFacilityProfile");
+
+  // `length ?? 0 >= CAP` is `length ?? false`, so any non-empty list used to query.
+  // Zero rows and a single row must not. The cap must.
+  async function earliestCalls(rowCount: number): Promise<{ called: boolean; date: string | null }> {
+    const seen: string[] = [];
+    const row = {
+      id: "earliest-row",
+      inspection_date: "2010-06-01",
+      inspection_type: "routine",
+      is_complaint: false,
+      source_url: null,
+      source_event_id: null,
+      total_deficiency_count: 0,
+      outcome: null,
+      co_event_id: null,
+      inspection_type_raw: null,
+      survey_category: null,
+      survey_subtype: null,
+    };
+    const rows = Array.from({ length: rowCount }, (_, index) => ({ ...row, id: `earliest-${index}` }));
+    const client = {
+      from(table: string) {
+        const state = { table, select: "", head: false };
+        const builder = {
+          select(columns: string, options?: { head?: boolean }) {
+            state.select = columns;
+            state.head = Boolean(options?.head);
+            return builder;
+          },
+          eq() { return builder; },
+          lte() { return builder; },
+          gte() { return builder; },
+          lt() { return builder; },
+          not() { return builder; },
+          in() { return builder; },
+          or() { return builder; },
+          order() { return builder; },
+          limit() { return builder; },
+          range() { return builder; },
+          then(
+            resolve: (value: { data: unknown; error: null; count: number | null }) => unknown,
+            reject?: (err: unknown) => unknown,
+          ) {
+            const name =
+              state.select === "inspection_date"
+                ? "earliest-inspection"
+                : state.head && state.table === "inspections"
+                  ? "inspection-count"
+                  : state.head
+                    ? "deficiency-count"
+                    : state.table === "inspections" && state.select.includes("narrative_summary")
+                      ? "inspection-page"
+                      : state.table === "inspections"
+                        ? "light-list"
+                        : "deficiency-rows";
+            seen.push(name);
+            const result =
+              name === "light-list"
+                ? { data: rows, error: null, count: null }
+                : name === "inspection-count"
+                  ? { data: null, error: null, count: rowCount }
+                  : name === "deficiency-count"
+                    ? { data: null, error: null, count: 0 }
+                    : name === "earliest-inspection"
+                      ? { data: [{ inspection_date: "1999-01-01" }], error: null, count: null }
+                      : { data: [], error: null, count: null };
+            return Promise.resolve(result).then(resolve, reject);
+          },
+        };
+        return builder;
+      },
+    };
+    const bundle = await readInspectionBundle(client, "facility-1", "summary");
+    assert.deepEqual(bundle.degradedReasons, []);
+    return { called: seen.includes("earliest-inspection"), date: bundle.earliestInspectionDate };
+  }
+
+  const none = await earliestCalls(0);
+  assert.equal(none.called, false);
+  assert.equal(none.date, null);
+  const one = await earliestCalls(1);
+  assert.equal(one.called, false, "a single light-list row is under the cap");
+  assert.equal(one.date, "2010-06-01");
+  const capped = await earliestCalls(LIGHT_LIST_CAP);
+  assert.equal(capped.called, true);
+  assert.equal(capped.date, "1999-01-01");
+  console.log("earliest-inspection: skipped at 0 and 1 row, called at the light-list cap");
+
+  const robots = facilityMetadataRobots({ draft: false, degraded: true, thin: false });
+  assert.deepEqual(robots, { index: false, follow: true });
+  assert.equal(facilityMetadataRobots({ draft: false, degraded: false, thin: false }), undefined);
+  console.log("generateFacilityMetadata degraded: robots index false");
+
+  function slugClient(fail: boolean) {
+    return {
+      from() {
+        const builder = {
+          select() { return builder; },
+          eq() { return builder; },
+          like() { return builder; },
+          limit() { return builder; },
+          then(
+            resolve: (value: { data: unknown; error: { message: string } | null }) => unknown,
+            reject?: (err: unknown) => unknown,
+          ) {
+            const result = fail
+              ? { data: null, error: { message: "statement timeout" } }
+              : { data: [], error: null };
+            return Promise.resolve(result).then(resolve, reject);
+          },
+        };
+        return builder;
+      },
+    };
+  }
+
+  const missed = await lookupFacilityRedirect(slugClient(false), {
+    stateCode: "CA",
+    citySlug: "oakland",
+    facilitySlug: "missing-home",
+  });
+  assert.equal(missed, "not_found");
+
+  let slugResult: unknown = "unset";
+  let slugThrew = false;
+  try {
+    slugResult = await lookupFacilityRedirect(slugClient(true), {
+      stateCode: "CA",
+      citySlug: "oakland",
+      facilitySlug: "missing-home",
+    });
+  } catch (err) {
+    slugThrew = true;
+    const message = err instanceof Error ? err.message : String(err);
+    assert.equal(message.includes("NEXT_HTTP_ERROR_FALLBACK"), false);
+    assert.equal(message.includes("NEXT_NOT_FOUND"), false);
+  }
+  assert.equal(slugThrew, true);
+  assert.equal(slugResult, "unset");
+  console.log("slug redirect error throws, does not return not_found");
   resetDbCooldownForTests();
 }
 

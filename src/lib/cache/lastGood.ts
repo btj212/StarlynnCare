@@ -4,7 +4,7 @@ import { LruMap } from "@/lib/cache/lruMap";
 /**
  * Keep the last complete hub payload.
  *
- * A good read is stored and clears the shared cooldown. A bad read does not
+ * A good read is stored and clears the hub cooldown. A bad read does not
  * replace that payload: the caller gets the stored one, or the bad value
  * when nothing has succeeded yet. The caller then opts that render out of
  * ISR with `connection()`.

@@ -1,37 +1,44 @@
 /**
- * One cooldown for this server process, shared by snapshot and hub reads.
+ * One cooldown per read family on this server process.
  *
- * A statement timeout means the database is saturated for every key on this
- * instance, not for one facility. A per-key window would still let the city
- * hub, the state hub, and the next facility each open a new query during the
- * same outage. One success — any snapshot or hub read that comes back
- * complete — clears the window for all of them.
+ * `profile` covers the facility snapshot, the inspection bundle, and the
+ * other profile reads (compliance flag, reviews, the Washington posted
+ * report, Arizona address history, slug redirects). `hub` covers city hubs,
+ * state hubs, the national homepage, and the facility browse lists.
+ *
+ * A failure in one family does not skip the other. A success clears only
+ * its own family. The key is the family, not the facility: one timed-out
+ * profile still pauses the next profile, and one timed-out hub still
+ * pauses the next hub.
  */
 export const DB_FAILURE_COOLDOWN_MS = 45_000;
 
-let openUntil = 0;
+export type CooldownFamily = "profile" | "hub";
 
-export function dbCooldownOpen(now: number): boolean {
-  return now < openUntil;
+const openUntil: Record<CooldownFamily, number> = { profile: 0, hub: 0 };
+
+export function dbCooldownOpen(now: number, family: CooldownFamily = "hub"): boolean {
+  return now < openUntil[family];
 }
 
 /** Page components call this so `Date.now` stays outside the render function. */
-export function cooldownOpenNow(): boolean {
-  return dbCooldownOpen(Date.now());
+export function cooldownOpenNow(family: CooldownFamily = "hub"): boolean {
+  return dbCooldownOpen(Date.now(), family);
 }
 
-export function tripDbCooldown(now: number): void {
+export function tripDbCooldown(now: number, family: CooldownFamily = "hub"): void {
   const until = now + DB_FAILURE_COOLDOWN_MS;
-  if (until > openUntil) openUntil = until;
+  if (until > openUntil[family]) openUntil[family] = until;
 }
 
-export function clearDbCooldown(): void {
-  openUntil = 0;
+export function clearDbCooldown(family: CooldownFamily = "hub"): void {
+  openUntil[family] = 0;
 }
 
-/** Tests only. Production code clears the window with a successful read. */
+/** Tests only. Production code clears a family with a successful read. */
 export function resetDbCooldownForTests(): void {
-  openUntil = 0;
+  openUntil.profile = 0;
+  openUntil.hub = 0;
 }
 
 /**
@@ -41,20 +48,23 @@ export function resetDbCooldownForTests(): void {
  */
 export async function readWithCooldown<T>(args: {
   now: number;
+  /** Profile snapshot reads pass `profile`. Hub reads use the default. */
+  family?: CooldownFamily;
   load: () => Promise<T>;
   fallback: () => T;
   ok: (value: T) => boolean;
 }): Promise<{ value: T; skipped: boolean }> {
-  if (dbCooldownOpen(args.now)) {
+  const family = args.family ?? "hub";
+  if (dbCooldownOpen(args.now, family)) {
     return { value: args.fallback(), skipped: true };
   }
   try {
     const value = await args.load();
-    if (args.ok(value)) clearDbCooldown();
-    else tripDbCooldown(args.now);
+    if (args.ok(value)) clearDbCooldown(family);
+    else tripDbCooldown(args.now, family);
     return { value, skipped: false };
   } catch (err) {
-    tripDbCooldown(args.now);
+    tripDbCooldown(args.now, family);
     throw err;
   }
 }

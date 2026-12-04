@@ -1,3 +1,4 @@
+import { cooldownOpenNow, tripDbCooldown } from "@/lib/cache/failureCooldown";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { isUsableInspectionDate, todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
@@ -45,9 +46,21 @@ export type AddressSuccessorLink = {
 export type AddressHistory = {
   previousFacilities: PreviousFacilityAtAddress[];
   successor: AddressSuccessorLink | null;
+  /** Set when a read failed. The lists above are empty in that case, not a checked zero. */
+  degradedReason: string | null;
 };
 
-const EMPTY_HISTORY: AddressHistory = { previousFacilities: [], successor: null };
+const EMPTY_HISTORY: AddressHistory = {
+  previousFacilities: [],
+  successor: null,
+  degradedReason: null,
+};
+
+function addressReadFailed(message: string): string {
+  tripDbCooldown(Date.now(), "profile");
+  console.error(`[addressSuccessor] ${message}`);
+  return `address-history: ${message}`;
+}
 
 export function successorRowIdFromNote(note: string | null | undefined): string | null {
   if (!note) return null;
@@ -138,20 +151,35 @@ export async function loadAddressHistory(input: {
   licenseStatusDetail: string | null;
 }): Promise<AddressHistory> {
   if (input.stateCode.toUpperCase() !== "AZ") return EMPTY_HISTORY;
+  if (cooldownOpenNow("profile")) {
+    return { ...EMPTY_HISTORY, degradedReason: "address-history: database cooldown" };
+  }
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return EMPTY_HISTORY;
 
   const closed = (input.licenseStatus ?? "").trim().toUpperCase() === "CLOSED";
-  const [previousFacilities, successor] = await Promise.all([
+  const [previous, successor] = await Promise.all([
     loadPredecessors(input.facilityId),
-    closed ? loadSuccessorLink(input.licenseStatusDetail, input.stateSlug) : Promise.resolve(null),
+    closed
+      ? loadSuccessorLink(input.licenseStatusDetail, input.stateSlug)
+      : Promise.resolve({ value: null as AddressSuccessorLink | null, reason: null as string | null }),
   ]);
-  return { previousFacilities, successor };
+  const degradedReason = previous.reason ?? successor.reason;
+  if (degradedReason) {
+    return { previousFacilities: [], successor: null, degradedReason };
+  }
+  return {
+    previousFacilities: previous.value,
+    successor: successor.value,
+    degradedReason: null,
+  };
 }
 
-async function loadPredecessors(facilityId: string): Promise<PreviousFacilityAtAddress[]> {
+async function loadPredecessors(
+  facilityId: string,
+): Promise<{ value: PreviousFacilityAtAddress[]; reason: string | null }> {
   const supabase = tryPublicSupabaseClient();
-  if (!supabase) return [];
+  if (!supabase) return { value: [], reason: null };
   const { data, error } = await supabase
     .from("facilities")
     .select(
@@ -161,55 +189,68 @@ async function loadPredecessors(facilityId: string): Promise<PreviousFacilityAtA
     .ilike("license_status_detail", `%StarlynnCare row ${facilityId}%`)
     .neq("id", facilityId)
     .limit(12);
-  if (error || !data) return [];
+  if (error) return { value: [], reason: addressReadFailed(error.message) };
+  if (!data) return { value: [], reason: null };
 
   const rows = (data as PredecessorRow[])
     .filter((row) => noteNamesSuccessor(row.license_status_detail, facilityId))
     .sort((a, b) => a.name.localeCompare(b.name));
-  if (rows.length === 0) return [];
+  if (rows.length === 0) return { value: [], reason: null };
 
   const inspections = await loadInspections(rows.map((row) => row.id));
-  return rows.map((row) => ({
-    id: row.id,
-    name: formatFacilityName(row.name),
-    licenseNumber: row.license_number,
-    licensedLabel: licensedDatesLabel({
-      initial: row.initial_license_date,
-      expiration: row.license_expiration,
-      closed: row.license_closed_date,
-    }),
-    inspections: inspections.get(row.id) ?? [],
-  }));
+  if (inspections.reason) return { value: [], reason: inspections.reason };
+  return {
+    value: rows.map((row) => ({
+      id: row.id,
+      name: formatFacilityName(row.name),
+      licenseNumber: row.license_number,
+      licensedLabel: licensedDatesLabel({
+        initial: row.initial_license_date,
+        expiration: row.license_expiration,
+        closed: row.license_closed_date,
+      }),
+      inspections: inspections.value.get(row.id) ?? [],
+    })),
+    reason: null,
+  };
 }
 
 async function loadInspections(
   facilityIds: string[],
-): Promise<Map<string, PreviousFacilityInspection[]>> {
+): Promise<{ value: Map<string, PreviousFacilityInspection[]>; reason: string | null }> {
   const supabase = tryPublicSupabaseClient();
   const grouped = new Map<string, PreviousFacilityInspection[]>();
-  if (!supabase || facilityIds.length === 0) return grouped;
+  if (!supabase || facilityIds.length === 0) return { value: grouped, reason: null };
 
   const today = todayIsoDate();
   const batches = await Promise.all(
     facilityIds.map(async (facilityId) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from("inspections")
         .select("id, facility_id, inspection_date, source_url")
         .eq("facility_id", facilityId)
         .lte("inspection_date", today)
         .order("inspection_date", { ascending: false })
         .limit(50);
-      return ((data ?? []) as InspectionHit[]).filter((row) =>
-        isUsableInspectionDate(row.inspection_date, today),
-      );
+      if (error) return { error: error.message, rows: [] as InspectionHit[] };
+      return {
+        error: null as string | null,
+        rows: ((data ?? []) as InspectionHit[]).filter((row) =>
+          isUsableInspectionDate(row.inspection_date, today),
+        ),
+      };
     }),
   );
-  const perFacility = new Map<string, InspectionHit[]>();
-  for (const rows of batches) {
-    if (rows.length === 0) continue;
-    perFacility.set(rows[0].facility_id, rows);
+  const failedBatch = batches.find((batch) => batch.error);
+  if (failedBatch?.error) {
+    return { value: grouped, reason: addressReadFailed(failedBatch.error) };
   }
-  const inspections = batches.flat();
+  const perFacility = new Map<string, InspectionHit[]>();
+  for (const batch of batches) {
+    if (batch.rows.length === 0) continue;
+    perFacility.set(batch.rows[0].facility_id, batch.rows);
+  }
+  const inspections = batches.flatMap((batch) => batch.rows);
 
   const ids = inspections.map((row) => row.id);
   const counts = new Map<string, number>();
@@ -223,6 +264,7 @@ async function loadInspections(
         .order("id", { ascending: true })
         .range(from, to),
     );
+    if (page.error) return { value: grouped, reason: addressReadFailed(page.error) };
     for (const row of page.rows) {
       if (!isCountableCitation(row.code)) continue;
       counts.set(row.inspection_id, (counts.get(row.inspection_id) ?? 0) + 1);
@@ -240,32 +282,36 @@ async function loadInspections(
       })),
     );
   }
-  return grouped;
+  return { value: grouped, reason: null };
 }
 
 async function loadSuccessorLink(
   detail: string | null,
   stateSlug: string,
-): Promise<AddressSuccessorLink | null> {
+): Promise<{ value: AddressSuccessorLink | null; reason: string | null }> {
   const successorId = successorRowIdFromNote(detail);
-  if (!successorId) return null;
+  if (!successorId) return { value: null, reason: null };
   const supabase = tryPublicSupabaseClient();
-  if (!supabase) return null;
+  if (!supabase) return { value: null, reason: null };
   const { data, error } = await supabase
     .from("facilities")
     .select("name, slug, city_slug, publishable")
     .eq("id", successorId)
     .maybeSingle();
-  if (error || !data) return null;
+  if (error) return { value: null, reason: addressReadFailed(error.message) };
+  if (!data) return { value: null, reason: null };
   const row = data as {
     name: string;
     slug: string | null;
     city_slug: string | null;
     publishable: boolean;
   };
-  if (!row.publishable || !row.slug || !row.city_slug) return null;
+  if (!row.publishable || !row.slug || !row.city_slug) return { value: null, reason: null };
   return {
-    name: formatFacilityName(row.name),
-    href: `/${stateSlug}/${row.city_slug}/${row.slug}`,
+    value: {
+      name: formatFacilityName(row.name),
+      href: `/${stateSlug}/${row.city_slug}/${row.slug}`,
+    },
+    reason: null,
   };
 }

@@ -22,6 +22,21 @@ export function profileSkipsStoredPage(profile: {
 }
 
 /**
+ * Robots for the facility page and the inspections page.
+ * A degraded profile is noindex even when the thin-content gate would allow it.
+ * `undefined` means the page stays indexable.
+ */
+export function facilityMetadataRobots(input: {
+  draft: boolean;
+  degraded: boolean;
+  thin: boolean;
+}): { index: false; follow: boolean } | undefined {
+  if (input.draft) return { index: false, follow: false };
+  if (input.degraded || input.thin) return { index: false, follow: true };
+  return undefined;
+}
+
+/**
  * The sentence an inspection or citation section prints.
  * A degraded profile never becomes a count, a clean record, or a Texas zero.
  */

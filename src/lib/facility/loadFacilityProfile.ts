@@ -16,6 +16,7 @@
  */
 
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
 import {
   hasAnyInspection,
@@ -547,27 +548,40 @@ async function fetchFacility(
   return { facility, error: null, configured: true };
 }
 
-async function fetchComplianceFlag(facilityId: string): Promise<ComplianceFlag | null> {
+async function fetchComplianceFlag(
+  facilityId: string,
+): Promise<{ flag: ComplianceFlag | null; reason: string | null }> {
   const supabase = tryPublicSupabaseClient();
-  if (!supabase) return null;
+  if (!supabase) return { flag: null, reason: null };
+  if (cooldownOpenNow("profile")) {
+    return { flag: null, reason: "compliance-flag: database cooldown" };
+  }
   const { data, error } = await supabase
     .from("facility_compliance_flags")
     .select("tier, banner_text, docs, checked_at")
     .eq("facility_id", facilityId)
     .maybeSingle();
-  if (error || !data?.banner_text) return null;
-  if (data.tier !== 1 && data.tier !== 2 && data.tier !== 3) return null;
+  if (error) {
+    console.error(`[loadFacilityProfile] compliance-flag: ${error.message}`);
+    tripDbCooldown(Date.now(), "profile");
+    return { flag: null, reason: `compliance-flag: ${error.message}` };
+  }
+  if (!data?.banner_text) return { flag: null, reason: null };
+  if (data.tier !== 1 && data.tier !== 2 && data.tier !== 3) return { flag: null, reason: null };
   return {
-    tier: data.tier,
-    banner_text: data.banner_text,
-    docs: Array.isArray(data.docs) ? data.docs : [],
-    checked_at: data.checked_at,
+    flag: {
+      tier: data.tier,
+      banner_text: data.banner_text,
+      docs: Array.isArray(data.docs) ? data.docs : [],
+      checked_at: data.checked_at,
+    },
+    reason: null,
   };
 }
 
 const INSPECTION_PAGE = 1000;
 const FULL_RECORD_PAGE = 100;
-const LIGHT_LIST_CAP = 500;
+export const LIGHT_LIST_CAP = 500;
 const INSPECTION_SELECT =
   "id, inspection_date, inspection_type, is_complaint, complaint_id, total_deficiency_count, narrative_summary, source_url, source_event_id, source_agency, raw_data";
 const DEFICIENCY_SELECT =
@@ -707,7 +721,7 @@ export async function readInspectionBundle(
   facilityId: string,
   detail: "summary" | "full",
 ): Promise<ProfileInspectionBundle> {
-  if (cooldownOpenNow()) {
+  if (cooldownOpenNow("profile")) {
     return emptyInspectionBundle(["database cooldown"]);
   }
 
@@ -824,7 +838,7 @@ export async function readInspectionBundle(
 
     let earliestInspectionDate: string | null = null;
     if (allTimeDeficiencies === 0 && light.length > 0) {
-      if ((lightResult.data as unknown[] | null)?.length ?? 0 >= LIGHT_LIST_CAP) {
+      if (((lightResult.data as unknown[] | null)?.length ?? 0) >= LIGHT_LIST_CAP) {
         const earliest = await readQuery(
           "earliest-inspection",
           db
@@ -979,7 +993,7 @@ export async function readInspectionBundle(
       if (queried) hiddenSpan = queried;
     }
 
-    clearDbCooldown();
+    clearDbCooldown("profile");
     return {
       displayInspections,
       walkInspections,
@@ -1003,7 +1017,7 @@ export async function readInspectionBundle(
   } catch (err) {
     const failed = err instanceof ReadFailed ? err : new ReadFailed("inspection-read", err instanceof Error ? err.message : "failed");
     console.error(`[loadFacilityProfile] ${failed.read}:`, failed.message);
-    tripDbCooldown(Date.now());
+    tripDbCooldown(Date.now(), "profile");
     return emptyInspectionBundle([`${failed.read}: ${failed.message}`]);
   }
 }
@@ -1018,20 +1032,33 @@ async function fetchInspectionsAndDeficiencies(
 }
 async function fetchWaLatestPostedReport(
   facilityId: string,
-): Promise<{ posted_month: string; doc_type: string } | null> {
+): Promise<{ report: { posted_month: string; doc_type: string } | null; reason: string | null }> {
   const supabase = tryPublicSupabaseClient();
-  if (!supabase) return null;
+  if (!supabase) return { report: null, reason: null };
+  if (cooldownOpenNow("profile")) {
+    return { report: null, reason: "wa-posted-report: database cooldown" };
+  }
   try {
     const { data, error } = await supabase.rpc("wa_latest_posted_report", {
       p_facility_id: facilityId,
     });
-    if (error || data == null) return null;
+    if (error) {
+      console.error(`[loadFacilityProfile] wa-posted-report: ${error.message}`);
+      tripDbCooldown(Date.now(), "profile");
+      return { report: null, reason: `wa-posted-report: ${error.message}` };
+    }
+    if (data == null) return { report: null, reason: null };
     const row = data as { posted_month?: string | null; doc_type?: string | null };
-    if (!row.posted_month) return null;
-    return { posted_month: row.posted_month, doc_type: row.doc_type ?? "inspection" };
+    if (!row.posted_month) return { report: null, reason: null };
+    return {
+      report: { posted_month: row.posted_month, doc_type: row.doc_type ?? "inspection" },
+      reason: null,
+    };
   } catch (err) {
+    const message = err instanceof Error ? err.message : "failed";
     console.error("[loadFacilityProfile] wa_latest_posted_report threw:", err);
-    return null;
+    tripDbCooldown(Date.now(), "profile");
+    return { report: null, reason: `wa-posted-report: ${message}` };
   }
 }
 
@@ -1134,6 +1161,102 @@ export type FacilityRedirect = {
   canonicalCitySlug?: string;
 };
 
+/** The slug-redirect queries. Tests pass a fake. A read error throws; an empty result is `not_found`. */
+export interface SlugLookupClient {
+  from(table: string): SlugLookupBuilder;
+}
+
+export interface SlugLookupBuilder extends PromiseLike<{
+  data: unknown;
+  error: { message: string } | null;
+}> {
+  select(columns: string): SlugLookupBuilder;
+  eq(column: string, value: unknown): SlugLookupBuilder;
+  like(column: string, pattern: string): SlugLookupBuilder;
+  limit(count: number): SlugLookupBuilder;
+}
+
+/**
+ * Resolve a missing exact slug to a canonical redirect.
+ * A timeout, a query error, or the profile cooldown calls connection() and throws
+ * so Next does not store a 404. `not_found` is only a read that succeeded and matched nothing.
+ */
+export async function lookupFacilityRedirect(
+  db: SlugLookupClient,
+  input: { stateCode: string; citySlug: string; facilitySlug: string },
+): Promise<FacilityRedirect | "not_found"> {
+  if (cooldownOpenNow("profile")) {
+    await connection();
+    throw new Error("slug-redirect: database cooldown");
+  }
+
+  const statePrefix = input.stateCode.toLowerCase();
+  const prefixed = await db
+    .from("facilities")
+    .select("slug")
+    .eq("state_code", input.stateCode)
+    .eq("city_slug", input.citySlug)
+    .eq("publishable", true)
+    .like("slug", `${input.facilitySlug}-${statePrefix}%`)
+    .limit(2);
+  if (prefixed.error) {
+    tripDbCooldown(Date.now(), "profile");
+    await connection();
+    throw new Error(`slug-redirect: ${prefixed.error.message}`);
+  }
+  const prefixedRows = (prefixed.data ?? []) as Array<{ slug: string }>;
+  if (prefixedRows.length === 1) {
+    return { kind: "redirect", canonicalSlug: prefixedRows[0].slug };
+  }
+
+  const anySuffix = await db
+    .from("facilities")
+    .select("slug")
+    .eq("state_code", input.stateCode)
+    .eq("city_slug", input.citySlug)
+    .eq("publishable", true)
+    .like("slug", `${input.facilitySlug}-%`)
+    .limit(2);
+  if (anySuffix.error) {
+    tripDbCooldown(Date.now(), "profile");
+    await connection();
+    throw new Error(`slug-redirect: ${anySuffix.error.message}`);
+  }
+  const anySuffixRows = (anySuffix.data ?? []) as Array<{ slug: string }>;
+  if (anySuffixRows.length === 1) {
+    return { kind: "redirect", canonicalSlug: anySuffixRows[0].slug };
+  }
+
+  const historical = await db
+    .from("facilities")
+    .select("city_slug, slug, historical_city_slugs")
+    .eq("state_code", input.stateCode)
+    .eq("slug", input.facilitySlug)
+    .eq("publishable", true)
+    .limit(2);
+  if (historical.error) {
+    tripDbCooldown(Date.now(), "profile");
+    await connection();
+    throw new Error(`slug-redirect: ${historical.error.message}`);
+  }
+  const historicalRows = (historical.data ?? []) as Array<{
+    city_slug: string;
+    slug: string;
+    historical_city_slugs: string[];
+  }>;
+  if (historicalRows.length === 1) {
+    const row = historicalRows[0];
+    if (row.historical_city_slugs?.includes(input.citySlug)) {
+      return {
+        kind: "redirect",
+        canonicalSlug: row.slug,
+        canonicalCitySlug: row.city_slug,
+      };
+    }
+  }
+  return "not_found";
+}
+
 const loadFacilityProfileCached = cache(async function loadFacilityProfileCached(
   stateSlug: string,
   regionSlug: string,
@@ -1167,73 +1290,25 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // → ecumen-north-branch-mn652). Redirect 301 to the canonical URL.
   if (!facility) {
     const supabase = tryPublicSupabaseClient();
-    if (supabase) {
-      // First try: state-code prefixed suffix (e.g. ecumen-north-branch → ecumen-north-branch-mn652)
-      const statePrefix = state.code.toLowerCase();
-      const { data: statePrefixCandidates } = await supabase
-        .from("facilities")
-        .select("slug")
-        .eq("state_code", state.code)
-        .eq("city_slug", regionSlug)
-        .eq("publishable", true)
-        .like("slug", `${facilitySlug}-${statePrefix}%`)
-        .limit(2);
-      if (statePrefixCandidates && statePrefixCandidates.length === 1) {
-        return { kind: "redirect", canonicalSlug: (statePrefixCandidates[0] as { slug: string }).slug };
-      }
-
-      // Second try: any suffix (e.g. brightcreek-at-sea-view → brightcreek-at-sea-view-50r368)
-      // Only redirect if there is exactly one match to avoid ambiguity.
-      const { data: anySuffixCandidates } = await supabase
-        .from("facilities")
-        .select("slug")
-        .eq("state_code", state.code)
-        .eq("city_slug", regionSlug)
-        .eq("publishable", true)
-        .like("slug", `${facilitySlug}-%`)
-        .limit(2);
-      if (anySuffixCandidates && anySuffixCandidates.length === 1) {
-        return { kind: "redirect", canonicalSlug: (anySuffixCandidates[0] as { slug: string }).slug };
-      }
-
-      // Third try: city-slug has changed (Census Geocoder rewrite).
-      // Look up the facility by slug alone across the whole state — if exactly
-      // one match exists and its historical_city_slugs contains regionSlug,
-      // redirect to the new canonical city/facility path.
-      const { data: historicalCandidates } = await supabase
-        .from("facilities")
-        .select("city_slug, slug, historical_city_slugs")
-        .eq("state_code", state.code)
-        .eq("slug", facilitySlug)
-        .eq("publishable", true)
-        .limit(2);
-      if (historicalCandidates && historicalCandidates.length === 1) {
-        const row = historicalCandidates[0] as {
-          city_slug: string;
-          slug: string;
-          historical_city_slugs: string[];
-        };
-        if (row.historical_city_slugs.includes(regionSlug)) {
-          return {
-            kind: "redirect",
-            canonicalSlug: row.slug,
-            canonicalCitySlug: row.city_slug,
-          };
-        }
-      }
-    }
-    return "not_found";
+    if (!supabase) return "not_found";
+    return lookupFacilityRedirect(supabase as unknown as SlugLookupClient, {
+      stateCode: state.code,
+      citySlug: regionSlug,
+      facilitySlug,
+    });
   }
 
   const region = regionFromSlug(stateSlug, regionSlug);
   const countyHub = countyRegionContainingCitySlug(state.code, facility.city_slug);
 
-  const [bundle, snapshot, reviews, complianceFlag, waPostedReport, addressHistory] = await Promise.all([
+  const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory] = await Promise.all([
     fetchInspectionsAndDeficiencies(facility.id, detail),
     fetchSnapshot(facility.id),
     loadPublishedReviews(facility.id),
     fetchComplianceFlag(facility.id),
-    facility.state_code === "WA" ? fetchWaLatestPostedReport(facility.id) : Promise.resolve(null),
+    facility.state_code === "WA"
+      ? fetchWaLatestPostedReport(facility.id)
+      : Promise.resolve({ report: null, reason: null as string | null }),
     loadAddressHistory({
       facilityId: facility.id,
       stateCode: facility.state_code,
@@ -1242,11 +1317,21 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       licenseStatusDetail: facility.license_status_detail ?? null,
     }),
   ]);
+  const reviews = reviewLoad.reviews;
+  const complianceFlag = complianceLoad.flag;
+  const waPostedReport = waLoad.report;
 
-  const recordsDegraded = bundle.degradedReasons.length > 0;
-  // A snapshot success clears the cooldown. Re-open it when the citation
-  // file itself failed, so the next request does not query again immediately.
-  if (recordsDegraded) tripDbCooldown(Date.now());
+  const degradedReasons = [
+    ...bundle.degradedReasons,
+    ...(reviewLoad.reason ? [reviewLoad.reason] : []),
+    ...(complianceLoad.reason ? [complianceLoad.reason] : []),
+    ...(waLoad.reason ? [waLoad.reason] : []),
+    ...(addressHistory.degradedReason ? [addressHistory.degradedReason] : []),
+  ];
+  const recordsDegraded = degradedReasons.length > 0;
+  // A snapshot or inspection success clears the profile cooldown. Re-open it
+  // when any profile read failed, so the next profile does not query immediately.
+  if (recordsDegraded) tripDbCooldown(Date.now(), "profile");
 
   // The rendered list is the three-year window (25 newest on the profile).
   // Counts below are exact head counts, not the length of that list.
@@ -1318,7 +1403,9 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // A failed citation read must not draw a grade, a trajectory, or a heatmap.
   const timeline = recordsDegraded ? [] : deriveTimeline(degradedSnapshot);
   const scopeSeverityGrid = recordsDegraded ? [] : deriveScopeSeverityGrid(degradedSnapshot);
-  const rulesCards = deriveRulesCards(cfg, deficiencies, bundle.walkInspections);
+  const rulesCards = (
+    recordsDegraded ? deriveRulesCards(cfg, [], []) : deriveRulesCards(cfg, deficiencies, bundle.walkInspections)
+  ).map((rule) => (recordsDegraded ? { ...rule, citedDate: null } : rule));
   const storedTourQuestions =
     (facility.content as { tour_questions?: string[] } | null)?.tour_questions?.filter((q) => q.trim()) ?? [];
 
@@ -1639,7 +1726,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   return {
     facility,
     degraded: recordsDegraded,
-    degradedReasons: bundle.degradedReasons,
+    degradedReasons,
     state,
     region,
     county: countyHub ? { name: countyHub.name, slug: countyHub.slug } : null,
