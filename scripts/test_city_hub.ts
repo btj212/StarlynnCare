@@ -986,6 +986,41 @@ for (const sample of [
   }
 }
 
+assert.equal(
+  cityHubMetaDescription({
+    region: erie,
+    listedCount: 8,
+    withCitation: 2,
+    regulatorAbbr: "PA DHS",
+    memoryCareCount: 3,
+  }),
+  "Compare 8 licensed homes in Erie by PA DHS inspection record.",
+);
+
+// No city meta uses "independent" as a claim about the data.
+for (const sample of [
+  { region: mesa, n: 145, mc: 10, reg: "ADHS" },
+  { region: seattle, n: 30, mc: 5, reg: "DSHS" },
+  { region: erie, n: 8, mc: 3, reg: "PA DHS" },
+  { region: erie, n: 8, mc: 0, reg: "PA DHS" },
+  { region: houston, n: 40, mc: 12, reg: "HHSC" },
+  { region: sanDiego, n: 164, mc: 23, reg: "CDSS" },
+  { region: stPaul, n: 20, mc: 4, reg: "MDH" },
+  { region: joplin, n: 8, mc: 3, reg: "DHSS" },
+  { region: portland, n: 334, mc: 17, reg: "ODHS" },
+  { region: city("CO", "denver", "Denver", "colorado", "Colorado"), n: 40, mc: 6, reg: "CDPHE" },
+  { region: city("IL", "chicago", "Chicago", "illinois", "Illinois"), n: 40, mc: 9, reg: "IDPH" },
+]) {
+  const meta = cityHubMetaDescription({
+    region: sample.region,
+    listedCount: sample.n,
+    withCitation: 2,
+    regulatorAbbr: sample.reg,
+    memoryCareCount: sample.mc,
+  });
+  assert.doesNotMatch(meta, /independent/i, meta);
+}
+
 // TEST FIXTURE, not a live count: 50 listed homes, 10 with memory care,
 // 3 of those 10 have a citation, and 7 of all 50 have a citation.
 // The printed citation number has to name the same set the sentence is about.

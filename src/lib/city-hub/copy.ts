@@ -185,7 +185,7 @@ export function cityHubMetaDescription(input: {
   } else if (code === "WA") {
     text = `Compare ${n} licensed homes in ${city}, using ${regulatorAbbr} inspection records.`;
   } else if (code === "PA") {
-    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record. Independent data.`;
+    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record.`;
   } else if (code === "TX") {
     text = `${n} licensed homes in ${city}. HHSC inspection records.`;
   } else if (code === "CA") {
