@@ -85,9 +85,10 @@ import { HubDifferentiators, type RegionHubStats } from "@/components/editorial/
 
 export const revalidate = 21600;
 export const maxDuration = 60;
-// A dynamic segment is rendered on every request until generateStaticParams
-// marks it ISR. No paths are built ahead of time. Unknown cities still
-// render, and a healthy response is stored for six hours.
+// Empty generateStaticParams marks this segment ISR. Nothing is built ahead
+// of time. An unknown city is rendered on demand, and a healthy response is
+// stored for six hours. A failed read calls connection(), which throws
+// DynamicServerError. A cold page returns HTTP 500, not the 200 noindex notice.
 export const dynamicParams = true;
 export function generateStaticParams(): Array<{ state: string; city: string }> {
   return [];

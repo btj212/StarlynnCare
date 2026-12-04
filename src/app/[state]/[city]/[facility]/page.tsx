@@ -130,9 +130,12 @@ import { PreviousFacilityInspections } from "@/components/facility/profile/Previ
 
 export const revalidate = 21600;
 export const maxDuration = 60;
-// A dynamic segment is rendered on every request until generateStaticParams
-// marks it ISR. No paths are built ahead of time. Unknown facilities still
-// render, and a healthy response is stored for six hours.
+// Empty generateStaticParams marks this segment ISR. Nothing is built ahead
+// of time. An unknown facility is rendered on demand, and a healthy response
+// is stored for six hours. A failed read calls connection(), which throws
+// DynamicServerError on this route. That render is not stored. A cold page
+// (nothing cached) returns HTTP 500, not the 200 noindex notice a fully
+// dynamic render would show.
 export const dynamicParams = true;
 export function generateStaticParams(): Array<{ state: string; city: string; facility: string }> {
   return [];
@@ -167,8 +170,9 @@ export async function generateFacilityMetadata(
   }
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
-  // A missing snapshot must not become the cached page for `revalidate`.
-  // connection() leaves this request out of the ISR cache and still renders.
+  // A missing snapshot or a failed read must not be stored for `revalidate`.
+  // connection() throws DynamicServerError on this ISR route, so the render
+  // is not stored. A cold page returns HTTP 500, not the 200 noindex notice.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility } = profile;
   const canonical = canonicalFor(`/${state.slug}/${facility.city_slug}/${facility.slug}`);
@@ -383,9 +387,9 @@ export async function FacilityProfilePage(
   if (result === "not_found") redirect(`/${stateSlug}/${regionSlug}`);
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
-  // Same opt-out as generateFacilityMetadata. A first visit with no stored
-  // page still renders; a later failure does not replace a good cached page
-  // with an hour-long copy that has no grade.
+  // Same opt-out as generateFacilityMetadata. connection() throws
+  // DynamicServerError, so a cold failure is HTTP 500 and is not stored.
+  // A later failure does not replace a page that was already stored.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility, state, county, backHref, backLabel } = profile;
   const costRows = await loadFacilityCosts([facility.id]);
