@@ -20,7 +20,7 @@ const PAGE_PATH = "/pennsylvania/insights";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE = "PA memory care inspection insights — data analysis";
 const DESC =
-  "Pennsylvania DHS OLTL inspection records: a Brookville personal care home, Chester and Montgomery county records, and facility size patterns across licensed care homes.";
+  "Pennsylvania DHS OLTL inspection records: a Brookville personal care home, Chester and Montgomery county records, and facility size.";
 
 const STORIES = [
   {
@@ -46,9 +46,9 @@ const STORIES = [
   },
   {
     slug: "/pennsylvania/insights/bigger-not-safer",
-    title: "Bigger isn't safer: PA's largest memory care facilities average nearly 4× more severe citations",
-    desc: "Pennsylvania facilities with 100+ beds average 5.1 severe findings per facility — nearly four times the rate of homes with fewer than 20 beds. Scale does not predict safety.",
-    eyebrow: "Facility size analysis · Story C",
+    title: "Facility size and PA DHS inspection records",
+    desc: "PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800. Each citation names a regulation section. Those citations are on the home's profile. Bed count is not that record.",
+    eyebrow: "Facility size · PA DHS",
     image: {
       src: "/illustrations/pa-insights/large-facility-scale-lone-figure.png",
       alt: "Illustrated vast institutional building with rows of identical windows and a single small figure in the courtyard",

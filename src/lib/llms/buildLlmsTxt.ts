@@ -153,7 +153,7 @@ ${visiblePillars.map((u) => `- ${u}`).join("\n")}
 - ${canonicalFor("/pennsylvania/insights")} — PA memory care inspection insights index
 - ${canonicalFor("/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy")} — Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records
 - ${canonicalFor("/pennsylvania/insights/philadelphia-suburbs-worst-records")} — Chester and Montgomery county inspection records
-- ${canonicalFor("/pennsylvania/insights/bigger-not-safer")} — Bigger isn't safer: PA XL facilities (100+ beds) average nearly 4× more severe citations than small homes
+- ${canonicalFor("/pennsylvania/insights/bigger-not-safer")} — Facility size and PA DHS inspection records
 
 ## Look up one home
 GET ${SITE_ORIGIN}/api/facilities/{state}/lookup?q={name-or-license}

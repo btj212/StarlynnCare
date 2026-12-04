@@ -293,8 +293,8 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   },
   {
     slug: "/pennsylvania/insights/bigger-not-safer",
-    title: "Bigger isn't safer: PA's largest facilities average nearly 4× more severe citations",
-    desc: "PA facilities with 100+ beds average 5.1 severe findings per facility — nearly four times the rate of homes with fewer than 20 beds.",
+    title: "Facility size and PA DHS inspection records",
+    desc: "PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800. Each citation names a regulation section. Bed count is not that record.",
     states: ["PA"],
     tags: ["data", "inspection"],
     live: true,

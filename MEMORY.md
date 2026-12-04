@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — The PA facility-size insight does not use parser severity
+
+**Decided:** `/pennsylvania/insights/bigger-not-safer` keeps that URL. Its title is "Facility size and PA DHS inspection records". The page says PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800, by regulation section, and that bed count is not that record. It does not call `pa_bed_tier_severity`. That loader's average counts deficiency rows with `severity >= 3`, so those averages, the 4× ratio, the tier sample sizes, and the words severe, serious, severity, and IJ are off the page and off its cards, registry line, and llms line. Class I/II/III is Missouri's scale, not Pennsylvania's, and is not used here.
+
+**Rejected:** "Bigger isn't safer", "5.1 severe findings", "four severe citations", and any bed-tier count taken from the severity RPC.
+
+**Source:** Follow-up on the Dec 4 2026 data-team correction. No database write. Not pushed.
+
+---
+
 ## 2026-12-04 — Penn Highlands Jefferson Manor is a personal care home page, not an immediate-jeopardy ranking
 
 **Decided:** `/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy` keeps that URL. Its title, H1, meta title, share image, and card title are exactly "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records". The body is one sentence: the page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and is not covered here. The only record link is the DHS report list for id 40624. The page shows no finding count, no bed count, no license status, and no data-as-of date. The Chester and Montgomery page keeps its URL and is an index of those two county pages and their facility lists, with no severity ranking. `PA_DATA_AS_OF` is not used on either page because the existing loaders do not return each home's newest inspection date. The banned-copy guard rejects "immediate jeopardy" on `src/app/pennsylvania/insights` and on the reused hub, registry, llms, and thumbnail strings. It is not sitewide yet.

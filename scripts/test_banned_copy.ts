@@ -15,6 +15,7 @@ import path from "node:path";
 import { createElement } from "react";
 import { prerender } from "react-dom/static";
 import PennHighlandsPage from "../src/app/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy/page";
+import FacilitySizePage from "../src/app/pennsylvania/insights/bigger-not-safer/page";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -336,7 +337,59 @@ async function assertPennHighlandsHtml(): Promise<void> {
   assert.equal(/nursing[-\s]home/i.test(withoutDistinction), false);
 }
 
+const SIZE_PHRASE = /immediate[-\s]jeopardy|\bIJ\b|severe citations?|\bsever(e|ity)\b|\bserious\b/i;
+
+function storyCard(raw: string): string {
+  const lines = raw.split("\n");
+  const idx = lines.findIndex((line) => line.includes("bigger-not-safer"));
+  if (idx < 0) return "";
+  let start = idx;
+  while (start > 0 && !/^\s*\{/.test(lines[start]!)) start -= 1;
+  if (!/^\s*\{/.test(lines[start] ?? "")) return lines[idx] ?? "";
+  let end = idx;
+  while (end < lines.length - 1 && !/^\s*\}/.test(lines[end]!)) end += 1;
+  if (start === idx) return lines[idx] ?? "";
+  return lines.slice(start, end + 1).join("\n");
+}
+
+function assertFacilitySizeCopy(): void {
+  const files = [
+    ...filesUnder("src/app/pennsylvania/insights/bigger-not-safer"),
+    "src/app/pennsylvania/insights/page.tsx",
+    "src/lib/stateHubConfigs/pa.ts",
+    "src/lib/content/articleRegistry.ts",
+    "src/lib/llms/buildLlmsTxt.ts",
+  ];
+  const hits: string[] = [];
+  for (const rel of files) {
+    const raw = readFileSync(path.join(ROOT, rel), "utf8");
+    const aroundStory = rel.includes("/bigger-not-safer/") ? raw : storyCard(raw);
+    const text = renderedCopy(aroundStory, false).replaceAll(KEPT_SLUG, "");
+    const re = new RegExp(SIZE_PHRASE.source, "gi");
+    for (const match of text.matchAll(re)) {
+      const line = lineAt(text, match.index ?? 0).trim();
+      if (line) hits.push(`${rel}: ${line}`);
+    }
+  }
+  assert.deepEqual(hits, [], hits.join("\n"));
+}
+
+async function assertFacilitySizeHtml(): Promise<void> {
+  const { prelude } = await prerender(createElement(FacilitySizePage));
+  const html = await new Response(prelude).text();
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : html;
+  assert.equal(SIZE_PHRASE.test(main), false, main.match(SIZE_PHRASE)?.[0]);
+  assert.ok(main.includes("Facility size and PA DHS inspection records"));
+  assert.ok(main.includes("55 Pa Code Chapter 2600"));
+  assert.ok(main.includes("Chapter 2800"));
+}
+
+assertFacilitySizeCopy();
+
 assertPennHighlandsHtml()
+  .then(() => assertFacilitySizeHtml())
   .then(() => {
     console.log(`banned copy: ok (${ALLOWLIST.length} allowlist)`);
   })
