@@ -258,7 +258,6 @@ export async function generateFacilityMetadata(
       stateCode: facility.state_code,
       waFacilityType: facility.wa_facility_type,
       dementiaTier: dementiaAcceptanceTier(facility),
-      percentile: null,
       city: cityLabel,
       citationCount: null,
       inspectionCount: null,
