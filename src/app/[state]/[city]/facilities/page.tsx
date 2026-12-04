@@ -88,18 +88,9 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const noun = careSettingCopy(region.state.code).hubNoun;
   const titledNoun = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`;
   const desc = clipMetaDescription(
-    region.state.code === "AZ"
-      ? `Browse Directed Care homes in ${region.name}, ${region.state.name}. Search by name and filter by size. Independent ${reg} inspection records.`
-      : region.state.code === "WA"
-        ? `Browse ${region.name} assisted living and adult family homes that serve people with dementia. Independent ${reg} inspection records.`
-        : `Browse ${noun} in ${region.name}, ${region.state.name}. Search by name and filter by size. Independent ${reg} inspection records.`,
+    `Browse ${noun} in ${region.name}, ${region.state.name}. Search by name and filter by size. Independent ${reg} inspection records.`,
   );
-  const title =
-    region.state.code === "AZ"
-      ? `Directed Care homes in ${region.name}, ${region.state.code}`
-      : region.state.code === "WA"
-        ? `Dementia care homes in ${region.name}, ${region.state.code}`
-        : `${titledNoun} in ${region.name}, ${region.state.code}`;
+  const title = `${titledNoun} in ${region.name}, ${region.state.code}`;
 
   return {
     title,

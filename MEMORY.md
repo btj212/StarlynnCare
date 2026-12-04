@@ -1843,4 +1843,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 **Source:** `scrapers/_cdss_live.py`, `scrapers/ca_status_refresh.py`, `scrapers/ccld_rcfe_ingest.py`,
 `supabase/migrations/0082_license_status_provenance.sql`.
 
+---
+
+## 2026-12-04 — City headings say licensed homes
+
+**Decided:** City H1 topic and collection name are "Licensed homes" in every covered state, including Arizona, Washington, Pennsylvania, and Texas. Those four also use hubNoun "licensed homes". The old list names stay on memoryCareNoun for nearby memory-care copy.
+
+**Why:** The city page loads every publishable home. The publish rule does not require Directed Care, a Washington dementia credential, a Pennsylvania personal-care license, or Texas Alzheimer certification. A Personal Care ALH, a plain Washington ALF, a Pennsylvania nursing home, and an already-publishable Texas Type B home can all appear.
+
+**Source:** `src/lib/city-hub/careSetting.ts`, `src/lib/facility/peerCohort.ts`, `src/lib/facility/productionAllowList.ts`, `src/app/[state]/[city]/page.tsx`.
+
 <!-- New session summaries go above this line -->

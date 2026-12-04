@@ -53,9 +53,9 @@ export function cityHubTitle(
   const candidates =
     code === "AZ"
       ? [
-          `${name}, AZ: ${n} Directed Care Homes — Inspection Records`,
-          `${name}, AZ: ${n} Directed Care Homes`,
-          `${name}, AZ Directed Care: ${n} Homes`,
+          `${name}, AZ: ${n} Licensed Homes — Inspection Records`,
+          `${name}, AZ: ${n} Licensed Homes`,
+          `${name}, AZ: ${n} Homes`,
         ]
       : code === "WA"
         ? [
@@ -160,13 +160,13 @@ export function cityHubMetaDescription(input: {
         : serious
           ? ` ${serious.slice(2)}.`
           : "";
-    text = `Compare ${n} Directed Care homes in ${city} by Arizona inspection record.${cited} No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by Arizona inspection record.${cited} No referral fees.`;
   } else if (code === "WA") {
-    text = `Compare ${n} ${city} assisted living and adult family homes that serve people with dementia, using ${regulatorAbbr} inspection records. No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city}, using ${regulatorAbbr} inspection records. No referral fees.`;
   } else if (code === "PA") {
-    text = `Compare ${n} ${city}-area personal care and assisted living homes by PA DHS inspection record. Independent data, no referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record. Independent data, no referral fees.`;
   } else if (code === "TX") {
-    text = `${n} Alzheimer-certified assisted living facilities in ${city}. HHSC inspection records. No referral fees.`;
+    text = `${n} licensed homes in ${city}. HHSC inspection records. No referral fees.`;
   } else if (code === "CA") {
     const head = `${n} licensed homes in ${city}${aside}. `;
     const fact =
@@ -239,15 +239,15 @@ export function cityDirectAnswer(input: {
     }
     const recentSentence = recent.length > 0 ? ` Over the last 12 months ${recent.join("; ")}.` : "";
     return {
-      q: `How many Directed Care homes are in ${city}, ${st}?`,
-      a: `Arizona lists ${n} Directed Care homes in ${city} with a public inspection record on this page. Licensed for Directed Care: Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). That is the license level — not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more.${recentSentence} StarlynnCare takes no referral fees.`,
+      q: `How many licensed homes are in ${city}, ${st}?`,
+      a: `Arizona lists ${n} licensed homes in ${city} with a public inspection record on this page. Directed Care is one assisted-living license level under A.A.C. R9-10-816. It authorizes memory care services. It is not the only license on this list, and it is not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more.${recentSentence} StarlynnCare takes no referral fees.`,
     };
   }
 
   if (st === "WA") {
     return {
       q: `How do I check a ${city} dementia care community?`,
-      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} ${city} homes that serve residents with dementia, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file. Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`,
+      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} licensed homes in ${city}, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file. Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`,
     };
   }
 
@@ -373,7 +373,7 @@ export function cityFaqExtras(input: {
       },
       {
         q: `How do I check a ${city} home's inspection record?`,
-        a: `Every profile on this page links to AZ Care Check, the ADHS consumer portal. You can also search by name or license number at azcarecheck.azdhs.gov. StarlynnCare lists ${glance.listedCount} ${city} Directed Care homes with a public record${glance.withCitation > 0 ? `; ${glance.withCitation} have at least one citation on file` : ""}.`,
+        a: `Every profile on this page links to AZ Care Check, the ADHS consumer portal. You can also search by name or license number at azcarecheck.azdhs.gov. StarlynnCare lists ${glance.listedCount} licensed homes in ${city} with a public record${glance.withCitation > 0 ? `; ${glance.withCitation} have at least one citation on file` : ""}.`,
       },
     );
   }

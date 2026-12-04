@@ -83,7 +83,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between an ALF and a nursing facility in Texas?`,
       facilityVsNursingA: `Texas ALFs provide non-medical residential care — room, board, ADL assistance, medication administration by trained staff. Nursing facilities (NFs, also called nursing homes or skilled nursing facilities) provide licensed nursing care 24/7 for residents needing IV therapy, complex wound care, or continuous medical management. If your family member needs ongoing skilled medical care, a Texas NF or SNF may be more appropriate than a memory-care ALF.`,
       deficiencyLabel: "HHSC inspection or complaint finding",
-      indexedNoun: "Alzheimer-certified assisted living facilities",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Texas Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Traditional Texas Medicaid does not pay ALF room and board. The <strong>STAR+PLUS</strong> waiver program — Texas Medicaid managed care for elderly and disabled adults — can cover certain personal care and HCBS services in a participating ALF, but room-and-board costs remain the family's responsibility and waitlists exist. Eligibility depends on functional and financial criteria. Each StarlynnCare profile notes Medicaid acceptance where documented in HHSC data. Contact 211 Texas (dial 2-1-1) or the Texas HHSC Aging and Disability Resource Center for current options in ${city}.`,
@@ -119,7 +119,7 @@ function getStateStrings(stateCode: string): StateStrings {
       facilityVsNursingQ: `What's the difference between memory care and a nursing home in Pennsylvania?`,
       facilityVsNursingA: `PA DHS-licensed PCHs and ALRs provide residential personal care and dementia programming. Nursing homes (Skilled Nursing Facilities) are regulated by PA DOH and CMS, provide 24-hour licensed nursing, and operate under a separate inspection framework. If your family member needs continuous skilled nursing, wound care, or IV therapy, a nursing facility may be more appropriate.`,
       deficiencyLabel: "severe finding (PA DHS severity ≥ 3, including substantiated abuse)",
-      indexedNoun: "personal care and assisted living homes",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Pennsylvania Medicaid cover memory care in ${city}?`,
       medicaidA: (city) =>
         `Pennsylvania Medicaid (Medical Assistance) does not pay room and board in a PCH or ALR. MA can fund personal care services through HealthChoices managed care organizations for eligible residents, but not the daily base rate. Nursing homes certified for Medicaid do accept MA for clinical care and room and board. Each StarlynnCare profile notes payment acceptance where documented. Contact your county Area Agency on Aging for options in ${city}.`,
@@ -203,14 +203,14 @@ function getStateStrings(stateCode: string): StateStrings {
     return {
       costRange: (city, isCounty) =>
         isCounty
-          ? `Listed prices for Directed Care homes across ${city} typically run ${formatCostRange("AZ", "county")} a month where a price is published. That is a listed price, not a quote.`
-          : `Listed prices for Directed Care homes in ${city} typically run ${formatCostRange("AZ", "city")} a month where a price is published. Ask each home for its current rate.`,
+          ? `Listed prices for licensed homes across ${city} typically run ${formatCostRange("AZ", "county")} a month where a price is published. That is a listed price, not a quote.`
+          : `Listed prices for licensed homes in ${city} typically run ${formatCostRange("AZ", "city")} a month where a price is published. Ask each home for its current rate.`,
       licenseQ: `What is Directed Care in Arizona?`,
       licenseA: `Arizona licenses assisted living as homes (ALH, up to 10 residents) or centers (ALC, 11 or more) at one of three care levels. Licensed for Directed Care means Arizona authorizes the home to provide memory care services under <strong>A.A.C. R9-10-816</strong> — policies, wandering safeguards, a medical-practitioner evaluation, and eight hours of staff training. HB2764 (Laws 2024, Ch. 100) told ADHS to write those standards for Directed Care homes; it did not create a separate Memory Care subclass. Authorization is not a claim that a given home runs a dedicated secured unit. See <a href="${azLicenseUrl}" class="text-teal underline underline-offset-4">Arizona memory care licensing</a>.`,
       facilityVsNursingQ: `What's the difference between Directed Care and a nursing home in Arizona?`,
       facilityVsNursingA: `Directed Care ALHs and ALCs provide residential personal care and supervision for people who need help with daily decisions, including many with dementia. Nursing homes are CMS-certified and provide 24-hour licensed nursing. If your family member needs IV medications, complex wound care, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "A.A.C. R9-10 deficiency finding",
-      indexedNoun: "Directed Care homes",
+      indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does ALTCS cover Directed Care in ${city}?`,
       medicaidA: (city) =>
         `Arizona Long Term Care System (ALTCS) can fund residential care in a Directed Care ALH or ALC for eligible residents through contracted managed care organizations. Not every ${city} home accepts ALTCS. Ask the home about contract status, and contact AHCCCS for eligibility.`,

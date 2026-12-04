@@ -27,6 +27,9 @@ import {
 import { quoteHomesOnPage } from "../src/lib/city-hub/dedupe.ts";
 import { homesForCityIndex } from "../src/lib/facility/hubPreview.ts";
 import { cityHubPageExists, facilityListedOnHub } from "../src/lib/seo/indexability.ts";
+import { eligibleUnderNewGate, type GateHome } from "../src/lib/facility/peerCohort.ts";
+import { listingBucket } from "../src/lib/facility/productionAllowList.ts";
+import { azDirectedCareLicense } from "../src/lib/facility/azDirectedCare.ts";
 import { memoryCareBasis } from "../src/lib/facility/memoryCareBasis.ts";
 import type { CityHubGlance } from "../src/lib/city-hub/stats.ts";
 import { findingsCopy } from "../src/lib/city-hub/findings.ts";
@@ -145,7 +148,8 @@ assert.match(title, /145/);
 assert.doesNotMatch(title, /169/);
 assert.ok(title.length <= 60, title);
 assert.match(cityHubH1(mesa, 145), /145/);
-assert.match(cityHubH1(mesa, 145), /Directed Care/);
+assert.match(cityHubH1(mesa, 145), /Licensed homes/);
+assert.doesNotMatch(cityHubH1(mesa, 145), /Directed Care/);
 const meta = cityHubMetaDescription({
   region: mesa,
   listedCount: 145,
@@ -154,7 +158,8 @@ const meta = cityHubMetaDescription({
   regulatorAbbr: "ADHS",
 });
 assert.match(meta, /145/);
-assert.match(meta, /Directed Care/);
+assert.match(meta, /licensed homes/);
+assert.doesNotMatch(meta, /Directed Care/);
 assert.doesNotMatch(meta, /licensed memory care/);
 
 const paAbuse = paFormatSeverityTag({
@@ -189,7 +194,7 @@ const sanDiego = city("CA", "san-diego", "San Diego", "california", "California"
 assert.equal(cityHubTitle(sanDiego, 23), "San Diego, CA: Inspection Records for 23 Licensed Homes");
 assert.equal(
   cityHubH1(sanDiego, 23),
-  "Memory care in San Diego, CA: state inspection records for 23 homes",
+  "Licensed homes in San Diego, CA: state inspection records for 23 homes",
 );
 
 const stPaul = city("MN", "st-paul", "St. Paul", "minnesota", "Minnesota");
@@ -201,7 +206,7 @@ assert.equal(
 assert.doesNotMatch(cityHubTitle(stPaul, 20, { dementiaLicenseCount: 18 }), /\b18\b/);
 assert.equal(
   cityHubH1(stPaul, 20, 18),
-  "Memory care in St. Paul, MN: state inspection records for 20 homes",
+  "Licensed homes in St. Paul, MN: state inspection records for 20 homes",
 );
 assert.doesNotMatch(cityHubH1(stPaul, 20, 18), /\b18\b/);
 assert.match(
@@ -771,8 +776,12 @@ assert.equal(
   careSettingCopy("MO").memoryCareNoun,
   "DHSS-licensed assisted living and residential care homes",
 );
-assert.equal(careSettingCopy("AZ").hubNoun, "Directed Care homes");
-assert.equal(careSettingCopy("AZ").memoryCareNoun, undefined);
+assert.equal(careSettingCopy("AZ").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("AZ").memoryCareNoun, "Directed Care homes");
+assert.equal(careSettingCopy("AZ").h1Topic, "Licensed homes");
+assert.equal(careSettingCopy("WA").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("PA").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("TX").hubNoun, "licensed homes");
 assert.equal(careSettingCopy("CO").hubNoun, "licensed homes");
 assert.equal(careSettingCopy("CO").memoryCareNoun, "memory care facilities");
 assert.equal(careSettingCopy("CO").facilityNoun, "licensed home");
@@ -786,12 +795,12 @@ assert.equal(
 assert.doesNotMatch(cityHubH1(denver, 40, 6), /Memory care|\b6\b/);
 assert.equal(
   cityHubH1(oakland, 26, 10),
-  "Memory care in Oakland, CA: state inspection records for 26 homes",
+  "Licensed homes in Oakland, CA: state inspection records for 26 homes",
 );
 assert.doesNotMatch(cityHubH1(oakland, 26, 10), /\b10\b/);
 assert.equal(
   cityHubH1(portland, 334, 17),
-  "Memory care in Portland, OR: state inspection records for 334 homes",
+  "Licensed homes in Portland, OR: state inspection records for 334 homes",
 );
 assert.doesNotMatch(cityHubH1(portland, 334, 17), /\b17\b/);
 assert.equal(
@@ -887,7 +896,7 @@ assert.match(
 // Arizona, Washington, and Pennsylvania already led with the listed count.
 assert.equal(
   cityHubTitle(mesa, 145, { memoryCareCount: 10 }),
-  "Mesa, AZ: 145 Directed Care Homes — Inspection Records",
+  "Mesa, AZ: 145 Licensed Homes — Inspection Records",
 );
 assert.doesNotMatch(cityHubTitle(mesa, 145, { memoryCareCount: 10 }), /\b10\b/);
 const seattle = city("WA", "seattle", "Seattle", "washington", "Washington");
@@ -1070,5 +1079,127 @@ assert.match(
   orFaqs.find((pair) => pair.q.startsWith("How does"))?.a ?? "",
   /does not publish letter grades/,
 );
+
+const chicago = city("IL", "chicago", "Chicago", "illinois", "Illinois");
+const provo = city("UT", "provo", "Provo", "utah", "Utah");
+for (const sample of [
+  { region: oakland, n: 26, mc: 10, collection: "Licensed homes in Oakland" },
+  { region: portland, n: 334, mc: 17, collection: "Licensed homes in Portland" },
+  { region: joplin, n: 8, mc: 3, collection: "Licensed homes in Joplin" },
+  { region: stPaul, n: 20, mc: 4, collection: "Licensed homes in St. Paul" },
+  { region: chicago, n: 40, mc: 9, collection: "Licensed homes in Chicago" },
+  { region: provo, n: 9, mc: 2, collection: "Licensed homes in Provo" },
+]) {
+  const setting = careSettingCopy(sample.region.state.code);
+  assert.equal(setting.h1Topic, "Licensed homes");
+  assert.equal(setting.collectionName(sample.region.name), sample.collection);
+  assert.equal(
+    cityHubH1(sample.region, sample.n, sample.mc),
+    `Licensed homes in ${sample.region.name}, ${sample.region.state.code}: state inspection records for ${sample.n} homes`,
+  );
+  assert.doesNotMatch(cityHubH1(sample.region, sample.n, sample.mc), /Memory care/);
+}
+
+// The city page selects publishable homes. facilityListedOnHub does not
+// read license type. quoteHomesOnPage only collapses same-name Pennsylvania
+// rows. A home the publish rule would keep is on the city list.
+function cityListKeeps(home: GateHome): boolean {
+  const onHub = facilityListedOnHub({
+    stateCode: home.stateCode,
+    beds: home.beds,
+    deficiencyCount: 0,
+    inspectionCount: home.inspectionCount ?? 1,
+  });
+  const printed = quoteHomesOnPage(
+    [
+      {
+        id: home.id,
+        name: home.name ?? "Fixture Home",
+        inspections: home.inspectionCount ?? 1,
+        total_citations: 0,
+      },
+    ],
+    home.stateCode,
+  );
+  return onHub && eligibleUnderNewGate(home) && printed.length === 1;
+}
+
+function listedFixture(patch: Partial<GateHome> & Pick<GateHome, "stateCode">): GateHome {
+  return {
+    id: `fixture-${patch.stateCode}`,
+    beds: 20,
+    servesMemoryCare: false,
+    licenseStatus: "LICENSED",
+    mcReviewStatus: null,
+    fresh: true,
+    publishable: false,
+    passesValue: true,
+    inspectionCount: 1,
+    name: "Fixture Home",
+    ...patch,
+  };
+}
+
+// Personal Care is an assisted-living level, not Directed Care. The publish
+// rule keys on ALH/ALC, so this home is listed and the heading cannot say
+// the list is Directed Care.
+const azPersonalCare = listedFixture({
+  stateCode: "AZ",
+  licenseType: "Assisted Living Home",
+  name: "Mesa Personal Care Home",
+});
+assert.equal(azDirectedCareLicense("Personal Care"), false);
+assert.equal(listingBucket(azPersonalCare), "elder");
+assert.equal(cityListKeeps(azPersonalCare), true);
+assert.equal(careSettingCopy("AZ").hubNoun, "licensed homes");
+assert.equal(careSettingCopy("AZ").h1Topic, "Licensed homes");
+assert.equal(careSettingCopy("AZ").collectionName("Mesa"), "Licensed homes in Mesa");
+
+// A Washington ALF with no dementia credential is still an elder-care license.
+const waPlainAlf = listedFixture({
+  stateCode: "WA",
+  licenseType: "ALF",
+  waFacilityType: "ALF",
+  name: "Seattle Assisted Living",
+});
+assert.equal(listingBucket(waPlainAlf), "elder");
+assert.equal(cityListKeeps(waPlainAlf), true);
+assert.equal(careSettingCopy("WA").h1Topic, "Licensed homes");
+assert.equal(careSettingCopy("WA").collectionName("Seattle"), "Licensed homes in Seattle");
+
+// A Pennsylvania nursing home is publishable and is not personal care or
+// assisted living.
+const paNursing = listedFixture({
+  stateCode: "PA",
+  licenseType: "NF",
+  facilityType: "Nursing Home",
+  name: "Erie Nursing Home",
+});
+assert.equal(listingBucket(paNursing), "nursing");
+assert.equal(cityListKeeps(paNursing), true);
+assert.equal(careSettingCopy("PA").h1Topic, "Licensed homes");
+assert.equal(careSettingCopy("PA").collectionName("Erie"), "Licensed homes in Erie");
+
+// Texas publishable is not recomputed from Alzheimer certification. A home
+// that is already publishable stays on the list with a plain Type B license.
+const txPlain = listedFixture({
+  stateCode: "TX",
+  publishable: true,
+  licenseType: "TYPE B",
+  name: "Houston Type B",
+});
+assert.equal(listingBucket(txPlain), "out");
+assert.equal(cityListKeeps(txPlain), true);
+assert.equal(careSettingCopy("TX").h1Topic, "Licensed homes");
+assert.equal(careSettingCopy("TX").collectionName("Houston"), "Licensed homes in Houston");
+
+// A license outside the elder and nursing buckets stays off the list.
+const azOut = listedFixture({
+  stateCode: "AZ",
+  licenseType: "Adult Day Health",
+  name: "Mesa Day Program",
+});
+assert.equal(listingBucket(azOut), "out");
+assert.equal(cityListKeeps(azOut), false);
 
 console.log("city hub accuracy checks passed");
