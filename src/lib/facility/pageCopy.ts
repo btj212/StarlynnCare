@@ -95,14 +95,12 @@ export function facilityPageNoun(input: {
   if (input.basisRecorded) {
     if (code === "AZ") return "Directed Care licensed home";
     if (code === "WA") return "licensed home that may serve residents with dementia";
-    if (code === "PA") return "licensed personal care or assisted living home";
     return "licensed memory care home";
   }
   if (code === "CA") return "state-licensed residential care home for the elderly (RCFE)";
   if (ASSISTED_LIVING_NOUN.has(code)) return "state-licensed assisted living home";
   if (code === "AZ") return "licensed home";
-  if (code === "WA") return "licensed home that may serve residents with dementia";
-  if (code === "PA") return "licensed personal care or assisted living home";
+  if (code === "WA" || code === "PA") return "licensed home";
   if (code === "TX") return "state-licensed assisted living facility";
   if (code === "OR") return "state-licensed residential care home";
   if (code === "MO") return "state-licensed assisted living or residential care home";

@@ -1,11 +1,14 @@
 import type { Region } from "@/lib/regions";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { formatCostRange } from "@/lib/content/stateCostBands";
+import { memoryCareCountClause } from "@/lib/city-hub/copy";
 
 export interface CityFaqInputs {
   totalCount: number;
   /** Facilities with at least one serious finding in indexed data */
   facilitiesWithDeficiency: number;
+  /** Memory-care homes on the same list. Omitted when the page has no count. */
+  memoryCareCount?: number;
 }
 
 export interface FaqPair {
@@ -133,7 +136,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `Memory care across ${city} typically runs ${formatCostRange("IL", "county")} for an IDPH-licensed Assisted Living Establishment with a confirmed dementia or memory care focus. Rates vary by room type and care level.`
           : `Memory care in ${city} typically runs ${formatCostRange("IL", "city")} for an IDPH-regulated ALE or Shared Housing Establishment with dementia-specific programming.`,
       licenseQ: `What makes a facility "memory care" in Illinois?`,
-      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) under IDPH 77 Ill. Adm. Code Part 295. StarlynnCare indexes only facilities with a confirmed memory care or dementia focus — identified by name keywords or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
+      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) under IDPH 77 Ill. Adm. Code Part 295. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
       facilityVsNursingQ: `What's the difference between an ALE and a nursing home in Illinois?`,
       facilityVsNursingA: `Illinois ALEs and SHEs provide residential personal care in a community setting. Skilled nursing facilities are regulated by IDPH and CMS under a separate framework, with 24-hour licensed nursing for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "Type 1, 2, or 3 violation",
@@ -243,6 +246,19 @@ function getStateStrings(stateCode: string): StateStrings {
  * Q&A pairs for city/county hub pages — state-aware.
  * Matches the visible FAQ section and FAQPage JSON-LD.
  */
+function illinoisListSentence(
+  stateCode: string,
+  answer: string,
+  listedCount: number,
+  memoryCareCount: number | undefined,
+): string {
+  if (stateCode.toUpperCase() !== "IL" || listedCount <= 0 || memoryCareCount == null) return answer;
+  const count = memoryCareCountClause(stateCode, memoryCareCount)
+    ? `${listedCount} licensed homes are on this page, including ${memoryCareCount} with memory care on record.`
+    : `${listedCount} licensed homes are on this page.`;
+  return `${answer} ${count}`;
+}
+
 export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] {
   const { totalCount, facilitiesWithDeficiency } = inputs;
   const severePct = pct(facilitiesWithDeficiency, totalCount);
@@ -268,7 +284,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
     },
     {
       q: s.licenseQ,
-      a: s.licenseA,
+      a: illinoisListSentence(stateCode, s.licenseA, totalCount, inputs.memoryCareCount),
     },
     {
       q: s.facilityVsNursingQ,

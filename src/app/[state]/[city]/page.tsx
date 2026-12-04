@@ -734,6 +734,7 @@ export default async function RegionPage({ params }: PageProps) {
         ...buildCityFaqs(region, {
           totalCount: listedCount,
           facilitiesWithDeficiency: facilitiesWithSeriousDef,
+          memoryCareCount,
         }),
       ];
 

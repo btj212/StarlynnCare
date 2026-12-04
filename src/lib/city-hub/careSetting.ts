@@ -34,7 +34,7 @@ export type CareSettingCopy = {
    * names every listed home, so that sentence keeps its old meaning.
    */
   memoryCareNoun?: string;
-  /** Singular, for a facility sentence. */
+  /** Singular noun for any home on the full listed set. */
   facilityNoun: string;
   /** H1 topic: "Licensed homes in Mesa, AZ" */
   h1Topic: string;
@@ -42,7 +42,7 @@ export type CareSettingCopy = {
   collectionName: (cityName: string) => string;
   /** One-line license explainer for the answer box. */
   licenseExplainer: string;
-  /** Peer-set phrase for rank copy: "Arizona Directed Care", "California memory care". */
+  /** Name of the overall peer cohort: every licensed home in the size band. */
   peerSet: string;
 };
 
@@ -53,12 +53,12 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "Directed Care homes",
-      facilityNoun: "Directed Care licensed home",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Directed Care is an Arizona assisted-living license level under A.A.C. R9-10-816. It authorizes memory care services. It is not a separate Memory Care subclass, and it is not the only license on this list.",
-      peerSet: "Arizona Directed Care",
+      peerSet: "Arizona licensed homes",
     };
   }
 
@@ -66,12 +66,12 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "homes that serve people with dementia",
-      facilityNoun: "licensed home that may serve residents with dementia",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Washington DSHS inspects assisted living facilities and adult family homes. A Specialized Dementia Care contract is a separate Medicaid dementia-care signal, not the default license.",
-      peerSet: "Washington assisted living",
+      peerSet: "Washington licensed homes",
     };
   }
 
@@ -79,7 +79,7 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "personal care and assisted living homes",
-      facilityNoun: "licensed personal care or assisted living home",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
@@ -92,12 +92,12 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "Alzheimer-certified assisted living facilities",
-      facilityNoun: "Alzheimer-certified assisted living facility",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Texas Alzheimer certification is an HHSC credential on a Type A or Type B assisted living license. A listed home can hold an assisted living license without that certification.",
-      peerSet: "Texas Alzheimer-certified assisted living",
+      peerSet: "Texas licensed homes",
     };
   }
 
@@ -110,7 +110,7 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Colorado does not issue a separate memory-care license. Assisted living citations are CDPHE Level A–E; nursing homes use CMS F-tags.",
-      peerSet: "Colorado memory care",
+      peerSet: "Colorado licensed homes",
     };
   }
 
@@ -118,19 +118,19 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "memory care endorsed homes",
-      facilityNoun: "Oregon memory care endorsed home",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Oregon homes here hold a DHS Memory Care Endorsement under ORS 443.886. Most are licensed as residential care facilities (RCF); some are assisted living (ALF) or nursing facilities (NF).",
-      peerSet: "Oregon memory care",
+      peerSet: "Oregon licensed homes",
     };
   }
 
   if (code === "MN") {
     return {
       hubNoun: "assisted living homes",
-      facilityNoun: "Minnesota assisted living home",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
@@ -143,12 +143,12 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "DHSS-licensed assisted living and residential care homes",
-      facilityNoun: "Missouri ALF or RCF",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Missouri homes here are licensed as assisted living or residential care facilities by DHSS under 19 CSR 30. There is no separate memory-care license.",
-      peerSet: "Missouri assisted living",
+      peerSet: "Missouri licensed homes",
     };
   }
 
@@ -156,30 +156,30 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     return {
       hubNoun: "licensed homes",
       memoryCareNoun: "licensed memory care facilities",
-      facilityNoun: "CDSS-licensed RCFE",
+      facilityNoun: "licensed home",
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Memory care in California is provided by licensed Residential Care Facilities for the Elderly (RCFEs), inspected by CDSS Community Care Licensing.",
-      peerSet: "California memory care",
+      peerSet: "California licensed homes",
     };
   }
 
   return {
     hubNoun: "licensed homes",
     memoryCareNoun: "licensed memory care facilities",
-    facilityNoun: "licensed memory care home",
+    facilityNoun: "licensed home",
     h1Topic: "Licensed homes",
     collectionName: (city) => `Licensed homes in ${city}`,
     licenseExplainer: "Homes here are listed from the state license file for dementia care.",
-    peerSet: "memory care",
+    peerSet: "licensed homes",
   };
 }
 
-/** Rank / SERP phrase: "Arizona Directed Care", "California memory care". */
+/** Overall peer cohort. The memory-care layer has its own sentence in peerCohort.ts. */
 export function peerSetPhrase(stateCode: string, stateName: string): string {
   const setting = careSettingCopy(stateCode);
-  return setting.peerSet === "memory care" ? `${stateName} memory care` : setting.peerSet;
+  return setting.peerSet === "licensed homes" ? `${stateName} licensed homes` : setting.peerSet;
 }
 
 /** True when a list/profile may print a "Memory care" chip. */

@@ -13,6 +13,7 @@ import {
   cityDirectAnswer,
   cityGlanceStats,
   cityFaqExtras,
+  memoryCareCountClause,
   EXCLUDED_HOMES_FOOTNOTE,
 } from "../src/lib/city-hub/copy.ts";
 import {
@@ -23,6 +24,7 @@ import {
   cityHubSectionId,
   listCareChip,
   listedInMemoryCareGroup,
+  peerSetPhrase,
 } from "../src/lib/city-hub/careSetting.ts";
 import { quoteHomesOnPage } from "../src/lib/city-hub/dedupe.ts";
 import { homesForCityIndex } from "../src/lib/facility/hubPreview.ts";
@@ -30,6 +32,7 @@ import { cityHubPageExists, facilityListedOnHub } from "../src/lib/seo/indexabil
 import { eligibleUnderNewGate, type GateHome } from "../src/lib/facility/peerCohort.ts";
 import { listingBucket } from "../src/lib/facility/productionAllowList.ts";
 import { azDirectedCareLicense } from "../src/lib/facility/azDirectedCare.ts";
+import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
 import { memoryCareBasis } from "../src/lib/facility/memoryCareBasis.ts";
 import type { CityHubGlance } from "../src/lib/city-hub/stats.ts";
 import { findingsCopy } from "../src/lib/city-hub/findings.ts";
@@ -1201,5 +1204,50 @@ const azOut = listedFixture({
 });
 assert.equal(listingBucket(azOut), "out");
 assert.equal(cityListKeeps(azOut), false);
+
+for (const code of ["AZ", "WA", "PA", "TX", "CA", "OR", "MO", "MN", "IL", "UT", "CO"]) {
+  assert.equal(careSettingCopy(code).facilityNoun, "licensed home", code);
+}
+assert.equal(peerSetPhrase("AZ", "Arizona"), "Arizona licensed homes");
+assert.equal(peerSetPhrase("WA", "Washington"), "Washington licensed homes");
+assert.equal(peerSetPhrase("TX", "Texas"), "Texas licensed homes");
+assert.equal(peerSetPhrase("CA", "California"), "California licensed homes");
+assert.equal(peerSetPhrase("OR", "Oregon"), "Oregon licensed homes");
+assert.equal(peerSetPhrase("CO", "Colorado"), "Colorado licensed homes");
+assert.equal(peerSetPhrase("MO", "Missouri"), "Missouri licensed homes");
+assert.equal(peerSetPhrase("IL", "Illinois"), "Illinois licensed homes");
+assert.equal(peerSetPhrase("UT", "Utah"), "Utah licensed homes");
+assert.equal(peerSetPhrase("PA", "Pennsylvania"), "Pennsylvania personal care and assisted living");
+assert.equal(peerSetPhrase("MN", "Minnesota"), "Minnesota assisted living");
+assert.equal(memoryCareCountClause("IL", 9), true);
+assert.equal(memoryCareCountClause("IL", 0), false);
+assert.equal(memoryCareCountClause("AZ", 9), false);
+
+const chicagoLicense = buildCityFaqs(chicago, {
+  totalCount: 40,
+  facilitiesWithDeficiency: 2,
+  memoryCareCount: 9,
+}).find((pair) => pair.q.includes("Illinois"));
+assert.match(chicagoLicense?.a ?? "", /every licensed home we hold records for/);
+assert.match(chicagoLicense?.a ?? "", /including 9 with memory care on record/);
+assert.doesNotMatch(chicagoLicense?.a ?? "", /indexes only|confirmed memory care or dementia focus/);
+const chicagoNone = buildCityFaqs(chicago, {
+  totalCount: 40,
+  facilitiesWithDeficiency: 0,
+  memoryCareCount: 0,
+}).find((pair) => pair.q.includes("Illinois"));
+assert.match(chicagoNone?.a ?? "", /40 licensed homes are on this page/);
+assert.doesNotMatch(chicagoNone?.a ?? "", /memory care on record|indexes only|\b0\b/);
+
+assert.equal(facilityPageNoun({ stateCode: "AZ", basisRecorded: true }), "Directed Care licensed home");
+assert.equal(facilityPageNoun({ stateCode: "AZ", basisRecorded: false }), "licensed home");
+assert.equal(
+  facilityPageNoun({ stateCode: "WA", basisRecorded: true }),
+  "licensed home that may serve residents with dementia",
+);
+assert.equal(facilityPageNoun({ stateCode: "WA", basisRecorded: false }), "licensed home");
+assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: false }), "licensed home");
+assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: true }), "licensed memory care home");
+assert.equal(facilityPageNoun({ stateCode: "TX", basisRecorded: true }), "licensed memory care home");
 
 console.log("city hub accuracy checks passed");

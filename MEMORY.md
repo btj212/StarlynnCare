@@ -74,8 +74,6 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy and the city collection list only. No database write.
 
->>>>>>> e02fcca (Count listed homes in every city H1.)
-
 ---
 
 ## 2026-12-04 — Colorado headings name licensed homes, and the excluded-homes note covers only some small Arizona homes
@@ -1852,5 +1850,15 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 **Why:** The city page loads every publishable home. The publish rule does not require Directed Care, a Washington dementia credential, a Pennsylvania personal-care license, or Texas Alzheimer certification. A Personal Care ALH, a plain Washington ALF, a Pennsylvania nursing home, and an already-publishable Texas Type B home can all appear.
 
 **Source:** `src/lib/city-hub/careSetting.ts`, `src/lib/facility/peerCohort.ts`, `src/lib/facility/productionAllowList.ts`, `src/app/[state]/[city]/page.tsx`.
+
+---
+
+## 2026-12-04 — City list nouns stay licensed homes
+
+**Decided:** `facilityNoun` is "licensed home" for every state, because the state facilities sentence applies it to every publishable home. A specialty noun stays on a profile only after that home's credential is recorded (Arizona Directed Care, a Washington dementia designation, or any other recorded memory-care basis). The overall peer label matches the elder cohort in `peerCohort.ts`: licensed homes, except Pennsylvania (personal care and assisted living) and Minnesota (assisted living), whose elder buckets are those licenses. The memory-care layer sentence is unchanged.
+
+**Why:** The Illinois FAQ said the index was memory-care only. The publish rule lists every licensed home, and the memory-care count is the same clause as the city lede.
+
+**Source:** `src/lib/content/cityFaqs.ts`, `src/lib/city-hub/careSetting.ts`, `src/lib/facility/pageCopy.ts`, `src/lib/facility/peerCohort.ts`.
 
 <!-- New session summaries go above this line -->

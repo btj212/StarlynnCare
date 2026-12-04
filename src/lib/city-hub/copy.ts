@@ -88,14 +88,18 @@ export function cityHubTitle(
  */
 const NO_MEMORY_CARE_CLAUSE = new Set(["AZ", "WA", "PA", "TX"]);
 
+/** True when a city sentence may name the memory-care count. Zero stays unstated. */
+export function memoryCareCountClause(stateCode: string, memoryCareCount: number): boolean {
+  return memoryCareCount > 0 && !NO_MEMORY_CARE_CLAUSE.has(stateCode.toUpperCase());
+}
+
 export function cityHubLede(
   listedCount: number,
   memoryCareCount: number,
   regulatorAbbr: string,
   stateCode = "",
 ): string {
-  const withClause =
-    memoryCareCount > 0 && !NO_MEMORY_CARE_CLAUSE.has(stateCode.toUpperCase());
+  const withClause = memoryCareCountClause(stateCode, memoryCareCount);
   const count =
     listedCount <= 0
       ? ""

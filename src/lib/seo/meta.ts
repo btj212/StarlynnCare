@@ -709,16 +709,11 @@ export function buildFacilityDirectAnswer(input: {
     record = `${input.inspectionCount} ${input.regulatorAbbr} ${input.inspectionCount === 1 ? "inspection" : "inspections"} and ${input.citationCount} ${input.citationCount === 1 ? "citation" : "citations"} are on file from the last 3 years.`;
   }
 
+  const arizona = input.stateCode === "AZ" || input.stateName === "Arizona";
   const legacyNoun =
-    input.stateCode === "AZ" || input.stateName === "Arizona"
-      ? input.azLicenseLevel != null && !azDirectedCareLicense(input.azLicenseLevel)
-        ? "licensed home"
-        : "Directed Care licensed home"
-      : input.stateCode === "WA" || input.stateName === "Washington"
-        ? "licensed home that may serve residents with dementia"
-        : input.stateCode === "PA" || input.stateName === "Pennsylvania"
-          ? "licensed personal care or assisted living home"
-          : "licensed memory care home";
+    arizona && azDirectedCareLicense(input.azLicenseLevel)
+      ? "Directed Care licensed home"
+      : "licensed home";
   const noun =
     input.facilityNoun ??
     (input.basisRecorded == null
