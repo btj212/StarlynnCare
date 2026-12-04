@@ -210,7 +210,7 @@ export default function CrisisPlaybookPage() {
               {
                 n: "04",
                 q: "Is this facility currently under a compliance agreement or corrective action plan with the state?",
-                a: "Look this up yourself on the state regulator's portal before the tour. A facility with a recent Type A finding is a different record than one with no recent Type A finding.",
+                a: "Look this up yourself on the state regulator's portal before the tour. Compare what each record shows, including any recent Type A finding.",
               },
               {
                 n: "05",

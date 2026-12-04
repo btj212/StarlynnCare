@@ -80,7 +80,7 @@ export async function generateMetadata({
   const dataDriven =
     facilityCount > 0
       ? state.code === "CO"
-        ? `${facilityCount} memory care facilities across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not compared as one list.`
+        ? `${facilityCount} memory care facilities across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`
         : state.code === "AZ"
         ? `${facilityCount} Directed Care licensed homes across ${state.name} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
         : state.code === "WA"
@@ -96,7 +96,7 @@ export async function generateMetadata({
     OR: `Oregon DHS inspection records for every Memory Care Endorsed ALF and RCF across Oregon — sourced from the DHS LTC Licensing portal.`,
     WA: `DSHS inspection and investigation records for Washington assisted living facilities and adult family homes that serve people with dementia — sourced from the DSHS ALF Reports portal. A Specialized Dementia Care contract is labeled when DSHS records it.`,
     MN: `MDH inspection records for every licensed Assisted Living Facility with Dementia Care across Minnesota — sourced from the MN Department of Health.`,
-    CO: `CDPHE assisted-living records and CMS nursing-home surveys for Colorado. The two care settings are not compared as one list, and CDPHE does not publish a memory-care roster.`,
+    CO: `CDPHE assisted-living records and CMS nursing-home surveys for Colorado. The two care settings are not ranked together, and CDPHE does not publish a memory-care roster.`,
   };
   const desc = clipMetaDescription(
     dataDriven ??

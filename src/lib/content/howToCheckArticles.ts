@@ -25,8 +25,8 @@ export type HowToArticle = {
 };
 
 const CLEAN_RECORD: FaqPair = {
-  q: "Does a clean inspection record mean a home is safe?",
-  a: "No. An inspection records what the state found on the day it looked. Read the newest report, check whether later visits followed a complaint, and visit the home yourself.",
+  q: "Does one inspection mean a home is safe?",
+  a: "No. An inspection records what the state found on the day it looked. Compare what each record shows, including the newest report and whether later visits followed a complaint, and visit the home yourself.",
 };
 
 export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
@@ -193,7 +193,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
       },
       {
         q: "Is a DSHS dementia-care contract a quality rating?",
-        a: "No. It is a contract to serve residents with dementia. It does not grade the home.",
+        a: "No. It is a contract to serve residents with dementia. It does not assess the home's inspection record.",
       },
       CLEAN_RECORD,
     ],
@@ -230,7 +230,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
       },
       {
         q: "Does a memory care endorsement mean the home passed inspection?",
-        a: "No. The endorsement is the permission a home must have before it advertises memory care. It is not a grade.",
+        a: "No. The endorsement is the permission a home must have before it advertises memory care. It is not an inspection finding.",
       },
       {
         q: "What does the red tag on an Oregon profile mean?",

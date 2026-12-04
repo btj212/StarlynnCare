@@ -3,6 +3,9 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { HomeSampleFacilityCard } from "../src/components/home/HomeSampleFacilityCard.tsx";
 import { comparisonFieldsFromSnapshot } from "../src/components/home/homeSampleFacilityTypes.ts";
+import { FacilityPeerRank } from "../src/components/facility/profile/FacilityPeerRank.tsx";
+import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile.ts";
+import { snapshotForProfile } from "../src/lib/facility/snapshotPublic.ts";
 import { assembleTitleCitations } from "../src/lib/facility/titleCitations.ts";
 import {
   buildFacilityDescription,
@@ -13,7 +16,8 @@ import {
   buildFacilityTitle,
   buildStateHubTitle,
 } from "../src/lib/seo/meta.ts";
-import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
+import { buildFacilityFaqPairs, buildLocalBusinessForFacility } from "../src/lib/seo/schema.ts";
+import type { Facility } from "../src/lib/types.ts";
 import { displayCityName } from "../src/lib/resolveListingRegion.ts";
 import { facilityDisplayName } from "../src/lib/facility/aliases.ts";
 import { pickNearbyFacilities, type NearbyHome } from "../src/lib/facility/nearbyFacilities.ts";
@@ -551,6 +555,93 @@ assert.equal(thinJson.includes('"percentile"'), false);
 assert.equal(/_pct"/.test(thinJson), false);
 assert.equal(thinFields.severityValue, null);
 assert.equal(thinFields.peerFigureMissing, true);
+
+function assertNoRankKeys(label: string, value: unknown) {
+  const json = JSON.stringify(value);
+  assert.equal(json.includes('"grade"'), false, label);
+  assert.equal(json.includes('"composite"'), false, label);
+  assert.equal(json.includes('"percentile"'), false, label);
+  assert.equal(/_pct"/.test(json), false, label);
+}
+
+const profileSnap = {
+  has_inspections: true,
+  peer_set: { n: 12, fallback_level: 1, definition: "test" },
+  grade: { letter: "A−", composite_percentile: 85 },
+  sev_pct: 70,
+  metrics: {
+    severity: { value: 0.4, percentile: 70, peer_median: 0.5, sev_pct: 70 },
+    repeats: { value: 0.1, percentile: null, peer_median: 0.2 },
+    frequency: { value: 1.2, percentile: 55, peer_median: 1.0 },
+    trajectory: { value: 0, percentile: 40, peer_median: 0 },
+  },
+  memory_care_metrics: {
+    severity: { value: 0.2, percentile: 80, peer_median: 0.3 },
+    repeats: { value: 0, percentile: 100, peer_median: 0 },
+    frequency: { value: 1, percentile: 10, peer_median: 1 },
+    trajectory: { value: 0, percentile: 40, peer_median: 0 },
+  },
+};
+const publicSnap = snapshotForProfile(profileSnap);
+assertNoRankKeys("facility snapshot", publicSnap);
+assert.equal(publicSnap.metrics.severity.value, 0.4);
+assert.equal(publicSnap.metrics.severity.peer_median, 0.5);
+assert.equal(publicSnap.metrics.severity.figureMissing, false);
+assert.equal(publicSnap.metrics.repeats.figureMissing, true);
+assert.equal(publicSnap.memory_care_metrics.repeats.figureMissing, false);
+assert.equal("percentile" in publicSnap.metrics.severity, false);
+assert.equal("grade" in publicSnap, false);
+
+const facilityProfile = {
+  facility: { care_category: "alf_memory_care", beds: 20, state_code: "CA" },
+  state: { code: "CA", name: "California", slug: "california" },
+  cfg: { agencyLong: "CDSS CCLD", agencyShort: "CDSS", inspectionWindowMonths: 36 },
+  inspections: [],
+  totals: { inspections: 0 },
+  hiddenOlderCount: 0,
+  gateInspections: [],
+  snapshot: publicSnap,
+} as FacilityProfile;
+const peerHtml = renderToStaticMarkup(
+  createElement(FacilityPeerRank, { profile: facilityProfile }),
+);
+assert.match(peerHtml, /0\.40/);
+assert.match(peerHtml, /No peer comparison/);
+assert.doesNotMatch(peerHtml, /percentile|composite|\b70\b|A−|A-/);
+assertNoRankKeys("peer section props", { profile: facilityProfile });
+
+const facilityLd = buildLocalBusinessForFacility(
+  {
+    id: "00000000-0000-0000-0000-000000000001",
+    name: "Harbor House",
+    slug: "harbor-house",
+    city: "Napa",
+    city_slug: "napa",
+    state_code: "CA",
+    care_category: "alf_memory_care",
+    beds: 40,
+  } as unknown as Facility,
+  { code: "CA", slug: "california", name: "California" },
+  {
+    canonicalUrl: "https://www.starlynncare.com/california/napa/harbor-house",
+    extras: {
+      citationCount: 4,
+      inspectionCount: 2,
+      lastInspectionDate: "2026-07-01",
+      regulatorAbbr: "CDSS",
+      severityValue: 0.4,
+      severityPeerMedian: 0.5,
+      windowMonths: 36,
+    },
+  },
+);
+assertNoRankKeys("facility json-ld", facilityLd);
+const faqPairs = buildFacilityFaqPairs({
+  ...faqInput("Harbor House", "CA"),
+  severityValue: 0.4,
+  severityPeerMedian: 0.5,
+});
+assertNoRankKeys("facility faq", faqPairs);
 
 console.log("facility SERP checks passed");
 

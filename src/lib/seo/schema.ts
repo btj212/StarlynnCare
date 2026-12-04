@@ -1056,7 +1056,7 @@ export type FacilityFaqInput = {
   /** Washington complaint investigations inside the window. Other states omit it. */
   complaintCount?: number;
   /** Kept for callers. The comparison answer uses the measured value, not this number. */
-  percentile: number | null;
+  percentile?: number | null;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   peerWindowMonths?: number | null;

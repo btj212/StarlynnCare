@@ -230,7 +230,8 @@ export default async function StoryAPage() {
             IJ findings cite specific regulation sections. Whether they cluster in staffing
             ratios, medication administration, or abuse/neglect definitions tells you which
             category of risk the facility struggled with — and when. A facility with 21 findings
-            concentrated in 2018–2020 and none since reads differently than one with
+            concentrated in 2018–2020 and no later Immediate Jeopardy finding in the
+            published record through {PA_DATA_AS_OF} reads differently than one with
             findings distributed evenly through last year.
           </p>
           <p>

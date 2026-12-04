@@ -39,6 +39,12 @@ const PROSE_EXTENSIONS = new Set([".md", ".mdx", ".html", ".txt"]);
  * same file, and an unused entry fails the test.
  */
 const ALLOWLIST: { file: string; includes: string; why: string }[] = [
+  // Colorado names two regulators so a reader does not treat them as one list.
+  {
+    file: "src/app/[state]/page.tsx",
+    includes: "not ranked together",
+    why: "Says Colorado assisted living and nursing homes are not ranked together, so the two settings are not compared as one list.",
+  },
   // Deslop guides quote the wording they tell a writer to cut.
   {
     file: "src/lib/content/howToCheckDeslop.ts",

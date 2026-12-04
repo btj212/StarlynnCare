@@ -50,6 +50,7 @@ import {
   latestInspectionDate,
   todayIsoDate,
 } from "@/lib/data/inspectionDates";
+import { snapshotForProfile } from "@/lib/facility/snapshotPublic";
 import { assembleTitleCitations, type TitleCitationInspection } from "@/lib/facility/titleCitations";
 import { countyRegionContainingCitySlug } from "@/lib/regionsCountyLookup";
 import { stateFromSlug } from "@/lib/states";
@@ -226,8 +227,14 @@ export type DeficiencyRow = {
 
 export type SnapshotMetric = {
   value: number;
-  percentile: number | null;
   peer_median: number;
+  /**
+   * On the raw RPC row only. snapshotForProfile removes it before the
+   * profile is stored.
+   */
+  percentile?: number | null;
+  /** True when this figure has no comparison. Set as the percentile is removed. */
+  figureMissing?: boolean;
 };
 
 export type SnapshotPayload = {
@@ -404,8 +411,8 @@ export interface FacilityProfile {
   /**
    * True when at least one inspection in the display window has real narrative text
    * (not a URL placeholder). False for WA facilities where PDFs have not been parsed.
-   * When false the page degrades: grade/percentile are suppressed, AI summaries are
-   * hidden, and a banner explaining the gap is shown.
+   * When false the page degrades: AI summaries are hidden and a banner
+   * explaining the gap is shown. Rank fields are omitted from the snapshot either way.
    */
   hasRealInspectionText: boolean;
 
@@ -1452,8 +1459,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
 
   // ── Narrative validity gate ───────────────────────────────────────────────
   // True when at least one visible inspection has real parsed narrative text.
-  // When false we soft-degrade: null out the grade so downstream consumers
-  // (hero prose, JSON-LD, FAQ schema) never emit unearned quality claims.
+  // When false we soft-degrade before the profile is stored. Rank fields are
+  // removed either way by snapshotForProfile, so they never reach the page.
   const hasRealInspectionText = inspections.some((i) =>
     inspectionHasRealNarrative(i, deficienciesByInspection.get(i.id)),
   );
@@ -1683,10 +1690,6 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     lastComplaintPrecision: latestComplaint?.precision,
     seriousFindings: seriousFindingCounts(deficiencies, cfg.formatSeverityTag),
     classTypeACount: facility.state_code === "CA" ? citationSummary.typeA : undefined,
-    percentile:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.grade?.composite_percentile ?? null
-        : null,
     severityValue:
       !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
         ? null
@@ -1837,7 +1840,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     visibilityTier: "free" as InspectionVisibilityTier,
 
     hasRealInspectionText,
-    snapshot: degradedSnapshot,
+    snapshot: snapshotForProfile(degradedSnapshot),
     draftCohorts,
     timeline,
     scopeSeverityGrid,
