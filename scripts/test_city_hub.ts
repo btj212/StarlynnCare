@@ -40,6 +40,7 @@ import { hasReliable12MonthWindow } from "../src/lib/city-hub/findings.ts";
 import { listLicenseLabel, listSectionDeck } from "../src/lib/city-hub/licenseLabel.ts";
 import { isSeriousCityFinding } from "../src/lib/city-hub/stats.ts";
 import { buildCityFaqs } from "../src/lib/content/cityFaqs.ts";
+import { cityIntroForRegion } from "../src/lib/content/cityIntros.ts";
 import { formatCostRange } from "../src/lib/content/stateCostBands.ts";
 import { paFormatSeverityTag } from "../src/lib/states/PA/profileConfig.ts";
 import type { Region } from "../src/lib/regions.ts";
@@ -915,6 +916,50 @@ assert.equal(
   "Erie, PA: 8 Homes and Their Inspection Records",
 );
 assert.doesNotMatch(cityHubTitle(erie, 8, { memoryCareCount: 3 }), /3 Memory Care/);
+assert.doesNotMatch(cityHubTitle(erie, 8, { memoryCareCount: 3 }), /Memory Care/);
+const mountPocono = city(
+  "PA",
+  "mount-pocono-borough",
+  "Mount Pocono Borough",
+  "pennsylvania",
+  "Pennsylvania",
+);
+assert.equal(
+  cityHubTitle(mountPocono, 12, { memoryCareCount: 4 }),
+  "Mount Pocono Borough, PA: 12 Homes — Inspection Records",
+);
+const upperProvidence = city(
+  "PA",
+  "upper-providence-township",
+  "Upper Providence Township",
+  "pennsylvania",
+  "Pennsylvania",
+);
+assert.equal(
+  cityHubTitle(upperProvidence, 128, { memoryCareCount: 9 }),
+  "Upper Providence Township, PA: 128 Homes",
+);
+for (const sample of [
+  { region: erie, n: 8 },
+  { region: mountPocono, n: 12 },
+  { region: upperProvidence, n: 128 },
+  { region: city("PA", "king-of-prussia", "King of Prussia", "pennsylvania", "Pennsylvania"), n: 40 },
+]) {
+  const title = cityHubTitle(sample.region, sample.n, { memoryCareCount: 3 });
+  assert.doesNotMatch(title, /Memory Care/, title);
+  assert.ok(title.length <= 60, title);
+  assert.match(title, new RegExp(`\\b${sample.n}\\b`), title);
+}
+
+const houstonIntro = cityIntroForRegion("TX", "houston") ?? "";
+assert.match(houstonIntro, /family commute time and proximity to medical centers/);
+assert.match(
+  houstonIntro,
+  /HHSC Alzheimer Certification is shown on a home's record when the home holds one/,
+);
+assert.match(houstonIntro, /Compare HHSC LTCR inspection findings before touring/);
+assert.doesNotMatch(houstonIntro, /\b(?:all|every)\b[\s\S]{0,80}alzheimer/i);
+assert.doesNotMatch(houstonIntro, /alzheimer[\s\S]{0,80}\b(?:all|every)\b/i);
 
 // Arizona, Washington, and Pennsylvania do not add a memory-care clause.
 for (const sample of [

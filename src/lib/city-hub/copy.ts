@@ -66,8 +66,9 @@ export function cityHubTitle(
         : code === "PA"
           ? [
               `${name}, PA: ${n} Homes and Their Inspection Records`,
-              `${name} Memory Care: Inspection Records for ${n} Homes`,
+              `${name}, PA: Inspection Records for ${n} Licensed Homes`,
               `${name}, PA: ${n} Homes — Inspection Records`,
+              `${name}, PA: ${n} Homes`,
             ]
           : code === "MN"
             ? listedHomeTitles(name, code, n, mc, [`${name}, MN: MDH Records for ${n} Homes`])

@@ -41,7 +41,8 @@ No path that feeds a city page's list, counts, title, lede, H1, ItemList, FAQ, o
 4. `e02fcca` Count listed homes in every city H1. The sample counts in that report are the fixtures above.
 5. `f201f92` Name every city list as licensed homes.
 6. `b8cff2a` Call the full city list licensed homes.
-7. This commit. Describe the list as every publishable licensed home, and print the Minnesota ALDC clause only when the count is above zero.
+7. `526f409` Describe the city list as every publishable licensed home, and print the Minnesota ALDC clause only when the count is above zero.
+8. This commit. The Houston intro shows HHSC Alzheimer Certification as a per-home label, and Pennsylvania titles drop the Memory Care candidate.
 
 ## Old and new public strings
 
@@ -58,7 +59,8 @@ Base is `2e56c6e`. New is this commit. `{n}` is the listed count. `{mc}` is the 
 | OR, when mc > 0 | `{City} Memory Care: Oregon Inspection Records for {mc} Homes` | `{City}, OR: Inspection Records for {n} Homes ({mc} Memory Care)` |
 | CO, IL, UT, and the default, when mc > 0 | `{City}, {ST}: {mc} Memory Care Homes — Inspection Records` | `{City}, {ST}: Inspection Records for {n} Homes ({mc} Memory Care)` |
 | Any of those, when mc = 0 | The licensed-homes candidate that already used `{n}` | `{City}, {ST}: Inspection Records for {n} Licensed Homes` |
-| WA, PA | Already led with `{n}` | Unchanged candidates. PA's second candidate is still `{City} Memory Care: Inspection Records for {n} Homes` (`src/lib/city-hub/copy.ts:69`). Not edited in this commit. |
+| WA | Already led with `{n}` | Unchanged candidates. |
+| PA | `{City}, PA: {n} Homes and Their Inspection Records`, then `{City} Memory Care: Inspection Records for {n} Homes`, then `{City}, PA: {n} Homes — Inspection Records` | The Memory Care candidate is removed. Candidates, first that fits in 60 characters: `{City}, PA: {n} Homes and Their Inspection Records`; `{City}, PA: Inspection Records for {n} Licensed Homes`; `{City}, PA: {n} Homes — Inspection Records`; `{City}, PA: {n} Homes`. |
 
 Arizona, Washington, Pennsylvania, and Texas titles do not add a memory-care parenthetical.
 
@@ -206,11 +208,26 @@ Arizona, Washington, Pennsylvania, and Texas do not require the specialty creden
 - `./node_modules/.bin/tsx scripts/test_city_hub.ts` passed, including the Oregon and Illinois/Utah explainers, the Illinois cost sentences and the unchanged `formatCostRange` figures, the California license types, the dropped RCFE-share sentence, the Oregon `homes on this page` tally, and the Minnesota `aldc = 0` fixture plus the `aldc = 4` clause.
 - `npm run test:banned-copy` passed (`5 allowlist`). The Illinois FAQ still contains `with memory care on record` (`cityFaqs.ts:257`). The scanner's string extractor does not currently surface that template, so the cityFaqs allowlist entry was unused and was removed. The same phrase in the lede (`copy.ts`) stays allowlisted. The scanner was not rewritten.
 - Local pattern scan of the city-hub copy files. The only title-pattern hit left in the facilities browse page is the pre-existing line `Rankings built from state inspection data` at `src/app/[state]/facilities/page.tsx:303`. Not edited.
+- Commit 8 re-ran `tsc --noEmit`, `scripts/test_city_hub.ts`, `npm run test:banned-copy`, and the same pattern scan. All passed. The new assertions cover the Houston intro and Pennsylvania titles, including Mount Pocono Borough and Upper Providence Township.
+
+### Commit 8
+
+| Place | Old | New |
+| --- | --- | --- |
+| Houston intro (`cityIntros.ts`, rendered at `page.tsx:1126-1128`) | `All facilities indexed here hold an active HHSC Alzheimer Certification; compare HHSC LTCR inspection findings before touring.` | `HHSC Alzheimer Certification is shown on a home's record when the home holds one. Compare HHSC LTCR inspection findings before touring.` The commute and medical-center sentence stays. |
+| Pennsylvania title candidates | Second candidate: `{City} Memory Care: Inspection Records for {n} Homes` | Removed. A long name that misses the first two candidates uses `{City}, PA: {n} Homes — Inspection Records`, then `{City}, PA: {n} Homes`. |
 
 ## Noticed, not edited
 
-- `src/lib/content/cityIntros.ts:135`, rendered at `src/app/[state]/[city]/page.tsx:1126-1128`, says every facility indexed in Houston holds an active HHSC Alzheimer Certification.
-- `src/lib/city-hub/copy.ts:69` still has a Pennsylvania title candidate that says `{City} Memory Care`.
+These city intros still say the whole indexed set holds a credential. Commit 8 did not change them.
+
+- `src/lib/content/cityIntros.ts:53` Portland: "Facilities here hold Oregon DHS Memory Care Endorsements".
+- `src/lib/content/cityIntros.ts:61` Eugene: "DHS Memory Care Endorsement status is required for any facility indexed here".
+- `src/lib/content/cityIntros.ts:115` Grants Pass: "Oregon DHS Memory Care Endorsement status is required for all facilities indexed here".
+- `src/lib/content/cityIntros.ts:123` Milwaukie: "DHS Memory Care Endorsement holders are indexed here".
+- `src/lib/content/cityIntros.ts:145` Plano: "HHSC Alzheimer Certification is required for all indexed facilities".
+- `src/lib/content/cityIntros.ts:153` Arlington: "Alzheimer Certification status are indexed for all facilities listed here".
+
 - `careSetting.ts:163` and the California direct answer still say California memory care is provided by RCFEs.
 - Shared FAQ questions still say `memory care facilities in {city}` (`cityFaqs.ts:310`, `:323`, `:343-344`).
 - The Washington direct answer still prints the Specialized Dementia Care count when it is zero.

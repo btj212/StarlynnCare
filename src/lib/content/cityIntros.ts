@@ -132,7 +132,7 @@ const INTROS: Record<string, string> = {
 
   // ── Texas ────────────────────────────────────────────────────────────────
   "TX:houston":
-    "Houston is one of the largest memory care markets in Texas — a sprawling metro where family commute time and proximity to medical centers drive geography as much as quality scores. All facilities indexed here hold an active HHSC Alzheimer Certification; compare HHSC LTCR inspection findings before touring.",
+    "Houston is one of the largest memory care markets in Texas — a sprawling metro where family commute time and proximity to medical centers drive geography as much as quality scores. HHSC Alzheimer Certification is shown on a home's record when the home holds one. Compare HHSC LTCR inspection findings before touring.",
   "TX:san-antonio":
     "San Antonio blends major medical infrastructure with a large military-adjacent family population. HHSC LTCR inspection records for each facility are the primary public quality signal — read scope and severity of cited deficiencies alongside certification status.",
   "TX:dallas":
