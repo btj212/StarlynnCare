@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, createContext, useContext } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { CareCategory } from "@/lib/types";
@@ -154,10 +154,13 @@ function TrustBadge({ signal }: { signal: TrustSignal }) {
 // Facility card
 // ─────────────────────────────────────────────────────────────────────────────
 
+const HideCitationCounts = createContext(false);
+
 function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) {
   const href = `/${stateSlug}/${f.city_slug}/${f.slug}`;
   const displayName = facilityDisplayName(f);
-  const signal = trustSignal(f);
+  const hideCitationCounts = useContext(HideCitationCounts);
+  const signal = hideCitationCounts ? null : trustSignal(f);
   const [g1, g2] = gradientFor(displayName);
   const typeLabel =
     f.licenseLabel ??
@@ -219,7 +222,7 @@ function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) 
   return (
     <div
       className="group relative flex flex-col overflow-hidden rounded-[18px] border border-clearing-rule-2 bg-clearing-card shadow-[var(--shadow-card)] transition-shadow hover:shadow-[var(--shadow-card-hover)]"
-      style={signal.type === "serious" ? { borderColor: "#f5c6c6" } : undefined}
+      style={signal?.type === "serious" ? { borderColor: "#f5c6c6" } : undefined}
     >
       {/* Photo / gradient */}
       <Link href={href} className="block shrink-0 h-32 relative overflow-hidden">
@@ -239,7 +242,7 @@ function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) 
             }}
           />
         )}
-        {signal.type === "serious" && (
+        {signal?.type === "serious" && (
           <span className="absolute top-2 left-2 inline-flex items-center rounded px-1.5 py-0.5 text-[10px] font-bold bg-red-600/90 text-white shadow-sm backdrop-blur-sm">
             {signal.count} serious
           </span>
@@ -258,14 +261,14 @@ function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) 
         <p className="font-semibold text-ink leading-snug group-hover:text-teal transition-colors line-clamp-2">
           {displayName}
         </p>
-        {f.limitedHistory && (
+        {!hideCitationCounts && f.limitedHistory && (
           <span className="font-[family-name:var(--font-sans)] text-[10px] font-medium uppercase tracking-[0.08em] text-amber-600">
             · limited history
           </span>
         )}
 
         {/* Tier 2: trust signal */}
-        <TrustBadge signal={signal} />
+        {signal ? <TrustBadge signal={signal} /> : null}
 
         {/* Tier 3: metadata */}
         <p className="mt-auto pt-1 text-[11px] leading-relaxed text-muted">
@@ -321,6 +324,7 @@ export function FacilityListClient({
   defaultSortBy = "name",
   resultsOnly = false,
   smallHomesSection = false,
+  citationCountsUnavailable = false,
 }: {
   facilities: ListFacility[];
   stateSlug: string;
@@ -338,6 +342,8 @@ export function FacilityListClient({
    * rest open in place.
    */
   smallHomesSection?: boolean;
+  /** Inspection or citation rows failed. Cards stay, without a zero or a clean record. */
+  citationCountsUnavailable?: boolean;
 }) {
   const searchParams = useSearchParams();
   const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
@@ -380,7 +386,7 @@ export function FacilityListClient({
       return true;
     });
 
-    if (sortBy === "record") {
+    if (sortBy === "record" && !citationCountsUnavailable) {
       // Fewest citations first; ties broken by most inspections (more data = more signal),
       // then alphabetically. Facilities with no inspection data sort last.
       return [...base].sort((a, b) => {
@@ -461,15 +467,18 @@ export function FacilityListClient({
 
   if (resultsOnly) {
     return (
+      <HideCitationCounts.Provider value={citationCountsUnavailable}>
       <div className="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {facilities.map((f) => (
           <FacilityCard key={f.id} f={f} stateSlug={stateSlug} />
         ))}
       </div>
+      </HideCitationCounts.Provider>
     );
   }
 
   return (
+    <HideCitationCounts.Provider value={citationCountsUnavailable}>
     <div>
       {/* ── Search + filter rail ── */}
       <div className="mt-6 space-y-3">
@@ -500,7 +509,11 @@ export function FacilityListClient({
 
         {/* Filter chips + small homes toggle */}
         <div className="flex flex-wrap items-center gap-2">
-          {CHIPS.map((c) => (
+          {CHIPS.filter(
+            (c) =>
+              !citationCountsUnavailable ||
+              (c.id !== "no_citations" && c.id !== "has_citations"),
+          ).map((c) => (
             <button
               key={c.id}
               onClick={() => { setChip(c.id); setQuery(""); }}
@@ -538,6 +551,7 @@ export function FacilityListClient({
             >
               A–Z
             </button>
+            {citationCountsUnavailable ? null : (
             <button
               onClick={() => setSortBy("record")}
               className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
@@ -549,6 +563,7 @@ export function FacilityListClient({
             >
               By record
             </button>
+            )}
           </div>
         </div>
       </div>
@@ -654,10 +669,13 @@ export function FacilityListClient({
           {smallHomesSection ? null : smallSection}
         </>
       )}
+      {citationCountsUnavailable ? null : (
       <p className="mt-10 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-4">
         Citation counts on these cards are all years on file in the state inspection record.
         Facility profiles show the last 3 years.
       </p>
+      )}
     </div>
+    </HideCitationCounts.Provider>
   );
 }

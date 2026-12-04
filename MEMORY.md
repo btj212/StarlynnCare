@@ -6,6 +6,46 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Profile and hub cooldowns are separate
+
+**Decided:** This narrows the same-day note that opened one 45-second cooldown for the whole process. Facility-profile reads (snapshot, inspection bundle, compliance flag, reviews, the Washington posted report, Arizona address history, and slug redirects) share one key. City hubs, state hubs, the national homepage, and the facility browse lists share another. A failure in one family does not skip the other. A success clears only its own family. The key is still the family, not the facility. A degraded facility page is noindex. A slug-redirect read error calls `connection()` and throws instead of becoming a stored not-found. A compliance-flag, review, Washington report, or Arizona address-history error sets `degraded`. Sibling cards stay silent on a failed read.
+
+**Rejected:** Keeping one process-wide cooldown after a routine hub count failure was marking healthy profiles degraded. A per-facility cooldown. Confirming the coupling from production logs before splitting the key. Returning HTTP 404 when a slug lookup itself failed.
+
+**Source:** Third review of draft PR 294. No database write.
+
+---
+
+## 2026-12-04 — A failed inspection read is not a zero
+
+**Decided:** This extends the same-day snapshot entry. When a profile inspection or citation read errors, times out, or is skipped because the database cooldown is open, the profile sets `degraded` and `degradedReasons`. The facility page and the inspections page call `connection()` in that case, and the citation sections say the records could not be loaded. They do not say zero citations, no findings, a clean record, or the Texas unpublished sentence. A city hub with no last-good payload uses a title with no count, `noindex`, and the same notice. `connection()` keeps that render out of the six-hour cache. A city hub whose inspection or deficiency query fails still lists the homes, without per-home citation counts. App Router pages do not have a reliable 503 with Retry-After, so the hub uses noindex plus `connection()` instead.
+
+**Rejected:** Treating the empty default bundle as an empty file. Returning HTTP 503 from the page component. Indexing a "0 homes" title while the database is down.
+
+**Source:** Second review of draft PR 294. No database write.
+
+---
+
+## 2026-12-04 — Facility and hub pages revalidate every six hours
+
+**Decided:** This overrides the same-day note below that left `revalidate` at one hour. Facility profiles, their inspection pages, city hubs, state and city facility lists, and the state hub use `revalidate = 21600`. The state hub was `force-dynamic`; it only reads `params` (no cookies, headers, or searchParams), so it is ISR now. A failed snapshot or hub query opens one 45-second cooldown for the whole server process, then serves the last good payload or calls `connection()` when there is none. The snapshot map keeps at most 2,000 entries. `ca_memory_care_designation_basis` stays off the profile select.
+
+**Rejected:** A per-facility cooldown, which would keep querying the hub while one facility was already timing out. Caching a degraded hub count for six hours. Leaving the state hub dynamic after confirming it has no per-request input.
+
+**Source:** Follow-up on draft PR 294. No database write.
+
+---
+
+## 2026-12-04 — A failed facility snapshot keeps the last good value
+
+**Decided:** `facility_snapshot` is cached for 24 hours under the tags `facility-snapshot` and `facility-snapshot:<id>`. A null or failed read is not stored, and the next call retries. When a good value is already cached, a later failure returns that value and logs `served_stale=true`. The facility profile calls `connection()` when the snapshot is still missing, so that render is not stored for the one-hour ISR window. A first visit with nothing cached still renders. City-hub metadata and the page share one request-scoped read of facilities, inspections, and deficiencies. The profile and the state-hub counts select the columns they read. `ca_memory_care_designation_basis` stays off the profile select because it is not a live column.
+
+**Rejected:** Caching a null snapshot. Throwing so a first visit with no snapshot returns 500. Changing `revalidate`. Rewriting the city hub's county inspection loops. Putting `import "server-only"` on the cache helper, which breaks the tsx tests.
+
+**Source:** Production timeouts on facility and city pages, December 2026. No database write.
+
+---
+
 ## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
 
 **Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.

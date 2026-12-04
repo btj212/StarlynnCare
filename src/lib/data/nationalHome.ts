@@ -1,3 +1,6 @@
+import { dbCooldownOpen } from "@/lib/cache/failureCooldown";
+import { settleLastGood } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 import { countSeriousDeficiencies } from "@/lib/data/seriousDeficiencyCount";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { COVERED_STATES, stateFromCode } from "@/lib/states";
@@ -38,7 +41,23 @@ export type NationalHomeData = {
     facility_city: string | null;
     created_at: string;
   }>;
+  /** Set when a count query failed and no earlier complete payload exists. */
+  fetchError?: string | null;
 };
+
+const nationalMemory = new LruMap<string, NationalHomeData>(1);
+
+function rememberNational(data: NationalHomeData): NationalHomeData {
+  const settled = settleLastGood({
+    key: "national",
+    value: data,
+    good: !data.fetchError,
+    store: nationalMemory,
+    now: Date.now(),
+  });
+  if (settled.servedStale) return { ...settled.value, fetchError: null };
+  return settled.value;
+}
 
 /**
  * Loads data for the national homepage.
@@ -63,6 +82,12 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     sampleReviews: [],
   };
 
+  if (dbCooldownOpen(Date.now())) {
+    const cached = nationalMemory.get("national");
+    if (cached) return { ...cached, fetchError: null };
+    return { ...fallback, fetchError: "database cooldown" };
+  }
+
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
@@ -75,8 +100,19 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     supabase.from("facilities").select("updated_at").eq("publishable", true).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
+  const countError =
+    facRes.error?.message ??
+    inspRes.error?.message ??
+    refreshRes.error?.message ??
+    (totalSevereCitations == null ? "count_serious_deficiencies failed" : null);
+  if (countError) {
+    console.error(`[national home] count query failed: ${countError}`);
+    return rememberNational({ ...fallback, fetchError: countError });
+  }
+
   const totalFacilities = facRes.count ?? 0;
   const totalInspections = inspRes.count ?? 0;
+  const severeCount = totalSevereCitations ?? 0;
   const lastUpdated = refreshRes.data?.updated_at as string | null;
   const lastRefreshed = lastUpdated ? new Date(lastUpdated).toISOString().split("T")[0] : null;
 
@@ -91,22 +127,29 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
           .select("*", { count: "exact", head: true })
           .eq("publishable", true)
           .eq("state_code", code)
-          .then((r) => ({ code, count: r.count ?? 0 }))
+          .then((r) => ({ code, count: r.count ?? 0, error: r.error?.message ?? null }))
       )
     ),
     loadPublishableCityRows(supabase),
   ]);
+  const stateCountError = stateCountResults.find((row) => row.error)?.error ?? null;
+  if (stateCountError || cityRows.error) {
+    const message = stateCountError ?? cityRows.error ?? "state list failed";
+    console.error(`[national home] state list failed: ${message}`);
+    return rememberNational({ ...fallback, fetchError: message });
+  }
 
   // Build per-state stats from exact HEAD counts
   const stateFacilityCounts = new Map<string, number>(
     stateCountResults.map(({ code, count }) => [code, count])
   );
+  const citySourceRows = cityRows.rows;
 
   // Build city sets and leaderboard from paginated rows
   const stateCitySets = new Map<string, Set<string>>();
   const cityBuckets = new Map<string, { slug: string; name: string; count: number; stateCode: string }>();
   const listedByCity = new Map<string, CityRow[]>();
-  const azSmallIds = cityRows
+  const azSmallIds = citySourceRows
     .filter(
       (row) =>
         row.state_code === "AZ" &&
@@ -115,15 +158,19 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     )
     .map((row) => row.id);
   const azSmallCited = await azSmallCitationIds(supabase, azSmallIds);
-  const waIds = cityRows.filter((row) => row.state_code === "WA").map((row) => row.id);
-  const otherIds = cityRows.filter((row) => row.state_code !== "WA").map((row) => row.id);
+  if (azSmallCited.error) {
+    console.error(`[national home] AZ citation probe failed: ${azSmallCited.error}`);
+    return rememberNational({ ...fallback, fetchError: azSmallCited.error });
+  }
+  const waIds = citySourceRows.filter((row) => row.state_code === "WA").map((row) => row.id);
+  const otherIds = citySourceRows.filter((row) => row.state_code !== "WA").map((row) => row.id);
   const [waDates, otherDates] = await Promise.all([
     loadLatestInspectionDates(supabase, waIds, { excludeComplaints: true }),
     loadLatestInspectionDates(supabase, otherIds),
   ]);
   const lastInspByFac = new Map([...otherDates, ...waDates]);
 
-  for (const row of cityRows) {
+  for (const row of citySourceRows) {
     const code = row.state_code;
     const citySlug = row.city_slug;
     if (!code || !citySlug) continue;
@@ -132,7 +179,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     const listed = facilityListedOnHub({
       stateCode: code,
       beds: row.beds,
-      deficiencyCount: azSmallCited.has(row.id) ? 1 : 0,
+      deficiencyCount: azSmallCited.cited.has(row.id) ? 1 : 0,
       inspectionCount: lastInspByFac.has(row.id) ? 1 : 0,
     });
     if (!listed) continue;
@@ -215,7 +262,15 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     });
   }
 
-  return { totalFacilities, totalInspections, totalSevereCitations, lastRefreshed, states, topCities, sampleReviews };
+  return rememberNational({
+    totalFacilities,
+    totalInspections,
+    totalSevereCitations: severeCount,
+    lastRefreshed,
+    states,
+    topCities,
+    sampleReviews,
+  });
 }
 
 type CityRow = {
@@ -230,7 +285,7 @@ type CityRow = {
 
 async function loadPublishableCityRows(
   supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
-): Promise<CityRow[]> {
+): Promise<{ rows: CityRow[]; error: string | null }> {
   const pageSize = 1000;
   const rows: CityRow[] = [];
   for (let from = 0; ; from += pageSize) {
@@ -242,20 +297,20 @@ async function loadPublishableCityRows(
       .range(from, from + pageSize - 1);
     if (error) {
       console.error("[nationalHome] city page failed:", error.message);
-      break;
+      return { rows: [], error: error.message };
     }
     const page = (data ?? []) as CityRow[];
     rows.push(...page);
     if (page.length < pageSize) break;
   }
-  return rows;
+  return { rows, error: null };
 }
 
 /** AZ small homes with at least one cited inspection — needed for sitemap-listed city counts. */
 async function azSmallCitationIds(
   supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
   facilityIds: string[],
-): Promise<Set<string>> {
+): Promise<{ cited: Set<string>; error: string | null }> {
   const cited = new Set<string>();
   const chunkSize = 150;
   for (let i = 0; i < facilityIds.length; i += chunkSize) {
@@ -271,11 +326,11 @@ async function azSmallCitationIds(
     );
     if (page.error) {
       console.error("[nationalHome] AZ citation probe failed:", page.error);
-      continue;
+      return { cited, error: page.error };
     }
     for (const row of page.rows) {
       if (row.facility_id) cited.add(row.facility_id);
     }
   }
-  return cited;
+  return { cited, error: null };
 }

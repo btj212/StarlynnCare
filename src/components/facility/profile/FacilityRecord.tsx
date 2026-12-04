@@ -6,6 +6,7 @@ import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { citationRecordPhrase, NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
@@ -379,6 +380,19 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
 // ─── Main section ───────────────────────────────────────────────────────────
 
 export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
+  if (profile.degraded) {
+    return (
+      <section id="record" className="scroll-mt-36 md:scroll-mt-28 border-b border-paper-rule py-16">
+        <div className="mx-auto max-w-[1280px] px-4 md:px-8">
+          <SectionHead
+            label="The Record"
+            title="Reviews & inspection record"
+            deck={INSPECTION_RECORDS_UNAVAILABLE}
+          />
+        </div>
+      </section>
+    );
+  }
   const { timeline, scopeSeverityGrid, totals, cfg } = profile;
   const showSeverityGrid =
     cfg.scopeSeverityScale != null && profile.snapshot?.severity_measured !== false;

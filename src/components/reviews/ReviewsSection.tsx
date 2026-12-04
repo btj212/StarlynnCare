@@ -41,15 +41,20 @@ function ScoreBar({ value }: { value: number }) {
 export async function ReviewsSection({
   facilityId,
   initialReviews,
+  reviewsUnavailable = false,
 }: {
   facilityId: string;
   /** When provided (e.g. from the facility page), avoids a duplicate Supabase round-trip. */
   initialReviews?: Review[];
+  /** The published-reviews read failed. Do not say there are no reviews. */
+  reviewsUnavailable?: boolean;
 }) {
-  const reviews =
+  const loaded =
     initialReviews !== undefined
-      ? initialReviews
+      ? { reviews: initialReviews, degraded: reviewsUnavailable }
       : await loadPublishedReviews(facilityId);
+  const reviews = loaded.reviews;
+  const unavailable = loaded.degraded;
   const categoryAverages = computeCategoryAverages(reviews);
 
   return (
@@ -60,9 +65,11 @@ export async function ReviewsSection({
             Family reviews
           </h2>
           <p className="mt-1 text-sm text-muted">
-            {reviews.length > 0
-              ? `${reviews.length} verified review${reviews.length === 1 ? "" : "s"} from families`
-              : "No reviews yet — be the first to share your experience"}
+            {unavailable
+              ? "Reviews could not be loaded right now. Please check back shortly."
+              : reviews.length > 0
+                ? `${reviews.length} verified review${reviews.length === 1 ? "" : "s"} from families`
+                : "No reviews yet — be the first to share your experience"}
           </p>
         </div>
         <ReviewForm facilityId={facilityId} />

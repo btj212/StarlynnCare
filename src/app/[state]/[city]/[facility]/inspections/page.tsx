@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { connection } from "next/server";
+import {
+  INSPECTION_RECORDS_UNAVAILABLE,
+  facilityMetadataRobots,
+  profileSkipsStoredPage,
+} from "@/lib/facility/recordAvailability";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -26,7 +32,7 @@ import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWa
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {
@@ -50,6 +56,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!state || !isProfile(result)) {
     return { title: "Inspection reports | StarlynnCare", robots: { index: false, follow: true } };
   }
+  if (profileSkipsStoredPage(result)) await connection();
 
   const { facility } = result;
   const city = displayCityName(facility.city, facility.city_slug) || state.name;
@@ -58,37 +65,43 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const canonical = canonicalFor(
     `/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`,
   );
-  const description = clipMetaDescription(
-    `Full ${result.cfg.agencyShort} inspection reports for ${name} in ${city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`,
-  );
+  const description = result.degraded
+    ? clipMetaDescription(`${name} in ${city}, ${state.name}. ${INSPECTION_RECORDS_UNAVAILABLE}`)
+    : clipMetaDescription(
+        `Full ${result.cfg.agencyShort} inspection reports for ${name} in ${city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`,
+      );
 
   const tourQs = (facility.content as { tour_questions?: string[] } | null)?.tour_questions;
-  const noindex =
-    profileRobotsNoindex({
-      legacy: {
-        stateCode: facility.state_code,
-        beds: facility.beds,
-        deficiencyCount: result.totals.allTimeDeficiencies,
-        inspectionCount: result.totals.inspections,
-        reviewCount: result.reviews.length,
-        tourQuestionCount: tourQs?.length ?? 0,
-        photoCount: result.photoUrls.length,
-      },
-      home: {
-        ...facility,
-        title,
-        h1: name,
-        canonical,
-        inspections: result.gateInspections,
-        jsonLd: result.jsonLd,
-      },
-    }) || !hasPrintableFindings(result);
+  const robots = facilityMetadataRobots({
+    draft: false,
+    degraded: result.degraded,
+    thin:
+      profileRobotsNoindex({
+        legacy: {
+          stateCode: facility.state_code,
+          beds: facility.beds,
+          deficiencyCount: result.totals.allTimeDeficiencies,
+          inspectionCount: result.totals.inspections,
+          reviewCount: result.reviews.length,
+          tourQuestionCount: tourQs?.length ?? 0,
+          photoCount: result.photoUrls.length,
+        },
+        home: {
+          ...facility,
+          title,
+          h1: name,
+          canonical,
+          inspections: result.gateInspections,
+          jsonLd: result.jsonLd,
+        },
+      }) || !hasPrintableFindings(result),
+  });
 
   return {
     title,
     description,
     alternates: { canonical },
-    ...(noindex ? { robots: { index: false, follow: true } } : {}),
+    ...(robots ? { robots } : {}),
     openGraph: { title, description, url: canonical, type: "website" },
   };
 }
@@ -103,6 +116,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
   }
   if (result === "not_found") redirect(`/${stateSlug}/${regionSlug}`);
   if (!isProfile(result)) notFound();
+  if (profileSkipsStoredPage(result)) await connection();
 
   const profile = result;
   const { facility, state, cfg, inspections, deficienciesByInspection } = profile;
@@ -163,6 +177,10 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               </p>
             ) : null}
             <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-3">
+              {profile.degraded ? (
+                INSPECTION_RECORDS_UNAVAILABLE
+              ) : (
+                <>
               This is the full {cfg.agencyShort} citation file for {name} in {city}, {state.code} —
               every visit in the last three years, in the inspector&rsquo;s own words. It is not the
               home&rsquo;s profile.{" "}
@@ -170,12 +188,16 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                 Open the {name} profile
               </Link>{" "}
               for the summary, costs, and nearby homes.
+                </>
+              )}
             </p>
           </div>
         </div>
 
         <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 md:px-[60px]">
-          {inspections.length === 0 ? (
+          {profile.degraded ? (
+            <p className="text-[15px] text-ink-3">{INSPECTION_RECORDS_UNAVAILABLE}</p>
+          ) : inspections.length === 0 ? (
             <p className="text-[15px] text-ink-3">
               No inspection visits in the last three years are on file for this home.
             </p>

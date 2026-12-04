@@ -1,6 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect, permanentRedirect } from "next/navigation";
+import { connection } from "next/server";
+import {
+  facilityMetadataRobots,
+  INSPECTION_RECORDS_UNAVAILABLE,
+  profileSkipsStoredPage,
+} from "@/lib/facility/recordAvailability";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -122,7 +128,7 @@ import { loadPreviousLicensesAtAddress } from "@/lib/facility/previousLicense";
 import { PreviousLicenseNote } from "@/components/facility/profile/PreviousLicenseNote";
 import { PreviousFacilityInspections } from "@/components/facility/profile/PreviousFacilityInspections";
 
-export const revalidate = 3600;
+export const revalidate = 21600;
 export const maxDuration = 60;
 
 type PageProps = {
@@ -154,6 +160,9 @@ export async function generateFacilityMetadata(
   }
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
+  // A missing snapshot must not become the cached page for `revalidate`.
+  // connection() leaves this request out of the ISR cache and still renders.
+  if (profileSkipsStoredPage(profile)) await connection();
   const { facility } = profile;
   const canonical = canonicalFor(`/${state.slug}/${facility.city_slug}/${facility.slug}`);
 
@@ -169,7 +178,7 @@ export async function generateFacilityMetadata(
   const displayName = facilityDisplayName(facility);
   const cityLabel = displayCityName(facility.city, facility.city_slug) || state.name;
 
-  const title = buildFacilityTitle({
+  let title = buildFacilityTitle({
     name: displayName,
     stateName: state.name,
     stateCode: facility.state_code,
@@ -202,7 +211,7 @@ export async function generateFacilityMetadata(
     profile.totals.deficiencies === 0 &&
     !profile.latestVisit &&
     !profile.complianceFlag;
-  const desc = clipMetaDescription(
+  let desc = clipMetaDescription(
     noReportsPosted
       ? `${displayName} has no DSHS reports posted as of ${checkedOn}.`
       : buildFacilityDescription({
@@ -246,6 +255,33 @@ export async function generateFacilityMetadata(
           windowMonths: profile.cfg.inspectionWindowMonths,
         }),
   );
+  if (profile.degraded) {
+    title = buildFacilityTitle({
+      name: displayName,
+      stateName: state.name,
+      stateCode: facility.state_code,
+      waFacilityType: facility.wa_facility_type,
+      dementiaTier: dementiaAcceptanceTier(facility),
+      percentile: null,
+      city: cityLabel,
+      citationCount: null,
+      inspectionCount: null,
+      reviewCount: profile.reviews.length,
+      lastInspectionDate: null,
+      azLicenseLevel: facility.az_license_level,
+      licenseLabel: listLicenseLabel({
+        stateCode: facility.state_code,
+        care_category: facility.care_category,
+        license_type: facility.license_type,
+        mo_level_of_care: facility.mo_level_of_care,
+        mn_dementia_care_licensed: facility.mn_dementia_care_licensed,
+        az_license_level: facility.az_license_level,
+      }),
+    });
+    desc = clipMetaDescription(
+      `${displayName} in ${cityLabel}, ${state.name}. ${INSPECTION_RECORDS_UNAVAILABLE}`,
+    );
+  }
 
   // Publishable profiles stay indexable. City hubs still omit thin Arizona
   // small homes from the listed count; the sitemap includes every publishable page.
@@ -271,15 +307,12 @@ export async function generateFacilityMetadata(
     },
   });
 
+  const robots = facilityMetadataRobots({ draft, degraded: profile.degraded, thin: isThin });
   return {
     title,
     description: desc,
     alternates: { canonical },
-    ...(draft
-      ? { robots: { index: false, follow: false } }
-      : isThin
-        ? { robots: { index: false, follow: true } }
-        : {}),
+    ...(robots ? { robots } : {}),
     openGraph: {
       title,
       description: desc,
@@ -348,6 +381,10 @@ export async function FacilityProfilePage(
   if (result === "not_found") redirect(`/${stateSlug}/${regionSlug}`);
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
+  // Same opt-out as generateFacilityMetadata. A first visit with no stored
+  // page still renders; a later failure does not replace a good cached page
+  // with an hour-long copy that has no grade.
+  if (profileSkipsStoredPage(profile)) await connection();
   const { facility, state, county, backHref, backLabel } = profile;
   const costRows = await loadFacilityCosts([facility.id]);
   const offer = assignOffer(facility.id, facility.state_code);
@@ -462,7 +499,18 @@ export async function FacilityProfilePage(
         />
 
         {/* § 04 · Rulebook accordion (hidden when state has no rules configured) */}
-        <FacilityRules rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({ id, icon, question, regCite, plain, ask, citedDate } satisfies SerializableRuleCard))} />
+        <FacilityRules
+          recordsUnavailable={profile.degraded}
+          rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({
+            id,
+            icon,
+            question,
+            regCite,
+            plain,
+            ask,
+            citedDate: profile.degraded ? null : citedDate,
+          } satisfies SerializableRuleCard))}
+        />
 
         {/* § 05 · Tour prep cards (hidden when < 3 tour questions) */}
         <FacilityTourPrep profile={profile} />
@@ -493,6 +541,7 @@ export async function FacilityProfilePage(
           <ReviewsSection
             facilityId={facility.id}
             initialReviews={profile.reviews}
+            reviewsUnavailable={profile.degradedReasons.some((reason) => reason.startsWith("reviews"))}
           />
 
           <FacilityBrowseLinks

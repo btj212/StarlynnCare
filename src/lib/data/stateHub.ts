@@ -1,3 +1,6 @@
+import { dbCooldownOpen } from "@/lib/cache/failureCooldown";
+import { settleLastGood } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { regionsForState } from "@/lib/regions";
 import { cityHubPageExists } from "@/lib/seo/indexability";
@@ -10,7 +13,7 @@ import type { CareCategory } from "@/lib/types";
 import { stateFromCode } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 
-/** §02 rotates through this many publishable facilities (hourly reshuffle). */
+/** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
 export const SAMPLE_CARD_ROTATION_COUNT = 10;
 
 type PublishableCityRow = {
@@ -136,7 +139,36 @@ export type StateHubData = {
     facility_city: string | null;
     created_at: string;
   }>;
+  /**
+   * Set when a count query failed and no earlier complete payload exists.
+   * Callers call `connection()` so that render is not stored.
+   */
+  fetchError?: string | null;
 };
+
+/** One payload per state. The objects are the hub's headline stats, not every home. */
+const STATE_HUB_LAST_GOOD_CAP = 16;
+const stateHubMemory = new LruMap<string, StateHubData>(STATE_HUB_LAST_GOOD_CAP);
+
+function rememberStateHub(stateCode: string, data: StateHubData): StateHubData {
+  const good = !data.fetchError;
+  const settled = settleLastGood({
+    key: stateCode,
+    value: data,
+    good,
+    store: stateHubMemory,
+    now: Date.now(),
+  });
+  if (settled.servedStale) return { ...settled.value, fetchError: null };
+  return settled.value;
+}
+
+function stateHubFromCooldown(stateCode: string, fallback: StateHubData): StateHubData | null {
+  if (!dbCooldownOpen(Date.now())) return null;
+  const cached = stateHubMemory.get(stateCode);
+  if (cached) return { ...cached, fetchError: null };
+  return { ...fallback, fetchError: "database cooldown" };
+}
 
 /** Legacy alias — CaliforniaStateHubData is identical to StateHubData. */
 export type CaliforniaStateHubData = StateHubData;
@@ -154,16 +186,31 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
     sampleReviews: [],
   };
 
+  const cooled = stateHubFromCooldown("CA", fallback);
+  if (cooled) return cooled;
+
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
   const [facRes, inspRes, sevRes, refreshRes, firstRes] = await Promise.all([
-    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).eq("state_code", "CA"),
-    supabase.from("inspections").select("*", { count: "exact", head: true }),
-    supabase.from("deficiencies").select("*", { count: "exact", head: true }).gte("severity", 3),
+    supabase.from("facilities").select("id", { count: "exact", head: true }).eq("publishable", true).eq("state_code", "CA"),
+    supabase.from("inspections").select("id", { count: "exact", head: true }),
+    supabase.from("deficiencies").select("id", { count: "exact", head: true }).gte("severity", 3),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", "CA").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", "CA").order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
+
+  const countError =
+    facRes.error?.message ??
+    inspRes.error?.message ??
+    sevRes.error?.message ??
+    refreshRes.error?.message ??
+    firstRes.error?.message ??
+    null;
+  if (countError) {
+    console.error(`[state hub] count query failed: ${countError}`);
+    return rememberStateHub("CA", { ...fallback, fetchError: countError });
+  }
 
   const facilityCount = facRes.count ?? 0;
   const inspCount = inspRes.count ?? 0;
@@ -175,11 +222,15 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
   const firstCreated = firstRes.data?.created_at as string | null;
   const firstPublishedAt = firstCreated ? new Date(firstCreated).toISOString() : null;
 
-  const { data: idRows } = await supabase
+  const { data: idRows, error: idError } = await supabase
     .from("facilities")
     .select("id")
     .eq("publishable", true)
     .eq("state_code", "CA");
+  if (idError) {
+    console.error(`[state hub] facility id query failed: ${idError.message}`);
+    return rememberStateHub("CA", { ...fallback, fetchError: idError.message });
+  }
 
   const allIds = (idRows ?? []).map((r: { id: string }) => r.id);
   const hourSeed = Math.floor(Date.now() / 3600000);
@@ -187,12 +238,16 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
 
   let gradeCardFacilities: HomeSampleFacility[] = [];
   if (pickedIds.length > 0) {
-    const { data: pickedRows } = await supabase
+    const { data: pickedRows, error: pickedError } = await supabase
       .from("facilities")
       .select(
         "id, name, city, state_code, slug, city_slug, license_number, beds, care_category",
       )
       .in("id", pickedIds);
+    if (pickedError) {
+      console.error(`[state hub] sample homes query failed: ${pickedError.message}`);
+      return rememberStateHub("CA", { ...fallback, fetchError: pickedError.message });
+    }
 
     const rowById = new Map(
       (pickedRows ?? []).map((r) => [r.id as string, r]),
@@ -217,7 +272,11 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
     ).filter(Boolean);
   }
 
-  const { rows: citySourceRows } = await loadPublishableCityRows(supabase, "CA");
+  const { rows: citySourceRows, error: cityRowError } = await loadPublishableCityRows(supabase, "CA");
+  if (cityRowError) {
+    console.error(`[state hub] city rows failed: ${cityRowError}`);
+    return rememberStateHub("CA", { ...fallback, fetchError: cityRowError });
+  }
   const cityMap = cityTallies(citySourceRows, "CA");
 
   const counties: CountyRow[] = regionsForState("CA")
@@ -267,13 +326,13 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
     });
   }
 
-  return {
+  return rememberStateHub("CA", {
     stats: { facilities: facilityCount, inspections: inspCount, severeCitations: sevCount, lastRefreshed, firstPublishedAt },
     gradeCardFacilities,
     counties,
     topCities,
     sampleReviews,
-  };
+  });
 }
 
 /**
@@ -290,15 +349,29 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
     sampleReviews: [],
   };
 
+  const cooled = stateHubFromCooldown(stateCode, fallback);
+  if (cooled) return cooled;
+
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
   const [facRes, refreshRes, firstRes, idRes] = await Promise.all([
-    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).eq("state_code", stateCode),
+    supabase.from("facilities").select("id", { count: "exact", head: true }).eq("publishable", true).eq("state_code", stateCode),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", stateCode).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", stateCode).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("facilities").select("id").eq("publishable", true).eq("state_code", stateCode),
   ]);
+
+  const countError =
+    facRes.error?.message ??
+    refreshRes.error?.message ??
+    firstRes.error?.message ??
+    idRes.error?.message ??
+    null;
+  if (countError) {
+    console.error(`[state hub] count query failed: ${countError}`);
+    return rememberStateHub(stateCode, { ...fallback, fetchError: countError });
+  }
 
   const facilityCount = facRes.count ?? 0;
   const lastUpdated = refreshRes.data?.updated_at as string | null;
@@ -328,13 +401,18 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
       idChunks.map((ids) =>
         supabase
           .from("inspections")
-          .select("*", { count: "exact", head: true })
+          .select("id", { count: "exact", head: true })
           .in("facility_id", ids)
           .lte("inspection_date", todayIsoDate())
-          .then((r) => r.count ?? 0)
+          .then((r) => ({ count: r.count ?? 0, error: r.error?.message ?? null }))
       )
     );
-    inspCount = inspCounts.reduce((s, n) => s + n, 0);
+    const inspError = inspCounts.find((row) => row.error)?.error ?? null;
+    if (inspError) {
+      console.error(`[state hub] inspection count failed: ${inspError}`);
+      return rememberStateHub(stateCode, { ...fallback, fetchError: inspError });
+    }
+    inspCount = inspCounts.reduce((s, n) => s + n.count, 0);
 
     // Severe deficiencies in last 24 months, chunked the same way
     const cutoffDate = new Date();
@@ -349,10 +427,18 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
           .in("facility_id", ids)
           .gte("inspection_date", cutoff)
           .lte("inspection_date", todayIsoDate())
-          .then((r) => (r.data ?? []).map((row: { id: string }) => row.id))
+          .then((r) => ({
+            ids: r.error ? [] : (r.data ?? []).map((row: { id: string }) => row.id),
+            error: r.error?.message ?? null,
+          }))
       )
     );
-    const inspIds = inspIdArrays.flat();
+    const inspIdError = inspIdArrays.find((row) => row.error)?.error ?? null;
+    if (inspIdError) {
+      console.error(`[state hub] inspection id query failed: ${inspIdError}`);
+      return rememberStateHub(stateCode, { ...fallback, fetchError: inspIdError });
+    }
+    const inspIds = inspIdArrays.flatMap((row) => row.ids);
 
     if (inspIds.length > 0) {
       const inspIdChunks = chunk(inspIds, ID_BATCH);
@@ -360,13 +446,18 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
         inspIdChunks.map((ids) =>
           supabase
             .from("deficiencies")
-            .select("*", { count: "exact", head: true })
+            .select("id", { count: "exact", head: true })
             .in("inspection_id", ids)
             .gte("severity", 3)
-            .then((r) => r.count ?? 0)
+            .then((r) => ({ count: r.count ?? 0, error: r.error?.message ?? null }))
         )
       );
-      sevCount = sevCounts.reduce((s, n) => s + n, 0);
+      const sevError = sevCounts.find((row) => row.error)?.error ?? null;
+      if (sevError) {
+        console.error(`[state hub] severe citation count failed: ${sevError}`);
+        return rememberStateHub(stateCode, { ...fallback, fetchError: sevError });
+      }
+      sevCount = sevCounts.reduce((s, n) => s + n.count, 0);
     }
   }
 
@@ -375,10 +466,14 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
 
   let gradeCardFacilities: HomeSampleFacility[] = [];
   if (pickedIds.length > 0) {
-    const { data: pickedRows } = await supabase
+    const { data: pickedRows, error: pickedError } = await supabase
       .from("facilities")
       .select("id, name, city, state_code, slug, city_slug, license_number, beds, care_category")
       .in("id", pickedIds);
+    if (pickedError) {
+      console.error(`[state hub] sample homes query failed: ${pickedError.message}`);
+      return rememberStateHub(stateCode, { ...fallback, fetchError: pickedError.message });
+    }
 
     const rowById = new Map((pickedRows ?? []).map((r) => [r.id as string, r]));
     const ordered = pickedIds.map((id) => rowById.get(id)).filter((r): r is NonNullable<typeof r> => r != null);
@@ -397,7 +492,11 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
     ).filter(Boolean);
   }
 
-  const { rows: citySourceRows } = await loadPublishableCityRows(supabase, stateCode);
+  const { rows: citySourceRows, error: cityRowError } = await loadPublishableCityRows(supabase, stateCode);
+  if (cityRowError) {
+    console.error(`[state hub] city rows failed: ${cityRowError}`);
+    return rememberStateHub(stateCode, { ...fallback, fetchError: cityRowError });
+  }
   const cityMap = cityTallies(citySourceRows, stateCode);
 
   const counties: CountyRow[] = regionsForState(stateCode)
@@ -439,7 +538,13 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
     });
   }
 
-  return { stats: { facilities: facilityCount, inspections: inspCount, severeCitations: sevCount, lastRefreshed, firstPublishedAt }, gradeCardFacilities, counties, topCities, sampleReviews };
+  return rememberStateHub(stateCode, {
+    stats: { facilities: facilityCount, inspections: inspCount, severeCitations: sevCount, lastRefreshed, firstPublishedAt },
+    gradeCardFacilities,
+    counties,
+    topCities,
+    sampleReviews,
+  });
 }
 
 export function getSeasonAndYear(): { season: string; year: number } {

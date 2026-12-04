@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -22,6 +23,9 @@ import { getStateHubConfig } from "@/lib/stateHubConfigs";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { loadPublishableCityRows, loadStateHubData } from "@/lib/data/stateHub";
+import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
+import { settleLastGoodNow } from "@/lib/cache/lastGood";
+import { LruMap } from "@/lib/cache/lruMap";
 import { cityHubPageExists } from "@/lib/seo/indexability";
 import { StateHubSections } from "@/components/state-hub/StateHubSections";
 import {
@@ -31,7 +35,25 @@ import { MobileStickyCtaBar } from "@/components/mobile/MobileStickyCtaBar";
 import { MobileStateHubView } from "@/components/mobile/MobileStateHubView";
 import { AreaWatchModal } from "@/components/facility/AreaWatchModal";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 21600;
+export const maxDuration = 60;
+
+type PlainStateSnapshot = {
+  sourceRows: Array<{
+    id: string;
+    name: string | null;
+    zip: string | null;
+    city: string | null;
+    city_slug: string | null;
+  }>;
+  totalPublishable: number;
+  stateLastRefreshed: string | null;
+  stateFirstPublishedAt: string | null;
+  countsByCity: Array<[string, number]>;
+  slugDisplayName: Array<[string, string]>;
+};
+
+const plainStateMemory = new LruMap<string, PlainStateSnapshot>(16);
 
 type PageProps = {
   params: Promise<{ state: string }>;
@@ -50,6 +72,7 @@ export async function generateMetadata({
   // refresh date) from the same loader the page render uses. Falls back to the
   // legacy templated copy when Supabase isn't configured or the loader returns 0.
   const hub = await loadStateHubData(state.code);
+  if (hub.fetchError) await connection();
   const facilityCount = hub.stats.facilities;
   const severeCount = hub.stats.severeCitations;
   const refreshed = hub.stats.lastRefreshed;
@@ -99,6 +122,7 @@ export default async function StatePage({ params }: PageProps) {
   const richConfig = getStateHubConfig(stateSlug);
   if (richConfig) {
     const data = await loadStateHubData(state.code);
+    if (data.fetchError) await connection();
     const stateJsonLd = [
       buildBreadcrumbList([
         { name: "Home", url: canonicalFor("/") },
@@ -168,25 +192,44 @@ export default async function StatePage({ params }: PageProps) {
     id: string;
     name: string | null;
     zip: string | null;
+    city: string | null;
     city_slug: string | null;
   };
   let sourceRows: CitySourceRow[] = [];
 
-  if (supabase) {
+  const applyPlain = (saved: PlainStateSnapshot) => {
+    sourceRows = saved.sourceRows;
+    totalPublishable = saved.totalPublishable;
+    stateLastRefreshed = saved.stateLastRefreshed;
+    stateFirstPublishedAt = saved.stateFirstPublishedAt;
+    countsByCity.clear();
+    for (const [slug, count] of saved.countsByCity) countsByCity.set(slug, count);
+    slugDisplayName.clear();
+    for (const [slug, name] of saved.slugDisplayName) slugDisplayName.set(slug, name);
+  };
+
+  if (supabase && cooldownOpenNow()) {
+    const cached = plainStateMemory.get(state.code);
+    if (cached) applyPlain(cached);
+    else fetchError = "The state list could not be loaded.";
+  } else if (supabase) {
     const [cityRes, refreshRes, firstRes] = await Promise.all([
       loadPublishableCityRows(supabase, state.code),
       supabase.from("facilities").select("updated_at").eq("state_code", state.code).eq("publishable", true).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
       supabase.from("facilities").select("created_at").eq("state_code", state.code).eq("publishable", true).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     ]);
+    const queryError =
+      cityRes.error ?? refreshRes.error?.message ?? firstRes.error?.message ?? null;
+    if (queryError) {
+      console.error(`[state hub] list query failed: ${queryError}`);
+      fetchError = queryError;
+    } else {
     stateLastRefreshed = (refreshRes.data as { updated_at: string } | null)?.updated_at
       ? new Date((refreshRes.data as { updated_at: string }).updated_at).toISOString().split("T")[0]
       : null;
     stateFirstPublishedAt = (firstRes.data as { created_at: string } | null)?.created_at
       ? new Date((firstRes.data as { created_at: string }).created_at).toISOString()
       : null;
-    if (cityRes.error) {
-      fetchError = cityRes.error;
-    } else {
       sourceRows = cityRes.rows;
       const bySlug = new Map<string, CitySourceRow[]>();
       for (const row of cityRes.rows) {
@@ -215,7 +258,26 @@ export default async function StatePage({ params }: PageProps) {
         );
       }
     }
+    const settled = settleLastGoodNow({
+      key: state.code,
+      value: {
+        sourceRows,
+        totalPublishable,
+        stateLastRefreshed,
+        stateFirstPublishedAt,
+        countsByCity: [...countsByCity.entries()],
+        slugDisplayName: [...slugDisplayName.entries()],
+      },
+      good: fetchError == null,
+      store: plainStateMemory,
+    });
+    if (settled.servedStale) {
+      applyPlain(settled.value);
+      fetchError = null;
+    }
   }
+
+  if (fetchError) await connection();
 
   const listedInCity = (slug: string) => countsByCity.get(slug) ?? 0;
 

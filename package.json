@@ -17,7 +17,8 @@
     "test:null-percentile": "tsx scripts/test_null_percentile.ts",
     "test:older-visits": "tsx scripts/test_older_visits.ts",
     "test:older-inspection-note": "tsx scripts/test_older_inspection_note.ts",
-    "test:wa-review": "tsx scripts/test_wa_report_review.ts"
+    "test:wa-review": "tsx scripts/test_wa_report_review.ts",
+    "test:snapshot-cache": "tsx --conditions=react-server scripts/test_snapshot_cache.ts"
   },
   "dependencies": {
     "@clerk/nextjs": "^7.3.7",

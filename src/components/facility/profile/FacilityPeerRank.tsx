@@ -135,6 +135,8 @@ function MetricCell({ label, value, peerMedian, caption, percentile }: MetricCel
 }
 
 export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
+  // A failed citation read is not a comparison, and it is not a clean record.
+  if (profile.degraded) return null;
   // A known empty file has no comparison. An omitted count is not that file.
   if (profile.totals.inspectionRows != null && !hasAnyInspection(profile.totals.inspectionRows)) return null;
   const { facility, snapshot, state, cfg } = profile;
