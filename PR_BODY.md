@@ -1,6 +1,6 @@
 # City hubs count every listed home
 
-Local branch `cursor/city-hub-listed-count-9e7a`. Seven local commits. Not pushed. No pull request opened from this commit.
+Rebased onto `main` after #294 (`0365f8a`) and #295 (`3ad221b`). Those pulls stay in place: a failed read stays degraded, Texas still withholds an unpublished citation window, and grade, percentile, rank, and commission claims that #295 removed stay removed. This branch only relabels city counts.
 
 Every home count in this document is a TEST FIXTURE. Portland 334/17, Oakland 26/10, Denver 40/6, Houston 40/12, Chicago 40/9, Joplin 8/3, St. Paul 20/4, Provo 9/2, Erie 8, Duluth 12/4, Mesa 145, Seattle 30, San Diego 164/23, Fresno 8, Mount Pocono Borough 12, and Upper Providence Township 128 are literals in `scripts/test_city_hub.ts`. None of them is a live city count, a sitemap count, or a database count.
 
@@ -45,7 +45,7 @@ No path that feeds a city page's list, counts, title, lede, H1, ItemList, FAQ, o
 8. `89e2337` The Houston intro shows HHSC Alzheimer Certification as a per-home label, and Pennsylvania titles drop the Memory Care candidate.
 9. `673a9e3` City and county intros that gave a credential to every listed home now say the credential is shown on a home's record when that home holds one.
 10. `0b24155` The Alameda County intro drops the capacity comparison. Memory care stays a per-home label. No count was added.
-11. This commit. A city-page count of every listed home is labeled licensed homes. The memory-care number stays the smaller count, in the lede, and only when it is above zero.
+11. A city-page count of every listed home is labeled licensed homes. The memory-care number stays the smaller count, in the lede, and only when it is above zero. The SHAs above are the pre-rebase commits. The pull request head is the rebased branch.
 
 ## Old and new public strings
 
@@ -207,9 +207,11 @@ Arizona, Washington, Pennsylvania, and Texas do not require the specialty creden
 
 ## Tests
 
+After the rebase onto `main`, the non-database suite passed: `tsc --noEmit`, `scripts/test_city_hub.ts` (Oakland 26/10 is a TEST FIXTURE), `test:meta-claims`, `test:facility-serp`, `test:page-copy`, `test:banned-copy` (4 allowlist), `test:snapshot-cache`, `test:hero-visit-suffix`, `test:visit-labels`, `test:countable-citation`, `test:null-percentile`, `test:older-visits`, `test:older-inspection-note`, and `test:wa-review`. `test:quality-gate` and `scripts/test_address_successor.tsx` still fail the way they do on `main` after #294. They were not changed.
+
 - `./node_modules/.bin/tsc --noEmit` passed.
 - `./node_modules/.bin/tsx scripts/test_city_hub.ts` passed, including the Oregon and Illinois/Utah explainers, the Illinois cost sentences and the unchanged `formatCostRange` figures, the California license types, the dropped RCFE-share sentence, the Oregon `homes on this page` tally, and the Minnesota `aldc = 0` fixture plus the `aldc = 4` clause.
-- `npm run test:banned-copy` passed (`5 allowlist`). The Illinois FAQ still contains `with memory care on record` (`cityFaqs.ts:257`). The scanner's string extractor does not currently surface that template, so the cityFaqs allowlist entry was unused and was removed. The same phrase in the lede (`copy.ts`) stays allowlisted. The scanner was not rewritten.
+- `npm run test:banned-copy` passed. The allowlist is #295's three entries plus the city lede phrase `with memory care on record` in `copy.ts`. The Illinois FAQ still contains that phrase. The scanner does not surface that template, so no cityFaqs allowlist entry is kept. Methodology percentile entries were not re-added. #295 removed that copy.
 - Local pattern scan of the city-hub copy files. The only title-pattern hit left in the facilities browse page is the pre-existing line `Rankings built from state inspection data` at `src/app/[state]/facilities/page.tsx:303`. Not edited.
 - Commit 8 re-ran `tsc --noEmit`, `scripts/test_city_hub.ts`, `npm run test:banned-copy`, and the same pattern scan. All passed. The new assertions cover the Houston intro and Pennsylvania titles, including Mount Pocono Borough and Upper Providence Township.
 - Commit 9 re-ran the same four checks. The new assertions walk every city intro and every county intro paragraph and fail on a whole-list credential claim. Hand fixtures cover both the old wording and the per-home wording.
