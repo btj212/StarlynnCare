@@ -40,7 +40,7 @@ import { hasReliable12MonthWindow } from "../src/lib/city-hub/findings.ts";
 import { listLicenseLabel, listSectionDeck } from "../src/lib/city-hub/licenseLabel.ts";
 import { isSeriousCityFinding } from "../src/lib/city-hub/stats.ts";
 import { buildCityFaqs } from "../src/lib/content/cityFaqs.ts";
-import { cityIntroForRegion } from "../src/lib/content/cityIntros.ts";
+import { cityIntroForRegion, cityIntroTexts, countyIntroTexts } from "../src/lib/content/cityIntros.ts";
 import { formatCostRange } from "../src/lib/content/stateCostBands.ts";
 import { paFormatSeverityTag } from "../src/lib/states/PA/profileConfig.ts";
 import type { Region } from "../src/lib/regions.ts";
@@ -1375,5 +1375,62 @@ const mnSome = cityDirectAnswer({
   listedPrice: null,
 });
 assert.match(mnSome.a, /4 of the 12 St\. Paul homes on this page hold that license/);
+
+// A credential named for the whole listed set. A per-home label does not match.
+const WHOLE_LIST_CREDENTIAL = [
+  /facilities here hold/i,
+  /required for (?:any|all) (?:facility|facilities) indexed/i,
+  /required for all indexed/i,
+  /holders are indexed here/i,
+  /indexed for all facilities listed here/i,
+  /that serve people with dementia/i,
+  /\bALF-DC\b/,
+  /ALF with Dementia Care options/i,
+  /licensed memory care facilities indexed/i,
+  /all are regulated by PA DHS OLTL under 55 Pa Code Ch 2600/i,
+  /most facilities here are regulated under/i,
+  /facilities here are regulated by PA DHS OLTL under 55 Pa Code Ch 2600 and Ch 2800/i,
+  /inspects all facilities here under/i,
+  /records for endorsed facilities/i,
+  /endorsement holders/i,
+  /endorsement is necessary/i,
+];
+
+function wholeListCredentialClaim(text: string): string | null {
+  for (const pattern of WHOLE_LIST_CREDENTIAL) {
+    const hit = text.match(pattern);
+    if (hit) return hit[0];
+  }
+  return null;
+}
+
+for (const text of [...cityIntroTexts(), ...countyIntroTexts()]) {
+  const claim = wholeListCredentialClaim(text);
+  assert.equal(claim, null, text.slice(0, 180));
+}
+
+const positiveClaims = [
+  "Facilities here hold Oregon DHS Memory Care Endorsements.",
+  "DHS Memory Care Endorsement status is required for any facility indexed here.",
+  "HHSC Alzheimer Certification is required for all indexed facilities.",
+  "DHS Memory Care Endorsement holders are indexed here.",
+  "StarlynnCare lists homes that serve people with dementia.",
+  "MDH inspection records for ALF-DC facilities.",
+];
+for (const text of positiveClaims) {
+  assert.ok(wholeListCredentialClaim(text), text);
+}
+
+const negativeClaims = [
+  "HHSC Alzheimer Certification is shown on a home's record when the home holds one.",
+  "An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one.",
+  "Check whether facilities hold a Special Care or Secure Dementia Care Unit designation in the DHS directory.",
+  "PA DHS OLTL regulates all licensed Personal Care Homes and Assisted Living Residences in the city under 55 Pa Code.",
+  "Washington DSHS inspection records (indexed here) and Oregon DHS records use different frameworks.",
+  "A small number of those skilled nursing facilities are indexed here.",
+];
+for (const text of negativeClaims) {
+  assert.equal(wholeListCredentialClaim(text), null, text);
+}
 
 console.log("city hub accuracy checks passed");

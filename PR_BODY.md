@@ -2,7 +2,7 @@
 
 Local branch `cursor/city-hub-listed-count-9e7a`. Seven local commits. Not pushed. No pull request opened from this commit.
 
-The Houston and Chicago numbers in the H1 examples are fixture values. They are number literals passed into `cityHubH1` / `cityHubTitle` from `scripts/test_city_hub.ts`. They are not a city-page query, a count cache, a sitemap, or a snapshot file.
+Every home count in this document is a TEST FIXTURE. Portland 334/17, Oakland 26/10, Denver 40/6, Houston 40/12, Chicago 40/9, Joplin 8/3, St. Paul 20/4, Provo 9/2, Erie 8, Duluth 12/4, Mesa 145, Seattle 30, San Diego 164/23, Fresno 8, Mount Pocono Borough 12, and Upper Providence Township 128 are literals in `scripts/test_city_hub.ts`. None of them is a live city count, a sitemap count, or a database count.
 
 | Example | Listed | Memory care | Where the numbers are |
 | --- | --- | --- | --- |
@@ -42,7 +42,8 @@ No path that feeds a city page's list, counts, title, lede, H1, ItemList, FAQ, o
 5. `f201f92` Name every city list as licensed homes.
 6. `b8cff2a` Call the full city list licensed homes.
 7. `526f409` Describe the city list as every publishable licensed home, and print the Minnesota ALDC clause only when the count is above zero.
-8. This commit. The Houston intro shows HHSC Alzheimer Certification as a per-home label, and Pennsylvania titles drop the Memory Care candidate.
+8. `89e2337` The Houston intro shows HHSC Alzheimer Certification as a per-home label, and Pennsylvania titles drop the Memory Care candidate.
+9. This commit. City and county intros that gave a credential to every listed home now say the credential is shown on a home's record when that home holds one.
 
 ## Old and new public strings
 
@@ -93,7 +94,7 @@ When `memoryCareCount` is 0 and the listed count is above 0, every state uses: `
 
 Fixture H1s, with the numbers from the test file, not from the database:
 
-| City | Fixture n / mc | H1 |
+| City | TEST FIXTURE n / mc | H1 |
 | --- | --- | --- |
 | Oakland | 26 / 10 | Licensed homes in Oakland, CA: state inspection records for 26 homes |
 | Portland | 334 / 17 | Licensed homes in Portland, OR: state inspection records for 334 homes |
@@ -209,6 +210,7 @@ Arizona, Washington, Pennsylvania, and Texas do not require the specialty creden
 - `npm run test:banned-copy` passed (`5 allowlist`). The Illinois FAQ still contains `with memory care on record` (`cityFaqs.ts:257`). The scanner's string extractor does not currently surface that template, so the cityFaqs allowlist entry was unused and was removed. The same phrase in the lede (`copy.ts`) stays allowlisted. The scanner was not rewritten.
 - Local pattern scan of the city-hub copy files. The only title-pattern hit left in the facilities browse page is the pre-existing line `Rankings built from state inspection data` at `src/app/[state]/facilities/page.tsx:303`. Not edited.
 - Commit 8 re-ran `tsc --noEmit`, `scripts/test_city_hub.ts`, `npm run test:banned-copy`, and the same pattern scan. All passed. The new assertions cover the Houston intro and Pennsylvania titles, including Mount Pocono Borough and Upper Providence Township.
+- Commit 9 re-ran the same four checks. The new assertions walk every city intro and every county intro paragraph and fail on a whole-list credential claim. Hand fixtures cover both the old wording and the per-home wording.
 
 ### Commit 8
 
@@ -219,14 +221,7 @@ Arizona, Washington, Pennsylvania, and Texas do not require the specialty creden
 
 ## Noticed, not edited
 
-These city intros still say the whole indexed set holds a credential. Commit 8 did not change them.
-
-- `src/lib/content/cityIntros.ts:53` Portland: "Facilities here hold Oregon DHS Memory Care Endorsements".
-- `src/lib/content/cityIntros.ts:61` Eugene: "DHS Memory Care Endorsement status is required for any facility indexed here".
-- `src/lib/content/cityIntros.ts:115` Grants Pass: "Oregon DHS Memory Care Endorsement status is required for all facilities indexed here".
-- `src/lib/content/cityIntros.ts:123` Milwaukie: "DHS Memory Care Endorsement holders are indexed here".
-- `src/lib/content/cityIntros.ts:145` Plano: "HHSC Alzheimer Certification is required for all indexed facilities".
-- `src/lib/content/cityIntros.ts:153` Arlington: "Alzheimer Certification status are indexed for all facilities listed here".
+Commit 9 rewrote the city and county intros that gave a credential to every listed home, including the six named above. The per-home sentences are in `src/lib/content/cityIntros.ts`.
 
 - `careSetting.ts:163` and the California direct answer still say California memory care is provided by RCFEs.
 - Shared FAQ questions still say `memory care facilities in {city}` (`cityFaqs.ts:310`, `:323`, `:343-344`).
