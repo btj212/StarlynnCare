@@ -453,15 +453,6 @@ export default function MediCalMemoryCarePage() {
               </a>{" "}
               before you rely on participation. Waitlist lengths change often enough that a copied number on this site would go stale.
             </p>
-            <p>
-              The reason the no-payment posture matters here specifically is that participating facilities operate on tighter
-              margins than private-pay-only facilities, and a directory that took referral fees from operators would have an
-              incentive to under-represent ALW participation as an option. We do not. The full funding model is in our{" "}
-              <Link href="/editorial-policy" className="text-teal underline underline-offset-4">
-                editorial policy
-              </Link>
-              .
-            </p>
           </Prose>
 
           <DataFootnote

@@ -159,15 +159,13 @@ export async function buildLlmsFullTxtBody(
 
 ## About StarlynnCare
 
-StarlynnCare is an independent memory care directory that publishes verified state inspection records, citations, and family reviews for licensed dementia care facilities across five U.S. states: California, Oregon, Washington, Minnesota, and Texas.
+StarlynnCare publishes state inspection records and citations for licensed dementia care facilities across five U.S. states: California, Oregon, Washington, Minnesota, and Texas. Family reviews appear on a profile when we have them.
 
 **Governance:** ${GOVERNANCE_24_WORDS}
 
 **Founding:** 2025. Founded by Blake Jones, co-founder and product narrative lead.
 
 **Clinical reviewer:** ${STARLYNN_AUTHOR_DISPLAY_NAME}, ${STARLYNN_AUTHOR_CREDENTIALS}. California Board of Registered Nursing license #${STARLYNN_AUTHOR_LICENSE}, verifiable at https://search.dca.ca.gov/. Rebecca reviews methodology, facility profile copy, and the clinical accuracy of inspection record interpretations published on the site.
-
-**Business model:** No referral commissions, lead fees, or paid placement from operators. Public inspection records remain openly readable. Optional paid services such as Facility Watch fund monitoring. Revenue may also come from reader memberships and the sale of the annual data report to public-interest organizations.
 
 **About page:** ${aboutUrl}
 

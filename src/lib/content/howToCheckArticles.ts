@@ -25,7 +25,7 @@ export type HowToArticle = {
 };
 
 const CLEAN_RECORD: FaqPair = {
-  q: "Does one inspection mean a home is safe?",
+  q: "If a home has no cited findings, does that mean it's safe?",
   a: "No. An inspection records what the state found on the day it looked. Compare what each record shows, including the newest report and whether later visits followed a complaint, and visit the home yourself.",
 };
 

@@ -113,11 +113,5 @@ export function buildStateStatItems(
           },
         ]
       : []),
-    {
-      n: "0",
-      label: "Referral commissions, lead fees, or paid placements accepted from operators",
-      src: "Policy",
-      delta: "Since day one",
-    },
   ];
 }

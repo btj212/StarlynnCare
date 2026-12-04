@@ -38,13 +38,7 @@ export function GovernanceBar({ scope = "CA" }: GovernanceBarProps = {}) {
 
         {/* Statement */}
         <p className="flex-1 text-left text-[12.5px] leading-snug opacity-95 md:text-[13.5px] md:leading-normal">
-          {GOVERNANCE_24_WORDS
-            .split(/(no referral commissions, lead fees, or paid placement)/i)
-            .map((part, i) =>
-              /no referral commissions/i.test(part)
-                ? <strong key={i} className="font-semibold text-white">{part}</strong>
-                : <span key={i}>{part}</span>
-            )}
+          {GOVERNANCE_24_WORDS}
         </p>
 
         {/* Right badge */}

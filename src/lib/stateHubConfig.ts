@@ -111,11 +111,5 @@ export function californiaStatItems(stats: CaliforniaStateHubData["stats"]): Sta
       label: "Severe (Type-A & Type-B) deficiencies on file in the last 24 months",
       src: "CDSS",
     },
-    {
-      n: "0",
-      label: "Referral commissions, lead fees, or paid placements accepted from operators",
-      src: "Policy",
-      delta: "Since day one",
-    },
   ];
 }

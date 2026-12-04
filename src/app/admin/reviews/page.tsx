@@ -86,7 +86,7 @@ export default async function AdminReviewsPage({
       <div>
         <h1 className="text-2xl font-semibold text-navy">Review moderation</h1>
         <p className="mt-1 text-sm text-gray-500">
-          Approve verified family reviews before they appear on facility pages.
+          Approve family reviews before they appear on facility pages.
         </p>
       </div>
 

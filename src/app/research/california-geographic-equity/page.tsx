@@ -218,7 +218,7 @@ export default async function CAGeographicEquityPage() {
         <AnalysisMethodNote>
           Three points do not make a trend in isolation, but the same pattern
           appears across the full Q4 quartile. Wealthy California ZIPs are
-          not, on average, where the cleanest inspection records live.
+          not, on average, where deficiency rates per inspection are lower.
         </AnalysisMethodNote>
 
         <AnalysisH2 id="why-this-matters">

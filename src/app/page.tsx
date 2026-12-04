@@ -35,7 +35,7 @@ export const revalidate = 3600;
 const homeCanonical = canonicalFor("/");
 
 const _stateNameList = COVERED_STATES.map((s) => s.name).join(", ");
-const _homeDesc = `Memory care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). No commissions, no paid placement. Public regulator data, independent family resource.`;
+const _homeDesc = `Memory care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). Public regulator data, independent family resource.`;
 
 export const metadata: Metadata = {
   title: "Memory care facilities, with state inspection records | StarlynnCare",

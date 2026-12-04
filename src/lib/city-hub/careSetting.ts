@@ -160,7 +160,7 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
-        "Memory care in California is provided by licensed Residential Care Facilities for the Elderly (RCFEs), inspected by CDSS Community Care Licensing.",
+        "A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on that home's own record.",
       peerSet: "California licensed homes",
     };
   }

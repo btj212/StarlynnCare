@@ -136,7 +136,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `Assisted living across ${city} typically runs ${formatCostRange("IL", "county")} for an IDPH-licensed Assisted Living Establishment. Rates vary by room type and care level. A home with a dementia-care label on its record is priced for that label.`
           : `Assisted living in ${city} typically runs ${formatCostRange("IL", "city")} for an IDPH-licensed Assisted Living Establishment. Rates vary by room type and care level. A home with a dementia-care label on its record is priced for that label.`,
       licenseQ: `What makes a facility "memory care" in Illinois?`,
-      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) under IDPH 77 Ill. Adm. Code Part 295. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
+      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) under IDPH 77 Ill. Adm. Code Part 295. Listings cover ALE licenses only. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
       facilityVsNursingQ: `What's the difference between an ALE and a nursing home in Illinois?`,
       facilityVsNursingA: `Illinois ALEs and SHEs provide residential personal care in a community setting. Skilled nursing facilities are regulated by IDPH and CMS under a separate framework, with 24-hour licensed nursing for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "Type 1, 2, or 3 violation",
@@ -303,8 +303,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`
           : facilitiesWithDeficiency > 0
-            ? `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
-            : `StarlynnCare lists ${totalCount} ${s.indexedNoun} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
+            ? `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
+            : `StarlynnCare lists ${totalCount} ${s.indexedNoun} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,
@@ -344,10 +344,10 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         : `How are memory care facilities in ${cityName} rated?`,
       a:
         stateCode === "CO"
-          ? `Profiles use the public inspection record, not a star rating and not a payment from the home. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. You can sort ${cityName} facilities with the "By record" toggle. No referral commission changes the order.`
+          ? `Profiles use the public inspection record, not a star rating. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. The list shows licensed homes with their state inspection records.`
           : stateCode === "CA"
-            ? `StarlynnCare uses CDSS inspection data — not self-reported surveys or paid placements. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. You can sort ${cityName} facilities with the "By record" toggle. No referral commissions change the order.`
-            : `StarlynnCare uses state inspection data — not self-reported surveys or paid placements. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. You can sort ${cityName} facilities with the "By record" toggle. No referral commissions change the order.`,
+            ? `StarlynnCare uses CDSS inspection data. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. The list shows licensed homes with their state inspection records.`
+            : `StarlynnCare uses state inspection data. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. The list shows licensed homes with their state inspection records.`,
     },
     {
       q: s.medicaidQ(cityName),

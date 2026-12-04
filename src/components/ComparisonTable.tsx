@@ -2,12 +2,6 @@ type Cell = { text: string; type?: "check" | "cross" | "text" };
 
 const rows: { label: string; sc: Cell; apfm: Cell; medicare: Cell }[] = [
   {
-    label: "Revenue model",
-    sc: { text: "Family subscriptions", type: "text" },
-    apfm: { text: "Facility referral fees", type: "text" },
-    medicare: { text: "Government (free)", type: "text" },
-  },
-  {
     label: "Memory care ALF data",
     sc: { text: "State inspection records", type: "check" },
     apfm: { text: "Not shown", type: "cross" },
@@ -20,22 +14,10 @@ const rows: { label: string; sc: Cell; apfm: Cell; medicare: Cell }[] = [
     medicare: { text: "", type: "cross" },
   },
   {
-    label: "Conflict of interest",
-    sc: { text: "None", type: "check" },
-    apfm: { text: "Facilities pay per referral", type: "cross" },
-    medicare: { text: "None", type: "text" },
-  },
-  {
     label: "Covers memory care",
     sc: { text: "Primary focus", type: "check" },
     apfm: { text: "Partial", type: "text" },
     medicare: { text: "Nursing homes only", type: "cross" },
-  },
-  {
-    label: "Cost to families",
-    sc: { text: "Low subscription", type: "check" },
-    apfm: { text: "Free (facilities pay)", type: "text" },
-    medicare: { text: "Free", type: "text" },
   },
 ];
 
@@ -68,12 +50,8 @@ export default function ComparisonTable() {
             Why StarlynnCare
           </p>
           <h2 className="font-serif text-[clamp(1.75rem,3.5vw,2.25rem)] leading-[1.2] tracking-[-0.5px] text-white mb-4">
-            Built for families. Not for facilities.
+            Built for families.
           </h2>
-          <p className="text-white/65 text-base max-w-[540px] mx-auto leading-[1.7]">
-            On the family&apos;s side: StarlynnCare receives no referral
-            commissions, lead fees, or paid placement from facilities.
-          </p>
         </div>
 
         {/* Table */}

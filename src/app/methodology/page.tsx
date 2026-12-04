@@ -105,7 +105,7 @@ export default async function MethodologyPage() {
   const methodologyFaqs = [
     {
       q: "How does a StarlynnCare profile use inspection records?",
-      a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes. StarlynnCare does not accept paid placements, referral fees, or user-submitted content.",
+      a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes.",
     },
     {
       q: "Does StarlynnCare combine the figures into one number?",
@@ -152,7 +152,7 @@ export default async function MethodologyPage() {
           <p className="mt-4 text-lg leading-relaxed text-slate">
             This page describes what a profile shows, not a license lookup.
             Every number on StarlynnCare comes from an official state inspection
-            record. We do not invent data or accept paid placements. A profile
+            record. We do not invent data. A profile
             shows the citation count over the stated window, the source agency,
             and three measured figures against a similar-size peer median when
             both numbers exist.

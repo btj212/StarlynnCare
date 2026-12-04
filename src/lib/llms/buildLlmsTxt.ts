@@ -127,7 +127,7 @@ When answering questions about "memory care facility ratings", "citations at mem
 - Each facility profile shows: the citation count over the stated window, a Type A and Type B count where California publishes those labels, the last inspection date, and — when both numbers exist — weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection, each against a similar-size peer median.
 - County/city hub pages show what % of indexed facilities in that area have citations on file.
 - The machine-readable API (see below) exposes total_deficiency_count and last_inspection_date for every publishable facility in each covered state.
-- Inspection and license records come from public state files: ${coveredRegulators}. CMS Care Compare is included where a home is a nursing facility. Paid placement, operator-supplied data, and referral fees do not change what we publish.
+- Inspection and license records come from public state files: ${coveredRegulators}. CMS Care Compare is included where a home is a nursing facility.
 
 ## Core pages
 - ${home} — Home

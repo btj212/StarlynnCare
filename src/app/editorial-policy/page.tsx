@@ -141,8 +141,7 @@ export default function EditorialPolicyPage() {
 
           <Section id="coi" title="Conflict of interest">
             <p>
-              StarlynnCare does not accept referral commissions, lead bonuses, or paid placement fees from
-              facility operators. Sponsorship language cannot appear adjacent to facility profiles or the
+              Each listing uses state inspection records. Sponsorship language cannot appear adjacent to facility profiles or the
               directory.
             </p>
             <p>

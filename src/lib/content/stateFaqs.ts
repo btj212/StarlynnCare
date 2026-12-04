@@ -15,11 +15,7 @@ export function buildNationalFaqs(coverage: Coverage): FaqItem[] {
   return [
     {
       q: "Where does the data come from?",
-      a: "Primary sources only: the state license office in each covered state, CMS Care Compare where a home has a federal identifier, and verified family reviews submitted through our identity-checked review form. Every profile links to the regulator record we used.",
-    },
-    {
-      q: "Do you accept payments from facilities or operators?",
-      a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews.",
+      a: "Primary sources only: the state license office in each covered state and CMS Care Compare where a home has a federal identifier. Every profile links to the regulator record we used. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
     },
     {
       q: "How often is the data updated?",
@@ -40,11 +36,7 @@ export function buildNationalFaqs(coverage: Coverage): FaqItem[] {
 export const CA_FAQS: FaqItem[] = [
   {
     q: "Where does the data come from?",
-    a: "Primary sources only: California Department of Social Services Community Care Licensing (CDSS), CMS Care Compare, county ombudsman complaint outcomes, and verified family reviews submitted through our identity-checked review form.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews. We are funded by reader memberships and the sale of our annual data report to public-interest organizations.",
+    a: "Primary sources only: California Department of Social Services Community Care Licensing (CDSS), CMS Care Compare, and county ombudsman complaint outcomes. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
   },
   {
     q: "How often is the data updated?",
@@ -68,11 +60,7 @@ export const CA_FAQS: FaqItem[] = [
 export const TX_FAQS: FaqItem[] = [
   {
     q: "Where does Texas inspection data come from?",
-    a: "Primary sources: Texas Health & Human Services Commission (HHSC) Long-Term Care Regulation (LTCR) public records, the HHSC assisted living directory where applicable, and verified family reviews submitted through our identity-checked review form. Narrative inspection findings are reproduced verbatim from regulator-facing records.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews. We are funded by reader memberships and the sale of our annual data report to public-interest organizations.",
+    a: "Primary sources: Texas Health & Human Services Commission (HHSC) Long-Term Care Regulation (LTCR) public records and the HHSC assisted living directory where applicable. Narrative inspection findings are reproduced verbatim from regulator-facing records. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
   },
   {
     q: "How often is Texas data updated?",
@@ -99,10 +87,6 @@ export const OR_FAQS: FaqItem[] = [
     a: "On the Oregon DHS Long-Term Care Licensing portal at ltclicensing.oregon.gov. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the memory care homes we publish.",
   },
   {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews.",
-  },
-  {
     q: "How often is Oregon data updated?",
     a: "After each ingest run from the Oregon DHS LTC Licensing portal. Source links and download dates appear on each facility profile.",
   },
@@ -125,10 +109,6 @@ export const WA_FAQS: FaqItem[] = [
   {
     q: "Where do I look up a Washington assisted living inspection report?",
     a: "On the DSHS ALF public lookup at fortress.wa.gov/dshs/adsaapps/lookup/BHPubLookup.aspx. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the memory care homes we publish.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews.",
   },
   {
     q: "How often is Washington data updated?",
@@ -155,10 +135,6 @@ export const MN_FAQS: FaqItem[] = [
     a: "The Minnesota Department of Health publishes assisted living licensing and inspection records in its provider directory at health.state.mn.us/facilities/providers. That directory is the official lookup. The lookup section on this page links to MDH and to a step-by-step how-to for the memory care homes we publish.",
   },
   {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews.",
-  },
-  {
     q: "How often is Minnesota data updated?",
     a: "After each ingest run from MDH licensing records. Source dates appear on each facility profile.",
   },
@@ -181,10 +157,6 @@ export const UT_FAQS: FaqItem[] = [
   {
     q: "What is the difference between a Type I and Type II Assisted Living Facility in Utah?",
     a: "Type I ALFs provide services to residents who need assistance with activities of daily living but who are ambulatory or able to self-transfer. Type II ALFs serve residents who are non-ambulatory or who require physical assistance with transfers and may need a higher level of personal care — including many residents with moderate-to-advanced dementia.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from state inspection records and verified family reviews.",
   },
   {
     q: "How often is Utah data updated?",
@@ -213,10 +185,6 @@ export const IL_FAQS: FaqItem[] = [
   {
     q: "Where is the IDPH nursing home lookup — and does StarlynnCare include nursing homes?",
     a: "The Illinois Department of Public Health facility lookup is at llcs.dph.illinois.gov. StarlynnCare holds Illinois assisted living establishments only, not nursing homes. To check a nursing home, use the IDPH lookup. The lookup section on this page links to IDPH and to a how-to for the assisted living homes we publish.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. Data is derived solely from state inspection records and verified family reviews.",
   },
   {
     q: "How often is Illinois data updated?",
@@ -251,10 +219,6 @@ export const PA_FAQS: FaqItem[] = [
     a: "DHS OLTL conducts routine annual surveys and complaint investigations of licensed PCHs and ALRs. Inspectors cite violations under the applicable 55 Pa Code chapter — each citation references the specific regulation section. Enforcement actions range from standard citations (correctable findings) to civil money penalties, provisional license status, and in serious cases, license revocation. StarlynnCare shows each PA DHS citation on the facility profile with its severity level and plain-language description.",
   },
   {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from DHS inspection records and verified family reviews.",
-  },
-  {
     q: "Can a facility correct or respond to information on its profile?",
     a: "Yes. Every profile includes a verified-operator response field, edited by us only for length. We do not remove DHS findings at operator request.",
   },
@@ -277,10 +241,6 @@ export const AZ_FAQS: FaqItem[] = [
   {
     q: "How does ADHS inspect assisted living facilities?",
     a: "ADHS BRFL conducts routine inspections (typically annual) and complaint investigations of licensed ALHs and ALCs. Inspectors cite violations by A.A.C. rule section (e.g. R9-10-814). Enforcement actions range from standard citations with a required plan of correction to civil money penalties, suspension, and license revocation for serious violations. AZ Care Check publishes inspection reports, but structured data requires downloading and parsing the underlying PDFs.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. Data is derived solely from ADHS inspection records and verified family reviews.",
   },
   {
     q: "How often is Arizona data updated?",
@@ -309,10 +269,6 @@ export const CO_FAQS: FaqItem[] = [
     q: "Are Colorado Level A through E the same as CMS letters?",
     a: "No. Level A through E are CDPHE assisted-living citations. Level E is immediate jeopardy. CMS nursing-home letters A through L are a different scale. A letter E on a nursing home is not a Colorado Level E.",
   },
-  {
-    q: "Do you accept payments from facilities?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator.",
-  },
 ];
 
 /** Missouri DHSS LTCR framing. */
@@ -324,10 +280,6 @@ export const MO_FAQS: FaqItem[] = [
   {
     q: "What is the memory care signal in Missouri?",
     a: "Missouri has no standalone memory care license. StarlynnCare publishes facilities that meet either of two authoritative signals: (1) the facility has filed the Alzheimer's Special Care Services Disclosure (Form MO 580-2637, required by §198.510 RSMo) — the state's official dementia-care disclosure; or (2) the facility holds an ALF** license, which authorizes retention of residents who cannot self-evacuate (§198.073.6 RSMo), indicating a secure-environment capability. Name-keyword matching alone is not used.",
-  },
-  {
-    q: "Do you accept payments from facilities or operators?",
-    a: "No. StarlynnCare receives no referral commissions, lead fees, or paid placement from any operator. The figures on each profile come from DHSS inspection records and verified family reviews.",
   },
   {
     q: "How often is Missouri data updated?",

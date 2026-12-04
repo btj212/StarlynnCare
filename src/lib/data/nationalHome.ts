@@ -243,7 +243,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
   // Sample reviews
   const { data: reviewRows } = await supabase
     .from("reviews")
-    .select("id, body, rating, reviewer_name, created_at, facility_id")
+    .select("id, overall_summary, rating, reviewer_name, created_at, facility_id")
     .eq("published", true)
     .order("created_at", { ascending: false })
     .limit(3);
@@ -253,7 +253,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
     const { data: fac } = await supabase.from("facilities").select("name, city").eq("id", r.facility_id).single();
     sampleReviews.push({
       id: r.id,
-      body: r.body,
+      body: r.overall_summary ?? "",
       rating: r.rating,
       reviewer_name: r.reviewer_name ?? null,
       facility_name: fac?.name ?? null,

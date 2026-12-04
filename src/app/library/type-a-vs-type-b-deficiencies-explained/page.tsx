@@ -312,8 +312,7 @@ export default function TypeATypeBPage() {
               Each facility profile on StarlynnCare displays the count and type of deficiencies
               from CDSS inspection records ingested directly from the public CCLD transparency
               API. Type A findings are surfaced prominently; repeat findings across the same
-              regulatory section are flagged. No paid placement, operator-supplied content, or
-              referral revenue influences how a facility is ordered or displayed.
+              regulatory section are flagged.
             </p>
           </Prose>
 

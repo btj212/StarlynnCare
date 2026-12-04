@@ -31,7 +31,7 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://www.starlynncare.com"),
   title: "California Memory Care, with Inspection Records | StarlynnCare",
   description:
-    "California memory care with real CDSS inspection records, citations, and quality context. No referral commissions.",
+    "California memory care with real CDSS inspection records, citations, and quality context.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -45,7 +45,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: "StarlynnCare — Find memory care you can trust, with regulator data.",
     description:
-      "Real inspection records. No commissions. Built for families searching for memory care.",
+      "Real inspection records. Built for families searching for memory care.",
     url: "https://www.starlynncare.com",
     siteName: "StarlynnCare",
     type: "website",
@@ -62,7 +62,7 @@ export const metadata: Metadata = {
     card: "summary_large_image",
     title: "StarlynnCare — Find memory care you can trust, with regulator data.",
     description:
-      "Real inspection records. No commissions. Built for families searching for memory care.",
+      "Real inspection records. Built for families searching for memory care.",
     images: ["/og-default.png"],
   },
 };

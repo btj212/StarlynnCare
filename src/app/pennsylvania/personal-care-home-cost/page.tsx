@@ -307,8 +307,7 @@ export default function PersonalCareHomeCostPage() {
           <H2 id="inspection-vs-cost">Cost is not a quality signal — use the inspection record</H2>
           <Prose>
             <p>
-              Pennsylvania&apos;s most expensive PCH and ALR facilities are not necessarily the
-              ones with the cleanest inspection records. Some of the most serious DHS OLTL
+              Read the inspection record, not the monthly rate. Some of the most serious DHS OLTL
               findings — Immediate Jeopardy citations, Substantiated Abuse findings — appear
               in affluent suburban facilities that charge above-market rates.
             </p>

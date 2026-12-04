@@ -1,3 +1,2 @@
-/** Governance statement — keep in sync across site + llms.txt. */
-export const GOVERNANCE_24_WORDS =
-  "On the family's side: StarlynnCare receives no referral commissions, lead fees, or paid placement from facilities.";
+/** Listing line — keep in sync across the site and llms.txt. */
+export const GOVERNANCE_24_WORDS = "Each listing uses state inspection records.";

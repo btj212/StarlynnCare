@@ -266,9 +266,13 @@ export function cityDirectAnswer(input: {
   }
 
   if (st === "WA") {
+    const sdc =
+      glance.sdcCount > 0
+        ? ` Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`
+        : "";
     return {
       q: `How do I check a ${city} dementia care community?`,
-      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} licensed homes in ${city}, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file. Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`,
+      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} licensed homes in ${city}, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file.${sdc}`,
     };
   }
 
@@ -295,7 +299,7 @@ export function cityDirectAnswer(input: {
       : "";
     return {
       q: `How do I check a ${city} memory care facility's record?`,
-      a: `Memory care in California is provided by licensed Residential Care Facilities for the Elderly (RCFEs), inspected by the California Department of Social Services.${
+      a: `A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on that home's own record.${
         glance.withCitation > 0
           ? ` Of the ${n} ${city} homes on this page, ${glance.withCitation} have a citation on file.`
           : ""

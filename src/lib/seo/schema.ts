@@ -419,7 +419,7 @@ export function buildReviewSchema(review: Review, businessId: string): object {
   const rv = Math.round(reviewOverallRating(review) * 10) / 10;
   const body =
     review.overall_summary?.trim() ||
-    `Verified family review for this facility (${review.reviewer_relationship}).`;
+    "Family review for this facility";
   return {
     "@context": "https://schema.org",
     "@type": "Review",
@@ -710,7 +710,7 @@ export function buildOrganizationSchema(): object {
     url: SITE_ORIGIN,
     logo: `${SITE_ORIGIN}/illustrations/logo-mark.png`,
     description:
-      "StarlynnCare publishes verified state inspection records, citations, and family reviews for licensed memory care facilities. Independent of operators: no referral commissions, lead fees, or paid placements from facilities.",
+      "StarlynnCare publishes state inspection records and citations for licensed memory care facilities. Family reviews appear on a profile when we have them.",
     foundingDate: "2025",
     founder: { "@id": `${SITE_ORIGIN}/about#person-blake-jones` },
     employee: [{ "@id": `${SITE_ORIGIN}#person-starlynn-starkey` }],
@@ -725,12 +725,6 @@ export function buildOrganizationSchema(): object {
       "Washington DSHS Specialized Dementia Care contracts",
       "Minnesota MDH Assisted Living with Dementia Care",
     ],
-    funding: {
-      "@type": "MonetaryGrant",
-      name: "Founder-funded; no operator commissions",
-      description:
-        "StarlynnCare receives no referral commissions, lead fees, or paid placements from facility operators. Funding comes from the founder and optional reader services such as Facility Watch.",
-    },
     sameAs: [
       aboutUrl,
       canonicalFor("/methodology"),
