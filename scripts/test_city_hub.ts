@@ -40,6 +40,7 @@ import { hasReliable12MonthWindow } from "../src/lib/city-hub/findings.ts";
 import { listLicenseLabel, listSectionDeck } from "../src/lib/city-hub/licenseLabel.ts";
 import { isSeriousCityFinding } from "../src/lib/city-hub/stats.ts";
 import { buildCityFaqs } from "../src/lib/content/cityFaqs.ts";
+import { formatCostRange } from "../src/lib/content/stateCostBands.ts";
 import { paFormatSeverityTag } from "../src/lib/states/PA/profileConfig.ts";
 import type { Region } from "../src/lib/regions.ts";
 import type { Deficiency } from "../src/lib/types.ts";
@@ -1249,5 +1250,85 @@ assert.equal(facilityPageNoun({ stateCode: "WA", basisRecorded: false }), "licen
 assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: false }), "licensed home");
 assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: true }), "licensed memory care home");
 assert.equal(facilityPageNoun({ stateCode: "TX", basisRecorded: true }), "licensed memory care home");
+
+assert.match(
+  careSettingCopy("OR").licenseExplainer,
+  /every publishable licensed home/,
+);
+assert.match(
+  careSettingCopy("OR").licenseExplainer,
+  /DHS Memory Care Endorsement under ORS 443\.886 is shown on a home's record when that home holds one/,
+);
+assert.doesNotMatch(careSettingCopy("OR").licenseExplainer, /homes here hold a DHS/);
+for (const code of ["IL", "UT"]) {
+  assert.match(careSettingCopy(code).licenseExplainer, /every publishable licensed home/);
+  assert.match(
+    careSettingCopy(code).licenseExplainer,
+    /dementia-care label is shown on a home's record when the state file has one/,
+  );
+  assert.doesNotMatch(careSettingCopy(code).licenseExplainer, /license file for dementia care/);
+}
+
+const chicagoCounty = {
+  ...chicago,
+  kind: "county" as const,
+};
+const ilCityCost = buildCityFaqs(chicago, { totalCount: 40, facilitiesWithDeficiency: 1 }).find((pair) =>
+  pair.q.startsWith("How much does memory care cost"),
+);
+const ilCountyCost = buildCityFaqs(chicagoCounty, { totalCount: 40, facilitiesWithDeficiency: 1 }).find((pair) =>
+  pair.q.startsWith("How much does memory care cost"),
+);
+assert.match(ilCityCost?.a ?? "", /Assisted living in Chicago typically runs/);
+assert.match(ilCityCost?.a ?? "", new RegExp(formatCostRange("IL", "city").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(ilCountyCost?.a ?? "", /Assisted living across Chicago typically runs/);
+assert.match(ilCountyCost?.a ?? "", new RegExp(formatCostRange("IL", "county").replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+for (const text of [ilCityCost?.a ?? "", ilCountyCost?.a ?? ""]) {
+  assert.match(text, /dementia-care label on its record is priced for that label/);
+  assert.doesNotMatch(text, /confirmed dementia or memory care focus|dementia-specific programming/);
+}
+
+const caLicense = buildCityFaqs(oakland, { totalCount: 26, facilitiesWithDeficiency: 4 }).find((pair) =>
+  pair.q.includes("California"),
+);
+const caVsNursing = buildCityFaqs(oakland, { totalCount: 26, facilitiesWithDeficiency: 4 }).find((pair) =>
+  pair.q.startsWith("What's the difference"),
+);
+assert.match(caLicense?.a ?? "", /every publishable licensed home/);
+assert.match(caLicense?.a ?? "", /RCFE, RCFE-CCRC, or Residential Care Elderly/);
+assert.match(caLicense?.a ?? "", /nursing home/);
+assert.doesNotMatch(caLicense?.a ?? "", /The facilities here are CDSS-licensed/);
+assert.doesNotMatch(caVsNursing?.a ?? "", /Most California memory care indexed here/);
+assert.doesNotMatch(caLicense?.a ?? "", /Most California memory care indexed here/);
+
+const orCited = cityDirectAnswer({
+  region: portland,
+  glance: zeroGlance(17, { withCitation: 8, withCitationPct: 47 }),
+  regulatorAbbr: "OR DHS",
+  listedPrice: null,
+});
+assert.match(orCited.a, /8 of the 17 homes on this page/);
+assert.doesNotMatch(orCited.a, /endorsed homes/);
+
+const mnZero = zeroGlance(12, { dementiaLicenseCount: 0 });
+const mnZeroAnswer = cityDirectAnswer({
+  region: stPaul,
+  glance: mnZero,
+  regulatorAbbr: "MDH",
+  listedPrice: null,
+});
+const mnZeroFaq = cityFaqExtras({ region: stPaul, glance: mnZero })
+  .map((pair) => pair.a)
+  .join("\n");
+assert.doesNotMatch(mnZeroAnswer.a, /hold that license/);
+assert.doesNotMatch(mnZeroFaq, /hold that license/);
+assert.doesNotMatch(`${mnZeroAnswer.a}\n${mnZeroFaq}`, /\b0 of the\b/);
+const mnSome = cityDirectAnswer({
+  region: stPaul,
+  glance: zeroGlance(12, { dementiaLicenseCount: 4 }),
+  regulatorAbbr: "MDH",
+  listedPrice: null,
+});
+assert.match(mnSome.a, /4 of the 12 St\. Paul homes on this page hold that license/);
 
 console.log("city hub accuracy checks passed");

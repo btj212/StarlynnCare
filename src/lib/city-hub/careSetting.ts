@@ -122,7 +122,7 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
-        "Oregon homes here hold a DHS Memory Care Endorsement under ORS 443.886. Most are licensed as residential care facilities (RCF); some are assisted living (ALF) or nursing facilities (NF).",
+        "This page lists every publishable licensed home. A DHS Memory Care Endorsement under ORS 443.886 is shown on a home's record when that home holds one.",
       peerSet: "Oregon licensed homes",
     };
   }
@@ -171,7 +171,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
     facilityNoun: "licensed home",
     h1Topic: "Licensed homes",
     collectionName: (city) => `Licensed homes in ${city}`,
-    licenseExplainer: "Homes here are listed from the state license file for dementia care.",
+    licenseExplainer:
+      "This page lists every publishable licensed home. A dementia-care label is shown on a home's record when the state file has one for that home.",
     peerSet: "licensed homes",
   };
 }

@@ -66,6 +66,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — The city list is every publishable licensed home
+
+**Decided:** City-hub explainers and the Illinois cost answer describe the list as every publishable licensed home. Memory care is a label on a home's record (Oregon: the DHS Memory Care Endorsement when that home holds one; Illinois and Utah: the dementia-care label when the state file has one). Illinois prices assisted living, and memory-care pricing applies only to homes with that label. The cost figures stay the existing `formatCostRange` bands. A California newly published home can be an RCFE, RCFE-CCRC, Residential Care Elderly, or a nursing home, so the FAQ does not say the list is RCFEs only. Minnesota prints the ALDC count clause only when that count is above zero. Oregon attributes the citation tally to homes on the page. The Houston 40 / 12 and Chicago 40 / 9 figures in the H1 examples are literals in `scripts/test_city_hub.ts`, not live counts. The full old/new table is in `PR_BODY.md`.
+
+**Rejected:** Treating those 40s as a database or sitemap count. Inventing a share of California memory care that lives in RCFEs. Querying the database to check the Dec 3 audit totals.
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy and tests only. No database write.
+
+---
+
 ## 2026-12-04 — A city H1 counts listed homes in every state
 
 **Decided:** `cityHubH1` uses the listed-home count for every state. The topic word stays (`Memory care`, `Licensed homes`, `Directed Care homes`, and the other state topics). A memory-care count of zero still uses the topic "Licensed homes". The city collection ItemList counts the same listed homes. The H1 does not add an "including N with memory care" clause.

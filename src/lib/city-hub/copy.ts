@@ -298,7 +298,7 @@ export function cityDirectAnswer(input: {
     const aldc = glance.dementiaLicenseCount;
     return {
       q: `How do I check a ${city} memory care home?`,
-      a: `In Minnesota, memory care needs an Assisted Living with Dementia Care license from the Minnesota Department of Health (Minn. Stat. ch. 144G). ${aldc} of the ${n} ${city} homes on this page hold that license.${
+      a: `In Minnesota, memory care needs an Assisted Living with Dementia Care license from the Minnesota Department of Health (Minn. Stat. ch. 144G).${aldc > 0 ? ` ${aldc} of the ${n} ${city} homes on this page hold that license.` : ""}${
         glance.withCitation > 0 ? ` ${glance.withCitation} have an MDH finding on file.` : ""
       }${
         glance.citationsLast12 > 0
@@ -336,7 +336,7 @@ export function cityDirectAnswer(input: {
       q: `How do I check a ${city} memory care home?`,
       a: `In Oregon, a home needs a Memory Care Endorsement from the Department of Human Services to offer memory care. Most are licensed residential care facilities (RCFs).${
         glance.withCitation > 0
-          ? ` ${glance.withCitation === n && n > 0 ? `All ${n}` : `${glance.withCitation} of the ${n}`} endorsed homes on this page have at least one citation on file.`
+          ? ` ${glance.withCitation === n && n > 0 ? `All ${n}` : `${glance.withCitation} of the ${n}`} homes on this page have at least one citation on file.`
           : ""
       }${
         glance.citationsLast12 > 0
@@ -418,7 +418,7 @@ export function cityFaqExtras(input: {
   if (st === "MN") {
     extras.push({
       q: `What is an ALDC license?`,
-      a: `Assisted Living with Dementia Care (ALDC) is Minnesota's dementia-care license under Minn. Stat. ch. 144G, issued by the Minnesota Department of Health. It requires dementia-trained staff, individualized programming, and a secured environment where clinically indicated. ${glance.dementiaLicenseCount} of the ${glance.listedCount} ${city} homes on this page hold that license. Homes licensed only as assisted living (AL) are labeled separately and are not counted as licensed memory care.`,
+      a: `Assisted Living with Dementia Care (ALDC) is Minnesota's dementia-care license under Minn. Stat. ch. 144G, issued by the Minnesota Department of Health. It requires dementia-trained staff, individualized programming, and a secured environment where clinically indicated.${glance.dementiaLicenseCount > 0 ? ` ${glance.dementiaLicenseCount} of the ${glance.listedCount} ${city} homes on this page hold that license.` : ""} Homes licensed only as assisted living (AL) are labeled separately and are not counted as licensed memory care.`,
     });
   }
 
