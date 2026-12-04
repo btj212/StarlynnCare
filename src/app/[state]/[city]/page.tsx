@@ -28,6 +28,8 @@ import {
 } from "@/lib/seo/schema";
 import { buildCityFaqs } from "@/lib/content/cityFaqs";
 import { formatCopyDate } from "@/lib/facility/pageCopy";
+import { pluralWord, pluralize } from "@/lib/copy/pluralize";
+import { cityStatSource } from "@/lib/stateHubConfigs";
 import { REGULATOR_ABBR, clipMetaDescription } from "@/lib/seo/meta";
 import {
   INSPECTION_RECORDS_UNAVAILABLE,
@@ -660,18 +662,13 @@ export default async function RegionPage({ params }: PageProps) {
 
   const findingsVocab = findingsCopy(region.state.code);
 
-  // Data source label for stat blocks — state-specific regulator attribution.
-  const stateDataSrc =
-    region.state.code === "AZ" ? "ADHS / AZ Care Check"
-    : region.state.code === "WA" ? "DSHS"
-    : region.state.code === "MN" ? "MDH"
-    : region.state.code === "OR" ? "OR DHS"
-    : region.state.code === "UT" ? "DLBC"
-    : region.state.code === "IL" ? "IDPH"
-    : region.state.code === "PA" ? "PA DHS"
-    : region.state.code === "MO" ? "DHSS"
-    : region.state.code === "CO" ? "CDPHE / CMS"
-    : "CDSS";
+  // Stat-block source. Texas used to fall through to CDSS.
+  const stateDataSrc = cityStatSource(region.state.slug);
+  const listedNoun = pluralWord(
+    listedCount,
+    setting.hubNoun.replace(/homes$/, "home"),
+    setting.hubNoun,
+  );
 
   // States where we have row-level deficiency data (deficiencies table populated).
   const HAS_DEFICIENCY_TABLE = new Set(["CA", "WA", "OR", "MN", "PA", "AZ", "MO", "CO"]);
@@ -818,7 +815,7 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `licensed homes listed in ${region.name}`,
+            label: `${pluralWord(listedCount, "licensed home")} listed in ${region.name}`,
             src: "HHSC ALF directory",
           },
           {
@@ -843,12 +840,12 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `licensed homes listed in ${region.name} County`,
+            label: `${pluralWord(listedCount, "licensed home")} listed in ${region.name} County`,
             src: "PA DHS OLTL",
           },
           {
             n: paHeldCitations === 0 ? "—" : String(paWindowCitations),
-            label: `PA DHS citations in the last 3 years across ${region.name} facilities`,
+            label: `PA DHS ${pluralWord(paWindowCitations, "citation")} in the last 3 years across ${region.name} facilities`,
             src: "PA DHS OLTL deficiency rows",
             delta:
               paHeldCitations === 0
@@ -874,7 +871,7 @@ export default async function RegionPage({ params }: PageProps) {
       : [
           {
             n: String(listedCount),
-            label: `${setting.hubNoun} listed in ${region.name}`,
+            label: `${listedNoun} listed in ${region.name}`,
             src: stateDataSrc,
           },
           ...(HAS_DEFICIENCY_TABLE.has(region.state.code)
@@ -1061,7 +1058,7 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          licensed homes indexed in {region.name}
+                          {listedNoun} indexed in {region.name}
                           {facilitiesWithSeriousDef > 0 ? (
                             <>
                               ,{" "}
@@ -1078,7 +1075,7 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          {setting.hubNoun} indexed in {region.name}
+                          {listedNoun} indexed in {region.name}
                           {facilitiesWithSeriousDef > 0 ? (
                             <>
                               ,{" "}
@@ -1093,7 +1090,7 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          {setting.hubNoun} indexed in {region.name}
+                          {listedNoun} indexed in {region.name}
                           {facilitiesWithSeriousDef > 0 ? (
                             <>
                               ,{" "}
@@ -1193,11 +1190,11 @@ export default async function RegionPage({ params }: PageProps) {
                   href="#all-homes"
                   className="font-semibold text-teal underline underline-offset-4"
                 >
-                  Browse all {listedCount} facilities in {region.name}
+                  Browse all {pluralize(listedCount, "facility", "facilities")} in {region.name}
                 </a>
               ) : (
                 <span>
-                  {listedCount} {listedCount === 1 ? "home" : "homes"} in {region.name}
+                  {pluralize(listedCount, "home")} in {region.name}
                 </span>
               )}
               .{" "}

@@ -43,3 +43,11 @@ const CONFIGS: Record<string, StateHubConfig> = {
 export function getStateHubConfig(stateSlug: string): StateHubConfig | null {
   return CONFIGS[stateSlug] ?? null;
 }
+
+/**
+ * Source line on a city or county stat block. The hub config is the
+ * abbreviation. A missing config does not fall through to another state.
+ */
+export function cityStatSource(stateSlug: string): string {
+  return getStateHubConfig(stateSlug)?.regulatorAbbr ?? "state";
+}

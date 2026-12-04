@@ -1,3 +1,4 @@
+import { pluralize } from "@/lib/copy/pluralize";
 import type { Region } from "@/lib/regions";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { formatCostRange } from "@/lib/content/stateCostBands";
@@ -253,9 +254,10 @@ function illinoisListSentence(
   memoryCareCount: number | undefined,
 ): string {
   if (stateCode.toUpperCase() !== "IL" || listedCount <= 0 || memoryCareCount == null) return answer;
+  const verb = listedCount === 1 ? "is" : "are";
   const count = memoryCareCountClause(stateCode, memoryCareCount)
-    ? `${listedCount} licensed homes are on this page, including ${memoryCareCount} with memory care on record.`
-    : `${listedCount} licensed homes are on this page.`;
+    ? `${pluralize(listedCount, "licensed home")} ${verb} on this page, including ${memoryCareCount} with memory care on record.`
+    : `${pluralize(listedCount, "licensed home")} ${verb} on this page.`;
   return `${answer} ${count}`;
 }
 
@@ -305,8 +307,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`
           : facilitiesWithDeficiency > 0
-            ? `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
-            : `StarlynnCare lists ${totalCount} ${s.indexedNoun} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
+            ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
+            : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,
