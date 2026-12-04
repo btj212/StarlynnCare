@@ -1270,8 +1270,7 @@ assert.match(
 
 const chicago = city("IL", "chicago", "Chicago", "illinois", "Illinois");
 const provo = city("UT", "provo", "Provo", "utah", "Utah");
-const BY_RECORD =
-  "The By record control lists the fewest citations first. When the citation counts match, the home with more inspections on file comes first, then name. A home with no inspection on file is last.";
+const BY_RECORD = "The list shows licensed homes with their state inspection records.";
 for (const region of [oakland, chicago]) {
   const rated = buildCityFaqs(region, { totalCount: 12, facilitiesWithDeficiency: 1 }).find((pair) =>
     /rated|ratings/.test(pair.q),

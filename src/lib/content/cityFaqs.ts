@@ -173,7 +173,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `CDPHE does not publish monthly rates for assisted living in ${city}. Ask each home for its current price. An assisted living residence and a nursing home are priced under different rules.`
           : `CDPHE does not publish a monthly rate for assisted living in ${city}. The price you hear on a tour is the home's own quote, not a state figure.`,
       licenseQ: `What makes a facility "memory care" in Colorado?`,
-      licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. StarlynnCare lists a home as memory care only when the name, a verified chain, or two independent directories say so. That is not a CDPHE certificate.`,
+      licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. Colorado does not issue a separate memory-care certificate.`,
       facilityVsNursingQ: `What's the difference between assisted living and a nursing home in Colorado?`,
       facilityVsNursingA: `An assisted living residence is licensed by CDPHE. Citations use Level A through E, and Level E is immediate jeopardy. A nursing home is certified by CMS. Its citations are F-tags with letters A through L. A letter E on a nursing home is not a Colorado Level E. StarlynnCare does not score the two against each other.`,
       deficiencyLabel: "CDPHE Level C, D, or E citation, or a CMS deficiency at severity 3 or higher, depending on the care setting",
@@ -269,8 +269,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
   const stateCode = region.state.code;
 
   const s = getStateStrings(stateCode);
-  const byRecord =
-    "The By record control lists the fewest citations first. When the citation counts match, the home with more inspections on file comes first, then name. A home with no inspection on file is last.";
+  const byRecord = "The list shows licensed homes with their state inspection records.";
   // CA has a state-specific deeper version with RCFE/Medi-Cal framing; all other
   // states link to the universal /library/ checklist that translates across regulators.
   const resolvedTourUrl = canonicalFor(

@@ -72,8 +72,8 @@ const ALLOWLIST: { file: string; includes: string; why: string }[] = [
   },
   {
     file: "src/lib/content/howToCheckDeslop.ts",
-    includes: "clean record",
-    why: "The before-example is wording the guide tells writers to remove, not a claim on a facility page.",
+    includes: "A memory care endorsement proves the home is a specialist and has a clean record.",
+    why: "The Before line in the deslop log. The After line says the endorsement is not an inspection result.",
   },
   {
     file: "src/app/library/the-first-72-hours/page.tsx",
