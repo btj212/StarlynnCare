@@ -45,6 +45,7 @@ import {
   cityHubH1,
   cityHubLede,
   cityHubMetaDescription,
+  cityHubMetaWithCitation,
   cityHubTitle,
   EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
@@ -146,7 +147,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : cityHubMetaDescription({
           region,
           listedCount: totalCount,
-          withCitation: memoryCareCount > 0 ? memoryCareWithCitation : withDeficiency,
+          withCitation: cityHubMetaWithCitation(
+            region.state.code,
+            memoryCareCount,
+            withDeficiency,
+            memoryCareWithCitation,
+          ),
           regulatorAbbr: reg,
           memoryCareCount,
         });
@@ -633,7 +639,12 @@ export default async function RegionPage({ params }: PageProps) {
     : cityHubMetaDescription({
     region,
     listedCount,
-    withCitation: memoryCareCount > 0 ? memoryCareWithCitation : glance.withCitation,
+    withCitation: cityHubMetaWithCitation(
+      region.state.code,
+      memoryCareCount,
+      glance.withCitation,
+      memoryCareWithCitation,
+    ),
     homesWithSeriousLast12: glance.severityMeasured ? glance.homesWithSeriousLast12 : undefined,
     homesWithTypeALast12: glance.homesWithTypeALast12,
     regulatorAbbr: reg,

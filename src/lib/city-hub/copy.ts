@@ -94,6 +94,22 @@ export function memoryCareCountClause(stateCode: string, memoryCareCount: number
   return memoryCareCount > 0 && !NO_MEMORY_CARE_CLAUSE.has(stateCode.toUpperCase());
 }
 
+/**
+ * Citation count for a city meta sentence.
+ * A sentence that names memory care uses the memory-care subset.
+ * A sentence about the full list, including Arizona, uses every listed home.
+ */
+export function cityHubMetaWithCitation(
+  stateCode: string,
+  memoryCareCount: number,
+  listedWithCitation: number,
+  memoryCareWithCitation: number,
+): number {
+  return memoryCareCountClause(stateCode, memoryCareCount)
+    ? memoryCareWithCitation
+    : listedWithCitation;
+}
+
 export function cityHubLede(
   listedCount: number,
   memoryCareCount: number,
@@ -198,7 +214,7 @@ export function cityHubMetaDescription(input: {
           : "";
     text = `${n} licensed homes in ${city}${aside}. ${cited}Compare violations, inspection dates and license type. No referral fees.`;
   } else {
-    text = `${n} ${setting.hubNoun} in ${city}${aside}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} have citations on file.` : "Includes the citation history we hold."}`;
+    text = `${n} ${setting.hubNoun} in ${city}${aside}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} of the homes with memory care have citations on file.` : "Includes the citation history we hold."}`;
   }
   return clipMetaDescription(text);
 }

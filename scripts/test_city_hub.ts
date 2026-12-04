@@ -10,6 +10,7 @@ import {
   cityHubH1,
   cityHubLede,
   cityHubMetaDescription,
+  cityHubMetaWithCitation,
   cityDirectAnswer,
   cityGlanceStats,
   cityFaqExtras,
@@ -981,6 +982,55 @@ for (const sample of [
   assert.match(lede, new RegExp(`^${sample.n} licensed homes\\.`));
   for (const text of [title, meta, lede]) {
     assert.doesNotMatch(text, /with memory care/);
+  }
+}
+
+// TEST FIXTURE, not a live count: 50 listed homes, 10 with memory care,
+// 3 of those 10 have a citation, and 7 of all 50 have a citation.
+// The printed citation number has to name the same set the sentence is about.
+{
+  const listedCited = 7;
+  const memoryCareCited = 3;
+  const azCited = cityHubMetaWithCitation("AZ", 10, listedCited, memoryCareCited);
+  assert.equal(azCited, listedCited);
+  const azMeta = cityHubMetaDescription({
+    region: mesa,
+    listedCount: 50,
+    withCitation: azCited,
+    regulatorAbbr: "ADHS",
+    memoryCareCount: 10,
+  });
+  assert.match(azMeta, /50 licensed homes/);
+  assert.match(azMeta, /7 have a citation on file/);
+  assert.doesNotMatch(azMeta, /with memory care/);
+  assert.doesNotMatch(azMeta, /\b3 have a citation/);
+  const azZero = cityHubMetaDescription({
+    region: mesa,
+    listedCount: 50,
+    withCitation: cityHubMetaWithCitation("AZ", 10, 0, memoryCareCited),
+    regulatorAbbr: "ADHS",
+    memoryCareCount: 10,
+  });
+  assert.doesNotMatch(azZero, /0 citations|no citations|\b0 have a citation/i);
+
+  for (const region of [
+    city("CO", "denver", "Denver", "colorado", "Colorado"),
+    city("IL", "chicago", "Chicago", "illinois", "Illinois"),
+  ]) {
+    const cited = cityHubMetaWithCitation(region.state.code, 10, listedCited, memoryCareCited);
+    assert.equal(cited, memoryCareCited);
+    const meta = cityHubMetaDescription({
+      region,
+      listedCount: 50,
+      withCitation: cited,
+      regulatorAbbr: "REG",
+      memoryCareCount: 10,
+    });
+    assert.match(meta, /50 licensed homes/);
+    assert.match(meta, /including 10 with memory care/);
+    assert.match(meta, /3 of the homes with memory care have citations on file/);
+    assert.doesNotMatch(meta, /\b7 have citations on file/);
+    assert.doesNotMatch(meta, /\b3 have citations on file/);
   }
 }
 
