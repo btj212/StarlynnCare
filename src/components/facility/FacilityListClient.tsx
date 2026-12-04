@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useMemo, useEffect, createContext, useContext } from "react";
+import { Suspense, useState, useMemo, useEffect, createContext, useContext } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import type { CareCategory } from "@/lib/types";
@@ -325,17 +325,7 @@ const CHIPS: { id: FilterChip; label: string }[] = [
   { id: "has_citations", label: "Has citations" },
 ];
 
-export function FacilityListClient({
-  facilities,
-  stateSlug,
-  regionName,
-  hiddenSmallCount,
-  initialShowSmall = false,
-  defaultSortBy = "name",
-  resultsOnly = false,
-  smallHomesSection = false,
-  citationCountsUnavailable = false,
-}: {
+type FacilityListViewProps = {
   facilities: ListFacility[];
   stateSlug: string;
   regionName: string;
@@ -354,9 +344,43 @@ export function FacilityListClient({
   smallHomesSection?: boolean;
   /** Inspection or citation rows failed. Cards stay, without a zero or a clean record. */
   citationCountsUnavailable?: boolean;
-}) {
+  /** `?q=` when the URL is available. Empty while the page is prerendered. */
+  urlQuery: string;
+};
+
+type FacilityListClientProps = Omit<FacilityListViewProps, "urlQuery">;
+
+/**
+ * `useSearchParams` opts a prerendered page into dynamic rendering unless it
+ * sits under Suspense. The city hub is ISR, so the list itself is the
+ * fallback and the query string is applied when the URL is known.
+ */
+export function FacilityListClient(props: FacilityListClientProps) {
+  return (
+    <Suspense fallback={<FacilityListView {...props} urlQuery="" />}>
+      <FacilityListFromSearchParams {...props} />
+    </Suspense>
+  );
+}
+
+function FacilityListFromSearchParams(props: FacilityListClientProps) {
   const searchParams = useSearchParams();
-  const [query, setQuery] = useState(() => searchParams.get("q") ?? "");
+  return <FacilityListView {...props} urlQuery={searchParams.get("q") ?? ""} />;
+}
+
+function FacilityListView({
+  facilities,
+  stateSlug,
+  regionName,
+  hiddenSmallCount,
+  initialShowSmall = false,
+  defaultSortBy = "name",
+  resultsOnly = false,
+  smallHomesSection = false,
+  citationCountsUnavailable = false,
+  urlQuery,
+}: FacilityListViewProps) {
+  const [query, setQuery] = useState(urlQuery);
   const [chip, setChip] = useState<FilterChip>("all");
   const [showSmall, setShowSmall] = useState(initialShowSmall);
   const [expandSmallHomes, setExpandSmallHomes] = useState(false);
@@ -364,9 +388,8 @@ export function FacilityListClient({
 
   // Sync query if the URL param changes (e.g. browser back/forward).
   useEffect(() => {
-    const q = searchParams.get("q") ?? "";
-    setQuery(q);
-  }, [searchParams]);
+    setQuery(urlQuery);
+  }, [urlQuery]);
 
   const filtered = useMemo(() => {
     const q = query.toLowerCase().trim();

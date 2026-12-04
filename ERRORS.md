@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-04 — An error.tsx boundary does not catch the ISR outage throw
+
+**What went wrong:** `src/app/[state]/[city]/error.tsx` was added so a cold facility or city render would show "Inspection records could not be loaded right now. Please check back shortly." On these ISR routes a failed read calls `connection()`, and that throws `DynamicServerError` (`digest` `DYNAMIC_SERVER_USAGE`). Next rethrows it from the prerender instead of rendering the segment error boundary. The response stays `text/plain` `Internal Server Error` with HTTP 500. A boundary that did render would be the wrong fix if it turned that status into 200.
+
+**What worked instead:** Leave the cold response as the bare 500. Do not add `error.tsx` for this throw.
+
+**Source:** `next start` against a local stub that returned the facility row and HTTP 500 for the other reads. `node_modules/next/dist/server/request/connection.js` (`prerender-legacy`), `node_modules/next/dist/server/app-render/dynamic-rendering.js` (`throwToInterruptStaticGeneration`), `node_modules/next/dist/server/app-render/app-render.js` (rethrow when `isDynamicServerError`), `node_modules/next/dist/client/components/hooks-server-context.js` (`DYNAMIC_SERVER_USAGE`). No database write.
+
+---
+
 ## 2026-12-04 — State hub headlines stopped at the first 1,000 homes
 
 **What went wrong:** `loadStateHubData` selected publishable facility ids with no `.order()` and no `.range()`. PostgREST returns 1,000 rows. California has 3,551 publishable homes, so `/california` counted inspections and severe deficiencies for about a thousand of them. The severe path then selected in-window inspection ids the same way. Several 200-home chunks have more than 1,000 visits in 24 months, so that count was short even inside a chunk. A failed chunk must stay a hub `fetchError`, not a sum of the chunks that succeeded.
