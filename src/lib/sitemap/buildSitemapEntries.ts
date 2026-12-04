@@ -24,10 +24,10 @@ const SITEMAP_QUERY_PAGE_SIZE = 1000;
  * Both dates are real release dates, not the day the sitemap was built.
  */
 export const TEMPLATE_CHANGED = {
-  /** Profile H1 is name + city; inspection-record title; 40–60 word answer. */
-  facility: "2026-11-26",
-  /** City pages gained the "other cities" block and the live home list. */
-  hub: "2026-11-19",
+  /** Profile answer and meta drop the referral sentence. Sections are unchanged. */
+  facility: "2026-12-04",
+  /** City and county hubs: regulator label, one-home wording, and FAQ copy. */
+  hub: "2026-12-04",
 } as const;
 
 /** The newer of a row's own update date and the template's release date. */
