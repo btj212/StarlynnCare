@@ -12,7 +12,7 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 **What went wrong:** `loadStateHubData` selected publishable facility ids with no `.order()` and no `.range()`. PostgREST returns 1,000 rows. California has 3,551 publishable homes, so `/california` counted inspections and severe deficiencies for about a thousand of them. The severe path then selected in-window inspection ids the same way. Several 200-home chunks have more than 1,000 visits in 24 months, so that count was short even inside a chunk. A failed chunk must stay a hub `fetchError`, not a sum of the chunks that succeeded.
 
-**What worked instead:** Page facility ids with `.order("id").range()`, count inspections with `{ count: "exact", head: true }` in chunks of 200, and page the in-window inspection ids the same way before the severity `>= 3` count. Do not add a SQL function for this. The definition stays: inspections are dated on or before today; severe is `deficiencies.severity >= 3` on a visit in the last 24 months.
+**What worked instead:** Page facility ids with `.order("id").range()`, count inspections with `{ count: "exact", head: true }` in chunks of 200, and page the in-window inspection ids the same way before the severity `>= 3` count. Do not add a SQL function for this. Both headlines use `headlineLookbackWindow`. An all-time inspection total next to a 24-month severe label was the wrong pair.
 
 **Source:** Read-only SQL on project `fwvrupjgwvvzqiutwwdg`, 2026-12-04. No database write.
 

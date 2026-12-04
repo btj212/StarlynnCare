@@ -17,6 +17,18 @@ import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
 /** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
 export const SAMPLE_CARD_ROTATION_COUNT = 10;
 
+/**
+ * One window for both state-hub headlines. Inspections and severe
+ * deficiencies use these same two dates, so the labels cannot drift.
+ * `cutoff` is 24 calendar months before `now`; `today` is that instant's UTC date.
+ */
+export function headlineLookbackWindow(now: Date): { cutoff: string; today: string } {
+  const today = todayIsoDate(now);
+  const cutoffDate = new Date(now.getTime());
+  cutoffDate.setMonth(cutoffDate.getMonth() - 24);
+  return { cutoff: cutoffDate.toISOString().slice(0, 10), today };
+}
+
 type PublishableCityRow = {
   id: string;
   name: string | null;
@@ -248,10 +260,10 @@ async function pageWindowInspectionIds(
 /**
  * Headline inspection and severe-deficiency totals for one state.
  *
- * Inspections are visits on publishable homes with `inspection_date` on or
- * before today. Severe is a deficiency with `severity >= 3` on a visit in
- * the last 24 months, through today. Both counts page past the 1,000-row cap.
- * A failed chunk sets `error` and does not return a partial sum.
+ * Inspections are visits on publishable homes inside `headlineLookbackWindow`.
+ * Severe is a deficiency with `severity >= 3` on a visit in that same window.
+ * Both counts page past the 1,000-row cap. A failed chunk sets `error` and
+ * does not return a partial sum.
  */
 export async function loadStateHeadlineCounts(
   supabase: HeadlineClient,
@@ -279,7 +291,7 @@ export async function loadStateHeadlineCounts(
   const facilityIds = idPage.ids;
   if (facilityIds.length === 0) return { ...blank, facilities };
 
-  const today = todayIsoDate(now);
+  const { cutoff, today } = headlineLookbackWindow(now);
   const chunks = chunkList(facilityIds, HEADLINE_ID_CHUNK);
   const inspCounts = await Promise.all(
     chunks.map(async (ids) => {
@@ -287,6 +299,7 @@ export async function loadStateHeadlineCounts(
         .from("inspections")
         .select("id", { count: "exact", head: true })
         .in("facility_id", ids)
+        .gte("inspection_date", cutoff)
         .lte("inspection_date", today);
       return { count: row.count ?? 0, error: row.error?.message ?? null };
     }),
@@ -294,10 +307,6 @@ export async function loadStateHeadlineCounts(
   const inspError = inspCounts.find((row) => row.error)?.error ?? null;
   if (inspError) return { ...blank, facilities, error: inspError };
   const inspections = inspCounts.reduce((sum, row) => sum + row.count, 0);
-
-  const cutoffDate = new Date(now.getTime());
-  cutoffDate.setMonth(cutoffDate.getMonth() - 24);
-  const cutoff = cutoffDate.toISOString().split("T")[0];
 
   const windowPages = await Promise.all(
     chunks.map((ids) => pageWindowInspectionIds(supabase, ids, cutoff, today)),

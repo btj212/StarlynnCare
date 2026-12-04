@@ -830,6 +830,123 @@ async function read<T>(args: {
   resetDbCooldownForTests();
 }
 
+// Inspections and severe deficiencies share one date window. A visit before
+// the cutoff is in neither total, and both inspection queries use the same bounds.
+{
+  const { loadStateHeadlineCounts, headlineLookbackWindow } = await import("../src/lib/data/stateHub");
+  const now = new Date("2026-12-04T12:00:00Z");
+  const window = headlineLookbackWindow(now);
+  const visits = [
+    { id: "in-1a", facilityId: "f1", date: window.today },
+    { id: "in-1b", facilityId: "f1", date: window.cutoff },
+    { id: "out-1a", facilityId: "f1", date: "2020-01-01" },
+    { id: "out-1b", facilityId: "f1", date: "2020-06-01" },
+    { id: "out-1c", facilityId: "f1", date: "2024-12-03" },
+    { id: "in-2a", facilityId: "f2", date: window.today },
+    { id: "in-2b", facilityId: "f2", date: window.cutoff },
+    { id: "out-2a", facilityId: "f2", date: "2019-01-01" },
+    { id: "out-2b", facilityId: "f2", date: "2019-06-01" },
+    { id: "out-2c", facilityId: "f2", date: "2024-01-01" },
+  ];
+  const dateBounds: Array<{ gte: string | null; lte: string | null; head: boolean }> = [];
+
+  function windowClient() {
+    return {
+      from(table: string) {
+        const state = {
+          table,
+          head: false,
+          ranged: false,
+          rangeFrom: 0,
+          rangeTo: 0,
+          ids: null as string[] | null,
+          gte: null as string | null,
+          lte: null as string | null,
+        };
+        const builder = {
+          select(_columns: string, options?: { head?: boolean }) {
+            state.head = Boolean(options?.head);
+            return builder;
+          },
+          eq() { return builder; },
+          gte(column: string, value: string) {
+            if (column === "inspection_date") state.gte = value;
+            return builder;
+          },
+          lte(column: string, value: string) {
+            if (column === "inspection_date") state.lte = value;
+            return builder;
+          },
+          in(_column: string, values: string[]) {
+            state.ids = values;
+            return builder;
+          },
+          order() { return builder; },
+          range(from: number, to: number) {
+            state.ranged = true;
+            state.rangeFrom = from;
+            state.rangeTo = to;
+            return builder;
+          },
+          then(
+            resolve: (value: { data: unknown; error: null; count: number | null }) => unknown,
+            reject?: (err: unknown) => unknown,
+          ) {
+            return Promise.resolve(answer()).then(resolve, reject);
+          },
+        };
+
+        function matchedVisits() {
+          return visits.filter((visit) => {
+            if (state.ids && !state.ids.includes(visit.facilityId)) return false;
+            if (state.gte && visit.date < state.gte) return false;
+            if (state.lte && visit.date > state.lte) return false;
+            return true;
+          });
+        }
+
+        function answer(): { data: unknown; error: null; count: number | null } {
+          if (state.table === "facilities" && state.head) {
+            return { data: null, error: null, count: 2 };
+          }
+          if (state.table === "facilities") {
+            return { data: [{ id: "f1" }, { id: "f2" }], error: null, count: null };
+          }
+          if (state.table === "inspections") {
+            dateBounds.push({ gte: state.gte, lte: state.lte, head: state.head });
+            const matched = matchedVisits();
+            if (state.head) return { data: null, error: null, count: matched.length };
+            const rows = matched.map((visit) => ({ id: visit.id }));
+            const page = state.ranged ? rows.slice(state.rangeFrom, state.rangeTo + 1) : rows.slice(0, 1000);
+            return { data: page, error: null, count: null };
+          }
+          return { data: null, error: null, count: (state.ids ?? []).length };
+        }
+
+        return builder;
+      },
+    };
+  }
+
+  resetDbCooldownForTests();
+  const counted = await loadStateHeadlineCounts(windowClient() as never, "CA", now);
+  assert.equal(counted.error, null);
+  assert.equal(counted.inspections, 4);
+  assert.equal(counted.severeCitations, 4);
+  const heads = dateBounds.filter((bound) => bound.head);
+  const lists = dateBounds.filter((bound) => !bound.head);
+  assert.equal(heads.length > 0, true);
+  assert.equal(lists.length > 0, true);
+  for (const bound of dateBounds) {
+    assert.equal(bound.gte, window.cutoff);
+    assert.equal(bound.lte, window.today);
+  }
+  assert.equal(heads[0]?.gte, lists[0]?.gte);
+  assert.equal(heads[0]?.lte, lists[0]?.lte);
+  console.log("state headline inspections and severe counts share one 24-month window");
+  resetDbCooldownForTests();
+}
+
 {
   const { loadPreviousLicensesAtAddress } = await import("../src/lib/facility/previousLicense");
   const { loadFacilityCosts } = await import("../src/lib/cost/loadFacilityCosts");
