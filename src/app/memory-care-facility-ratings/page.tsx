@@ -10,6 +10,7 @@ import {
   buildFaqSchemaFromPairs,
   buildWebPageWithReviewer,
 } from "@/lib/seo/schema";
+import { isHiddenState } from "@/lib/states";
 
 const PAGE_PATH = "/memory-care-facility-ratings";
 const pageCanonical = canonicalFor(PAGE_PATH);
@@ -146,6 +147,7 @@ const FAQ_PAIRS = [
 // ─────────────────────────────────────────────────────────────────────────────
 
 export default function MemoryCareFacilityRatingsPage() {
+  const sections = STATE_SECTIONS.filter((section) => !isHiddenState(section.code));
   const jsonLd = [
     buildBreadcrumbList([
       { name: "Home", url: canonicalFor("/") },
@@ -315,11 +317,11 @@ export default function MemoryCareFacilityRatingsPage() {
               </h2>
               <p className="text-[16px] leading-[1.7] text-ink-3 mb-10 max-w-[60ch]">
                 Each state licenses and inspects memory care differently. Here is what
-                the inspection record looks like in each of the {STATE_SECTIONS.length} states
+                the inspection record looks like in each of the {sections.length} states
                 we currently cover.
               </p>
               <div className="space-y-10">
-                {STATE_SECTIONS.map((s) => (
+                {sections.map((s) => (
                   <div
                     key={s.code}
                     id={`state-${s.code.toLowerCase()}`}

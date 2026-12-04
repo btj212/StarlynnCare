@@ -3,7 +3,7 @@
  *
  * Live: at least MIN_LIVE_FACILITY_THRESHOLD publishable homes.
  * Pilot: at least one publishable home, but below that threshold
- * (Texas 1 and Colorado 71 as of 2026-11).
+ * (Colorado 71 as of 2026-11). Texas is omitted while it is hidden.
  *
  * Homepage hero, homepage FAQ, JSON-LD, and the states grid all
  * read from classifyCoverage() so those surfaces cannot drift.
@@ -57,7 +57,7 @@ export function classifyCoverage(states: CoverageInput[]): Coverage {
   };
 }
 
-/** Hero line: "CA · OR · … · Pilot: TX (1) · CO (71)". */
+/** Hero line: live codes, then pilot codes under the threshold. Hidden states are omitted. */
 export function heroStateLine(coverage: Coverage): string {
   const live = coverage.live.map((state) => state.code).join(" · ");
   if (coverage.pilot.length === 0) return live;

@@ -3,7 +3,7 @@ import { SITE_ORIGIN } from "@/lib/seo/canonical";
 import { cityHubPageExists } from "@/lib/seo/indexability";
 import { gateApplies, isIndexable, rowsForSitemap, type GateHome, type GateInspection } from "@/lib/quality/gate";
 import { regionsForState } from "@/lib/regions";
-import { COVERED_STATES } from "@/lib/states";
+import { COVERED_STATES, isHiddenPublicPath } from "@/lib/states";
 import { RESEARCH_INDEX } from "@/lib/content/research";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
@@ -145,6 +145,7 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     { path: "/oregon", priority: "0.88", changefreq: "weekly" },
     { path: "/washington", priority: "0.88", changefreq: "weekly" },
     { path: "/minnesota", priority: "0.88", changefreq: "weekly" },
+    // Omitted from the sitemap while "TX" is in HIDDEN_STATE_CODES.
     { path: "/texas", priority: "0.88", changefreq: "weekly" },
     { path: "/illinois", priority: "0.88", changefreq: "weekly" },
     { path: "/utah", priority: "0.88", changefreq: "weekly" },
@@ -185,6 +186,7 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     { path: "/california/how-to-check-a-memory-care-record", priority: "0.78", changefreq: "monthly" },
     { path: "/california/memory-care-licensing", priority: "0.78", changefreq: "monthly" },
     // State-specific guides indexes
+    // Omitted while "TX" is in HIDDEN_STATE_CODES.
     { path: "/texas/guides", priority: "0.80", changefreq: "monthly" },
     { path: "/oregon/guides", priority: "0.80", changefreq: "monthly" },
     { path: "/washington/guides", priority: "0.80", changefreq: "monthly" },
@@ -201,7 +203,7 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
       priority: "0.84",
       changefreq: "weekly" as const,
     })),
-    // Texas-specific articles (live)
+    // Texas articles. Omitted while "TX" is in HIDDEN_STATE_CODES.
     { path: "/texas/type-a-b-c-licensing", priority: "0.78", changefreq: "monthly" },
     { path: "/texas/is-it-licensed-for-memory-care", priority: "0.78", changefreq: "monthly" },
     { path: "/texas/memory-care-vs-nursing-home", priority: "0.78", changefreq: "monthly" },
@@ -248,11 +250,13 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     { path: "/pennsylvania/insights/bigger-not-safer", priority: "0.78", changefreq: "monthly" },
   ];
 
-  return paths.map((p) => ({
-    loc: `${SITE_ORIGIN}${p.path}`,
-    priority: p.priority,
-    changefreq: p.changefreq,
-  }));
+  return paths
+    .filter((p) => !isHiddenPublicPath(p.path))
+    .map((p) => ({
+      loc: `${SITE_ORIGIN}${p.path}`,
+      priority: p.priority,
+      changefreq: p.changefreq,
+    }));
 }
 
 /**

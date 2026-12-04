@@ -7,7 +7,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { SectionHead } from "@/components/editorial/SectionHead";
-import { COVERED_STATES } from "@/lib/states";
+import { COVERED_STATES, isHiddenState } from "@/lib/states";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 
 export const revalidate = 3600;
@@ -15,7 +15,7 @@ export const revalidate = 3600;
 const PAGE_CANONICAL = canonicalFor("/states");
 const PAGE_TITLE = "Memory care by state | StarlynnCare";
 const PAGE_DESC =
-  "Inspection-backed memory care facility directories for California, Arizona, Oregon, Washington, Minnesota, Pennsylvania, Utah, Illinois, Missouri, Texas, and Colorado — sourced directly from each state's regulator.";
+  `Inspection-backed memory care facility directories for California, Arizona, Oregon, Washington, Minnesota, Pennsylvania, Utah, Illinois, Missouri${isHiddenState("TX") ? "" : ", Texas"}, and Colorado — sourced directly from each state's regulator.`;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -65,7 +65,7 @@ async function getStateCounts(): Promise<Record<string, number>> {
 
 export default async function StatesPage() {
   const counts = await getStateCounts();
-  const listedStates = COVERED_STATES.filter((s) => s.code !== "TX");
+  const listedStates = COVERED_STATES;
 
   const stateJsonLd = [
     buildBreadcrumbList([
@@ -113,7 +113,6 @@ export default async function StatesPage() {
             label="Covered states"
             title={<>{listedStates.length} states, <em>one editorial standard.</em></>}
           />
-          {/* TX hidden until full HHSC dataset is ingested — remove filter to restore */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {listedStates.map((state) => {
               const count = counts[state.code] ?? 0;

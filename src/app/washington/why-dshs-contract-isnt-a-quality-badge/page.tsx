@@ -370,9 +370,9 @@ export default function WaDshsContractPage() {
                 </Link>
               </li>
               <li>
-                <Link href="/texas/type-a-b-c-licensing" className="text-teal hover:underline text-[16px]">
-                  Texas Alzheimer Certification — the same question in a different state →
-                </Link>
+                <span className="text-[16px] text-ink-2">
+                  Texas Alzheimer Certification — the same question in a different state
+                </span>
               </li>
             </ul>
           </div>

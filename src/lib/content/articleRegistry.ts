@@ -12,6 +12,8 @@
  * (RCFE, CDSS, Medi-Cal, CCL, HHSC, etc.) — see docs/NEW_STATE_PLAYBOOK.md.
  */
 
+import { isHiddenState } from "@/lib/states";
+
 export type ArticleState = "CA" | "TX" | "OR" | "WA" | "MN" | "IL" | "UT" | "PA" | "AZ" | "MO" | "CO" | "all";
 
 export type ArticleTag =
@@ -494,10 +496,15 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
  * Returns all live articles tagged for a given state code OR tagged "all".
  * Pass the two-letter state code (e.g. "TX", "CA").
  */
+function articleIsHidden(article: RegistryArticle): boolean {
+  const first = article.slug.split("/").filter(Boolean)[0] ?? "";
+  return isHiddenState(first);
+}
+
 export function getArticlesForState(stateCode: string): RegistryArticle[] {
   const code = stateCode.toUpperCase() as ArticleState;
   return ARTICLE_REGISTRY.filter(
-    (a) => a.live && (a.states.includes("all") || a.states.includes(code)),
+    (a) => a.live && !articleIsHidden(a) && (a.states.includes("all") || a.states.includes(code)),
   );
 }
 

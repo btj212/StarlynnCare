@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { CA_SUCCESSOR_REDIRECTS } from "./src/lib/redirects/caSuccessorRedirects";
+import { isHiddenState } from "./src/lib/states";
 
 const nextConfig: NextConfig = {
   turbopack: {
@@ -107,8 +108,14 @@ const nextConfig: NextConfig = {
       // Keep in sync with STATES in src/lib/states.ts.
       { source: "/ca", destination: "/california", permanent: true },
       { source: "/ca/:path*", destination: "/california/:path*", permanent: true },
-      { source: "/tx", destination: "/texas", permanent: true },
-      { source: "/tx/:path*", destination: "/texas/:path*", permanent: true },
+      // /tx redirects run before proxy. While Texas is hidden they would
+      // turn a 404 into a redirect, so they stay off until TX leaves HIDDEN_STATE_CODES.
+      ...(isHiddenState("tx")
+        ? []
+        : [
+            { source: "/tx", destination: "/texas", permanent: true as const },
+            { source: "/tx/:path*", destination: "/texas/:path*", permanent: true as const },
+          ]),
       { source: "/or", destination: "/oregon", permanent: true },
       { source: "/or/:path*", destination: "/oregon/:path*", permanent: true },
       { source: "/mn", destination: "/minnesota", permanent: true },

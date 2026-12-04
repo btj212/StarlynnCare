@@ -20,18 +20,20 @@ const coverage = classifyCoverage([
   { stateCode: "CO", facilityCount: 71 },
 ]);
 
-assert.equal(coverage.indexedStateCount, 11);
+// Texas is in HIDDEN_STATE_CODES, so a supplied TX count is not a public state.
+assert.equal(coverage.indexedStateCount, 10);
 assert.equal(coverage.liveStateCount, 9);
-assert.equal(coverage.pilot.map((s) => s.code).join(","), "TX,CO");
-assert.match(heroStateLine(coverage), /Pilot: TX \(1\) · CO \(71\)/);
-assert.match(coverageFaqAnswer(coverage), /Texas \(1 home\)/);
+assert.equal(coverage.pilot.map((s) => s.code).join(","), "CO");
+assert.equal(heroStateLine(coverage).includes("TX"), false);
+assert.match(heroStateLine(coverage), /Pilot: CO \(71\)/);
+assert.equal(coverageFaqAnswer(coverage).includes("Texas"), false);
 assert.match(coverageFaqAnswer(coverage), /Colorado \(71 homes\)/);
 
 const faqs = buildNationalFaqs(coverage);
 const which = faqs.find((f) => f.q === "Which states do you cover?");
 assert.ok(which);
 assert.match(which.a, /California/);
-assert.match(which.a, /Texas/);
+assert.equal(which.a.includes("Texas"), false);
 assert.match(which.a, /Colorado/);
 assert.equal(which.a.includes("only California"), false);
 

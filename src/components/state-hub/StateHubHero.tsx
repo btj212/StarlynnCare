@@ -24,7 +24,7 @@ export function StateHubHero({
   illustrationSrc,
   illustrationAlt,
   liveLabel,
-  roadmapNote = "· Texas Q2 · Florida Q2",
+  roadmapNote = "· Florida Q2",
   stateSlug,
   stateName,
   facilityCount,

@@ -207,11 +207,7 @@ export default async function DataPage() {
                 <code className="font-[family-name:var(--font-mono)] text-[13px] bg-paper-2 px-1.5 py-0.5 rounded">
                   /api/facilities/california
                 </code>
-                ,{" "}
-                <code className="font-[family-name:var(--font-mono)] text-[13px] bg-paper-2 px-1.5 py-0.5 rounded">
-                  /api/facilities/texas
-                </code>
-                , etc. Returns schema.org/Dataset-wrapped facility records with
+                , and the same path for each other covered state. Returns schema.org/Dataset-wrapped facility records with
                 regulator verification URLs. CORS-open for third-party use.
               </li>
             </ul>
