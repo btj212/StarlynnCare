@@ -40,7 +40,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does StarlynnCare help in a crisis?",
-    a: "Filter by inspection grade to surface facilities with clean records in your area, then cross-reference our shortlist tool to compare two or three options side by side — without talking to a placement agent first.",
+    a: "Open the state inspection record and compare two or three homes side by side — without talking to a placement agent first.",
   },
 ];
 
@@ -210,7 +210,7 @@ export default function CrisisPlaybookPage() {
               {
                 n: "04",
                 q: "Is this facility currently under a compliance agreement or corrective action plan with the state?",
-                a: "Look this up yourself on the state regulator's portal before the tour. A facility with recent Type-A deficiencies (immediate jeopardy) is a different risk profile than one with a clean record.",
+                a: "Look this up yourself on the state regulator's portal before the tour. A facility with a recent Type A finding is a different record than one with no recent Type A finding.",
               },
               {
                 n: "05",
@@ -259,7 +259,7 @@ export default function CrisisPlaybookPage() {
               className="inline-block font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.12em] text-white px-4 py-2.5 transition-opacity hover:opacity-90"
               style={{ backgroundColor: "var(--color-teal)" }}
             >
-              Browse facilities by inspection grade →
+              Browse facilities by inspection record →
             </Link>
           </div>
 

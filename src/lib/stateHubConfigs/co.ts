@@ -26,7 +26,7 @@ export const coStateConfig: StateHubConfig = {
     {
       n: "Step 03",
       t: "Keep the two inspection records apart",
-      p: "Assisted living citations use Colorado Level A through E. Nursing-home citations use CMS F-tags and letters A through L. A profile names which record you are reading. The two are not ranked against each other.",
+      p: "Assisted living citations use Colorado Level A through E. Nursing-home citations use CMS F-tags and letters A through L. A profile names which record you are reading. The two are not compared against each other.",
     },
   ],
   guidesHref: "/colorado/guides",

@@ -213,8 +213,8 @@ export default function MoVsNursingHomePage() {
             </p>
             <p>
               Neither system is a substitute for the other. Families who are comparing both types of settings
-              should check both sources independently. A nursing home with a strong CMS Care Compare rating and
-              an ALF with a strong StarlynnCare grade are not directly comparable — they serve different acuity
+              should check both sources independently. A nursing home&apos;s CMS Care Compare stars and
+              an ALF&apos;s DHSS inspection record are not directly comparable — they serve different acuity
               levels.
             </p>
           </Prose>

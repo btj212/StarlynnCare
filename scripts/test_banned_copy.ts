@@ -39,23 +39,6 @@ const PROSE_EXTENSIONS = new Set([".md", ".mdx", ".html", ".txt"]);
  * same file, and an unused entry fails the test.
  */
 const ALLOWLIST: { file: string; includes: string; why: string }[] = [
-  // Colorado names two regulators so a reader does not treat them as one list.
-  {
-    file: "src/app/[state]/page.tsx",
-    includes: "not ranked together",
-    why: "Says Colorado assisted living and nursing homes are not ranked together, so the two settings are not compared as one list.",
-  },
-  // The methodology page is where the percentile cutoffs are defined.
-  {
-    file: "src/app/methodology/page.tsx",
-    includes: "percentile",
-    why: "The methodology page explains the percentile cutoffs behind a peer comparison. It is not a home's rank badge.",
-  },
-  {
-    file: "src/app/methodology/page.tsx",
-    includes: "Percentile",
-    why: "Same methodology explanation, on the lines that capitalize the word.",
-  },
   // Deslop guides quote the wording they tell a writer to cut.
   {
     file: "src/lib/content/howToCheckDeslop.ts",

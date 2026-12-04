@@ -27,7 +27,7 @@ const DATE_PUBLISHED = "2026-05-23";
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "What is a DSHS Dementia Care contract?",
-    a: "A contractual agreement between a Washington ALF and DSHS under RCW 74.39A authorizing the facility to provide dementia-specific residential care to Medicaid-eligible residents. The contract governs payment terms, care standards, and reporting — it does not grade the facility's inspection history or overall quality.",
+    a: "A contractual agreement between a Washington ALF and DSHS under RCW 74.39A authorizing the facility to provide dementia-specific residential care to Medicaid-eligible residents. The contract governs payment terms, care standards, and reporting — it does not assess the facility's inspection history or overall quality.",
   },
   {
     q: "Does holding a DSHS Dementia Care contract mean the facility is better at dementia care?",
@@ -47,7 +47,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How does the DSHS contract compare to California's Medi-Cal ALW or Texas's Alzheimer Certification?",
-    a: "All three are state-program designations that signal Medicaid payment eligibility and some dementia-specific requirements — but none of them is a quality grade. California's Assisted Living Waiver (ALW) governs which RCFEs can serve Medi-Cal recipients in participating counties. Texas's Alzheimer Certification requires dementia training and secured environments but is voluntary. Washington's DSHS Dementia Care contract requires contract compliance and Medicaid eligibility. In all three cases, the designation should be read alongside — not instead of — the facility's inspection record.",
+    a: "All three are state-program designations that signal Medicaid payment eligibility and some dementia-specific requirements — but none of them is a quality finding from an inspection. California's Assisted Living Waiver (ALW) governs which RCFEs can serve Medi-Cal recipients in participating counties. Texas's Alzheimer Certification requires dementia training and secured environments but is voluntary. Washington's DSHS Dementia Care contract requires contract compliance and Medicaid eligibility. In all three cases, the designation should be read alongside — not instead of — the facility's inspection record.",
   },
 ];
 
@@ -215,7 +215,7 @@ export default function WaDshsContractPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2.5">
               <li>
-                A <strong className="font-medium text-ink">DSHS Dementia Care contract</strong> is a Medicaid payment vehicle — it authorizes an ALF to serve Medicaid dementia residents and governs what DSHS will reimburse. It is not a quality grade, safety rating, or inspection credential.
+                A <strong className="font-medium text-ink">DSHS Dementia Care contract</strong> is a Medicaid payment vehicle — it authorizes an ALF to serve Medicaid dementia residents and governs what DSHS will reimburse. It is not an inspection finding or a measure of care.
               </li>
               <li>
                 In our dataset of 180 publishable WA memory care facilities, contracted facilities (n=99) show <strong className="font-medium text-ink">+40% more serious citations per 100 beds</strong> than non-contracted facilities (n=81). The intuitive direction is the opposite.

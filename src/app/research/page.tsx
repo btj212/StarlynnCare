@@ -152,7 +152,7 @@ export default async function ResearchHubPage() {
               href="/methodology"
               className="text-teal underline underline-offset-4"
             >
-              How we rate facilities →
+              How a profile uses inspection records →
             </Link>{" "}
             ·{" "}
             <Link href="/data" className="text-teal underline underline-offset-4">

@@ -102,7 +102,7 @@ export default async function WatchConfirmPage({ params }: PageProps) {
               href="/methodology"
               className="text-ink-2 underline underline-offset-4 decoration-ink/20 hover:decoration-ink transition-colors"
             >
-              How we score facilities →
+              How a profile uses inspection records →
             </Link>
           </div>
         </div>

@@ -240,8 +240,7 @@ export default async function StoryBPage() {
           <p>
             The relationship between price and inspection record does not run in the direction
             families typically assume. Several Chester County facilities have strong records;
-            several have the worst in the state. Sorting by inspection grade, not zip code,
-            is the only way to separate them.
+            several have the worst in the state. Read each home&apos;s inspection record, not the zip code.
           </p>
           <DataFootnote
             source={`${PA_DATA_SOURCE} · ${PA_DATA_WINDOW}`}

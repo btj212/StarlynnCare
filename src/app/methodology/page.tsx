@@ -15,9 +15,9 @@ export const revalidate = 3600;
 const METHODOLOGY_PATH = "/methodology";
 const methodologyCanonical = canonicalFor(METHODOLOGY_PATH);
 const EFFECTIVE = "May 2026";
-const PAGE_TITLE = "How StarlynnCare scores inspection records";
+const PAGE_TITLE = "How StarlynnCare reads inspection records";
 const methodologyDesc =
-  "How StarlynnCare turns state inspection records into peer signals — data sources, formulas, and why we do not publish a star rating. This is not a license lookup; search a home from the state hub.";
+  "How a StarlynnCare profile uses state inspection records: the citation count, three measured figures against a similar-size peer median, and when the page says No peer comparison. This is not a license lookup.";
 
 export const metadata: Metadata = {
   title: `${PAGE_TITLE} | StarlynnCare`,
@@ -64,55 +64,26 @@ function Section({
 
 function MetricCard({
   label,
-  formula,
-  tierLogic,
-  rationale,
+  what,
+  when,
 }: {
   label: string;
-  formula: string;
-  tierLogic: string;
-  rationale: string;
+  what: string;
+  when: string;
 }) {
   return (
     <div className="rounded-lg border border-sc-border bg-white px-5 py-5 shadow-card space-y-3">
       <p className="text-sm font-bold uppercase tracking-wide text-navy">{label}</p>
       <div className="grid gap-1 text-sm">
         <p>
-          <span className="font-semibold text-ink">Formula: </span>
-          <span className="text-slate">{formula}</span>
+          <span className="font-semibold text-ink">What it is: </span>
+          <span className="text-slate">{what}</span>
         </p>
         <p>
-          <span className="font-semibold text-ink">Tier logic: </span>
-          <span className="text-slate">{tierLogic}</span>
-        </p>
-        <p>
-          <span className="font-semibold text-ink">Why it matters: </span>
-          <span className="text-slate">{rationale}</span>
+          <span className="font-semibold text-ink">When it is shown: </span>
+          <span className="text-slate">{when}</span>
         </p>
       </div>
-    </div>
-  );
-}
-
-function TierKey() {
-  return (
-    <div className="flex flex-wrap gap-4 mt-4">
-      {[
-        { label: "Strong", dot: "bg-teal", badge: "bg-teal-light text-teal border border-teal/20", desc: "At or below 33rd percentile — better than most peers" },
-        { label: "Mixed", dot: "bg-amber", badge: "bg-amber-light text-amber border border-amber/30", desc: "34th–66th percentile — near the county middle" },
-        { label: "Concerns", dot: "bg-red-400", badge: "bg-red-light text-red-600 border border-red-200", desc: "Above 66th percentile — worse than most peers" },
-        { label: "For reference", dot: "bg-slate-400", badge: "bg-sc-border text-slate border border-sc-border", desc: "Boolean metric with no peer comparison" },
-      ].map(({ label, dot, badge, desc }) => (
-        <div key={label} className="flex items-start gap-2">
-          <span className={`mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full ${dot}`} aria-hidden />
-          <div>
-            <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold ${badge}`}>
-              {label}
-            </span>
-            <p className="mt-1 text-xs text-muted">{desc}</p>
-          </div>
-        </div>
-      ))}
     </div>
   );
 }
@@ -133,20 +104,20 @@ export default async function MethodologyPage() {
     : null;
   const methodologyFaqs = [
     {
-      q: "How does StarlynnCare rate memory care facilities?",
-      a: "StarlynnCare rates facilities using only official state inspection records — no paid placements, referral fees, or user-submitted content. We compute four independent signals (compliance record, severity record, dementia-care specificity, and complaint pattern) and compare each against the facility's local peer set using 33rd and 66th percentile cutoffs.",
+      q: "How does a StarlynnCare profile use inspection records?",
+      a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes. StarlynnCare does not accept paid placements, referral fees, or user-submitted content.",
     },
     {
-      q: "Why doesn't StarlynnCare publish a composite score or star rating?",
-      a: "A composite score implies one universal weighting of four different signals — but the right weighting depends on each family's situation. A family focused on dementia-specific violations will weight §87705 citations differently than one focused on overall compliance frequency. Composites also obscure: a facility with one catastrophic Type A event looks the same as one with a steady pattern of minor violations. We show four signals separately so families can weigh them.",
+      q: "Does StarlynnCare combine the figures into one number?",
+      a: "No. The profile does not combine the figures into one number or a star rating. It shows the citation count and each measured figure on its own, next to the peer median when both numbers exist.",
     },
     {
       q: "Where does the inspection data come from?",
-      a: "The scores on this page are built from official state licensing portals (CDSS, Oregon DHS, DSHS, MDH, HHSC, PA DHS, ADHS, DLBC, IDPH, DHSS, CDPHE, and CMS Care Compare). This methodology page explains how we turn those records into peer signals. To look up a specific license or inspection report, start at that state's hub — for example Pennsylvania personal care home license search, or California, Washington, and the other covered states.",
+      a: "The records on a profile come from official state licensing portals (CDSS, Oregon DHS, DSHS, MDH, HHSC, PA DHS, ADHS, DLBC, IDPH, DHSS, CDPHE, and CMS Care Compare). This page explains what a profile prints from those records. To look up a specific license or inspection report, start at that state's hub — for example Pennsylvania personal care home license search, or California, Washington, and the other covered states.",
     },
     {
       q: "Can I look up a facility license on this page?",
-      a: "No. /methodology explains how we score the records we already hold. It is not a license search. Use the state hub for that state (Pennsylvania, California, Washington, and the others listed below) and the official regulator lookup linked from that hub.",
+      a: "No. /methodology explains how a profile uses the records we already hold. It is not a license search. Use the state hub for that state (Pennsylvania, California, Washington, and the others listed below) and the official regulator lookup linked from that hub.",
     },
   ];
   const methodologyJsonLd = [
@@ -176,14 +147,15 @@ export default async function MethodologyPage() {
           </p>
 
           <h1 className="mt-4 font-[family-name:var(--font-serif)] text-4xl font-semibold tracking-tight text-navy md:text-[2.75rem] md:leading-tight">
-            How we score inspection records
+            How we read inspection records
           </h1>
           <p className="mt-4 text-lg leading-relaxed text-slate">
-            This page is the scoring method, not a license lookup. Every number
-            on StarlynnCare comes directly from official state inspection
-            records. We do not invent data, accept paid placements, or produce
-            a single letter grade. Instead, we show four independent signals
-            and let families weigh them.
+            This page describes what a profile shows, not a license lookup.
+            Every number on StarlynnCare comes from an official state inspection
+            record. We do not invent data or accept paid placements. A profile
+            shows the citation count over the stated window, the source agency,
+            and three measured figures against a similar-size peer median when
+            both numbers exist.
           </p>
           <aside className="mt-6 rounded-lg border border-paper-rule bg-paper-2 px-5 py-5">
             <p className="font-[family-name:var(--font-sans)] text-[12px] font-semibold uppercase tracking-[0.12em] text-teal">
@@ -207,7 +179,7 @@ export default async function MethodologyPage() {
             </ul>
           </aside>
           <p className="mt-3 text-sm text-muted">
-            Looking for a summary of how we score facilities?{" "}
+            Looking for the short version of what a profile shows?{" "}
             <Link href="/memory-care-facility-ratings" className="text-teal underline underline-offset-4">
               Memory care facility ratings, explained →
             </Link>
@@ -359,8 +331,8 @@ export default async function MethodologyPage() {
               fields are held back until the next ingest run resolves them.
             </p>
             <p className="text-sm text-muted">
-              Benchmarks and peer sets are recomputed dynamically as coverage expands.
-              Percentile thresholds will shift as more facilities are added within each state.
+              Peer medians are recomputed as coverage expands. A median can change
+              as more homes are added in that state.
             </p>
           </Section>
 
@@ -446,72 +418,47 @@ export default async function MethodologyPage() {
             </p>
           </Section>
 
-          {/* ── Four metrics ── */}
-          <Section id="metrics-heading" title="The four metrics">
+          {/* ── Three figures ── */}
+          <Section id="metrics-heading" title="The three figures">
             <p>
-              Each facility profile shows an &ldquo;At a glance&rdquo; panel with four rows.
-              Here is exactly how each is computed.
+              When a profile has a peer comparison, it prints three measured
+              figures. Each line names the source agency and the window in
+              months. The usual window is 36 months. A lower weighted-citation
+              figure means fewer citations per bed.
             </p>
             <div className="space-y-4 mt-2">
               <MetricCard
-                label="Compliance record"
-                formula="Total deficiencies ÷ number of routine (non-complaint) inspections on file"
-                tierLogic="Compared against the distribution across all same-state, same-county peer facilities. At or below the 33rd percentile = Strong; 34th–66th = Mixed; above 66th = Concerns."
-                rationale="Routine inspections are the most comparable measure of regulatory compliance across facilities. Complaint-triggered visits are excluded here because they are initiated by external reports, not by the state's regular cycle."
+                label="Weighted citations per bed"
+                what="The profile labels this Severity. The number is weighted citations per bed."
+                when="Shown next to the similar-size peer median when both numbers exist and at least 10 homes are in the cohort. Otherwise the page says No peer comparison."
               />
               <MetricCard
-                label="Severity record"
-                formula="Count of Type A deficiency citations on file (all time)"
-                tierLogic="Same percentile cutoffs (33rd / 66th) across all county facilities."
-                rationale="California distinguishes Type A (actual harm or immediate risk of death/serious bodily injury) from Type B (potential harm). A Type A citation is the most serious regulatory outcome short of license revocation; even one warrants a closer look."
+                label="Repeat share"
+                what="Repeat deficiencies as a share of total."
+                when="Shown next to the same peer median when both numbers exist and at least 10 homes are in the cohort. Otherwise the page says No peer comparison."
               />
               <MetricCard
-                label="Dementia-care specificity"
-                formula="Boolean: any §87705 or §87706 citation in the past 5 years"
-                tierLogic="No tier comparison — shown as 'For reference' with the date of the most recent qualifying citation."
-                rationale="California Code of Regulations Title 22, §§ 87705–87706 govern RCFE dementia-care programs specifically. A citation under these sections means a facility was found out of compliance with requirements designed to protect residents with cognitive impairment. This is surfaced separately because it is uniquely relevant to memory care placement decisions."
-              />
-              <MetricCard
-                label="Complaint pattern"
-                formula="Substantiated complaints ÷ total complaints that received a CDSS outcome determination"
-                tierLogic="Same percentile cutoffs, restricted to facilities with at least one complaint that has a recorded outcome. Facilities with no complaints-with-outcome show 'For reference'."
-                rationale="CDSS investigates complaints and issues a formal outcome (Substantiated, Unsubstantiated, etc.). A high substantiation rate relative to peers is a meaningful signal, but many complaints are routine and do not result in findings — context matters."
+                label="Deficiencies per inspection"
+                what="The profile labels this Frequency."
+                when="Shown next to the same peer median when both numbers exist and at least 10 homes are in the cohort. Otherwise the page says No peer comparison."
               />
             </div>
           </Section>
 
-          {/* ── Tier color key ── */}
-          <Section id="tiers-heading" title="Tier color key">
+          <Section id="tiers-heading" title="When there is no peer comparison">
             <p>
-              All numeric metrics are compared against the current county
-              distribution using 33rd and 66th percentile cutoffs. &ldquo;Strong&rdquo;
-              means better than most peers; &ldquo;Concerns&rdquo; means worse than most peers.
-              These are relative assessments within the current sample, not absolute
-              benchmarks.
+              A comparison needs at least 10 homes. Below that, the profile
+              does not print a peer median. When a figure is missing, the page
+              says No peer comparison. The inspection record is still on the page.
             </p>
-            <TierKey />
           </Section>
 
-          {/* ── Why no composite ── */}
-          <Section id="no-composite-heading" title="Why we don&rsquo;t publish a composite score">
+          <Section id="no-composite-heading" title="The figures stay separate">
             <p>
-              A composite score implies that one weighting of metrics is
-              universally correct. It isn&apos;t. A family with a parent who has
-              advanced dementia may weight §87705 citations more heavily than
-              a family whose parent is largely independent. A family that has
-              already toured three facilities and spoken to staff may weight a
-              slightly elevated complaint rate differently than the aggregate
-              numbers suggest.
-            </p>
-            <p>
-              Composite scores also obscure: a facility with one catastrophic
-              Type A event and otherwise clean records will look identical to a
-              facility with a pattern of minor Type B deficiencies if both are
-              averaged into the same number.
-            </p>
-            <p>
-              We believe four honest signals, clearly labeled, serve families
-              better than one opaque number.
+              The profile does not combine these figures into one number or a
+              star rating. One serious finding and many smaller findings are
+              different records. A single number would hide that. The page
+              shows the citation count and each measured figure on its own.
             </p>
           </Section>
 
@@ -528,9 +475,9 @@ export default async function MethodologyPage() {
                 available.
               </li>
               <li>
-                Percentile thresholds are computed per county and may be sensitive
-                to outliers in counties with few facilities. Tiers may shift as
-                coverage expands.
+                A peer median is shown only when at least 10 homes are in the
+                cohort and both numbers exist. The median can change as more
+                homes are added. A missing figure is labeled No peer comparison.
               </li>
               <li>
                 StarlynnCare is an information resource, not a licensed placement

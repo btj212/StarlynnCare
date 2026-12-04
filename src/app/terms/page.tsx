@@ -326,8 +326,8 @@ export default function TermsPage() {
                 Alerts include third-party reports and official-record changes. An
                 inspection that adds no citation is still an official-record alert.
                 Third-party
-                content is labeled as such and is not incorporated into facility grades or
-                official inspection history on this site.
+                content is labeled as such and is not added to the official inspection
+                record on this site.
               </li>
               <li>
                 Legacy official-record alerts, if any, are separate from paid Facility Watch.

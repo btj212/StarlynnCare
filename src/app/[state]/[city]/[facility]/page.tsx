@@ -102,7 +102,7 @@ async function facilityEditorialLinks(
     if (vs) links.push({ href: vs, label: `Memory care vs. nursing home in ${stateName} →` });
   }
 
-  links.push({ href: "/methodology", label: "Our inspection scoring methodology →" });
+  links.push({ href: "/methodology", label: "How a profile uses inspection records →" });
 
   const howTo = HOW_TO_CHECK[stateCode as keyof typeof HOW_TO_CHECK];
   if (howTo && (await isArticleApproved(howTo.path))) {
