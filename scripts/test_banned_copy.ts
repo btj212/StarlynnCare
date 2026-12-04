@@ -388,6 +388,25 @@ async function assertFacilitySizeHtml(): Promise<void> {
 
 assertFacilitySizeCopy();
 
+// This page used to say StarlynnCare takes no referral fees or commissions.
+// Blake asked that claim off this page. The check stays on this file because
+// another branch owns the same words elsewhere.
+function assertRatingsPageHasNoCommissionClaim(): void {
+  const rel = "src/app/memory-care-facility-ratings/page.tsx";
+  const text = renderedCopy(readFileSync(path.join(ROOT, rel), "utf8"), false);
+  const hits: string[] = [];
+  for (const word of ["referral", "commission"]) {
+    const re = new RegExp(word, "gi");
+    for (const match of text.matchAll(re)) {
+      const line = lineAt(text, match.index ?? 0).trim();
+      if (line) hits.push(`${rel}: ${word}: ${line}`);
+    }
+  }
+  assert.deepEqual(hits, [], hits.join("\n"));
+}
+
+assertRatingsPageHasNoCommissionClaim();
+
 assertPennHighlandsHtml()
   .then(() => assertFacilitySizeHtml())
   .then(() => {

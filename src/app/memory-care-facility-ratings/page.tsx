@@ -15,7 +15,7 @@ const PAGE_PATH = "/memory-care-facility-ratings";
 const pageCanonical = canonicalFor(PAGE_PATH);
 const pageTitle = "Memory Care Inspection Records by State | StarlynnCare";
 const pageDesc =
-  "Memory care facility ratings, explained: how each profile uses state inspection records — with no referral commissions or paid placement.";
+  "Memory care facility ratings, explained: how each profile uses state inspection records.";
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -121,7 +121,7 @@ const STATE_SECTIONS: Array<{
 const FAQ_PAIRS = [
   {
     q: "How does a StarlynnCare profile use inspection records?",
-    a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes. StarlynnCare does not accept paid placements or referral fees.",
+    a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes.",
   },
   {
     q: "What does a profile show?",
@@ -189,8 +189,7 @@ export default function MemoryCareFacilityRatingsPage() {
                 <em>by state.</em>
               </h1>
               <p className="mt-5 text-[19px] leading-[1.5] text-ink-3 max-w-[58ch]">
-                How each profile uses state inspection records — no referral fees,
-                no paid placements, no invented data.
+                How each profile uses state inspection records — no invented data.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3 text-[13px]">
@@ -235,17 +234,6 @@ export default function MemoryCareFacilityRatingsPage() {
                   page on StarlynnCare is its published government inspection
                   record — not a consumer review, not an advertiser-sponsored
                   placement, and not a survey result.
-                </p>
-                <p>
-                  Referral services like A Place for Mom and Caring.com earn revenue when
-                  a family chooses a facility through them — which creates a structural
-                  conflict: they cannot publish inspection records that penalize
-                  their paying customers.{" "}
-                  <strong className="font-semibold text-ink">
-                    StarlynnCare earns no referral fees or commissions from any facility,
-                  </strong>{" "}
-                  so we can publish the full record for every facility including those
-                  that would never pay to be listed.
                 </p>
               </div>
             </div>
