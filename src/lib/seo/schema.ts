@@ -19,6 +19,7 @@ import { SITE_ORIGIN, canonicalFor } from "@/lib/seo/canonical";
 import { buildFacilitySnippet } from "@/lib/seo/meta";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
 import { regulatorFor } from "@/lib/states/regulators";
@@ -66,6 +67,8 @@ export type FacilitySchemaExtras = {
   peerSentence?: string | null;
   /** Inspection rows ever. Zero replaces a citation or peer description. */
   inspectionRows?: number | null;
+  /** The citation file failed to load. Description is a notice, not a count. */
+  recordsUnavailable?: boolean;
 };
 
 export type BreadcrumbItem = { name: string; url?: string };
@@ -153,6 +156,9 @@ function facilityDescription(
   extras?: FacilitySchemaExtras,
   memoryCare?: MemoryCareBasis,
 ): string {
+  if (extras?.recordsUnavailable) {
+    return `${facility.name}. ${INSPECTION_RECORDS_UNAVAILABLE}`;
+  }
   if (extras?.inspectionRows != null && !hasAnyInspection(extras.inspectionRows)) {
     return `${facility.name}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
   }

@@ -16,6 +16,7 @@ import {
   dbCooldownOpen,
   readWithCooldown,
   resetDbCooldownForTests,
+  tripDbCooldown,
 } from "../src/lib/cache/failureCooldown";
 import { LruMap } from "../src/lib/cache/lruMap";
 import { memoizeRequest } from "../src/lib/cache/requestMemo";
@@ -24,6 +25,15 @@ import {
   type CacheEntry,
 } from "../src/lib/cache/staleOnError";
 import { SNAPSHOT_MEMORY_CAP } from "../src/lib/facility/snapshotCache";
+import type { InspectionReadClient } from "../src/lib/facility/loadFacilityProfile";
+import {
+  INSPECTION_RECORDS_UNAVAILABLE,
+  citationSectionText,
+  profileSkipsStoredPage,
+  unavailableCityHubTitle,
+} from "../src/lib/facility/recordAvailability";
+import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord";
+import { todayIsoDate } from "../src/lib/data/inspectionDates";
 import {
   cityHubDegraded,
   takeExtraFacilityRows,
@@ -303,6 +313,249 @@ async function read<T>(args: {
     }),
     false,
   );
+}
+
+// A failed inspection or citation read is not a zero, including for a Texas home.
+// Each named read fails on its own. The view model must not print a count or a clean record,
+// and the page path must call connection() (profileSkipsStoredPage).
+{
+  const { readInspectionBundle } = await import("../src/lib/facility/loadFacilityProfile");
+  const today = todayIsoDate();
+  const forbidden =
+    /0 citations|no findings|clean record|no deficiencies|No inspection data|Texas Health|not published/i;
+
+  type Fixture = "window" | "older" | "substantiated" | "later" | "span";
+  const cases: Array<{ read: string; fixture: Fixture }> = [
+    { read: "light-list", fixture: "window" },
+    { read: "inspection-count", fixture: "window" },
+    { read: "deficiency-count", fixture: "window" },
+    { read: "older-citation-date", fixture: "older" },
+    { read: "earliest-inspection", fixture: "span" },
+    { read: "substantiated-rows", fixture: "substantiated" },
+    { read: "deficiency-rows", fixture: "window" },
+    { read: "inspection-page", fixture: "window" },
+    { read: "later-inspection-page", fixture: "later" },
+    { read: "hidden-year-span", fixture: "span" },
+  ];
+
+  function lightRow(id: string, date: string, complaint = false) {
+    return {
+      id,
+      inspection_date: date,
+      inspection_type: complaint ? "complaint" : "routine",
+      is_complaint: complaint,
+      source_url: null,
+      source_event_id: null,
+      total_deficiency_count: 1,
+      outcome: complaint ? "Substantiated" : null,
+      co_event_id: null,
+      inspection_type_raw: null,
+      survey_category: null,
+      survey_subtype: null,
+    };
+  }
+
+  function rowsFor(fixture: Fixture) {
+    if (fixture === "older") return [lightRow("old-1", "2001-01-15")];
+    if (fixture === "substantiated") return [lightRow("sub-1", today, true)];
+    if (fixture === "later") {
+      return Array.from({ length: 26 }, (_, i) => lightRow(`later-${i}`, today));
+    }
+    if (fixture === "span") {
+      return Array.from({ length: 500 }, (_, i) => lightRow(`span-${i}`, today));
+    }
+    return [lightRow("win-1", today)];
+  }
+
+  function fakeClient(fail: string | null, fixture: Fixture): InspectionReadClient & { calls: number } {
+    const client = {
+      calls: 0,
+      from(table: string) {
+        client.calls += 1;
+        const state = {
+          table,
+          select: "",
+          head: false,
+          usedIn: false,
+          gte: false,
+        };
+        const builder = {
+          select(columns: string, options?: { head?: boolean }) {
+            state.select = columns;
+            state.head = Boolean(options?.head);
+            return builder;
+          },
+          eq() { return builder; },
+          lte() { return builder; },
+          gte() { state.gte = true; return builder; },
+          lt() { return builder; },
+          not() { return builder; },
+          in() { state.usedIn = true; return builder; },
+          or() { return builder; },
+          order() { return builder; },
+          limit() { return builder; },
+          range() { return builder; },
+          then(resolve: (value: { data: unknown; error: { message: string } | null; count: number | null }) => unknown, reject?: (err: unknown) => unknown) {
+            const name = classify(state, fixture);
+            const failed = fail != null && name === fail;
+            const result = failed
+              ? { data: null, error: { message: "statement timeout" }, count: null }
+              : success(state, fixture, name);
+            return Promise.resolve(result).then(resolve, reject);
+          },
+        };
+        return builder;
+      },
+    };
+    return client;
+  }
+
+  function classify(
+    state: { table: string; select: string; head: boolean; usedIn: boolean },
+    fixture: Fixture,
+  ): string {
+    if (state.select.includes("oldest:")) return "hidden-year-span";
+    if (state.select === "inspection_date") return "earliest-inspection";
+    if (state.head && state.table === "inspections") return "inspection-count";
+    if (state.head && state.table === "deficiencies") return "deficiency-count";
+    if (state.table === "inspections" && state.select.includes("narrative_summary") && state.usedIn) {
+      return "later-inspection-page";
+    }
+    if (state.table === "inspections" && state.select.includes("narrative_summary")) return "inspection-page";
+    if (state.table === "inspections") return "light-list";
+    if (state.select === "inspection_id, code") {
+      return fixture === "older" ? "older-citation-date" : "substantiated-rows";
+    }
+    return "deficiency-rows";
+  }
+
+  function success(
+    state: { table: string; select: string; head: boolean; gte: boolean },
+    fixture: Fixture,
+    name: string,
+  ): { data: unknown; error: null; count: number | null } {
+    if (name === "light-list") return { data: rowsFor(fixture), error: null, count: null };
+    if (name === "inspection-count") {
+      const count = fixture === "span" ? (state.gte ? 500 : 600) : 1;
+      return { data: null, error: null, count };
+    }
+    if (name === "deficiency-count") {
+      const count = fixture === "span" || fixture === "substantiated" ? 0 : 1;
+      return { data: null, error: null, count };
+    }
+    if (name === "inspection-page" || name === "later-inspection-page") {
+      return {
+        data: [{
+          id: "page-1",
+          inspection_date: today,
+          inspection_type: "routine",
+          is_complaint: false,
+          complaint_id: null,
+          total_deficiency_count: 1,
+          narrative_summary: null,
+          source_url: null,
+          source_event_id: null,
+          source_agency: null,
+          raw_data: null,
+        }],
+        error: null,
+        count: null,
+      };
+    }
+    if (name === "earliest-inspection") {
+      return { data: [{ inspection_date: "2001-01-15" }], error: null, count: null };
+    }
+    if (name === "hidden-year-span") {
+      return { data: [{ oldest: "2001-01-15", newest: "2010-06-01" }], error: null, count: null };
+    }
+    return { data: [], error: null, count: null };
+  }
+
+  function shownForTexasFailure() {
+    return citationSectionText({
+      degraded: true,
+      stateCode: "TX",
+      regulatorAbbr: "HHSC",
+      windowCount: 0,
+      inspectionCount: 0,
+      heldCount: 0,
+      olderCitation: false,
+      lastCitationDate: null,
+      earliestInspectionDate: null,
+      inspectionRows: 2,
+    });
+  }
+
+  const wouldHaveBeenTexas = citationSectionText({
+    degraded: false,
+    stateCode: "TX",
+    regulatorAbbr: "HHSC",
+    windowCount: 0,
+    inspectionCount: 0,
+    heldCount: 0,
+    olderCitation: false,
+    lastCitationDate: null,
+    earliestInspectionDate: null,
+    inspectionRows: 2,
+  });
+  assert.equal(wouldHaveBeenTexas, TEXAS_RECENT_RESULTS);
+
+  for (const { read, fixture } of cases) {
+    resetDbCooldownForTests();
+    const client = fakeClient(read, fixture);
+    const bundle = await readInspectionBundle(client, "facility-1", "summary");
+    assert.equal(bundle.degradedReasons.length > 0, true, read);
+    assert.equal(bundle.degradedReasons[0]?.startsWith(`${read}:`), true, bundle.degradedReasons.join(" | "));
+    const shown = shownForTexasFailure();
+    assert.equal(shown, INSPECTION_RECORDS_UNAVAILABLE, read);
+    assert.equal(forbidden.test(shown), false, shown);
+    assert.equal(
+      profileSkipsStoredPage({ snapshot: { grade: "cached" }, degraded: true }),
+      true,
+      read,
+    );
+    console.log(`profile read ${read} (TX): degraded, notice only, connection()`);
+  }
+
+  resetDbCooldownForTests();
+  tripDbCooldown(Date.now());
+  const cooled = fakeClient(null, "window");
+  const skipped = await readInspectionBundle(cooled, "facility-1", "summary");
+  assert.equal(cooled.calls, 0);
+  assert.equal(skipped.degradedReasons[0], "database cooldown");
+  assert.equal(shownForTexasFailure(), INSPECTION_RECORDS_UNAVAILABLE);
+  assert.equal(
+    profileSkipsStoredPage({ snapshot: { grade: "cached" }, degraded: true }),
+    true,
+  );
+  console.log("profile read database cooldown (TX): degraded, notice only, connection()");
+
+  resetDbCooldownForTests();
+  const loaded = await readInspectionBundle(fakeClient(null, "window"), "facility-1", "summary");
+  assert.deepEqual(loaded.degradedReasons, []);
+  assert.equal(loaded.windowInspections, 1);
+  const realText = citationSectionText({
+    degraded: false,
+    stateCode: "CA",
+    regulatorAbbr: "CDSS",
+    windowCount: loaded.windowDeficiencies,
+    inspectionCount: loaded.windowInspections,
+    heldCount: loaded.allTimeDeficiencies,
+    olderCitation: false,
+    lastCitationDate: null,
+    earliestInspectionDate: null,
+    inspectionRows: loaded.allTimeInspections,
+  });
+  assert.equal(realText.includes("1 citation"), true, realText);
+  assert.equal(
+    profileSkipsStoredPage({ snapshot: { grade: "cached" }, degraded: false }),
+    false,
+  );
+
+  const neutral = unavailableCityHubTitle("Oakland", "CA");
+  assert.equal(neutral, "Oakland, CA memory care homes");
+  assert.equal(/\b0\b/.test(neutral), false);
+  resetDbCooldownForTests();
 }
 
 console.log("test_snapshot_cache: ok");

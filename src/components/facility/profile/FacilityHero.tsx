@@ -46,6 +46,7 @@ import {
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
+import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { FacilityPhotoGrid } from "./FacilityPhotoGrid";
@@ -174,6 +175,15 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
 
   const copy: string = (() => {
     const beds = facility.beds ? `A ${facility.beds}-bed` : "A";
+    if (profile.degraded) {
+      const lic =
+        facility.state_code === "CO"
+          ? facility.co_care_setting === "NH"
+            ? "CMS nursing home"
+            : "CDPHE assisted living residence"
+          : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
+      return `${beds} ${lic}. ${INSPECTION_RECORDS_UNAVAILABLE}`;
+    }
     const licType =
       facility.state_code === "CO"
         ? facility.co_care_setting === "NH"
@@ -295,7 +305,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
               ) : lastInspFormatted ? (
                 <span className="text-white/60">
                   Last inspection · {lastInspFormatted}
-                  {lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
+                  {profile.degraded || lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
                 </span>
               ) : null}
               <span className="text-white/60">Last complaint investigation · {complaintLabel}</span>
@@ -318,7 +328,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
                   lastVisit?.kindLabel,
                   Boolean(lastVisit?.isComplaint || lastInsp?.is_complaint),
                 )}
-                {lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
+                {profile.degraded || lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
               </span>
             )}
             <span className="text-white/60">Source · {lastInsp ? agencyLabelForInspection(lastInsp, cfg).short : cfg.agencyShort}</span>
@@ -537,9 +547,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               </p>
             ) : null}
             <InspectionSummary
-              lastInspected={lastInspectedLabel}
+              lastInspected={profile.degraded ? null : lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
+              recordsUnavailable={profile.degraded}
               noInspectionData={noInspectionData}
               complaintCount={facility.state_code === "WA" ? profile.windowComplaints : 0}
               lastComplaintInvestigated={lastComplaintInvestigated}

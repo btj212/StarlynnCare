@@ -28,7 +28,11 @@ import {
 } from "@/lib/seo/schema";
 import { buildCityFaqs } from "@/lib/content/cityFaqs";
 import { formatCopyDate } from "@/lib/facility/pageCopy";
-import { REGULATOR_ABBR } from "@/lib/seo/meta";
+import { REGULATOR_ABBR, clipMetaDescription } from "@/lib/seo/meta";
+import {
+  INSPECTION_RECORDS_UNAVAILABLE,
+  unavailableCityHubTitle,
+} from "@/lib/facility/recordAvailability";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { dementiaAcceptanceTier, memoryCareBasis } from "@/lib/facility/memoryCareBasis";
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
@@ -120,19 +124,35 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
   const canonical = canonicalFor(`/${region.state.slug}/${region.slug}`);
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
-  const metaTitle = cityHubTitle(region, totalCount, { dementiaLicenseCount, memoryCareCount });
-  const desc = cityHubMetaDescription({
-    region,
-    listedCount: totalCount,
-    withCitation: memoryCareCount > 0 ? memoryCareWithCitation : withDeficiency,
-    regulatorAbbr: reg,
-    memoryCareCount,
-  });
+  const summaryForFlags = source.status === "ready" ? summarizeCityHubSource(source) : null;
+  const hubUnavailable =
+    source.status === "ready" &&
+    source.degraded &&
+    !source.servedStale &&
+    Boolean(summaryForFlags?.fetchError);
+  const citationReadsFailed =
+    source.status === "ready" &&
+    !source.servedStale &&
+    (source.inspectionError != null || source.deficiencyError != null);
+  const neutralTitle = unavailableCityHubTitle(region.name, region.state.code);
+  const metaTitle = hubUnavailable
+    ? neutralTitle
+    : cityHubTitle(region, totalCount, { dementiaLicenseCount, memoryCareCount });
+  const desc =
+    hubUnavailable || citationReadsFailed
+      ? clipMetaDescription(`${neutralTitle}. ${INSPECTION_RECORDS_UNAVAILABLE}`)
+      : cityHubMetaDescription({
+          region,
+          listedCount: totalCount,
+          withCitation: memoryCareCount > 0 ? memoryCareWithCitation : withDeficiency,
+          regulatorAbbr: reg,
+          memoryCareCount,
+        });
   return {
     title: metaTitle,
     description: desc,
     alternates: { canonical },
-    ...(hubNoindex ? { robots: { index: false, follow: true } } : {}),
+    ...(hubUnavailable || hubNoindex ? { robots: { index: false, follow: true } } : {}),
     openGraph: {
       title: metaTitle,
       description: desc,
@@ -163,6 +183,10 @@ export default async function RegionPage({ params }: PageProps) {
     notFound();
   }
   if (source.status === "ready" && source.degraded && !source.servedStale) await connection();
+  const citationReadsFailed =
+    source.status === "ready" &&
+    !source.servedStale &&
+    (source.inspectionError != null || source.deficiencyError != null);
   const region = source.region;
   const isCounty = region.kind === "county";
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
@@ -370,7 +394,9 @@ export default async function RegionPage({ params }: PageProps) {
   }
 
   const totalCount = facilities.length;
-  const indexedHomes = homesForCityIndex(facilities, region.state.code);
+  const indexedHomes = citationReadsFailed
+    ? [...facilities].sort((a, b) => a.name.localeCompare(b.name))
+    : homesForCityIndex(facilities, region.state.code);
   const listedHomes = quoteHomesOnPage(indexedHomes, region.state.code);
   const listedCount = listedHomes.length;
   const homeInMemoryCare = (f: (typeof listedHomes)[number]) =>
@@ -601,12 +627,17 @@ export default async function RegionPage({ params }: PageProps) {
   }
 
   const pageUrl = canonicalFor(`/${region.state.slug}/${region.slug}`);
-  const pageTitle = cityHubTitle(region, listedCount, {
-    dementiaLicenseCount: glance.dementiaLicenseCount,
-    memoryCareCount,
-  });
+  const neutralTitle = unavailableCityHubTitle(region.name, region.state.code);
+  const pageTitle = fetchError
+    ? neutralTitle
+    : cityHubTitle(region, listedCount, {
+        dementiaLicenseCount: glance.dementiaLicenseCount,
+        memoryCareCount,
+      });
   const memoryCareWithCitation = memoryCareHomes.filter((f) => f.total_citations > 0).length;
-  const pageDesc = cityHubMetaDescription({
+  const pageDesc = fetchError || citationReadsFailed
+    ? clipMetaDescription(`${neutralTitle}. ${INSPECTION_RECORDS_UNAVAILABLE}`)
+    : cityHubMetaDescription({
     region,
     listedCount,
     withCitation: memoryCareCount > 0 ? memoryCareWithCitation : glance.withCitation,
@@ -703,13 +734,15 @@ export default async function RegionPage({ params }: PageProps) {
     findingsDate = glance.newestInspection;
   }
 
-  const faqPairs = [
-    ...cityFaqExtras({ region, glance }),
-    ...buildCityFaqs(region, {
-      totalCount: listedCount,
-      facilitiesWithDeficiency: facilitiesWithSeriousDef,
-    }),
-  ];
+  const faqPairs = fetchError || citationReadsFailed
+    ? []
+    : [
+        ...cityFaqExtras({ region, glance }),
+        ...buildCityFaqs(region, {
+          totalCount: listedCount,
+          facilitiesWithDeficiency: facilitiesWithSeriousDef,
+        }),
+      ];
 
   const displayCounty = !parentCounty
     ? displayCountyCrumb(region.state.code, region.slug)
@@ -857,6 +890,12 @@ export default async function RegionPage({ params }: PageProps) {
             : []),
         ];
 
+  const visibleStatItems = citationReadsFailed
+    ? regionStatItems.filter(
+        (item) => !/citation|deficien|finding|severity|clean/i.test(`${item.n} ${item.label}`),
+      )
+    : regionStatItems;
+
   // Live, human-approved editorial body (city hubs). Falls back to the
   // hand-authored intro when no published/non-drifted row exists.
   // Hand-authored intros only. Published hub_content rows have hardcoded
@@ -909,20 +948,26 @@ export default async function RegionPage({ params }: PageProps) {
               className="mb-4 font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink"
               style={{ fontSize: "clamp(36px, 5vw, 56px)", lineHeight: 1.05 }}
             >
-              {cityHubH1(region, listedCount, memoryCareCount)}
+              {fetchError ? neutralTitle : cityHubH1(region, listedCount, memoryCareCount)}
             </h1>
             <p
               id="hub-lede"
               className="max-w-[50ch] font-[family-name:var(--font-sans)] text-[18px] leading-[1.5] text-ink-3 sm:text-[19px]"
             >
-              {listedCount > 0
-                ? memoryCareCount > 0
-                  ? `${memoryCareCount} ${setting.hubNoun}. `
-                  : `${listedCount} licensed homes. `
-                : ""}
-              Every citation comes from {reg} primary data. No referral fees.
+              {fetchError ? (
+                INSPECTION_RECORDS_UNAVAILABLE
+              ) : (
+                <>
+                  {listedCount > 0
+                    ? memoryCareCount > 0
+                      ? `${memoryCareCount} ${setting.hubNoun}. `
+                      : `${listedCount} licensed homes. `
+                    : ""}
+                  Every citation comes from {reg} primary data. No referral fees.
+                </>
+              )}
             </p>
-            {answer && (
+            {answer && !fetchError && !citationReadsFailed && (
               <div id="city-answer">
                 <CityDirectAnswer q={answer.q} a={answer.a} />
               </div>
@@ -999,7 +1044,12 @@ export default async function RegionPage({ params }: PageProps) {
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px] py-14">
             {totalCount > 0 ? (
               <>
-                {HAS_DEFICIENCY_TABLE.has(region.state.code) && (
+                {citationReadsFailed ? (
+                  <p className="mb-6 text-[16px] leading-relaxed text-ink-2">
+                    {INSPECTION_RECORDS_UNAVAILABLE}
+                  </p>
+                ) : null}
+                {!citationReadsFailed && HAS_DEFICIENCY_TABLE.has(region.state.code) && (
                   <>
                     <div className="mb-3 inline-block font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-teal">
                       § Findings
@@ -1050,9 +1100,11 @@ export default async function RegionPage({ params }: PageProps) {
                 )}
 
                 <div id="hub-stats" className="mt-10">
-                  <StatBlock stats={regionStatItems} />
+                  <StatBlock stats={visibleStatItems} />
                 </div>
               </>
+            ) : fetchError ? (
+              <p className="text-[16px] leading-relaxed text-ink-2">{INSPECTION_RECORDS_UNAVAILABLE}</p>
             ) : (
               <p className="text-ink-3 italic">No facilities indexed yet for this region.</p>
             )}
@@ -1063,7 +1115,7 @@ export default async function RegionPage({ params }: PageProps) {
         {!fetchError && totalCount > 0 && (
           <>
             {/* Hub differentiation block — unique-per-city computed stats */}
-            {hubStats && (
+            {hubStats && !citationReadsFailed && (
               <HubDifferentiators
                 stats={hubStats}
                 regionName={region.name}
@@ -1138,6 +1190,11 @@ export default async function RegionPage({ params }: PageProps) {
               </Link>
               .
             </aside>
+            {citationReadsFailed ? (
+              <p className="mb-6 text-[16px] leading-relaxed text-ink-2">
+                {INSPECTION_RECORDS_UNAVAILABLE}
+              </p>
+            ) : null}
             <FacilityListClient
               facilities={hubPreview}
               stateSlug={region.state.slug}
@@ -1145,11 +1202,12 @@ export default async function RegionPage({ params }: PageProps) {
               hiddenSmallCount={0}
               initialShowSmall={hubRank.onlySmallHomes}
               smallHomesSection
+              citationCountsUnavailable={citationReadsFailed}
             />
           </div>
         )}
 
-        {!fetchError && !isCounty && (
+        {!fetchError && !citationReadsFailed && !isCounty && (
           <RecentSeriousCitations
             homes={recentSerious}
             stateSlug={region.state.slug}
@@ -1158,7 +1216,7 @@ export default async function RegionPage({ params }: PageProps) {
         )}
 
         {/* ── Newest cited visits — city pages only ── */}
-        {!fetchError && !isCounty && (
+        {!fetchError && !citationReadsFailed && !isCounty && (
           <RecentInspectionReports
             reports={recentReports}
             stateSlug={region.state.slug}
@@ -1308,16 +1366,14 @@ export default async function RegionPage({ params }: PageProps) {
         {/* ── Error state ── */}
         {fetchError && (
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px] py-8">
-            <div className="rounded-[16px] border border-gold/30 bg-gold-soft px-5 py-4 text-sm shadow-[var(--shadow-card)]">
-              <p className="font-semibold text-gold">Configuration error</p>
-              <p className="mt-2 text-ink-2">{fetchError}</p>
-            </div>
+            <p className="text-[16px] leading-relaxed text-ink-2">{INSPECTION_RECORDS_UNAVAILABLE}</p>
           </div>
         )}
 
         {/* ── County citation spotlight (Type-A in last 12 months, CA counties only) ── */}
         {isCounty &&
           !fetchError &&
+          !citationReadsFailed &&
           countyTrendRows.length > 0 &&
           region.state.code === "CA" && (
             <section className="border-b border-clearing-rule" style={{ background: "var(--color-paper)" }}>

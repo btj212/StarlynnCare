@@ -25,6 +25,7 @@ import {
 import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
+import { clearDbCooldown, cooldownOpenNow, tripDbCooldown } from "@/lib/cache/failureCooldown";
 import { fetchFacilitySnapshot } from "@/lib/facility/snapshotCache";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
@@ -313,6 +314,12 @@ export type MapState = {
 
 export interface FacilityProfile {
   facility: Facility;
+  /**
+   * An inspection or citation read failed, timed out, or was skipped.
+   * The counts below are not a real zero in that case.
+   */
+  degraded: boolean;
+  degradedReasons: string[];
   state: StateInfo;
   region: Region | null;
   county: { name: string; slug: string } | null;
@@ -352,7 +359,10 @@ export interface FacilityProfile {
     olderCitation: boolean;
     /** Oldest inspection we hold. Set when that list has no deficiency row. */
     earliestInspectionDate: string | null;
-    /** Inspection rows with a date. Zero means the file is empty. */
+    /**
+     * Inspection rows with a date. Zero means the file is empty.
+     * When `degraded` is true, zero means the read failed.
+     */
     inspectionRows: number;
   };
   /** Released state enforcement flag. Pending Tier 1 is not public. */
@@ -601,6 +611,8 @@ type ProfileInspectionBundle = {
   /** Oldest and newest years of visits dated before the profile window. */
   hiddenOldestYear: number | null;
   hiddenNewestYear: number | null;
+  /** Empty when every inspection and citation read succeeded. */
+  degradedReasons: string[];
 };
 
 function withPrecision(row: Omit<InspectionRow, "datePrecision">): InspectionRow {
@@ -614,11 +626,42 @@ function sortNewest(rows: InspectionRow[]): InspectionRow[] {
   });
 }
 
-async function fetchInspectionsAndDeficiencies(
-  facilityId: string,
-  detail: "summary" | "full",
-): Promise<ProfileInspectionBundle> {
-  const empty: ProfileInspectionBundle = {
+/** The subset of the Supabase client these reads use. Tests pass a fake. */
+export interface InspectionReadClient {
+  from(table: string): InspectionFilterBuilder;
+}
+
+export interface InspectionFilterBuilder extends PromiseLike<InspectionQueryResult> {
+  select(columns: string, options?: { count?: "exact"; head?: boolean }): InspectionFilterBuilder;
+  eq(column: string, value: unknown): InspectionFilterBuilder;
+  lte(column: string, value: unknown): InspectionFilterBuilder;
+  gte(column: string, value: unknown): InspectionFilterBuilder;
+  lt(column: string, value: unknown): InspectionFilterBuilder;
+  not(column: string, operator: string, value: unknown): InspectionFilterBuilder;
+  in(column: string, values: readonly unknown[]): InspectionFilterBuilder;
+  or(filters: string): InspectionFilterBuilder;
+  order(column: string, options: { ascending: boolean }): InspectionFilterBuilder;
+  limit(count: number): InspectionFilterBuilder;
+  range(from: number, to: number): InspectionFilterBuilder;
+}
+
+type InspectionQueryResult = {
+  data: unknown;
+  error: { message: string } | null;
+  count?: number | null;
+};
+
+class ReadFailed extends Error {
+  constructor(
+    readonly read: string,
+    message: string,
+  ) {
+    super(message);
+  }
+}
+
+function emptyInspectionBundle(degradedReasons: string[] = []): ProfileInspectionBundle {
+  return {
     displayInspections: [],
     walkInspections: [],
     deficiencies: [],
@@ -636,314 +679,343 @@ async function fetchInspectionsAndDeficiencies(
     earliestInspectionDate: null,
     hiddenOldestYear: null,
     hiddenNewestYear: null,
+    degradedReasons,
   };
-  const supabase = tryPublicSupabaseClient();
-  if (!supabase) return empty;
-  const db = supabase;
+}
 
-  const today = todayIsoDate();
-  const windowStart = profileWindowStart(today);
+async function readQuery(
+  read: string,
+  request: PromiseLike<InspectionQueryResult>,
+): Promise<{ data: unknown; count: number | null }> {
+  let result: InspectionQueryResult;
+  try {
+    result = await request;
+  } catch (err) {
+    throw new ReadFailed(read, err instanceof Error ? err.message : "failed");
+  }
+  if (result.error) throw new ReadFailed(read, result.error.message || "failed");
+  return { data: result.data, count: result.count ?? null };
+}
 
-  const { data: lightData, error: lightError } = await supabase
-    .from("inspections")
-    .select(
-      "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype",
-    )
-    .eq("facility_id", facilityId)
-    .lte("inspection_date", today)
-    .order("inspection_date", { ascending: false })
-    .order("id", { ascending: false })
-    .limit(LIGHT_LIST_CAP);
-  const lightRows = inspectionListFromQuery({
-    data: (lightData ?? null) as LightInspection[] | null,
-    error: lightError,
-  });
-  const light = lightRows.filter((row) => isUsableInspectionDate(row.inspection_date, today));
-  if (lightRows.length >= LIGHT_LIST_CAP) {
-    console.error("[loadFacilityProfile] light inspection list hit 500", facilityId);
+/**
+ * Inspection and citation reads for one facility. A timeout, a PostgREST
+ * error, or the database cooldown returns empty arrays with a reason.
+ * Those arrays are not an empty file.
+ */
+export async function readInspectionBundle(
+  db: InspectionReadClient,
+  facilityId: string,
+  detail: "summary" | "full",
+): Promise<ProfileInspectionBundle> {
+  if (cooldownOpenNow()) {
+    return emptyInspectionBundle(["database cooldown"]);
   }
 
-  async function inspectionHead(windowed: boolean, complaintsOnly: boolean): Promise<number> {
-    let query = db
-      .from("inspections")
-      .select("id", { count: "exact", head: true })
-      .eq("facility_id", facilityId);
-    // The all-time count is "any row", dated or not. A window count stays dated.
-    if (windowed || complaintsOnly) {
-      query = query.lte("inspection_date", today).not("inspection_date", "is", null);
+  try {
+    const today = todayIsoDate();
+    const windowStart = profileWindowStart(today);
+
+    const lightResult = await readQuery(
+      "light-list",
+      db
+        .from("inspections")
+        .select(
+          "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype",
+        )
+        .eq("facility_id", facilityId)
+        .lte("inspection_date", today)
+        .order("inspection_date", { ascending: false })
+        .order("id", { ascending: false })
+        .limit(LIGHT_LIST_CAP),
+    );
+    const lightRows = inspectionListFromQuery({
+      data: (lightResult.data ?? null) as LightInspection[] | null,
+      error: null,
+    });
+    const light = lightRows.filter((row) => isUsableInspectionDate(row.inspection_date, today));
+    if (lightRows.length >= LIGHT_LIST_CAP) {
+      console.error("[loadFacilityProfile] light inspection list hit 500", facilityId);
     }
-    if (windowed) query = query.gte("inspection_date", windowStart);
-    if (complaintsOnly) query = query.eq("is_complaint", true);
-    const { count, error } = await query;
-    return inspectionCountFromQuery({ count, error });
-  }
 
-  const [allTimeInspections, windowInspections, windowComplaints] = await Promise.all([
-    inspectionHead(false, false),
-    inspectionHead(true, false),
-    inspectionHead(true, true),
-  ]);
-
-  const windowIds = light
-    .filter((row) => inspectionInProfileWindow(row.inspection_date, today))
-    .map((row) => row.id);
-  const allIds = light.map((row) => row.id);
-
-  async function deficiencyHead(ids: string[], klass: "Type A" | "Type B" | null): Promise<number> {
-    let total = 0;
-    for (const chunk of chunkIds(ids, ID_CHUNK)) {
+    async function inspectionHead(windowed: boolean, complaintsOnly: boolean): Promise<number> {
       let query = db
-        .from("deficiencies")
+        .from("inspections")
         .select("id", { count: "exact", head: true })
-        .in("inspection_id", chunk)
-        // Same set as isCountableCitation. The or() keeps a null code,
-        // which NOT IN would drop.
-        .or(COUNTABLE_CITATION_OR_FILTER);
-      if (klass) query = query.eq("class", klass);
-      const { count, error } = await query;
-      if (error || count == null) {
-        console.error("[loadFacilityProfile] deficiency count:", error?.message);
-        return total;
+        .eq("facility_id", facilityId);
+      if (windowed || complaintsOnly) {
+        query = query.lte("inspection_date", today).not("inspection_date", "is", null);
       }
-      total += count;
+      if (windowed) query = query.gte("inspection_date", windowStart);
+      if (complaintsOnly) query = query.eq("is_complaint", true);
+      const result = await readQuery("inspection-count", query);
+      try {
+        return inspectionCountFromQuery({ count: result.count, error: null });
+      } catch (err) {
+        throw new ReadFailed("inspection-count", err instanceof Error ? err.message : "failed");
+      }
     }
-    return total;
-  }
 
-  const [windowDeficiencies, windowTypeA, windowTypeB, allTimeDeficiencies] = await Promise.all([
-    deficiencyHead(windowIds, null),
-    deficiencyHead(windowIds, "Type A"),
-    deficiencyHead(windowIds, "Type B"),
-    deficiencyHead(allIds, null),
-  ]);
+    const [allTimeInspections, windowInspections, windowComplaints] = await Promise.all([
+      inspectionHead(false, false),
+      inspectionHead(true, false),
+      inspectionHead(true, true),
+    ]);
 
-  const olderCitationCount = Math.max(0, allTimeDeficiencies - windowDeficiencies);
-  let olderCitationDate: string | null = null;
-  // Only the pages whose window has no deficiency row need the older date.
-  // Walk the light list newest-first, in bounded chunks, and stop at the first
-  // chunk that has a deficiency row. Do not embed facilities or order by a join.
-  if (windowDeficiencies === 0 && olderCitationCount > 0) {
-    const olderRows = light.filter((row) => !inspectionInProfileWindow(row.inspection_date, today));
-    for (const chunk of chunkIds(olderRows, ID_CHUNK)) {
-      const cited = new Set<string>();
-      for (let from = 0; ; from += INSPECTION_PAGE) {
-        const { data, error } = await db
+    const windowIds = light
+      .filter((row) => inspectionInProfileWindow(row.inspection_date, today))
+      .map((row) => row.id);
+    const allIds = light.map((row) => row.id);
+
+    async function deficiencyHead(ids: string[], klass: "Type A" | "Type B" | null): Promise<number> {
+      let total = 0;
+      for (const chunk of chunkIds(ids, ID_CHUNK)) {
+        let query = db
           .from("deficiencies")
-          .select("inspection_id, code")
-          .in(
-            "inspection_id",
-            chunk.map((row) => row.id),
-          )
-          .order("id", { ascending: true })
-          .range(from, from + INSPECTION_PAGE - 1);
-        if (error) {
-          console.error("[loadFacilityProfile] older citation date:", error.message);
+          .select("id", { count: "exact", head: true })
+          .in("inspection_id", chunk)
+          .or(COUNTABLE_CITATION_OR_FILTER);
+        if (klass) query = query.eq("class", klass);
+        const result = await readQuery("deficiency-count", query);
+        if (result.count == null) throw new ReadFailed("deficiency-count", "Deficiency count failed");
+        total += result.count;
+      }
+      return total;
+    }
+
+    const [windowDeficiencies, windowTypeA, windowTypeB, allTimeDeficiencies] = await Promise.all([
+      deficiencyHead(windowIds, null),
+      deficiencyHead(windowIds, "Type A"),
+      deficiencyHead(windowIds, "Type B"),
+      deficiencyHead(allIds, null),
+    ]);
+
+    const olderCitationCount = Math.max(0, allTimeDeficiencies - windowDeficiencies);
+    let olderCitationDate: string | null = null;
+    if (windowDeficiencies === 0 && olderCitationCount > 0) {
+      const olderRows = light.filter((row) => !inspectionInProfileWindow(row.inspection_date, today));
+      for (const chunk of chunkIds(olderRows, ID_CHUNK)) {
+        const cited = new Set<string>();
+        for (let from = 0; ; from += INSPECTION_PAGE) {
+          const pageResult = await readQuery(
+            "older-citation-date",
+            db
+              .from("deficiencies")
+              .select("inspection_id, code")
+              .in(
+                "inspection_id",
+                chunk.map((row) => row.id),
+              )
+              .order("id", { ascending: true })
+              .range(from, from + INSPECTION_PAGE - 1),
+          );
+          const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
+          for (const row of page) {
+            if (isCountableCitation(row.code)) cited.add(row.inspection_id);
+          }
+          if (page.length < INSPECTION_PAGE) break;
+        }
+        const hit = newestCitedDate(chunk, cited);
+        if (hit) {
+          olderCitationDate = hit.inspection_date;
           break;
         }
-        const page = (data ?? []) as Array<{ inspection_id: string; code: string | null }>;
+      }
+    }
+
+    let earliestInspectionDate: string | null = null;
+    if (allTimeDeficiencies === 0 && light.length > 0) {
+      if ((lightResult.data as unknown[] | null)?.length ?? 0 >= LIGHT_LIST_CAP) {
+        const earliest = await readQuery(
+          "earliest-inspection",
+          db
+            .from("inspections")
+            .select("inspection_date")
+            .eq("facility_id", facilityId)
+            .lte("inspection_date", today)
+            .order("inspection_date", { ascending: true })
+            .order("id", { ascending: true })
+            .limit(1),
+        );
+        const row = ((earliest.data ?? []) as Array<{ inspection_date?: string }>)[0];
+        earliestInspectionDate = row?.inspection_date ?? null;
+        if (!earliestInspectionDate) {
+          throw new ReadFailed("earliest-inspection", "Earliest inspection date missing");
+        }
+      } else {
+        earliestInspectionDate = light[light.length - 1]?.inspection_date ?? null;
+      }
+    }
+
+    const substantiatedIds = light
+      .filter(
+        (row) =>
+          inspectionInProfileWindow(row.inspection_date, today) &&
+          row.is_complaint === true &&
+          row.outcome === "Substantiated",
+      )
+      .map((row) => row.id);
+    const withDeficiency = new Set<string>();
+    for (const chunk of chunkIds(substantiatedIds, ID_CHUNK)) {
+      for (let from = 0; ; from += INSPECTION_PAGE) {
+        const pageResult = await readQuery(
+          "substantiated-rows",
+          db
+            .from("deficiencies")
+            .select("inspection_id, code")
+            .in("inspection_id", chunk)
+            .order("id", { ascending: true })
+            .range(from, from + INSPECTION_PAGE - 1),
+        );
+        const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
         for (const row of page) {
-          if (isCountableCitation(row.code)) cited.add(row.inspection_id);
+          if (isCountableCitation(row.code)) withDeficiency.add(row.inspection_id);
         }
         if (page.length < INSPECTION_PAGE) break;
       }
-      const hit = newestCitedDate(chunk, cited);
-      if (hit) {
-        olderCitationDate = hit.inspection_date;
-        break;
-      }
     }
-  }
+    const substantiatedWithoutRows = substantiatedIds.filter((id) => !withDeficiency.has(id)).length;
 
-  let earliestInspectionDate: string | null = null;
-  if (allTimeDeficiencies === 0 && light.length > 0) {
-    if ((lightData ?? []).length >= LIGHT_LIST_CAP) {
-      const { data, error } = await db
-        .from("inspections")
-        .select("inspection_date")
-        .eq("facility_id", facilityId)
-        .lte("inspection_date", today)
-        .order("inspection_date", { ascending: true })
-        .order("id", { ascending: true })
-        .limit(1);
-      if (error) {
-        console.error("[loadFacilityProfile] earliest inspection:", error.message);
-        earliestInspectionDate = light[light.length - 1]?.inspection_date ?? null;
-      } else {
-        const row = ((data ?? []) as Array<{ inspection_date?: string }>)[0];
-        earliestInspectionDate = row?.inspection_date ?? light[light.length - 1]?.inspection_date ?? null;
-      }
-    } else {
-      earliestInspectionDate = light[light.length - 1]?.inspection_date ?? null;
-    }
-  }
-
-  const substantiatedIds = light
-    .filter(
-      (row) =>
-        inspectionInProfileWindow(row.inspection_date, today) &&
-        row.is_complaint === true &&
-        row.outcome === "Substantiated",
-    )
-    .map((row) => row.id);
-  const withDeficiency = new Set<string>();
-  for (const chunk of chunkIds(substantiatedIds, ID_CHUNK)) {
-    for (let from = 0; ; from += INSPECTION_PAGE) {
-      const { data, error } = await db
-        .from("deficiencies")
-        .select("inspection_id, code")
-        .in("inspection_id", chunk)
-        .order("id", { ascending: true })
-        .range(from, from + INSPECTION_PAGE - 1);
-      if (error) {
-        console.error("[loadFacilityProfile] substantiated rows:", error.message);
-        break;
-      }
-      const page = (data ?? []) as Array<{ inspection_id: string; code: string | null }>;
-      for (const row of page) {
-        if (isCountableCitation(row.code)) withDeficiency.add(row.inspection_id);
-      }
-      if (page.length < INSPECTION_PAGE) break;
-    }
-  }
-  const substantiatedWithoutRows = substantiatedIds.filter((id) => !withDeficiency.has(id)).length;
-
-  async function fetchDeficiencyRows(ids: string[]): Promise<DeficiencyRow[]> {
-    const deficiencies: DeficiencyRow[] = [];
-    for (const chunk of chunkIds(ids, ID_CHUNK)) {
-      for (let from = 0; ; from += INSPECTION_PAGE) {
-        const { data, error } = await db
-          .from("deficiencies")
-          .select(DEFICIENCY_SELECT)
-          .in("inspection_id", chunk)
-          .order("id", { ascending: true })
-          .range(from, from + INSPECTION_PAGE - 1);
-        if (error) {
-          console.error("[loadFacilityProfile] deficiencies:", error.message);
-          break;
+    async function fetchDeficiencyRows(ids: string[]): Promise<DeficiencyRow[]> {
+      const deficiencies: DeficiencyRow[] = [];
+      for (const chunk of chunkIds(ids, ID_CHUNK)) {
+        for (let from = 0; ; from += INSPECTION_PAGE) {
+          const pageResult = await readQuery(
+            "deficiency-rows",
+            db
+              .from("deficiencies")
+              .select(DEFICIENCY_SELECT)
+              .in("inspection_id", chunk)
+              .order("id", { ascending: true })
+              .range(from, from + INSPECTION_PAGE - 1),
+          );
+          const raw = (pageResult.data ?? []) as DeficiencyRow[];
+          deficiencies.push(...raw.filter((row) => isCountableCitation(row.code)));
+          if (raw.length < INSPECTION_PAGE) break;
         }
-        const raw = (data ?? []) as DeficiencyRow[];
-        // Page on the raw length. A page of header rows must not end the walk.
-        deficiencies.push(...raw.filter((row) => isCountableCitation(row.code)));
-        if (raw.length < INSPECTION_PAGE) break;
       }
+      return deficiencies;
     }
-    return deficiencies;
-  }
 
-  async function fetchWindowPage(
-    from: number,
-    size: number,
-  ): Promise<{ rows: InspectionRow[]; rawCount: number }> {
-    const { data, error } = await db
-      .from("inspections")
-      .select(INSPECTION_SELECT)
-      .eq("facility_id", facilityId)
-      .gte("inspection_date", windowStart)
-      .lte("inspection_date", today)
-      .order("inspection_date", { ascending: false })
-      .order("id", { ascending: false })
-      .range(from, from + size - 1);
-    if (error) {
-      console.error("[loadFacilityProfile] inspection page:", error.message);
-      return { rows: [], rawCount: 0 };
-    }
-    const raw = (data ?? []) as Omit<InspectionRow, "datePrecision">[];
-    return {
-      rawCount: raw.length,
-      rows: raw.filter((row) => isUsableInspectionDate(row.inspection_date, today)).map(withPrecision),
-    };
-  }
-
-  let displayInspections: InspectionRow[] = [];
-  let walkInspections: InspectionRow[] = [];
-  let deficiencies: DeficiencyRow[] = [];
-
-  if (detail === "full") {
-    for (let from = 0; ; from += FULL_RECORD_PAGE) {
-      const page = await fetchWindowPage(from, FULL_RECORD_PAGE);
-      displayInspections.push(...page.rows);
-      if (page.rawCount < FULL_RECORD_PAGE) break;
-    }
-    walkInspections = displayInspections;
-    deficiencies = await fetchDeficiencyRows(displayInspections.map((row) => row.id));
-  } else {
-    displayInspections = (await fetchWindowPage(0, PROFILE_VISIBLE_VISITS)).rows;
-    walkInspections = displayInspections;
-    deficiencies = await fetchDeficiencyRows(displayInspections.map((row) => row.id));
-    if (deficiencies.length === 0 && windowDeficiencies > 0) {
-      const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
-      for (let index = PROFILE_VISIBLE_VISITS; index < windowLight.length; index += PROFILE_VISIBLE_VISITS) {
-        const ids = windowLight.slice(index, index + PROFILE_VISIBLE_VISITS).map((row) => row.id);
-        if (ids.length === 0) break;
-        const { data, error } = await supabase
+    async function fetchWindowPage(
+      from: number,
+      size: number,
+    ): Promise<{ rows: InspectionRow[]; rawCount: number }> {
+      const pageResult = await readQuery(
+        "inspection-page",
+        db
           .from("inspections")
           .select(INSPECTION_SELECT)
-          .in("id", ids);
-        if (error) {
-          console.error("[loadFacilityProfile] later inspection page:", error.message);
-          break;
+          .eq("facility_id", facilityId)
+          .gte("inspection_date", windowStart)
+          .lte("inspection_date", today)
+          .order("inspection_date", { ascending: false })
+          .order("id", { ascending: false })
+          .range(from, from + size - 1),
+      );
+      const raw = (pageResult.data ?? []) as Omit<InspectionRow, "datePrecision">[];
+      return {
+        rawCount: raw.length,
+        rows: raw.filter((row) => isUsableInspectionDate(row.inspection_date, today)).map(withPrecision),
+      };
+    }
+
+    let displayInspections: InspectionRow[] = [];
+    let walkInspections: InspectionRow[] = [];
+    let deficiencies: DeficiencyRow[] = [];
+
+    if (detail === "full") {
+      for (let from = 0; ; from += FULL_RECORD_PAGE) {
+        const page = await fetchWindowPage(from, FULL_RECORD_PAGE);
+        displayInspections.push(...page.rows);
+        if (page.rawCount < FULL_RECORD_PAGE) break;
+      }
+      walkInspections = displayInspections;
+      deficiencies = await fetchDeficiencyRows(displayInspections.map((row) => row.id));
+    } else {
+      displayInspections = (await fetchWindowPage(0, PROFILE_VISIBLE_VISITS)).rows;
+      walkInspections = displayInspections;
+      deficiencies = await fetchDeficiencyRows(displayInspections.map((row) => row.id));
+      if (deficiencies.length === 0 && windowDeficiencies > 0) {
+        const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
+        for (let index = PROFILE_VISIBLE_VISITS; index < windowLight.length; index += PROFILE_VISIBLE_VISITS) {
+          const ids = windowLight.slice(index, index + PROFILE_VISIBLE_VISITS).map((row) => row.id);
+          if (ids.length === 0) break;
+          const pageResult = await readQuery(
+            "later-inspection-page",
+            db.from("inspections").select(INSPECTION_SELECT).in("id", ids),
+          );
+          const page = sortNewest(
+            ((pageResult.data ?? []) as Omit<InspectionRow, "datePrecision">[])
+              .filter((row) => isUsableInspectionDate(row.inspection_date, today))
+              .map(withPrecision),
+          );
+          const pageDefs = await fetchDeficiencyRows(page.map((row) => row.id));
+          walkInspections = sortNewest([...walkInspections, ...page]);
+          deficiencies = [...deficiencies, ...pageDefs];
+          if (pageDefs.length > 0) break;
         }
-        const page = sortNewest(
-          ((data ?? []) as Omit<InspectionRow, "datePrecision">[])
-            .filter((row) => isUsableInspectionDate(row.inspection_date, today))
-            .map(withPrecision),
-        );
-        const pageDefs = await fetchDeficiencyRows(page.map((row) => row.id));
-        walkInspections = sortNewest([...walkInspections, ...page]);
-        deficiencies = [...deficiencies, ...pageDefs];
-        if (pageDefs.length > 0) break;
       }
     }
-  }
 
-  // The light list is the newest 500 visits. It carries both hidden years
-  // when it is complete. Past that cap, one min/max read names the real span.
-  const hiddenDates = light.map((row) => row.inspection_date);
-  let hiddenSpan = hiddenVisitYearSpan(hiddenDates, windowStart);
-  if ((lightData ?? []).length >= LIGHT_LIST_CAP && allTimeInspections > windowInspections) {
-    const { data, error } = await db
-      .from("inspections")
-      .select("oldest:inspection_date.min(), newest:inspection_date.max()")
-      .eq("facility_id", facilityId)
-      .lt("inspection_date", windowStart)
-      .lte("inspection_date", today)
-      .not("inspection_date", "is", null);
-    if (error) {
-      console.error("[loadFacilityProfile] hidden year span:", error.message);
-    } else {
-      const raw = (Array.isArray(data) ? data[0] : data) as unknown;
+    const hiddenDates = light.map((row) => row.inspection_date);
+    let hiddenSpan = hiddenVisitYearSpan(hiddenDates, windowStart);
+    if (((lightResult.data as unknown[] | null)?.length ?? 0) >= LIGHT_LIST_CAP && allTimeInspections > windowInspections) {
+      const spanResult = await readQuery(
+        "hidden-year-span",
+        db
+          .from("inspections")
+          .select("oldest:inspection_date.min(), newest:inspection_date.max()")
+          .eq("facility_id", facilityId)
+          .lt("inspection_date", windowStart)
+          .lte("inspection_date", today)
+          .not("inspection_date", "is", null),
+      );
+      const raw = (Array.isArray(spanResult.data) ? spanResult.data[0] : spanResult.data) as unknown;
       const row =
-        raw && typeof raw === "object"
-          ? (raw as { oldest?: unknown; newest?: unknown })
-          : null;
+        raw && typeof raw === "object" ? (raw as { oldest?: unknown; newest?: unknown }) : null;
       const queried = hiddenVisitYearSpan(
         [row?.oldest, row?.newest].filter((date): date is string => typeof date === "string"),
       );
       if (queried) hiddenSpan = queried;
     }
-  }
 
-  return {
-    displayInspections,
-    walkInspections,
-    deficiencies,
-    light,
-    allTimeInspections,
-    windowInspections,
-    windowComplaints,
-    windowTypeA,
-    windowTypeB,
-    windowDeficiencies,
-    allTimeDeficiencies,
-    substantiatedWithoutRows,
-    olderCitationCount,
-    olderCitationDate,
-    earliestInspectionDate,
-    hiddenOldestYear: hiddenSpan?.oldest ?? null,
-    hiddenNewestYear: hiddenSpan?.newest ?? null,
-  };
+    clearDbCooldown();
+    return {
+      displayInspections,
+      walkInspections,
+      deficiencies,
+      light,
+      allTimeInspections,
+      windowInspections,
+      windowComplaints,
+      windowTypeA,
+      windowTypeB,
+      windowDeficiencies,
+      allTimeDeficiencies,
+      substantiatedWithoutRows,
+      olderCitationCount,
+      olderCitationDate,
+      earliestInspectionDate,
+      hiddenOldestYear: hiddenSpan?.oldest ?? null,
+      hiddenNewestYear: hiddenSpan?.newest ?? null,
+      degradedReasons: [],
+    };
+  } catch (err) {
+    const failed = err instanceof ReadFailed ? err : new ReadFailed("inspection-read", err instanceof Error ? err.message : "failed");
+    console.error(`[loadFacilityProfile] ${failed.read}:`, failed.message);
+    tripDbCooldown(Date.now());
+    return emptyInspectionBundle([`${failed.read}: ${failed.message}`]);
+  }
 }
 
+async function fetchInspectionsAndDeficiencies(
+  facilityId: string,
+  detail: "summary" | "full",
+): Promise<ProfileInspectionBundle> {
+  const supabase = tryPublicSupabaseClient();
+  if (!supabase) return emptyInspectionBundle(["supabase unconfigured"]);
+  return readInspectionBundle(supabase as unknown as InspectionReadClient, facilityId, detail);
+}
 async function fetchWaLatestPostedReport(
   facilityId: string,
 ): Promise<{ posted_month: string; doc_type: string } | null> {
@@ -1171,6 +1243,11 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     }),
   ]);
 
+  const recordsDegraded = bundle.degradedReasons.length > 0;
+  // A snapshot success clears the cooldown. Re-open it when the citation
+  // file itself failed, so the next request does not query again immediately.
+  if (recordsDegraded) tripDbCooldown(Date.now());
+
   // The rendered list is the three-year window (25 newest on the profile).
   // Counts below are exact head counts, not the length of that list.
   const today = todayIsoDate();
@@ -1233,14 +1310,14 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     inspectionHasRealNarrative(i, deficienciesByInspection.get(i.id)),
   );
   const degradedSnapshot: SnapshotPayload | null =
-    snapshot && !hasRealInspectionText
+    snapshot && (recordsDegraded || !hasRealInspectionText)
       ? { ...snapshot, grade: null }
       : snapshot;
   // ─────────────────────────────────────────────────────────────────────────
 
-  // Derived data
-  const timeline = deriveTimeline(degradedSnapshot);
-  const scopeSeverityGrid = deriveScopeSeverityGrid(degradedSnapshot);
+  // A failed citation read must not draw a grade, a trajectory, or a heatmap.
+  const timeline = recordsDegraded ? [] : deriveTimeline(degradedSnapshot);
+  const scopeSeverityGrid = recordsDegraded ? [] : deriveScopeSeverityGrid(degradedSnapshot);
   const rulesCards = deriveRulesCards(cfg, deficiencies, bundle.walkInspections);
   const storedTourQuestions =
     (facility.content as { tour_questions?: string[] } | null)?.tour_questions?.filter((q) => q.trim()) ?? [];
@@ -1421,7 +1498,9 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
           nursing: nursingHome,
         })
       : null;
-  const faqPairs = buildFacilityFaqPairs({
+  const faqPairs = recordsDegraded
+    ? []
+    : buildFacilityFaqPairs({
     facilityName: faqName,
     stateName: state.name,
     stateCode: state.code,
@@ -1509,7 +1588,9 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     buildLocalBusinessForFacility(facility, state, {
       canonicalUrl,
       reviews: reviews.length ? reviews : undefined,
-      extras: {
+      extras: recordsDegraded
+        ? { recordsUnavailable: true }
+        : {
         percentile:
           (degradedSnapshot?.peer_set.n ?? 0) >= 10
             ? degradedSnapshot?.grade?.composite_percentile ?? null
@@ -1557,6 +1638,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
 
   return {
     facility,
+    degraded: recordsDegraded,
+    degradedReasons: bundle.degradedReasons,
     state,
     region,
     county: countyHub ? { name: countyHub.name, slug: countyHub.slug } : null,

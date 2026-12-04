@@ -31,7 +31,8 @@ import {
   cityBrowsePageNumber,
 } from "@/lib/seo/cityBrowse";
 
-export const revalidate = 21600;
+// searchParams is a request-time API in Next 16, so this page renders dynamically.
+// A revalidate export would not store the response.
 export const maxDuration = 60;
 
 type PageProps = {

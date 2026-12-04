@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — A failed inspection read is not a zero
+
+**Decided:** This extends the same-day snapshot entry. When a profile inspection or citation read errors, times out, or is skipped because the database cooldown is open, the profile sets `degraded` and `degradedReasons`. The facility page and the inspections page call `connection()` in that case, and the citation sections say the records could not be loaded. They do not say zero citations, no findings, a clean record, or the Texas unpublished sentence. A city hub with no last-good payload uses a title with no count, `noindex`, and the same notice. `connection()` keeps that render out of the six-hour cache. A city hub whose inspection or deficiency query fails still lists the homes, without per-home citation counts. App Router pages do not have a reliable 503 with Retry-After, so the hub uses noindex plus `connection()` instead.
+
+**Rejected:** Treating the empty default bundle as an empty file. Returning HTTP 503 from the page component. Indexing a "0 homes" title while the database is down.
+
+**Source:** Second review of draft PR 294. No database write.
+
+---
+
 ## 2026-12-04 — Facility and hub pages revalidate every six hours
 
 **Decided:** This overrides the same-day note below that left `revalidate` at one hour. Facility profiles, their inspection pages, city hubs, state and city facility lists, and the state hub use `revalidate = 21600`. The state hub was `force-dynamic`; it only reads `params` (no cookies, headers, or searchParams), so it is ISR now. A failed snapshot or hub query opens one 45-second cooldown for the whole server process, then serves the last good payload or calls `connection()` when there is none. The snapshot map keeps at most 2,000 entries. `ca_memory_care_designation_basis` stays off the profile select.

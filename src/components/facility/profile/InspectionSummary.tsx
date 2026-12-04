@@ -1,5 +1,6 @@
 import { PROFILE_CITATION_WINDOW_YEARS } from "@/lib/facility/citationWindow";
 import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 
 type Props = {
@@ -16,6 +17,8 @@ type Props = {
   texasRecordUrl?: string | null;
   /** No inspection row exists. The summary is the empty-file sentence only. */
   noInspectionData?: boolean;
+  /** The citation file failed to load. Not an empty file and not a zero. */
+  recordsUnavailable?: boolean;
   /**
    * Texas, when visits are on file and a citation count was not published.
    * The summary names that gap instead of a zero.
@@ -46,6 +49,7 @@ export function InspectionSummary({
   distribution,
   texasRecordUrl,
   noInspectionData = false,
+  recordsUnavailable = false,
   zeroCitationNote = null,
   combinedNote = null,
 }: Props) {
@@ -58,6 +62,9 @@ export function InspectionSummary({
       : complaintCount > 0
         ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
         : `${inspections} and ${citations}`;
+  if (recordsUnavailable) {
+    return <p className={inspectionSummaryClassName}>{INSPECTION_RECORDS_UNAVAILABLE}</p>;
+  }
   if (noInspectionData) {
     return <p className={inspectionSummaryClassName}>{NO_INSPECTION_DATA_AVAILABLE}</p>;
   }

@@ -13,7 +13,7 @@ import type { CareCategory } from "@/lib/types";
 import { stateFromCode } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 
-/** §02 rotates through this many publishable facilities (hourly reshuffle). */
+/** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
 export const SAMPLE_CARD_ROTATION_COUNT = 10;
 
 type PublishableCityRow = {

@@ -17,6 +17,7 @@ import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { OlderVisits } from "./OlderVisits";
 
 function ExpandedRow({
@@ -262,6 +263,19 @@ export function FacilityFullInspections({
   profile,
   showPaidWatch = false,
 }: FacilityFullInspectionsProps) {
+  if (profile.degraded) {
+    return (
+      <section id="full-record" className="scroll-mt-36 border-b border-clearing-rule py-16 md:scroll-mt-28">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px]">
+          <SectionHead
+            label="Full Inspection Record"
+            title={<>Every inspection visit, <em>in plain language.</em></>}
+            deck={INSPECTION_RECORDS_UNAVAILABLE}
+          />
+        </div>
+      </section>
+    );
+  }
   const { inspections, deficienciesByInspection, totals, cfg, hiddenOlderCount, hiddenOldestYear, hiddenNewestYear, hasRealInspectionText } = profile;
   const visitList = listedOlderVisits(inspections);
 
