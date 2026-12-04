@@ -593,7 +593,7 @@ function FacilityListView({
                   ? "bg-teal text-white"
                   : "bg-transparent text-ink-3 hover:text-ink"
               }`}
-              title="Fewest citations first — facilities with the cleanest inspection records at the top"
+              title="Fewest citations first"
             >
               By record
             </button>

@@ -1,4 +1,5 @@
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { pluralize } from "@/lib/copy/pluralize";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
@@ -16,7 +17,7 @@ import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
 
 /**
  * Clip meta descriptions for `<meta name="description">` and matching OG/Twitter fields.
- * Prefer sentence boundaries; otherwise word boundaries; keeps length ≤ `max` including ellipsis.
+ * A complete sentence that fits ends on its period. A mid-sentence cut uses a word boundary and an ellipsis. Length stays ≤ `max`.
  * Abbreviations (single capital letter + period, e.g. "St.", "Dr.", "Mt.") are never treated
  * as sentence boundaries, preventing truncation mid-city-name like "…in St.…".
  */
@@ -27,18 +28,19 @@ export function clipMetaDescription(text: string, max = 160): string {
   const ellipsis = "…";
   const budget = max - ellipsis.length;
   const slice = t.slice(0, budget);
+  const window = t.slice(0, max);
   const preferFrom = Math.floor(max * 0.6);
 
-  // Last sentence end within slice, not before preferFrom.
-  // Skip periods that are preceded by an abbreviation (e.g. "N.", "St.", "Dr.", "Mt.").
-  for (let i = slice.length - 1; i >= preferFrom; i--) {
-    const c = slice[i];
+  // Last real sentence end that fits. A complete sentence keeps its period
+  // and does not gain an ellipsis. Skip "St." and "Dr.".
+  for (let i = window.length - 1; i >= 0; i--) {
+    const c = window[i];
     if (c === "." || c === "!" || c === "?") {
-      const next = slice[i + 1];
+      const next = window[i + 1];
       if (next === undefined || /\s/.test(next ?? "")) {
-        const prev = i > 0 ? slice[i - 1] : "";
-        const prevPrev = i > 1 ? slice[i - 2] : "";
-        const prevPrevPrev = i > 2 ? slice[i - 3] : "";
+        const prev = i > 0 ? window[i - 1] : "";
+        const prevPrev = i > 1 ? window[i - 2] : "";
+        const prevPrevPrev = i > 2 ? window[i - 3] : "";
         // Single uppercase: "N.", "A.", "U.", etc.
         const isSingleUpperAbbrev =
           /[A-Z]/.test(prev) && (prevPrev === "" || /[\s\-]/.test(prevPrev));
@@ -49,8 +51,10 @@ export function clipMetaDescription(text: string, max = 160): string {
           (prevPrevPrev === "" || /[\s\-]/.test(prevPrevPrev));
         const isAbbreviation = isSingleUpperAbbrev || isTwoLetterAbbrev;
         if (isAbbreviation) continue;
-        const out = slice.slice(0, i + 1).trim();
-        if (out.length > 0 && out.length <= budget) return out + ellipsis;
+        const out = window.slice(0, i + 1).trim();
+        // A complete sentence that fits ends on its period. The ellipsis is
+        // only for a cut that lands in the middle of a sentence.
+        if (out.length > 0 && out.length <= max) return out;
       }
     }
   }
@@ -121,9 +125,6 @@ function clipTitle(s: string): string {
   return (lastSpace > MAX_TITLE * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + "…";
 }
 
-function countLabel(count: number, singular: string, plural: string): string {
-  return `${count} ${count === 1 ? singular : plural}`;
-}
 
 function stripMemoryCareWords(text: string): string {
   return text
@@ -292,17 +293,17 @@ export function buildFacilityTitle(input: {
     citationCount > 0 &&
     !(input.stateCode === "TX" && citationCount === 0) &&
     (inspectionHook || yearHook)
-      ? countLabel(citationCount, "citation", "citations")
+      ? pluralize(citationCount, "citation", "citations")
       : null;
   const facts: string[] = [];
-  if (inspections > 0) facts.push(countLabel(inspections, "inspection", "inspections"));
+  if (inspections > 0) facts.push(pluralize(inspections, "inspection", "inspections"));
   if (
     citationCount != null &&
     citationCount > 0 &&
     inspections > 0 &&
     !(input.stateCode === "TX" && citationCount === 0)
   ) {
-    facts.push(countLabel(citationCount, "citation", "citations"));
+    facts.push(pluralize(citationCount, "citation", "citations"));
   }
   if (reviews > 0) facts.push("reviews");
 
@@ -493,10 +494,10 @@ export function buildFacilityDescription(f: {
 }): string {
   if (f.inspectionRows != null && !hasAnyInspection(f.inspectionRows)) {
     const sentence = `${f.name} in ${f.city}, ${f.stateName}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
-    const full = `${sentence} View the home on StarlynnCare. No referral fees.`;
+    const full = `${sentence} View the home on StarlynnCare.`;
     return full.length >= MIN_DESC
       ? full
-      : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare. No referral fees.`;
+      : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
   const citations =
@@ -514,7 +515,7 @@ export function buildFacilityDescription(f: {
           earliestInspectionDate: f.earliestInspectionDate,
         });
   const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
-  const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
+  const ctaSuffix = `View the full inspection record on StarlynnCare.`;
   const reviewCta =
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
@@ -724,11 +725,11 @@ export function buildFacilityDirectAnswer(input: {
         }));
 
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
-    const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record} StarlynnCare does not take referral fees.`;
+    const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}`;
     return wordCount(empty) < 40 ? `${empty} The license record is on this page.` : empty;
   }
 
-  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
+  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page.`;
   const words = wordCount(base);
   let body = base;
   if (words < 40) {

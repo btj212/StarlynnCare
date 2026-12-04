@@ -44,12 +44,6 @@ export function NationalHomeSections({ data }: Props) {
       label: "Severe deficiencies on file in the last 6 months",
       src: "State regulators",
     },
-    {
-      n: "0",
-      label: "Referral commissions, lead fees, or paid placements accepted from operators",
-      src: "Policy",
-      delta: "Since day one",
-    },
   ];
 
   return (
@@ -81,7 +75,7 @@ export function NationalHomeSections({ data }: Props) {
               </h1>
 
               <p className="mb-6 max-w-[44ch] font-[family-name:var(--font-sans)] text-[18px] leading-[1.55] text-[#4A564F] sm:mb-8 sm:text-[19px]">
-                Public inspection data. No paid ads. No sales calls. Every claim sourced to a state record.
+                Public inspection data. No sales calls. Every claim sourced to a state record.
               </p>
 
               <div className="w-full min-w-0 max-w-[460px]">
@@ -90,7 +84,6 @@ export function NationalHomeSections({ data }: Props) {
 
               <div className="mt-3.5 flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px] text-ink-3">
                 <span>✓ No sales calls</span>
-                <span>✓ No paid placement</span>
                 {coverage.indexedStateCount > 0 && (
                   <span className="text-ink-4">{heroStateLine(coverage)}</span>
                 )}

@@ -7,7 +7,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "Your Shortlist · StarlynnCare",
   description:
-    "Compare shortlisted memory care facilities side-by-side using public inspection records. No commissions, no referral bias.",
+    "Compare shortlisted memory care facilities side-by-side using public inspection records.",
   robots: { index: false },
 };
 

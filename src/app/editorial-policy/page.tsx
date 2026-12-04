@@ -118,8 +118,8 @@ export default function EditorialPolicyPage() {
             </p>
             <p>
               StarlynnCare indexes records produced by state and federal regulators in the course of statutory
-              inspections. The site does not solicit voluntary data submissions from facilities, accept paid
-              placement, or derive content from facility-side surveys.
+              inspections. The site does not solicit voluntary data submissions from facilities or derive
+              content from facility-side surveys.
             </p>
           </Section>
 
@@ -141,8 +141,7 @@ export default function EditorialPolicyPage() {
 
           <Section id="coi" title="Conflict of interest">
             <p>
-              StarlynnCare does not accept referral commissions, lead bonuses, or paid placement fees from
-              facility operators. Sponsorship language cannot appear adjacent to facility profiles or the
+              Each listing uses state inspection records. Sponsorship language cannot appear adjacent to facility profiles or the
               directory.
             </p>
             <p>

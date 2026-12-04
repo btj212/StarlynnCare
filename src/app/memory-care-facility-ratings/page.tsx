@@ -125,7 +125,7 @@ const FAQ_PAIRS = [
   },
   {
     q: "What does a profile show?",
-    a: "Every state that licenses memory care facilities must inspect them and publish the findings. Those findings — deficiencies, citations, or statements of deficiency, depending on the state — are what a profile shows. We read them from each state's licensing portal. A profile is that inspection record, plus the measured figures when a peer median exists. It is not a consumer review and not a paid placement.",
+    a: "Every state that licenses memory care facilities must inspect them and publish the findings. Those findings — deficiencies, citations, or statements of deficiency, depending on the state — are what a profile shows. We read them from each state's licensing portal. A profile is that inspection record, plus the measured figures when a peer median exists. It is not a consumer review.",
   },
   {
     q: "Do you publish a star rating?",
@@ -136,7 +136,7 @@ const FAQ_PAIRS = [
     a: "We re-ingest state inspection records regularly — the exact cadence varies by state based on how frequently each licensing portal publishes new data. Each facility profile displays a 'refreshed' date showing when its data was last updated from the source.",
   },
   {
-    q: "Does an inspection record mean a facility is safe?",
+    q: "If a home has no cited findings, does that mean it's safe?",
     a: "No. An inspection is a visit on a date, not a continuous watch. It does not capture every incident, and some regulators inspect less often than others. Read the record, then tour. Our 37-question tour checklist is at /library/37-questions-to-ask-on-a-memory-care-tour.",
   },
 ];

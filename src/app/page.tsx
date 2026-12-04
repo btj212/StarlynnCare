@@ -35,7 +35,7 @@ export const revalidate = 3600;
 const homeCanonical = canonicalFor("/");
 
 const _stateNameList = COVERED_STATES.map((s) => s.name).join(", ");
-const _homeDesc = `Memory care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). No commissions, no paid placement. Public regulator data, independent family resource.`;
+const _homeDesc = `Memory care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). Public regulator data for families.`;
 
 export const metadata: Metadata = {
   title: "Memory care facilities, with state inspection records | StarlynnCare",
@@ -119,7 +119,7 @@ export default async function Home() {
     buildWebPageWithReviewer({
       name: "Memory care facilities, with state inspection records | StarlynnCare",
       url: homeCanonical,
-      description: `No paid ads. No sales calls. Public inspection data from ${coverage.indexedStateCount} states — ${coverageStateNames(coverage)}.`,
+      description: `No sales calls. Public inspection data from ${coverage.indexedStateCount} states — ${coverageStateNames(coverage)}.`,
       datePublished: "2025-01-01T00:00:00Z",
       dateModified: data.lastRefreshed,
     }),

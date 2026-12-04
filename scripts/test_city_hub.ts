@@ -696,7 +696,8 @@ assert.match(oaklandMeta, /^26\b/);
 assert.match(oaklandMeta, /including 10 with memory care/);
 const oaklandLede = cityHubLede(26, 10, "CDSS", "CA");
 assert.match(oaklandLede, /^26 licensed homes, including 10 with memory care on record\./);
-assert.match(oaklandLede, /Every citation comes from CDSS primary data\. No referral fees\.$/);
+assert.match(oaklandLede, /Every citation comes from CDSS primary data\.$/);
+assert.doesNotMatch(oaklandLede, /referral|commission|paid placement/i);
 
 // Large lists do not fit the parenthetical, so the title still leads with n.
 const sanDiegoListed = cityHubTitle(sanDiego, 164, { memoryCareCount: 23 });
@@ -768,7 +769,7 @@ assert.match(fresnoMeta, /\b8\b/);
 assert.doesNotMatch(fresnoMeta, /memory care|including/i);
 assert.equal(
   cityHubLede(8, 0, "CDSS"),
-  "8 licensed homes. Every citation comes from CDSS primary data. No referral fees.",
+  "8 licensed homes. Every citation comes from CDSS primary data.",
 );
 
 // A mixed list is not named as if every home were memory care.
@@ -1102,6 +1103,29 @@ function zeroGlance(listedCount: number, patch: Partial<CityHubGlance> = {}): Ci
   };
 }
 
+const waWithSdc = cityDirectAnswer({
+  region: seattle,
+  glance: zeroGlance(12, { sdcCount: 3, size: { lte6: 4, from7to10: 2, gte11: 6 } }),
+  regulatorAbbr: "DSHS",
+});
+assert.match(waWithSdc.a, /Specialized Dementia Care contract/);
+assert.match(waWithSdc.a, /3 Seattle homes on this page have one/);
+const waWithoutSdc = cityDirectAnswer({
+  region: seattle,
+  glance: zeroGlance(12, { sdcCount: 0 }),
+  regulatorAbbr: "DSHS",
+});
+assert.doesNotMatch(waWithoutSdc.a, /Specialized Dementia Care/);
+const oaklandAnswer = cityDirectAnswer({
+  region: oakland,
+  glance: zeroGlance(26),
+  regulatorAbbr: "CDSS",
+});
+assert.match(
+  oaklandAnswer.a,
+  /^A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home\. Memory care is a label on that home's own record\./,
+);
+
 const REASSURANCE =
   /\bno findings?\b|\bno citations?\b|\bclean record\b|\bclean\b|\bzero violations\b|\bnone on file\b|\bspotless\b|\bno deficiencies\b|\bnone has a finding\b|\bnone on listed\b|\b0 citations\b/i;
 
@@ -1246,6 +1270,15 @@ assert.match(
 
 const chicago = city("IL", "chicago", "Chicago", "illinois", "Illinois");
 const provo = city("UT", "provo", "Provo", "utah", "Utah");
+const BY_RECORD = "The list shows licensed homes with their state inspection records.";
+for (const region of [oakland, chicago]) {
+  const rated = buildCityFaqs(region, { totalCount: 12, facilitiesWithDeficiency: 1 }).find((pair) =>
+    /rated|ratings/.test(pair.q),
+  );
+  assert.ok(rated, region.name);
+  assert.ok(rated.a.endsWith(BY_RECORD), rated.a);
+  assert.doesNotMatch(rated.a, /referral|commission|paid placement/i);
+}
 for (const sample of [
   { region: oakland, n: 26, mc: 10, collection: "Licensed homes in Oakland" },
   { region: portland, n: 334, mc: 17, collection: "Licensed homes in Portland" },
@@ -1420,6 +1453,10 @@ assert.match(
   /DHS Memory Care Endorsement under ORS 443\.886 is shown on a home's record when that home holds one/,
 );
 assert.doesNotMatch(careSettingCopy("OR").licenseExplainer, /homes here hold a DHS/);
+assert.equal(
+  careSettingCopy("CA").licenseExplainer,
+  "A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on that home's own record.",
+);
 for (const code of ["IL", "UT"]) {
   assert.match(careSettingCopy(code).licenseExplainer, /every publishable licensed home/);
   assert.match(

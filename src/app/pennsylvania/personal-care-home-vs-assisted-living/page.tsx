@@ -268,8 +268,8 @@ export default function PchVsAssistedLivingPage() {
           <Prose>
             <p>
               The single most useful comparison tool between a PCH and an ALR is not the license
-              type — it is the DHS OLTL inspection record. A well-run PCH with a clean inspection
-              history may provide better practical care than a newly licensed ALR-Special Care
+              type — it is the DHS OLTL inspection record. A well-run PCH
+              may provide better practical care than a newly licensed ALR-Special Care
               facility with a pattern of serious citations.
             </p>
             <p>

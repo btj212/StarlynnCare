@@ -87,8 +87,7 @@ export default function AboutPage() {
             <p className="mt-4 text-lg leading-relaxed text-slate max-w-[620px]">
               Most families don&rsquo;t. Most families are calling facilities the same week a neurologist uses
               the word &ldquo;placement.&rdquo; There is no runway. There is no research team. There is one
-              person — usually a daughter or a spouse — Googling at midnight and clicking through paid
-              directories where the top results are whoever wrote the largest referral check that month.
+              person — usually a daughter or a spouse — Googling at midnight.
             </p>
           </div>
         </section>
@@ -164,9 +163,8 @@ export default function AboutPage() {
                     What she saw in that work was a pattern: the same facilities appeared on repeat. The same
                     classes of deficiency — medication errors, staffing shortfalls, inadequate dementia
                     programming — kept showing up under new administration names or after a round of cosmetic
-                    renovations. Families making placement decisions had no systematic way to see that history.
-                    Paid review sites, referral aggregators, and facility marketing filled the void with
-                    content that served operators. Star decided to build something that served families.
+                    renovations.                     Families making placement decisions had no systematic way to see that history.
+                    Star decided to build something that served families.
                   </p>
                 </div>
               </div>

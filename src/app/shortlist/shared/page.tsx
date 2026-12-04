@@ -151,7 +151,7 @@ export default async function SharedShortlistPage({
             </h1>
             {items.length > 0 && (
               <p className="mt-4 font-[family-name:var(--font-display)] italic text-[18px] text-ink-3">
-                Inspection records side-by-side — no commissions, no referral bias.
+                Inspection records side-by-side.
               </p>
             )}
           </div>

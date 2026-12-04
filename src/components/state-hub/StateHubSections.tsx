@@ -41,7 +41,7 @@ export function StateHubSections({ data, config }: Props) {
             </span>
           </>
         }
-        subtitle="No paid ads. No sales calls. Every claim sourced and dated to a public state record."
+        subtitle="No sales calls. Every claim sourced and dated to a public state record."
         illustrationSrc="/illustrations/hallway-family-staff-conversation.png"
         illustrationAlt={`Illustrated family member speaking with a facility staff member in a hallway — representing the conversations ${stateName} families have when researching memory care options`}
         liveLabel={

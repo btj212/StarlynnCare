@@ -1,3 +1,4 @@
+import { pluralize } from "@/lib/copy/pluralize";
 import type { Region } from "@/lib/regions";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { formatCostRange } from "@/lib/content/stateCostBands";
@@ -136,7 +137,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `Assisted living across ${city} typically runs ${formatCostRange("IL", "county")} for an IDPH-licensed Assisted Living Establishment. Rates vary by room type and care level. A home with a dementia-care label on its record is priced for that label.`
           : `Assisted living in ${city} typically runs ${formatCostRange("IL", "city")} for an IDPH-licensed Assisted Living Establishment. Rates vary by room type and care level. A home with a dementia-care label on its record is priced for that label.`,
       licenseQ: `What makes a facility "memory care" in Illinois?`,
-      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) under IDPH 77 Ill. Adm. Code Part 295. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
+      licenseA: `Illinois regulates Assisted Living Establishments (ALEs) under IDPH 77 Ill. Adm. Code Part 295. Listings cover ALE licenses only. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile.`,
       facilityVsNursingQ: `What's the difference between an ALE and a nursing home in Illinois?`,
       facilityVsNursingA: `Illinois ALEs and SHEs provide residential personal care in a community setting. Skilled nursing facilities are regulated by IDPH and CMS under a separate framework, with 24-hour licensed nursing for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate.`,
       deficiencyLabel: "Type 1, 2, or 3 violation",
@@ -172,7 +173,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `CDPHE does not publish monthly rates for assisted living in ${city}. Ask each home for its current price. An assisted living residence and a nursing home are priced under different rules.`
           : `CDPHE does not publish a monthly rate for assisted living in ${city}. The price you hear on a tour is the home's own quote, not a state figure.`,
       licenseQ: `What makes a facility "memory care" in Colorado?`,
-      licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. StarlynnCare lists a home as memory care only when the name, a verified chain, or two independent directories say so. That is not a CDPHE certificate.`,
+      licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. Colorado does not issue a separate memory-care certificate.`,
       facilityVsNursingQ: `What's the difference between assisted living and a nursing home in Colorado?`,
       facilityVsNursingA: `An assisted living residence is licensed by CDPHE. Citations use Level A through E, and Level E is immediate jeopardy. A nursing home is certified by CMS. Its citations are F-tags with letters A through L. A letter E on a nursing home is not a Colorado Level E. StarlynnCare does not score the two against each other.`,
       deficiencyLabel: "CDPHE Level C, D, or E citation, or a CMS deficiency at severity 3 or higher, depending on the care setting",
@@ -253,9 +254,10 @@ function illinoisListSentence(
   memoryCareCount: number | undefined,
 ): string {
   if (stateCode.toUpperCase() !== "IL" || listedCount <= 0 || memoryCareCount == null) return answer;
+  const verb = listedCount === 1 ? "is" : "are";
   const count = memoryCareCountClause(stateCode, memoryCareCount)
-    ? `${listedCount} licensed homes are on this page, including ${memoryCareCount} with memory care on record.`
-    : `${listedCount} licensed homes are on this page.`;
+    ? `${pluralize(listedCount, "licensed home")} ${verb} on this page, including ${memoryCareCount} with memory care on record.`
+    : `${pluralize(listedCount, "licensed home")} ${verb} on this page.`;
   return `${answer} ${count}`;
 }
 
@@ -267,6 +269,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
   const stateCode = region.state.code;
 
   const s = getStateStrings(stateCode);
+  const byRecord = "The list shows licensed homes with their state inspection records.";
   // CA has a state-specific deeper version with RCFE/Medi-Cal framing; all other
   // states link to the universal /library/ checklist that translates across regulators.
   const resolvedTourUrl = canonicalFor(
@@ -303,8 +306,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`
           : facilitiesWithDeficiency > 0
-            ? `Of the ${totalCount} ${s.indexedNoun} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
-            : `StarlynnCare lists ${totalCount} ${s.indexedNoun} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records — no facility-side surveys or paid submissions are used. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
+            ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
+            : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,
@@ -344,10 +347,10 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         : `How are memory care facilities in ${cityName} rated?`,
       a:
         stateCode === "CO"
-          ? `Profiles use the public inspection record, not a star rating and not a payment from the home. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. You can sort ${cityName} facilities with the "By record" toggle. No referral commission changes the order.`
+          ? `Profiles use the public inspection record, not a star rating. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. ${byRecord}`
           : stateCode === "CA"
-            ? `StarlynnCare uses CDSS inspection data — not self-reported surveys or paid placements. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. You can sort ${cityName} facilities with the "By record" toggle. No referral commissions change the order.`
-            : `StarlynnCare uses state inspection data — not self-reported surveys or paid placements. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. You can sort ${cityName} facilities with the "By record" toggle. No referral commissions change the order.`,
+            ? `StarlynnCare uses CDSS inspection data. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. ${byRecord}`
+            : `StarlynnCare uses state inspection data. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. ${byRecord}`,
     },
     {
       q: s.medicaidQ(cityName),

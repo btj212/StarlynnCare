@@ -334,7 +334,7 @@ export const OREGON_HOW_TO_DESLOP: DeslopSection[] = [
     [
       "A memory care endorsement proves the home is a specialist and has a clean record.",
       "A memory care endorsement is permission to advertise memory care. It is not an inspection result.",
-      "proves, specialist, clean record",
+      "proves, specialist",
     ],
     [
       "An endorsed unit is inspected more often than the rest of the building.",

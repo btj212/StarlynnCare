@@ -35,13 +35,11 @@ export function LibraryCta({
           Next step
         </p>
         <h2 className="font-[family-name:var(--font-display)] text-[clamp(22px,3vw,32px)] font-normal leading-[1.15] tracking-[-0.01em] text-ink">
-          Find a facility by its state inspection record,{" "}
-          <em>not referral commission.</em>
+          Find a facility by its state inspection record.
         </h2>
         <p className="mt-3 text-[16px] text-ink-2 leading-[1.6] max-w-[60ch]">
           Every facility on StarlynnCare is paired with its state inspection history —
-          citation counts, deficiency class, and recency. The data incumbents won&apos;t show you
-          because they earn a referral fee when you pick one.
+          citation counts, deficiency class, and recency.
         </p>
       </div>
 
@@ -67,7 +65,7 @@ export function LibraryCta({
       {/* Footnote */}
       <div className="border-t border-paper-rule px-8 py-4 bg-paper">
         <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-4">
-          Free · No referral commissions · Data sourced from state regulator inspection records
+          Data sourced from state regulator inspection records
         </p>
       </div>
     </div>

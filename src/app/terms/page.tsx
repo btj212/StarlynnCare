@@ -96,7 +96,7 @@ export default function TermsPage() {
               Corporation (&ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;). We publish a
               civic-data resource that indexes publicly available inspection records, citation data, and
               licensing information for memory care and residential care facilities in California. We are
-              an independent editorial publisher; we are not a care placement service, referral agency,
+              an editorial publisher; we are not a care placement service, referral agency,
               or licensed healthcare provider.
             </p>
           </Section>

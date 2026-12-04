@@ -318,7 +318,7 @@ export default function WaDshsContractPage() {
                 <strong className="font-medium text-ink">Complaint share.</strong> A facility whose inspections are predominantly complaint-driven, rather than routine, is signaling that residents or families are filing. That is a behavioral signal worth weighing.
               </li>
               <li>
-                <strong className="font-medium text-ink">Patterns over time.</strong> A single serious finding in 2022 followed by clean inspections in 2024 and 2025 is a different picture than a string of serious findings in 2024 and 2025.
+                <strong className="font-medium text-ink">Patterns over time.</strong> A home with one serious finding in 2022, inspected again in 2024 and 2025, is a different picture from a home with serious findings in both 2024 and 2025.
               </li>
             </ul>
             <p>

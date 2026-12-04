@@ -66,7 +66,7 @@ function EmailCapture({ items }: { items: ShortlistItem[] }) {
       </h2>
       <p className="text-sm text-ink-3 mb-5">
         One-time report. To keep watching a city or state, use Area Watch.
-        No sales calls, no referral commission — just the public record.
+        The public inspection record.
       </p>
       <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-3">
         <input type="text" name={HONEYPOT_FIELD} className="sr-only" aria-hidden tabIndex={-1} autoComplete="off" />
@@ -177,7 +177,7 @@ export function ShortlistView() {
           </h1>
           {!isEmpty && (
             <p className="mt-4 font-[family-name:var(--font-display)] italic text-[18px] text-ink-3">
-              Inspection records side-by-side — no commissions, no referral bias.
+              Inspection records side-by-side.
             </p>
           )}
         </div>

@@ -28,7 +28,6 @@ export function MobileNationalHomeView({ data }: Props) {
     { n: totalFacilities > 0 ? totalFacilities.toLocaleString() : "0", label: `Licensed memory care facilities indexed across ${indexedStateCount} states`, src: "Multi-state" },
     { n: totalInspections > 0 ? totalInspections.toLocaleString() : "0", label: "State inspection reports, parsed and dated", src: "Regulators", delta: "Updated regularly" },
     { n: totalSevereCitations > 0 ? totalSevereCitations.toLocaleString() : "0", label: "Severe deficiencies on file in the last 6 months", src: "State regulators" },
-    { n: "0", label: "Referral commissions, lead fees, or paid placements accepted from operators", src: "Policy", delta: "Since day one" },
   ];
 
   return (
@@ -44,7 +43,7 @@ export function MobileNationalHomeView({ data }: Props) {
           with regulator data.
         </h1>
         <p className="deck">
-          Public inspection data. No paid ads. No sales calls. Every claim sourced to a state record.
+          Public inspection data. No sales calls. Every claim sourced to a state record.
         </p>
         <div className="mt-4">
           <ZipSearch variant="mobileShell" />
