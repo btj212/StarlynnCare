@@ -1,4 +1,5 @@
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
+import { COVERED_STATES } from "@/lib/states";
 
 const SCOPE_LABELS: Record<string, string> = {
   CA: "EST 2025 IN CA",
@@ -10,7 +11,7 @@ const SCOPE_LABELS: Record<string, string> = {
   AZ: "EST 2026 IN AZ",
   MO: "EST 2026 IN MO",
   CO: "EST 2026 IN CO",
-  national: "EST 2025 · 11 STATES",
+  national: `EST 2025 · ${COVERED_STATES.length} STATES`,
 };
 
 type GovernanceBarProps = {

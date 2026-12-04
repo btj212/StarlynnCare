@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Texas stays in the database and off the public site
+
+**Decided:** `HIDDEN_STATE_CODES` in `src/lib/states.ts` is `["TX"]`. `COVERED_STATES` leaves those codes out, so the footer, homepage grid, state picker, national totals, the "N STATES" badge, sitemap loops, llms files, and state APIs do not list Texas. `src/proxy.ts` rewrites `/texas`, `/tx`, `/api/facilities/texas*`, and Texas sitemap paths to a page that calls `notFound()`, which is a real 404 with the branded page. The `/tx` redirects in `next.config.ts` stay off while Texas is hidden, because those redirects run before the proxy. To publish Texas again, remove `"TX"` from `HIDDEN_STATE_CODES`.
+
+**Rejected:** A 410, a noindex 200, a redirect, or any write to `publishable`. Deleting the Texas page files. Stripping plain-text mentions of Texas from articles.
+
+**Source:** Owner decision, December 2026. No database write.
+
+---
+
 ## 2026-12-04 — Dynamic facility and city routes are ISR only with generateStaticParams
 
 **Decided:** Facility profiles, their inspection pages, and city hubs stay on `revalidate = 21600`. Each of those segments also exports `generateStaticParams` returning an empty list and `dynamicParams = true`. Next.js renders a dynamic segment on every request, with `cache-control: private, no-store`, until that function exists. No paths are built ahead of time. The first healthy request is stored. A failed read still calls `connection()`, which throws `DynamicServerError` on these ISR routes, so that render is not stored. A cold page, with nothing cached, returns HTTP 500. It does not return the 200 noindex notice a fully dynamic route would render. An `error.tsx` boundary does not catch that throw, so the cold response stays the bare 500. A later failure does not replace a page that was already stored. The city hub's facility list reads `?q=` under a Suspense boundary. The list itself is the fallback, so the homes stay in the prerendered HTML. The `?q=` filter applies after hydration.

@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { ArticleFaq } from "@/components/articles/ArticleFaq";
 import { isArticleApproved } from "@/lib/content/articleReview";
+import { isHiddenState } from "@/lib/states";
 import { SERIOUS_COUNT_SENTENCE } from "@/lib/content/seriousCitationTerms";
 import { SERIOUS_EXPLAINER } from "@/lib/content/seriousExplainer";
 
@@ -145,6 +146,7 @@ const STATES: Array<{ name: string; hub: string; tag: string; body: ReactNode }>
 
 export async function SeriousCitationExplainer() {
   const showReport = await isArticleApproved(REPORT_PATH);
+  const states = STATES.filter((state) => !isHiddenState(state.hub.replace(/^\//, "")));
   return (
     <>
       <p className={prose}>
@@ -170,7 +172,7 @@ export async function SeriousCitationExplainer() {
           </tr>
         </thead>
         <tbody>
-          {STATES.map((state) => (
+          {states.map((state) => (
             <tr key={state.name} className="border-b border-ink-4/15 align-top">
               <th scope="row" className="py-2 pr-4 font-normal text-navy">
                 {state.name}
@@ -180,7 +182,7 @@ export async function SeriousCitationExplainer() {
           ))}
         </tbody>
       </table>
-      {STATES.map((state) => (
+      {states.map((state) => (
         <section key={state.name}>
           <h2 className="mt-12 font-[family-name:var(--font-display)] text-2xl text-navy">
             <Link href={state.hub} className="text-navy underline-offset-2 hover:underline">

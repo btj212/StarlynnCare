@@ -270,7 +270,7 @@ export function MobileHomeView({
           <span className="live-dot" aria-hidden />
           Live across {countyCountLive > 0 ? `${countyCountLive} CA counties` : "CA"}
         </span>
-        <span className="text-ink-4"> · Texas Q2 · Florida Q2</span>
+        <span className="text-ink-4"> · Florida Q2</span>
       </div>
 
       <section className="m-section bg-teal px-[18px] py-10 text-paper -mx-0">

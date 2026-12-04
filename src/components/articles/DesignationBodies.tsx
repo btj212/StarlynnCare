@@ -8,6 +8,7 @@ import {
   PENNSYLVANIA_DESIGNATION,
 } from "@/lib/content/designationArticles";
 import { loadDesignationCounts, type DesignationSnapshot, type DesignationState } from "@/lib/data/designationCounts";
+import { isHiddenState } from "@/lib/states";
 import { regulatorFor } from "@/lib/states/regulators";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 
@@ -337,9 +338,15 @@ export async function TexasDesignationBody() {
         <RuleLink href="https://apps.hhs.texas.gov/LTCSearch/">HHSC long-term care search</RuleLink> and look for the posted certificate. This directory&apos;s page for the home says when HHSC lists a certification, including the certificate number when we have one.
       </p>
       <p className={`mt-4 ${prose}`}>
-        <Link href="/texas/facilities" className={linkCls}>Browse Texas homes</Link>
-        {" "}or read{" "}
-        <Link href="/texas/type-a-b-c-licensing" className={linkCls}>how Texas licenses assisted living</Link>.
+        {isHiddenState("TX") ? (
+          <>Browse Texas homes or read how Texas licenses assisted living.</>
+        ) : (
+          <>
+            <Link href="/texas/facilities" className={linkCls}>Browse Texas homes</Link>
+            {" "}or read{" "}
+            <Link href="/texas/type-a-b-c-licensing" className={linkCls}>how Texas licenses assisted living</Link>.
+          </>
+        )}
       </p>
       <p className={`mt-4 ${prose}`}>
         Washington&apos;s dementia-care contract is a different designation, and{" "}

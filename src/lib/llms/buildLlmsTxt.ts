@@ -2,7 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { canonicalFor, SITE_ORIGIN } from "@/lib/seo/canonical";
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
 import { regionsForState } from "@/lib/regions";
-import { COVERED_STATES } from "@/lib/states";
+import { COVERED_STATES, isHiddenState } from "@/lib/states";
 import { joinAnd, regulatorFor } from "@/lib/states/regulators";
 import { keepApproved, loadApprovedPaths } from "@/lib/content/articleReview";
 import {
@@ -52,7 +52,7 @@ export async function buildLlmsTxtBody(supabase: SupabaseClient | null): Promise
     PENNSYLVANIA_DESIGNATION,
     MISSOURI_DESIGNATION,
     TEXAS_DESIGNATION,
-  ];
+  ].filter((guide) => !isHiddenState(guide.path.split("/").filter(Boolean)[0] ?? ""));
   const designationLines = keepApproved(designationGuides, (guide) => guide.path, approved)
     .map((guide) => `- ${canonicalFor(guide.path)} — ${guide.title}`)
     .join("\n");

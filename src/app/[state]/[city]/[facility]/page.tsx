@@ -49,6 +49,7 @@ import { assignOffer } from "@/lib/facility/offers";
 import { profileRobotsNoindex } from "@/lib/quality/gate";
 import { isArticleApproved } from "@/lib/content/articleReview";
 import { HOW_TO_CHECK } from "@/lib/content/howToCheckArticles";
+import { isHiddenState } from "@/lib/states";
 
 import { AuthorByline } from "@/components/editorial/AuthorByline";
 import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
@@ -77,6 +78,7 @@ async function facilityEditorialLinks(
   };
 
   const links: Array<{ href: string; label: string }> = [];
+  if (isHiddenState(stateCode)) return links;
 
   if (stateCode === "CA") {
     links.push({

@@ -64,6 +64,7 @@ async function loadGradeCardFacilities(): Promise<HomeSampleFacility[]> {
     .from("facilities")
     .select("id")
     .eq("publishable", true)
+    .in("state_code", COVERED_STATES.map((s) => s.code))
     .range(0, 4999);
 
   const allIds = (idRows ?? []).map((r: { id: string }) => r.id);

@@ -30,8 +30,52 @@ export const STATES: ReadonlyArray<StateInfo> = [
   { slug: "colorado", code: "CO", name: "Colorado" },
 ];
 
-/** States with at least one publishable facility — used by the home page + sitemap. */
-export const COVERED_STATES: ReadonlyArray<StateInfo> = [
+/**
+ * States kept off the public site.
+ * To publish Texas again, remove "TX" from this list. That one edit
+ * restores the Texas pages, the footer, the sitemap, and the state lists.
+ */
+export const HIDDEN_STATE_CODES = ["TX"] as const;
+
+/** True for "texas", "tx", or "TX". */
+export function isHiddenState(slugOrCode: string): boolean {
+  const raw = slugOrCode.trim().toLowerCase();
+  if (!raw) return false;
+  return HIDDEN_STATE_CODES.some((code) => {
+    const state = STATES.find((item) => item.code === code);
+    return raw === code.toLowerCase() || state?.slug === raw;
+  });
+}
+
+/**
+ * Public URLs that should 404 while their state is hidden.
+ * Covers /texas, /texas/*, /tx, /tx/*, /api/facilities/texas*, and any sitemap path for that state.
+ */
+export function isHiddenPublicPath(pathname: string): boolean {
+  const path = (pathname.split("?")[0] ?? pathname).toLowerCase();
+  const parts = path.split("/").filter(Boolean);
+  if (parts.length === 0) return false;
+  if (isHiddenState(parts[0] ?? "")) return true;
+  if (parts[0] === "api" && parts[1] === "facilities" && parts[2]) {
+    const segment = parts[2];
+    if (isHiddenState(segment)) return true;
+    return HIDDEN_STATE_CODES.some((code) => {
+      const state = STATES.find((item) => item.code === code);
+      return state ? segment.startsWith(state.slug) : false;
+    });
+  }
+  if (!path.includes("sitemap")) return false;
+  return HIDDEN_STATE_CODES.some((code) => {
+    const state = STATES.find((item) => item.code === code);
+    if (!state) return false;
+    if (path.includes(state.slug)) return true;
+    const token = code.toLowerCase();
+    return new RegExp(`(?:^|[^a-z])${token}(?:[^a-z]|$)`).test(path);
+  });
+}
+
+/** States with at least one publishable facility — used by the home page + sitemap. Hidden states are left out. */
+const COVERED_STATE_LIST: ReadonlyArray<StateInfo> = [
   { slug: "california", code: "CA", name: "California" },
   { slug: "texas", code: "TX", name: "Texas" },
   { slug: "oregon", code: "OR", name: "Oregon" },
@@ -44,6 +88,10 @@ export const COVERED_STATES: ReadonlyArray<StateInfo> = [
   { slug: "missouri", code: "MO", name: "Missouri" },
   { slug: "colorado", code: "CO", name: "Colorado" },
 ];
+
+export const COVERED_STATES: ReadonlyArray<StateInfo> = COVERED_STATE_LIST.filter(
+  (state) => !isHiddenState(state.code),
+);
 
 /** Footer sentence. The space before "against" stays inside the string. */
 export function footerCareHomesSentence(stateNames: readonly string[]): string {

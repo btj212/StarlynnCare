@@ -3,7 +3,7 @@ import { settleLastGood } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
 import { countSeriousDeficiencies } from "@/lib/data/seriousDeficiencyCount";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
-import { COVERED_STATES, stateFromCode } from "@/lib/states";
+import { COVERED_STATES, HIDDEN_STATE_CODES, isHiddenState, stateFromCode } from "@/lib/states";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { AZ_SMALL_BED_LIMIT, cityHubPageExists, facilityListedOnHub } from "@/lib/seo/indexability";
 import { loadLatestInspectionDates, todayIsoDate } from "@/lib/data/inspectionDates";
@@ -93,18 +93,25 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
   // Facilities = publishable (the indexed set). Inspections = every parsed
   // report we hold, including unpublished homes — the card says "parsed and dated".
-  const [facRes, inspRes, totalSevereCitations, refreshRes] = await Promise.all([
-    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true),
+  const coveredCodes = COVERED_STATES.map((s) => s.code);
+  const [facRes, inspRes, totalSevereCitations, hiddenSevere, refreshRes] = await Promise.all([
+    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).in("state_code", coveredCodes),
     supabase.from("inspections").select("*", { count: "exact", head: true }).lte("inspection_date", todayIsoDate()),
     countSeriousDeficiencies(supabase),
-    supabase.from("facilities").select("updated_at").eq("publishable", true).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+    Promise.all(
+      HIDDEN_STATE_CODES.map((code) => countSeriousDeficiencies(supabase, { stateCode: code })),
+    ),
+    supabase.from("facilities").select("updated_at").eq("publishable", true).in("state_code", coveredCodes).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
 
+  const hiddenSevereTotal = hiddenSevere.every((count) => count != null)
+    ? hiddenSevere.reduce((sum, count) => sum + (count ?? 0), 0)
+    : null;
   const countError =
     facRes.error?.message ??
     inspRes.error?.message ??
     refreshRes.error?.message ??
-    (totalSevereCitations == null ? "count_serious_deficiencies failed" : null);
+    (totalSevereCitations == null || hiddenSevereTotal == null ? "count_serious_deficiencies failed" : null);
   if (countError) {
     console.error(`[national home] count query failed: ${countError}`);
     return rememberNational({ ...fallback, fetchError: countError });
@@ -112,7 +119,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
   const totalFacilities = facRes.count ?? 0;
   const totalInspections = inspRes.count ?? 0;
-  const severeCount = totalSevereCitations ?? 0;
+  const severeCount = Math.max(0, (totalSevereCitations ?? 0) - (hiddenSevereTotal ?? 0));
   const lastUpdated = refreshRes.data?.updated_at as string | null;
   const lastRefreshed = lastUpdated ? new Date(lastUpdated).toISOString().split("T")[0] : null;
 
@@ -173,7 +180,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
   for (const row of citySourceRows) {
     const code = row.state_code;
     const citySlug = row.city_slug;
-    if (!code || !citySlug) continue;
+    if (!code || !citySlug || isHiddenState(code)) continue;
 
     // Same listed set as the city page. A city with no listed home has no hub page.
     const listed = facilityListedOnHub({

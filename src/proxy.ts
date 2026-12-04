@@ -6,6 +6,7 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { hiddenStateNotFound } from "@/lib/hiddenStateNotFound";
 import { unlockCookieMatches } from "@/lib/security/unlockCookie";
 
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
@@ -69,6 +70,9 @@ function isPublicPath(pathname: string): boolean {
 export default process.env.CLERK_SECRET_KEY
   ? clerkMiddleware(
       async (auth: ClerkMiddlewareAuth, req) => {
+        const hidden = hiddenStateNotFound(req);
+        if (hidden) return hidden;
+
         const { pathname } = req.nextUrl;
 
         // Site-wide password gate — runs before Clerk auth.
@@ -98,8 +102,8 @@ export default process.env.CLERK_SECRET_KEY
         signUpUrl: "/sign-in",
       },
     )
-  : function proxy() {
-      return NextResponse.next();
+  : function proxy(req: NextRequest) {
+      return hiddenStateNotFound(req) ?? NextResponse.next();
     };
 
 export const config = {
