@@ -187,7 +187,10 @@ const sanDiego = city("CA", "san-diego", "San Diego", "california", "California"
 // Omitting memoryCareCount used to hide the undercount, because it defaulted
 // to the listed count. The title still has to lead with that listed count.
 assert.equal(cityHubTitle(sanDiego, 23), "San Diego, CA: Inspection Records for 23 Licensed Homes");
-assert.match(cityHubH1(sanDiego, 23), /Memory care in San Diego: California inspection records/);
+assert.equal(
+  cityHubH1(sanDiego, 23),
+  "Memory care in San Diego, CA: state inspection records for 23 homes",
+);
 
 const stPaul = city("MN", "st-paul", "St. Paul", "minnesota", "Minnesota");
 // The dementia-license tally is 18. The title leads with the 20 listed homes.
@@ -196,7 +199,11 @@ assert.equal(
   "St. Paul, MN: Inspection Records for 20 Licensed Homes",
 );
 assert.doesNotMatch(cityHubTitle(stPaul, 20, { dementiaLicenseCount: 18 }), /\b18\b/);
-assert.match(cityHubH1(stPaul, 20), /Minnesota dementia care licenses/);
+assert.equal(
+  cityHubH1(stPaul, 20, 18),
+  "Memory care in St. Paul, MN: state inspection records for 20 homes",
+);
+assert.doesNotMatch(cityHubH1(stPaul, 20, 18), /\b18\b/);
 assert.match(
   cityHubMetaDescription({
     region: stPaul,
@@ -774,9 +781,19 @@ const denver = city("CO", "denver", "Denver", "colorado", "Colorado");
 assert.equal(careSettingCopy("CO").collectionName("Denver"), "Licensed homes in Denver");
 assert.equal(
   cityHubH1(denver, 40, 6),
-  "Licensed homes in Denver, CO: state inspection records for 6 homes",
+  "Licensed homes in Denver, CO: state inspection records for 40 homes",
 );
-assert.doesNotMatch(cityHubH1(denver, 40, 6), /Memory care/);
+assert.doesNotMatch(cityHubH1(denver, 40, 6), /Memory care|\b6\b/);
+assert.equal(
+  cityHubH1(oakland, 26, 10),
+  "Memory care in Oakland, CA: state inspection records for 26 homes",
+);
+assert.doesNotMatch(cityHubH1(oakland, 26, 10), /\b10\b/);
+assert.equal(
+  cityHubH1(portland, 334, 17),
+  "Memory care in Portland, OR: state inspection records for 334 homes",
+);
+assert.doesNotMatch(cityHubH1(portland, 334, 17), /\b17\b/);
 assert.equal(
   EXCLUDED_HOMES_FOOTNOTE,
   "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Some Arizona homes of 10 beds or fewer stay off this list under the listing rules.",

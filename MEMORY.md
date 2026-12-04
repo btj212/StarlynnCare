@@ -66,6 +66,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — A city H1 counts listed homes in every state
+
+**Decided:** `cityHubH1` uses the listed-home count for every state. The topic word stays (`Memory care`, `Licensed homes`, `Directed Care homes`, and the other state topics). A memory-care count of zero still uses the topic "Licensed homes". The city collection ItemList counts the same listed homes. The H1 does not add an "including N with memory care" clause.
+
+**Rejected:** Leaving Colorado's H1 on the memory-care subset (40 listed, 6 in the heading). Keeping California, Oregon, Missouri, and Minnesota headings with no listed count.
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy and the city collection list only. No database write.
+
+>>>>>>> e02fcca (Count listed homes in every city H1.)
+
+---
+
 ## 2026-12-04 — Colorado headings name licensed homes, and the excluded-homes note covers only some small Arizona homes
 
 **Decided:** Colorado `h1Topic` is "Licensed homes" and `collectionName` is "Licensed homes in {place}", matching the capital-first shape of "Memory care" and "Memory care in {place}". The city H1, the facilities section heading, breadcrumbs, and collection JSON-LD names follow those fields. The excluded-homes footnote keeps its first two sentences and ends with "Some Arizona homes of 10 beds or fewer stay off this list under the listing rules."

@@ -667,7 +667,7 @@ export default async function RegionPage({ params }: PageProps) {
     postalCode: f.zip,
     addressRegion: region.state.name,
   });
-  const itemListFacilities = memoryCareHomes.map(toItem);
+  const itemListFacilities = listedHomes.map(toItem);
   const otherItemListFacilities = otherLicensedHomes.map(toItem);
   // Opening cards are the fullest records. Small homes and both Washington
   // tier sections are passed in full so those sections are complete. A
@@ -766,7 +766,7 @@ export default async function RegionPage({ params }: PageProps) {
       datePublished: firstPublishedAt,
       dateModified: findingsDate,
     }),
-    ...(memoryCareCount > 0
+    ...(listedCount > 0
       ? [
           buildItemListSchema(
             setting.collectionName(region.name),
@@ -775,7 +775,7 @@ export default async function RegionPage({ params }: PageProps) {
           ),
         ]
       : []),
-    ...(otherLicensedHomes.length > 0
+    ...(memoryCareCount > 0 && otherLicensedHomes.length > 0
       ? [
           buildItemListSchema(
             otherLicensedSectionTitle(region.name),

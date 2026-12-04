@@ -113,26 +113,13 @@ export function cityHubH1(
   const setting = careSettingCopy(region.state.code);
   const st = region.state.code;
   const city = region.name;
-  const mc = memoryCareCount ?? listedCount;
-  if (memoryCareCount === 0 && listedCount > 0) {
-    return `Licensed homes in ${city}, ${st}: state inspection records`;
+  if (listedCount <= 0) {
+    return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
   }
-  if (st === "CA") {
-    return `Memory care in ${city}: California inspection records, home by home`;
-  }
-  if (st === "MN") {
-    return `Memory care in ${city}: Minnesota dementia care licenses and inspection records`;
-  }
-  if (st === "MO") {
-    return `Memory care in ${city}, MO: Missouri inspection records, home by home`;
-  }
-  if (st === "OR") {
-    return `Memory care in ${city}, OR: endorsed homes and their Oregon DHS records`;
-  }
-  if (listedCount > 0) {
-    return `${setting.h1Topic} in ${city}, ${st}: state inspection records for ${mc} homes`;
-  }
-  return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
+  // A zero memory-care count keeps the licensed-homes topic. The number is
+  // always the listed count, the same n as the title and lede.
+  const topic = memoryCareCount === 0 ? "Licensed homes" : setting.h1Topic;
+  return `${topic} in ${city}, ${st}: state inspection records for ${listedCount} homes`;
 }
 
 export function cityHubMetaDescription(input: {
