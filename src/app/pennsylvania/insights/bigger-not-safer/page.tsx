@@ -37,7 +37,7 @@ const FAQ_PAIRS = [
   },
   {
     q: "What does 'severe' mean in a PA DHS inspection record?",
-    a: "In the StarlynnCare dataset, 'severe' means a deficiency with severity level 3 or 4 on the PA DHS scale — where 4 is immediate jeopardy (immediate risk of serious harm or death) and 3 represents potential for more than minimal harm. Pennsylvania DHS OLTL does not use California's Type A/B labeling. Each citation references the specific regulation section of 55 Pa Code Chapter 2600 (PCH) or Chapter 2800 (ALR).",
+    a: "In the StarlynnCare dataset, 'severe' means a deficiency stored at severity level 3 or 4. Pennsylvania DHS OLTL does not use California's Type A/B labeling. Each citation references the specific regulation section of 55 Pa Code Chapter 2600 (personal care homes) or Chapter 2800 (assisted living residences).",
   },
   {
     q: "Why might large facilities have more severe citations per facility?",
@@ -248,7 +248,7 @@ export default async function StoryCPage() {
           </p>
           <p>
             A 120-bed PA facility with zero severe findings in five years is safer by this metric
-            than a 45-bed facility with four IJ citations. Size is a useful filter when you have
+            than a 45-bed facility with four severe citations. Size is a useful filter when you have
             no other information. Once you have the individual inspection record, it supersedes
             bed count entirely.
           </p>

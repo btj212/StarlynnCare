@@ -63,17 +63,18 @@ export const paStateConfig: StateHubConfig = {
       live: true,
     },
     {
-      kind: "PA data story · Immediate jeopardy",
-      title: "Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings",
-      desc: "Penn Highlands Jefferson Manor in Brookville: 21 immediate-jeopardy findings on a 48-bed personal care home. PA DHS OLTL inspection record, data as of 2026-06-07.",
+      kind: "PA data story · Personal care home",
+      title:
+        "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records",
+      desc: "This page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and not covered here.",
       meta: "Live · Inspection data analysis",
       href: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy",
       live: true,
     },
     {
-      kind: "PA data story · County comparison",
+      kind: "PA data story · County records",
       title: "Chester and Montgomery county inspection records",
-      desc: "Deficiency and immediate-jeopardy counts for Chester and Montgomery counties, from PA DHS OLTL, next to other Pennsylvania counties with 5 or more licensed facilities.",
+      desc: "An index of PA DHS personal care home inspection records for Chester County and Montgomery County. Each home's record is on its own profile.",
       meta: "Live · Inspection data analysis",
       href: "/pennsylvania/insights/philadelphia-suburbs-worst-records",
       live: true,

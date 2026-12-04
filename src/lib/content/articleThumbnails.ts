@@ -171,7 +171,7 @@ const THUMBNAILS: Record<string, ArticleThumbnail> = {
   "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy": {
     src: "/illustrations/pa-insights/rural-care-home-dusk-isolation.png",
     alt:
-      "Illustrated rural care facility at the end of a long road at dusk, alone in open countryside — representing remoteness and limited oversight",
+      "Illustrated care facility at dusk",
   },
   "/pennsylvania/insights/philadelphia-suburbs-worst-records": {
     src: "/illustrations/pa-insights/affluent-suburban-residence-empty.png",

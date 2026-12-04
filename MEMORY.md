@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Penn Highlands Jefferson Manor is a personal care home page, not an immediate-jeopardy ranking
+
+**Decided:** `/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy` keeps that URL. Its title, H1, meta title, share image, and card title are exactly "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records". The body is one sentence: the page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and is not covered here. The only record link is the DHS report list for id 40624. The page shows no finding count, no bed count, no license status, and no data-as-of date. The Chester and Montgomery page keeps its URL and is an index of those two county pages and their facility lists, with no severity ranking. `PA_DATA_AS_OF` is not used on either page because the existing loaders do not return each home's newest inspection date. The banned-copy guard rejects "immediate jeopardy" on `src/app/pennsylvania/insights` and on the reused hub, registry, llms, and thumbnail strings. It is not sitewide yet.
+
+**Rejected:** "21 immediate-jeopardy findings", "highest", "more than any other", "most severe citation level", "rural", "north-central", "since 2002", "concentrated in 2018–2020", an active-license line, and calling this personal care home a nursing home. Hardcoding 2026-06-07 or 2026-08-28 as the data date. Adding a query to invent a facility list or a newest inspection date.
+
+**Source:** Data-team correction, Dec 4 2026. No database write. Not pushed.
+
+---
+
 ## 2026-12-04 — Profile and hub cooldowns are separate
 
 **Decided:** This narrows the same-day note that opened one 45-second cooldown for the whole process. Facility-profile reads (snapshot, inspection bundle, compliance flag, reviews, the Washington posted report, Arizona address history, and slug redirects) share one key. City hubs, state hubs, the national homepage, and the facility browse lists share another. A failure in one family does not skip the other. A success clears only its own family. The key is still the family, not the facility. A degraded facility page is noindex. A slug-redirect read error calls `connection()` and throws instead of becoming a stored not-found. A compliance-flag, review, Washington report, or Arizona address-history error sets `degraded`. Sibling cards stay silent on a failed read.

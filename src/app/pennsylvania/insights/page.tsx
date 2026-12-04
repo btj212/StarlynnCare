@@ -20,24 +20,25 @@ const PAGE_PATH = "/pennsylvania/insights";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE = "PA memory care inspection insights — data analysis";
 const DESC =
-  "Data-driven analysis of Pennsylvania DHS OLTL inspection records — immediate-jeopardy trends, county comparisons, and facility size patterns across 354+ licensed memory care facilities.";
+  "Pennsylvania DHS OLTL inspection records: a Brookville personal care home, Chester and Montgomery county records, and facility size patterns across licensed care homes.";
 
 const STORIES = [
   {
     slug: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy",
-    title: "Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings",
-    desc: "Penn Highlands Jefferson Manor in Brookville, Jefferson County: 21 immediate-jeopardy findings on a 48-bed personal care home. PA DHS OLTL inspection record, data as of 2026-06-07.",
-    eyebrow: "Immediate jeopardy · Story A",
+    title:
+      "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records",
+    desc: "This page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and not covered here.",
+    eyebrow: "Personal care home · Brookville",
     image: {
       src: "/illustrations/pa-insights/rural-care-home-dusk-isolation.png",
-      alt: "Illustrated rural care facility at the end of a long road at dusk, alone in open countryside",
+      alt: "Illustrated care facility at dusk",
     },
   },
   {
     slug: "/pennsylvania/insights/philadelphia-suburbs-worst-records",
     title: "Chester and Montgomery county inspection records",
-    desc: "Deficiency and immediate-jeopardy counts for Chester and Montgomery counties, from PA DHS OLTL, next to other Pennsylvania counties with 5 or more licensed facilities.",
-    eyebrow: "County comparison · Story B",
+    desc: "An index of PA DHS personal care home inspection records for Chester County and Montgomery County. Each home's record is on its own profile.",
+    eyebrow: "County records · Chester and Montgomery",
     image: {
       src: "/illustrations/pa-insights/affluent-suburban-residence-empty.png",
       alt: "Illustrated grand brick suburban residence with manicured landscaping and dark, empty windows",

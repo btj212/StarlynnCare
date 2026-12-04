@@ -12,6 +12,9 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { prerender } from "react-dom/static";
+import PennHighlandsPage from "../src/app/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy/page";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -270,4 +273,74 @@ const masked = renderedCopy(bare, false);
 assert.equal(/\bpercentile\b/i.test(masked), false);
 assert.match(masked, /ranked in the top/);
 
-console.log(`banned copy: ok (${ALLOWLIST.length} allowlist)`);
+// PA insights cannot render "immediate jeopardy". The kept URL slug is the
+// only place that spelling remains, and it is stripped before the check.
+// Pages outside this folder still use the phrase; those hits are reported
+// separately and are not edited here.
+const KEPT_SLUG = "pa-rural-home-highest-immediate-jeopardy";
+const PA_INSIGHT_FILES = [
+  ...filesUnder("src/app/pennsylvania/insights"),
+  "src/lib/stateHubConfigs/pa.ts",
+  "src/lib/content/articleRegistry.ts",
+  "src/lib/llms/buildLlmsTxt.ts",
+  "src/lib/content/articleThumbnails.ts",
+];
+const ijHits: string[] = [];
+for (const rel of PA_INSIGHT_FILES) {
+  const raw = readFileSync(path.join(ROOT, rel), "utf8").replaceAll(KEPT_SLUG, "");
+  const text = renderedCopy(raw, path.extname(rel) === ".md");
+  const re = /immediate[-\s]jeopardy/gi;
+  for (const match of text.matchAll(re)) {
+    const line = lineAt(text, match.index ?? 0).trim();
+    if (line) ijHits.push(`${rel}: ${line}`);
+  }
+}
+assert.deepEqual(ijHits, [], ijHits.join("\n"));
+
+const DISTINCTION =
+  "This page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and not covered here.";
+
+async function assertPennHighlandsHtml(): Promise<void> {
+  // SiteNav's count read returns immediately when no Supabase env is set.
+  // This fixture does not open a database connection.
+  const { prelude } = await prerender(createElement(PennHighlandsPage));
+  const pennHtml = await new Response(prelude).text();
+  assert.ok(pennHtml.includes(DISTINCTION));
+  assert.ok(pennHtml.includes("<h1"));
+  assert.ok(pennHtml.includes("Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records"));
+  assert.ok(
+    pennHtml.includes(
+      "https://www.humanservices.dhs.pa.gov/HUMAN_SERVICE_PROVIDER_DIRECTORY/Home/AzureInspVioltnReprtSearchResults?id=40624&amp;facilityName=PENN%20HIGHLANDS%20JEFFERSON%20MANOR%20P.%20C.",
+    ),
+  );
+  // The kept URL is percent-encoded in the share links, so strip the slug
+  // itself. The site footer link to the nursing-home explainer is chrome.
+  const pennProse = pennHtml
+    .replaceAll("pa-rural-home-highest-immediate-jeopardy", "")
+    .replaceAll("rural-care-home-dusk-isolation.png", "")
+    .replaceAll("/library/memory-care-vs-nursing-home", "")
+    .replaceAll("vs. nursing home", "");
+  for (const banned of [
+    "highest",
+    "more than any other",
+    "jeopardy",
+    "rural",
+    "north-central",
+    "since 2002",
+  ]) {
+    assert.equal(pennProse.toLowerCase().includes(banned), false, banned);
+  }
+  // The one required sentence names the separate PA DOH nursing home.
+  // After that sentence is removed, the personal care home is not called one.
+  const withoutDistinction = pennProse.replaceAll(DISTINCTION, "");
+  assert.equal(/nursing[-\s]home/i.test(withoutDistinction), false);
+}
+
+assertPennHighlandsHtml()
+  .then(() => {
+    console.log(`banned copy: ok (${ALLOWLIST.length} allowlist)`);
+  })
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });
