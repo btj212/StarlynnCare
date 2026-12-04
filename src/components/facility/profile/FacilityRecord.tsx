@@ -5,7 +5,13 @@ import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
-import { citationRecordPhrase, NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import {
+  citationRecordPhrase,
+  NO_INSPECTION_DATA_AVAILABLE,
+  scopeGridAbsenceLabel,
+  timelineAbsenceLabel,
+  visitAbsenceLabel,
+} from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
@@ -19,9 +25,12 @@ function TimelineRail({
   timeline,
   windowMonths,
   draftLegend,
+  citationAbsence,
 }: {
   timeline: TimelinePoint[];
   windowMonths: number;
+  /** Null when this state has not published a citation count for the window. */
+  citationAbsence: string | null;
   /**
    * Undefined on production, which keeps the snapshot legend.
    * A string names the draft cohort. Null means the draft layer is not ready,
@@ -89,7 +98,7 @@ function TimelineRail({
         </div>
         <div className="max-w-[38ch] text-right font-[family-name:var(--font-display)] text-[17px] italic text-ink-2">
           {lastCited == null
-            ? "No citation activity in this window."
+            ? citationAbsence
             : draftChart
               ? lastCitedLabel
                 ? `Last citation: ${lastCitedLabel}.`
@@ -207,9 +216,12 @@ function cmsCellCode(sev: number, scope: string): string {
 function ScopeSeverityGrid({
   grid,
   agencyShort,
+  absenceLabel,
 }: {
   grid: ScopeSeverityCell[];
   agencyShort: string;
+  /** Null when this state has not published a citation count for the window. */
+  absenceLabel: string | null;
 }) {
   const lookup = new Map<string, ScopeSeverityCell>();
   for (const cell of grid) lookup.set(`${cell.sev}-${cell.scope}`, cell);
@@ -221,7 +233,7 @@ function ScopeSeverityGrid({
       <div className="mb-1 flex items-baseline justify-between">
         <h4 className="font-[family-name:var(--font-display)] text-[24px] font-normal m-0">Finding distribution</h4>
         <span className="font-[family-name:var(--font-mono)] text-[10px] text-ink-3">
-          {total === 0 ? "none" : `${total} total`} · 36 months
+          {total === 0 ? (absenceLabel ? "none" : "Not published") : `${total} total`} · 36 months
         </span>
       </div>
       <p className="mb-4 font-[family-name:var(--font-display)] text-[18px] italic text-ink-2">
@@ -231,9 +243,11 @@ function ScopeSeverityGrid({
       </p>
 
       {total === 0 ? (
-        <div className="flex h-24 items-center justify-center font-[family-name:var(--font-mono)] text-[12px] text-ink-3">
-          No findings in the last 36 months.
-        </div>
+        absenceLabel ? (
+          <div className="flex h-24 items-center justify-center font-[family-name:var(--font-mono)] text-[12px] text-ink-3">
+            {absenceLabel}
+          </div>
+        ) : null
       ) : (
         <div className="grid" style={{ gridTemplateColumns: "62px repeat(3, 1fr)" }}>
           {/* Header row */}
@@ -329,10 +343,16 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
           outcome === "Substantiated" &&
           defs.length === 0;
         const hasCitation = defs.length > 0 || isSubGap;
-        const clean = !hasCitation;
 
         const worstDef = defs.find((d) => d.class === "Type A") ?? defs[0] ?? null;
         const tag = worstDef ? cfg.formatSeverityTag(worstDef as Parameters<typeof cfg.formatSeverityTag>[0]) : null;
+        const findingLabel = isSubGap
+          ? "Citation on file"
+          : defs.length === 0
+            ? visitAbsenceLabel(profile.facility.state_code)
+            : tag
+              ? `${tag.label} · ${defs.length}`
+              : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;
 
         return (
           <a
@@ -354,16 +374,10 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
             </div>
             <div
               className={`text-right font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] ${
-                clean ? "text-grade-a" : "font-semibold text-rust"
+                hasCitation ? "font-semibold text-rust" : "text-ink-3"
               }`}
             >
-              {isSubGap
-                ? "Citation on file"
-                : defs.length === 0
-                ? "No findings"
-                : tag
-                ? `${tag.label} · ${defs.length}`
-                : `${defs.length} finding${defs.length === 1 ? "" : "s"}`}
+              {findingLabel}
             </div>
             <span className="text-right text-ink-3">→</span>
           </a>
@@ -435,6 +449,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
             <TimelineRail
               timeline={timeline}
               windowMonths={cfg.timelineWindowMonths}
+              citationAbsence={timelineAbsenceLabel(profile.facility.state_code)}
               draftLegend={
                 profile.draftCohorts
                   ? draftChartMedianLabel({
@@ -453,7 +468,11 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
             />
           </div>
           {showSeverityGrid && (
-            <ScopeSeverityGrid grid={scopeSeverityGrid} agencyShort={cfg.agencyShort} />
+            <ScopeSeverityGrid
+              grid={scopeSeverityGrid}
+              agencyShort={cfg.agencyShort}
+              absenceLabel={scopeGridAbsenceLabel(profile.facility.state_code)}
+            />
           )}
         </div>
 

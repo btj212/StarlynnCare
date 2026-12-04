@@ -23,6 +23,7 @@ import {
 import { listLicenseLabel, listSectionDeck, listSectionTitle } from "@/lib/city-hub/licenseLabel";
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
+import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -120,7 +121,7 @@ function trustSignal(f: ListFacility): TrustSignal {
   return { type: "clean", inspections: f.inspections };
 }
 
-function TrustBadge({ signal }: { signal: TrustSignal }) {
+function TrustBadge({ signal, stateSlug }: { signal: TrustSignal; stateSlug: string }) {
   if (signal.type === "no_data")
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -128,13 +129,22 @@ function TrustBadge({ signal }: { signal: TrustSignal }) {
         No inspection data available
       </span>
     );
-  if (signal.type === "clean")
+  if (signal.type === "clean") {
+    const absence = listAbsenceLabel(stateSlug);
+    if (!absence) {
+      return (
+        <span className="text-xs text-ink-3">
+          HHSC has not published a citation count for this home.
+        </span>
+      );
+    }
     return (
-      <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#4a7a50]">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#6b8f71] shrink-0" />
-        No citations on file (all years)
+      <span className="inline-flex items-center gap-1 text-xs text-ink-3">
+        <span className="h-1.5 w-1.5 rounded-full bg-ink-4 shrink-0" />
+        {absence}
       </span>
     );
+  }
   if (signal.type === "serious")
     return (
       <span className="inline-flex items-center gap-1 rounded-md bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700 border border-red-200">
@@ -268,7 +278,7 @@ function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) 
         )}
 
         {/* Tier 2: trust signal */}
-        {signal ? <TrustBadge signal={signal} /> : null}
+        {signal ? <TrustBadge signal={signal} stateSlug={stateSlug} /> : null}
 
         {/* Tier 3: metadata */}
         <p className="mt-auto pt-1 text-[11px] leading-relaxed text-muted">
@@ -511,8 +521,9 @@ export function FacilityListClient({
         <div className="flex flex-wrap items-center gap-2">
           {CHIPS.filter(
             (c) =>
-              !citationCountsUnavailable ||
-              (c.id !== "no_citations" && c.id !== "has_citations"),
+              (!citationCountsUnavailable ||
+                (c.id !== "no_citations" && c.id !== "has_citations")) &&
+              (c.id !== "no_citations" || !stateWithholdsWindowCitations(stateSlug)),
           ).map((c) => (
             <button
               key={c.id}
