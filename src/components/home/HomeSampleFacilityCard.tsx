@@ -21,7 +21,7 @@ export function HomeSampleFacilityCard({ facility }: { facility: HomeSampleFacil
       frequencyValue: facility.frequencyValue,
       frequencyPeerMedian: facility.frequencyPeerMedian,
     }),
-    percentiles: [facility.sev_pct, facility.rep_pct, facility.freq_pct],
+    percentiles: facility.peerFigureMissing ? [null] : [1],
   });
 
   return (

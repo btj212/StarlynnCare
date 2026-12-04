@@ -107,10 +107,11 @@ const title = buildFacilityTitle({
   stateName: "Arizona",
   stateCode: "AZ",
   city: "Phoenix",
-  percentile: null,
   citationCount: 2,
   inspectionCount: 1,
   lastInspectionDate: "2026-08-01",
+  citationsByInspection: [{ date: "2026-08-01", count: 2 }],
+  citationsByYear: { 2026: 2 },
   azLicenseLevel: "Directed Care",
 });
 assert.equal(title, "Sakina Care, Phoenix — 2 citations, inspected Aug 2026");
@@ -149,7 +150,7 @@ assert.equal(graph.includes("Aegis at Homestead"), false);
 assert.equal(graph.includes("Jannah Assisted Living"), false);
 assert.equal(graph.includes("AL10538H"), false);
 assert.equal(graph.includes(PREVIOUS_FACILITY_HEADING), false);
-assert.match(graph, /2 ADHS citations/);
+assert.match(graph, /has 2 citations in the last 3 years/);
 
 const html = renderToStaticMarkup(
   <>

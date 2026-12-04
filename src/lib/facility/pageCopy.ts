@@ -207,6 +207,40 @@ export function peerMedianLines(input: {
   ].filter((line): line is string => line != null);
 }
 
+/**
+ * Texas has not published a citation count for the profile window.
+ * A slug (`texas`) and a code (`TX`) both count. Other states publish
+ * the window these absence sentences describe.
+ */
+export function stateWithholdsWindowCitations(state: string | null | undefined): boolean {
+  const value = (state ?? "").trim().toLowerCase();
+  return value === "tx" || value === "texas";
+}
+
+/** Visit row with no loaded finding. Null when that state has not published the window. */
+export function visitAbsenceLabel(state: string | null | undefined): string | null {
+  if (stateWithholdsWindowCitations(state)) return null;
+  return "No findings";
+}
+
+/** Timeline with no cited month. Null when that state has not published the window. */
+export function timelineAbsenceLabel(state: string | null | undefined): string | null {
+  if (stateWithholdsWindowCitations(state)) return null;
+  return "No citation activity in this window.";
+}
+
+/** Scope grid whose cells are all zero. Null when that state has not published the window. */
+export function scopeGridAbsenceLabel(state: string | null | undefined): string | null {
+  if (stateWithholdsWindowCitations(state)) return null;
+  return "No findings in the last 36 months.";
+}
+
+/** Listing card whose stored counts are zero. Null when that state has not published them. */
+export function listAbsenceLabel(state: string | null | undefined): string | null {
+  if (stateWithholdsWindowCitations(state)) return null;
+  return "No citations on file (all years)";
+}
+
 /** Newest visit in `rowsNewestFirst` that has a deficiency row. */
 export function newestCitedDate<T extends { id: string; inspection_date: string }>(
   rowsNewestFirst: readonly T[],

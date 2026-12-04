@@ -43,6 +43,7 @@ import {
   citationRecordPhrase,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
+  visitAbsenceLabel,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
@@ -119,6 +120,23 @@ function WaPreviousLicenseLink({
       Previous license {displayWaLicense(prior)}
     </a>
   );
+}
+
+/**
+ * Suffix on the last-visit line. A zero is " · no findings" only where the
+ * state has published that window. Texas has not, so the suffix is omitted
+ * rather than read as a clean visit.
+ */
+export function lastVisitFindingSuffix(
+  stateCode: string,
+  degraded: boolean,
+  cited: boolean | null,
+): string {
+  if (degraded || cited == null) return "";
+  if (cited) return " · cited";
+  const absence = visitAbsenceLabel(stateCode);
+  if (!absence) return "";
+  return ` · ${absence.charAt(0).toLowerCase()}${absence.slice(1)}`;
 }
 
 function VerdictCard({ profile }: { profile: FacilityProfile }) {
@@ -305,7 +323,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
               ) : lastInspFormatted ? (
                 <span className="text-white/60">
                   Last inspection · {lastInspFormatted}
-                  {profile.degraded || lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
+                  {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited)}
                 </span>
               ) : null}
               <span className="text-white/60">Last complaint investigation · {complaintLabel}</span>
@@ -328,7 +346,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
                   lastVisit?.kindLabel,
                   Boolean(lastVisit?.isComplaint || lastInsp?.is_complaint),
                 )}
-                {profile.degraded || lastInspCited == null ? "" : lastInspCited ? " · cited" : " · no findings"}
+                {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited)}
               </span>
             )}
             <span className="text-white/60">Source · {lastInsp ? agencyLabelForInspection(lastInsp, cfg).short : cfg.agencyShort}</span>

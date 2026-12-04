@@ -1,4 +1,22 @@
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HomeSampleFacilityCard } from "../src/components/home/HomeSampleFacilityCard.tsx";
+import { comparisonFieldsFromSnapshot } from "../src/components/home/homeSampleFacilityTypes.ts";
+import { FacilityPeerRank } from "../src/components/facility/profile/FacilityPeerRank.tsx";
+import { FacilityRecord } from "../src/components/facility/profile/FacilityRecord.tsx";
+import { TrustBadge } from "../src/components/shortlist/CompareCard.tsx";
+import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile.ts";
+import {
+  listAbsenceLabel,
+  scopeGridAbsenceLabel,
+  stateWithholdsWindowCitations,
+  timelineAbsenceLabel,
+  visitAbsenceLabel,
+} from "../src/lib/facility/pageCopy.ts";
+import { snapshotForProfile } from "../src/lib/facility/snapshotPublic.ts";
+import { assembleTitleCitations, titleCitationRowsFromLoaded } from "../src/lib/facility/titleCitations.ts";
+import type { ShortlistItem } from "../src/lib/shortlist/context.tsx";
 import {
   buildFacilityDescription,
   buildFacilityDirectAnswer,
@@ -8,7 +26,8 @@ import {
   buildFacilityTitle,
   buildStateHubTitle,
 } from "../src/lib/seo/meta.ts";
-import { buildFacilityFaqPairs } from "../src/lib/seo/schema.ts";
+import { buildFacilityFaqPairs, buildLocalBusinessForFacility } from "../src/lib/seo/schema.ts";
+import type { Facility } from "../src/lib/types.ts";
 import { displayCityName } from "../src/lib/resolveListingRegion.ts";
 import { facilityDisplayName } from "../src/lib/facility/aliases.ts";
 import { pickNearbyFacilities, type NearbyHome } from "../src/lib/facility/nearbyFacilities.ts";
@@ -18,12 +37,14 @@ const longName = "The Heritage at Brookdale Tanque Verde Estates";
 const titled = buildFacilityTitle({
   name: "Brookdale Tanque Verde",
   stateName: "Arizona",
-  percentile: 82,
   city: "Tucson",
   citationCount: 5,
   inspectionCount: 4,
   reviewCount: 0,
   lastInspectionDate: "2024-09-12",
+  // All 5 citations are on the Sep 2024 visit. The other visits had none.
+  citationsByInspection: [{ date: "2024-09-12", count: 5 }],
+  citationsByYear: { 2024: 5 },
 });
 assert.equal(titled, "Brookdale Tanque Verde, Tucson — 5 citations, inspected Sep 2024");
 assert.equal(titled.includes("Top"), false);
@@ -34,12 +55,13 @@ assert.equal(titled.includes("Inspection Record & Citations"), false);
 const withReviews = buildFacilityTitle({
   name: "Short Home",
   stateName: "Arizona",
-  percentile: 10,
   city: "Mesa",
   citationCount: 1,
   inspectionCount: 2,
   reviewCount: 3,
   lastInspectionDate: "2025-03-01",
+  citationsByInspection: [{ date: "2025-03-01", count: 1 }],
+  citationsByYear: { 2025: 1 },
 });
 assert.equal(withReviews, "Short Home, Mesa — 1 citation, inspected Mar 2025");
 assert.equal(withReviews.includes("Top"), false);
@@ -49,7 +71,6 @@ assert.ok(withReviews.length <= 70);
 const noRecord = buildFacilityTitle({
   name: "Quiet Cottage",
   stateName: "Oregon",
-  percentile: null,
   city: "Portland",
   citationCount: 0,
   inspectionCount: 0,
@@ -119,7 +140,6 @@ for (const row of licenseFallbacks) {
   const title = buildFacilityTitle({
     name: row.name,
     stateName: row.stateName,
-    percentile: null,
     city: row.city,
     citationCount: 0,
     inspectionCount: 0,
@@ -134,7 +154,6 @@ const azDirectedNoInspection = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 0,
   inspectionCount: 0,
@@ -149,7 +168,6 @@ const azPersonalNoInspection = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 0,
   inspectionCount: 0,
@@ -165,12 +183,13 @@ const azPersonalWithCitations = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 2,
   inspectionCount: 1,
   reviewCount: 0,
   lastInspectionDate: "2026-03-01",
+  citationsByInspection: [{ date: "2026-03-01", count: 2 }],
+  citationsByYear: { 2026: 2 },
   azLicenseLevel: "Personal Care",
   licenseLabel: "Personal Care Home",
 });
@@ -184,12 +203,13 @@ assert.equal(/memory care/i.test(namedMc.name), true);
 const clipped = buildFacilityTitle({
   name: longName,
   stateName: "Arizona",
-  percentile: 90,
   city: "Tucson",
   citationCount: 12,
   inspectionCount: 8,
   reviewCount: 4,
   lastInspectionDate: "2024-01-01",
+  citationsByInspection: [{ date: "2024-01-01", count: 12 }],
+  citationsByYear: { 2024: 12 },
 });
 assert.equal(clipped.startsWith("The Heritage at Brookdale"), true);
 assert.ok(clipped.length <= 70);
@@ -219,7 +239,6 @@ assert.equal(none, null);
 
 const desc = buildFacilityDescription({
   name: "Quiet Cottage",
-  percentile: 20,
   stateName: "Oregon",
   city: "Portland",
   citationCount: 0,
@@ -391,6 +410,425 @@ const alphaOnly = pickNearbyFacilities({
   homes: nearby.map((home) => ({ ...home, latitude: null, longitude: null })),
 });
 assert.deepEqual(alphaOnly.map((home) => home.id), ["far", "near", "alpha"]);
+
+/**
+ * A title may name a citation total only when every citation is on the
+ * inspection or in the year that title names. A spread, or a zero, does not.
+ */
+const multiYear = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 22,
+  inspectionCount: 4,
+  lastInspectionDate: "2026-07-01",
+  citationsByInspection: [
+    { date: "2026-07-01", count: 10 },
+    { date: "2025-03-01", count: 12 },
+  ],
+  citationsByYear: { 2026: 10, 2025: 12 },
+});
+assert.equal(multiYear, "Harbor House, CA | State inspection records");
+assert.doesNotMatch(multiYear, /22 citations/);
+
+const oneInspection = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 22,
+  inspectionCount: 3,
+  lastInspectionDate: "2026-07-01",
+  citationsByInspection: [{ date: "2026-07-01", count: 22 }],
+  citationsByYear: { 2026: 22 },
+});
+assert.equal(oneInspection, "Harbor House, Napa — 22 citations, inspected Jul 2026");
+
+const oneYear = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 14,
+  inspectionCount: 2,
+  lastInspectionDate: "2025-11-01",
+  citationsByInspection: [
+    { date: "2025-11-01", count: 8 },
+    { date: "2025-02-01", count: 6 },
+  ],
+  citationsByYear: { 2025: 14 },
+});
+assert.equal(oneYear, "Harbor House, Napa — 14 citations (2025)");
+assert.doesNotMatch(oneYear, /inspected Nov 2025/);
+
+const txZero = buildFacilityTitle({
+  name: "Sample Home",
+  stateName: "Texas",
+  stateCode: "TX",
+  city: "Houston",
+  citationCount: 0,
+  inspectionCount: 2,
+  lastInspectionDate: "2025-03-01",
+  citationsByInspection: [],
+  citationsByYear: {},
+});
+assert.equal(txZero, "Sample Home, Houston — last inspected Mar 2025");
+assert.doesNotMatch(txZero, /0 citations|no citations|clean record/i);
+
+const caZero = buildFacilityTitle({
+  name: "Quiet Home",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 0,
+  inspectionCount: 4,
+  lastInspectionDate: "2026-07-24",
+});
+assert.equal(caZero, "Quiet Home, CA | State inspection records");
+assert.doesNotMatch(caZero, /no citations/i);
+
+const longRecords = buildFacilityTitle({
+  name: "The Very Long Named Residential Home of Northern California Valley Oaks",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Sacramento",
+  citationCount: 4,
+  inspectionCount: 2,
+  lastInspectionDate: "2026-01-01",
+  citationsByInspection: [
+    { date: "2026-01-01", count: 2 },
+    { date: "2024-06-01", count: 2 },
+  ],
+  citationsByYear: { 2026: 2, 2024: 2 },
+});
+assert.ok(longRecords.length <= 70, longRecords);
+assert.ok(longRecords.endsWith("…"), longRecords);
+assert.doesNotMatch(longRecords, /citations/);
+
+const caBreakdown = assembleTitleCitations("CA", [{ date: "2026-07-01", count: 3 }], ["2026-01-01"]);
+assert.equal(caBreakdown?.citationsByInspection.length, 1);
+assert.equal(caBreakdown?.citationsByYear[2026], 3);
+const waBreakdown = assembleTitleCitations("WA", [{ date: "2026-07-01", count: 3 }], ["2025-01-01"]);
+assert.equal(waBreakdown?.citationsByInspection.length, 2);
+assert.equal(waBreakdown?.citationsByYear[2026], 3);
+assert.equal(waBreakdown?.citationsByYear[2025], 1);
+assert.equal(assembleTitleCitations("CA", null, []), null);
+assert.equal(assembleTitleCitations("WA", [], null), null);
+
+const sampleSnap = {
+  peer_set: { n: 12 },
+  grade: { letter: "A−", composite_percentile: 85 },
+  metrics: {
+    severity: { value: 0.4, percentile: 70, peer_median: 0.5 },
+    repeats: { value: 0.1, percentile: 40, peer_median: 0.2 },
+    frequency: { value: 1.2, percentile: 55, peer_median: 1.0 },
+  },
+};
+const sampleFields = comparisonFieldsFromSnapshot(sampleSnap);
+const samplePayload = {
+  id: "1",
+  name: "Harbor House",
+  city: "Napa",
+  state_code: "CA",
+  slug: "harbor-house",
+  city_slug: "napa",
+  care_category: "alf_memory_care" as const,
+  ...sampleFields,
+};
+const sampleJson = JSON.stringify(samplePayload);
+assert.equal(sampleJson.includes('"grade"'), false);
+assert.equal(sampleJson.includes('"composite"'), false);
+assert.equal(sampleJson.includes('"percentile"'), false);
+assert.equal(/_pct"/.test(sampleJson), false);
+assert.equal(sampleFields.severityValue, 0.4);
+assert.equal(sampleFields.severityPeerMedian, 0.5);
+assert.equal(sampleFields.peerFigureMissing, false);
+const sampleHtml = renderToStaticMarkup(createElement(HomeSampleFacilityCard, { facility: samplePayload }));
+assert.match(sampleHtml, /Weighted citations per bed: 0\.40/);
+assert.match(sampleHtml, /peer median of 0\.50 \(CDSS, 36 months\)/);
+assert.doesNotMatch(sampleHtml, /No peer comparison/);
+
+const thinSnap = {
+  peer_set: { n: 4 },
+  grade: { letter: "B", composite_percentile: 10 },
+  metrics: {
+    severity: { value: 1, percentile: null, peer_median: 1 },
+    repeats: { value: 0, percentile: 100, peer_median: 0 },
+    frequency: { value: 1, percentile: 50, peer_median: 1 },
+  },
+};
+const thinFields = comparisonFieldsFromSnapshot(thinSnap);
+const thinJson = JSON.stringify(thinFields);
+assert.equal(thinJson.includes('"grade"'), false);
+assert.equal(thinJson.includes('"percentile"'), false);
+assert.equal(/_pct"/.test(thinJson), false);
+assert.equal(thinFields.severityValue, null);
+assert.equal(thinFields.peerFigureMissing, true);
+
+function assertNoRankKeys(label: string, value: unknown) {
+  const json = JSON.stringify(value);
+  assert.equal(json.includes('"grade"'), false, label);
+  assert.equal(json.includes('"composite"'), false, label);
+  assert.equal(json.includes('"percentile"'), false, label);
+  assert.equal(/_pct"/.test(json), false, label);
+}
+
+const profileSnap = {
+  has_inspections: true,
+  peer_set: { n: 12, fallback_level: 1, definition: "test" },
+  grade: { letter: "A−", composite_percentile: 85 },
+  sev_pct: 70,
+  metrics: {
+    severity: { value: 0.4, percentile: 70, peer_median: 0.5, sev_pct: 70 },
+    repeats: { value: 0.1, percentile: null, peer_median: 0.2 },
+    frequency: { value: 1.2, percentile: 55, peer_median: 1.0 },
+    trajectory: { value: 0, percentile: 40, peer_median: 0 },
+  },
+  memory_care_metrics: {
+    severity: { value: 0.2, percentile: 80, peer_median: 0.3 },
+    repeats: { value: 0, percentile: 100, peer_median: 0 },
+    frequency: { value: 1, percentile: 10, peer_median: 1 },
+    trajectory: { value: 0, percentile: 40, peer_median: 0 },
+  },
+};
+const publicSnap = snapshotForProfile(profileSnap);
+assertNoRankKeys("facility snapshot", publicSnap);
+assert.equal(publicSnap.metrics.severity.value, 0.4);
+assert.equal(publicSnap.metrics.severity.peer_median, 0.5);
+assert.equal(publicSnap.metrics.severity.figureMissing, false);
+assert.equal(publicSnap.metrics.repeats.figureMissing, true);
+assert.equal(publicSnap.memory_care_metrics.repeats.figureMissing, false);
+assert.equal("percentile" in publicSnap.metrics.severity, false);
+assert.equal("grade" in publicSnap, false);
+
+const facilityProfile = {
+  facility: { care_category: "alf_memory_care", beds: 20, state_code: "CA" },
+  state: { code: "CA", name: "California", slug: "california" },
+  cfg: { agencyLong: "CDSS CCLD", agencyShort: "CDSS", inspectionWindowMonths: 36 },
+  inspections: [],
+  totals: { inspections: 0 },
+  hiddenOlderCount: 0,
+  gateInspections: [],
+  snapshot: publicSnap,
+} as FacilityProfile;
+const peerHtml = renderToStaticMarkup(
+  createElement(FacilityPeerRank, { profile: facilityProfile }),
+);
+assert.match(peerHtml, /0\.40/);
+assert.match(peerHtml, /No peer comparison/);
+assert.doesNotMatch(peerHtml, /percentile|composite|\b70\b|A−|A-/);
+assertNoRankKeys("peer section props", { profile: facilityProfile });
+
+const facilityLd = buildLocalBusinessForFacility(
+  {
+    id: "00000000-0000-0000-0000-000000000001",
+    name: "Harbor House",
+    slug: "harbor-house",
+    city: "Napa",
+    city_slug: "napa",
+    state_code: "CA",
+    care_category: "alf_memory_care",
+    beds: 40,
+  } as unknown as Facility,
+  { code: "CA", slug: "california", name: "California" },
+  {
+    canonicalUrl: "https://www.starlynncare.com/california/napa/harbor-house",
+    extras: {
+      citationCount: 4,
+      inspectionCount: 2,
+      lastInspectionDate: "2026-07-01",
+      regulatorAbbr: "CDSS",
+      severityValue: 0.4,
+      severityPeerMedian: 0.5,
+      windowMonths: 36,
+    },
+  },
+);
+assertNoRankKeys("facility json-ld", facilityLd);
+const faqPairs = buildFacilityFaqPairs({
+  ...faqInput("Harbor House", "CA"),
+  severityValue: 0.4,
+  severityPeerMedian: 0.5,
+});
+assertNoRankKeys("facility faq", faqPairs);
+
+const percentileOnly = snapshotForProfile({
+  composite_percentile: 91,
+  severity_percentile: 40,
+  metrics: {
+    severity: { value: 1.1, composite_percentile: 40, peer_median: 2, percentile: 10 },
+  },
+});
+assert.equal("composite_percentile" in percentileOnly, false);
+assert.equal("severity_percentile" in percentileOnly, false);
+assert.equal("composite_percentile" in percentileOnly.metrics.severity, false);
+assert.equal("percentile" in percentileOnly.metrics.severity, false);
+assert.equal(percentileOnly.metrics.severity.value, 1.1);
+assert.equal(percentileOnly.metrics.severity.peer_median, 2);
+assert.equal(percentileOnly.metrics.severity.figureMissing, false);
+assert.notEqual(percentileOnly, null);
+
+const covered = titleCitationRowsFromLoaded({
+  countFailed: false,
+  windowDeficiencyCount: 3,
+  deficiencies: [
+    { inspection_id: "a", code: "F880" },
+    { inspection_id: "a", code: "F689" },
+    { inspection_id: "b", code: null },
+    { inspection_id: "b", code: "F0000" },
+  ],
+  inspections: [
+    { id: "a", date: "2026-03-02" },
+    { id: "b", date: "2025-11-01" },
+  ],
+});
+assert.deepEqual(covered, [
+  { date: "2026-03-02", count: 2 },
+  { date: "2025-11-01", count: 1 },
+]);
+assert.equal(
+  titleCitationRowsFromLoaded({
+    countFailed: false,
+    windowDeficiencyCount: 4,
+    deficiencies: [{ inspection_id: "a", code: "F880" }],
+    inspections: [{ id: "a", date: "2026-03-02" }],
+  }),
+  null,
+);
+assert.deepEqual(
+  titleCitationRowsFromLoaded({
+    countFailed: false,
+    windowDeficiencyCount: 0,
+    deficiencies: [],
+    inspections: [],
+  }),
+  [],
+);
+assert.equal(
+  titleCitationRowsFromLoaded({
+    countFailed: true,
+    windowDeficiencyCount: 0,
+    deficiencies: [],
+    inspections: [],
+  }),
+  null,
+);
+
+assert.equal(stateWithholdsWindowCitations("TX"), true);
+assert.equal(stateWithholdsWindowCitations("texas"), true);
+assert.equal(stateWithholdsWindowCitations("CA"), false);
+assert.equal(visitAbsenceLabel("TX"), null);
+assert.equal(timelineAbsenceLabel("TX"), null);
+assert.equal(scopeGridAbsenceLabel("TX"), null);
+assert.equal(listAbsenceLabel("texas"), null);
+assert.equal(visitAbsenceLabel("CA"), "No findings");
+
+const txAnswer = buildFacilityDirectAnswer({
+  name: "Lone Star Home",
+  city: "Austin",
+  stateName: "Texas",
+  stateCode: "TX",
+  regulatorAbbr: "HHSC",
+  licenseNumber: "123456",
+  inspectionCount: 2,
+  citationCount: 0,
+  lastInspected: "Jan 2026",
+  beds: 20,
+});
+assert.ok(txAnswer);
+assert.match(txAnswer, /has not published a citation count/);
+assert.doesNotMatch(txAnswer, /no citations|0 citations|clean record/i);
+
+function recordFixture(stateCode: string, slug: string): FacilityProfile {
+  return {
+    facility: {
+      state_code: stateCode,
+      serves_memory_care: false,
+      city_slug: "austin",
+      slug: "lone-star",
+      name: "Lone Star Home",
+    },
+    state: { slug, name: stateCode === "TX" ? "Texas" : "California", code: stateCode },
+    memoryCareBasis: { kind: "none" },
+    snapshot: { severity_measured: true },
+    timeline: [
+      { month: "2026-01", facilityScore: 0, peerMedianScore: 0, cited: false, isCurrent: true },
+    ],
+    scopeSeverityGrid: [],
+    totals: {
+      inspectionRows: 1,
+      inspections: 1,
+      deficiencies: 0,
+      allTimeDeficiencies: 0,
+      olderCitation: false,
+      lastCitationAllTime: null,
+      earliestInspectionDate: "2024-01-15",
+    },
+    cfg: {
+      scopeSeverityScale: "cms",
+      timelineWindowMonths: 24,
+      agencyShort: stateCode === "TX" ? "HHSC" : "CDSS",
+      agencyLong: stateCode === "TX" ? "Texas HHSC" : "CDSS",
+      formatSeverityTag: () => null,
+    },
+    inspections: [
+      {
+        id: "insp-1",
+        inspection_date: "2026-01-15",
+        datePrecision: "day",
+        is_complaint: false,
+        inspection_type: "annual",
+        source_agency: stateCode === "TX" ? "HHSC" : "CDSS",
+        raw_data: {},
+      },
+    ],
+    deficienciesByInspection: new Map(),
+    olderWindowVisits: 0,
+  } as unknown as FacilityProfile;
+}
+
+const txRecordHtml = renderToStaticMarkup(
+  createElement(FacilityRecord, { profile: recordFixture("TX", "texas") }),
+);
+assert.match(txRecordHtml, /has not published a citation count/);
+assert.doesNotMatch(txRecordHtml, /No findings/);
+assert.doesNotMatch(txRecordHtml, /No citation activity/);
+assert.doesNotMatch(txRecordHtml, /no citations|0 citations|clean record/i);
+assert.doesNotMatch(txRecordHtml, /text-grade-a/);
+
+const caRecordHtml = renderToStaticMarkup(
+  createElement(FacilityRecord, { profile: recordFixture("CA", "california") }),
+);
+assert.match(caRecordHtml, /No findings/);
+assert.match(caRecordHtml, /No citation activity in this window/);
+assert.match(caRecordHtml, /No findings in the last 36 months/);
+assert.doesNotMatch(caRecordHtml, /text-grade-a/);
+
+const txCard = {
+  id: "tx-1",
+  name: "Lone Star Home",
+  slug: "lone-star",
+  city_slug: "austin",
+  state_slug: "texas",
+  city: "Austin",
+  beds: 20,
+  total_citations: 0,
+  serious_citations: 0,
+  inspections: 3,
+  care_category: "alf_general",
+} as ShortlistItem;
+const txBadge = renderToStaticMarkup(createElement(TrustBadge, { item: txCard }));
+assert.match(txBadge, /has not published a citation count/);
+assert.doesNotMatch(txBadge, /No citations on file|no citations|0 citations|clean record/i);
+assert.doesNotMatch(txBadge, /4a7a50/);
+
+const caBadge = renderToStaticMarkup(
+  createElement(TrustBadge, { item: { ...txCard, state_slug: "california" } }),
+);
+assert.match(caBadge, /No citations on file \(all years\)/);
+assert.match(caBadge, /text-ink-3/);
+assert.doesNotMatch(caBadge, /4a7a50|text-grade-a/);
 
 console.log("facility SERP checks passed");
 

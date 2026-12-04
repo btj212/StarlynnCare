@@ -16,7 +16,7 @@ import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
-import { NO_INSPECTION_DATA_AVAILABLE } from "@/lib/facility/pageCopy";
+import { NO_INSPECTION_DATA_AVAILABLE, stateWithholdsWindowCitations, visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { OlderVisits } from "./OlderVisits";
 
@@ -98,6 +98,7 @@ function InspectionItem({
   insp,
   defs,
   cfg,
+  stateCode,
   showPremiumAfterSummary,
   facilityId,
   facilityName,
@@ -106,6 +107,7 @@ function InspectionItem({
   insp: InspectionRow;
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
+  stateCode: string;
   showPremiumAfterSummary?: boolean;
   facilityId?: string;
   facilityName?: string;
@@ -124,7 +126,7 @@ function InspectionItem({
   const verdictLabel = isSubGap
     ? "Citation on file"
     : cited.length === 0
-    ? "No findings"
+    ? visitAbsenceLabel(stateCode)
     : tag
     ? `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`
     : `${cited.length} finding${cited.length === 1 ? "" : "s"}`;
@@ -176,17 +178,19 @@ function InspectionItem({
         </div>
 
         {/* Verdict badge */}
+        {verdictLabel ? (
         <span
           className={`shrink-0 rounded-sm px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.08em] ${
             hasCitation
               ? tag?.tone === "danger"
                 ? "bg-rust text-white"
                 : "bg-[#FBE5DC] text-rust font-semibold"
-              : "text-grade-a"
+              : "text-ink-3"
           }`}
         >
           {verdictLabel}
         </span>
+        ) : null}
 
         {/* Expand chevron */}
         {hasContent && (
@@ -328,6 +332,11 @@ export function FacilityFullInspections({
                 reports on file
               </div>
             </div>
+            {stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
+              <div className="max-w-[28ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
+                HHSC has not published a citation count for this home in the last 3 years.
+              </div>
+            ) : (
             <div className="text-center">
               <div className="font-[family-name:var(--font-display)] text-[40px] leading-none text-ink">
                 {/* Countable citations only. isCountableCitation drops header rows. */}
@@ -337,6 +346,7 @@ export function FacilityFullInspections({
                 total deficiencies
               </div>
             </div>
+            )}
             {totals.typeA > 0 && (
               <div className="text-center">
                 <div className="font-[family-name:var(--font-display)] text-[40px] leading-none text-rust">
@@ -367,6 +377,7 @@ export function FacilityFullInspections({
                 insp={insp}
                 defs={deficienciesByInspection.get(insp.id) ?? []}
                 cfg={cfg}
+                stateCode={profile.facility.state_code}
                 showPremiumAfterSummary={insp.id === premiumInspectionId}
                 facilityId={profile.facility.id}
                 facilityName={profile.facility.name}
@@ -390,6 +401,7 @@ export function FacilityFullInspections({
                   insp={insp}
                   defs={deficienciesByInspection.get(insp.id) ?? []}
                   cfg={cfg}
+                  stateCode={profile.facility.state_code}
                   showPremiumAfterSummary={insp.id === premiumInspectionId}
                   facilityId={profile.facility.id}
                   facilityName={profile.facility.name}

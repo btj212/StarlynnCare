@@ -114,11 +114,66 @@ def _sample_urls(base_url: str) -> list[tuple[str, str]]:
     return urls
 
 
-def _unsupported_claim(meta: str) -> str | None:
-    lower = meta.lower()
+# Word boundaries so "frank" and "Frankfort" are not a rank, and so a letter
+# claim is "Grade B" rather than any capital in a sentence.
+_RANK_CLAIM = re.compile(r"\brank(?:ed|ing|ings)?\b", re.I)
+_PERCENTILE_CLAIM = re.compile(r"\bpercentiles?\b", re.I)
+_TOP_SHARE = re.compile(r"\btop\s+\d+\s*%", re.I)
+_BOTTOM_SHARE = re.compile(r"\bbottom\s+\d+\s*%", re.I)
+_LETTER_GRADE = re.compile(
+    r"\bletter\s+grades?\b|\bgrades?\s+[ABCDF](?:[+\-−])?\b|\b[ABCDF][+\-−]\s+grade\b",
+    re.I,
+)
+
+
+_NEGATION = re.compile(
+    r"\b(?:not|no|never|without|isn't|isnt|aren't|arent|don't|dont|doesn't|doesnt)\b",
+    re.I,
+)
+_RANK_POSITION = re.compile(r"#\s*\d|\b\d+(?:st|nd|rd|th)\b", re.I)
+
+
+def _sentence_around(text: str, match: re.Match[str]) -> str:
+    start = 0
+    for sep in ".!?;":
+        found = text.rfind(sep, 0, match.start())
+        if found >= start:
+            start = found + 1
+    end = len(text)
+    for sep in ".!?;":
+        found = text.find(sep, match.end())
+        if found >= 0:
+            end = min(end, found)
+    return text[start:end]
+
+
+def _rank_is_denial(text: str, match: re.Match[str]) -> bool:
+    """A sentence that only says the ranking is withheld, such as 'not published'."""
+    sentence = _sentence_around(text, match)
+    if not _NEGATION.search(sentence):
+        return False
+    if _RANK_POSITION.search(sentence):
+        return False
+    return True
+
+
+def unsupported_claim(text: str) -> str | None:
+    """A public title or description that states a rank, a share, or a letter."""
+    lower = text.lower()
     for token in FORBIDDEN_CLAIM_TOKENS:
         if token in lower:
             return token
+    if _TOP_SHARE.search(text):
+        return "top N%"
+    if _BOTTOM_SHARE.search(text):
+        return "bottom N%"
+    if _PERCENTILE_CLAIM.search(text):
+        return "percentile"
+    rank = _RANK_CLAIM.search(text)
+    if rank and not _rank_is_denial(text, rank):
+        return "rank"
+    if _LETTER_GRADE.search(text):
+        return "letter grade"
     # "best" alone is too noisy; only flag obvious marketing
     if re.search(r"\bbest\b", lower) and "starlynn" not in lower:
         return "best"
@@ -174,13 +229,14 @@ def main() -> None:
             f"len={len(meta)}: {meta[:80]}…",
         )
 
-        bad = _unsupported_claim(meta)
-        if bad:
-            # Top % claims are data-backed on facility pages — allow "top N%"
-            if bad == "best" and re.search(r"top \d+%", meta.lower()):
-                pass
-            else:
-                check(f"{label}: no unsupported claim token", False, f"found '{bad}' in meta")
+        for kind, text in (("title", title), ("meta", meta)):
+            bad = unsupported_claim(text)
+            if bad:
+                check(
+                    f"{label}: no unsupported claim in {kind}",
+                    False,
+                    f"found '{bad}'",
+                )
 
         titles[title].append(label)
         metas[meta].append(label)

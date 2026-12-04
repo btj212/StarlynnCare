@@ -290,7 +290,7 @@ export default function MoLicensingPage() {
             <ul className="list-disc pl-5 space-y-1.5">
               <li>License type (ALF / ALF** / RCF / RCF*) and Alzheimer&apos;s SCU disclosure status</li>
               <li>DHSS inspection history with survey categories (routine vs. complaint) and deficiency tags</li>
-              <li>Peer comparison grade based on deficiency frequency and severity vs. other MO facilities</li>
+              <li>Weighted citations per bed against the median for similar-size Missouri homes. The page says No peer comparison when fewer than 10 homes are in the cohort.</li>
               <li>Direct link to the DHSS LTC Regulation portal for source verification</li>
             </ul>
           </Prose>

@@ -50,6 +50,12 @@ import {
   latestInspectionDate,
   todayIsoDate,
 } from "@/lib/data/inspectionDates";
+import { snapshotForProfile } from "@/lib/facility/snapshotPublic";
+import {
+  assembleTitleCitations,
+  titleCitationRowsFromLoaded,
+  type TitleCitationInspection,
+} from "@/lib/facility/titleCitations";
 import { countyRegionContainingCitySlug } from "@/lib/regionsCountyLookup";
 import { stateFromSlug } from "@/lib/states";
 import { getStateProfileConfig, profileFacilityType } from "@/lib/states/profileConfig";
@@ -225,8 +231,14 @@ export type DeficiencyRow = {
 
 export type SnapshotMetric = {
   value: number;
-  percentile: number | null;
   peer_median: number;
+  /**
+   * On the raw RPC row only. snapshotForProfile removes it before the
+   * profile is stored.
+   */
+  percentile?: number | null;
+  /** True when this figure has no comparison. Set as the percentile is removed. */
+  figureMissing?: boolean;
 };
 
 export type SnapshotPayload = {
@@ -365,6 +377,13 @@ export interface FacilityProfile {
      * When `degraded` is true, zero means the read failed.
      */
     inspectionRows: number;
+    /**
+     * Citations per inspection in the same window as `deficiencies`.
+     * Null when the row read failed.
+     */
+    citationsByInspection: TitleCitationInspection[] | null;
+    /** Same citations, summed by calendar year. */
+    citationsByYear: Record<number, number> | null;
   };
   /** Released state enforcement flag. Pending Tier 1 is not public. */
   complianceFlag: ComplianceFlag | null;
@@ -396,8 +415,8 @@ export interface FacilityProfile {
   /**
    * True when at least one inspection in the display window has real narrative text
    * (not a URL placeholder). False for WA facilities where PDFs have not been parsed.
-   * When false the page degrades: grade/percentile are suppressed, AI summaries are
-   * hidden, and a banner explaining the gap is shown.
+   * When false the page degrades: AI summaries are hidden and a banner
+   * explaining the gap is shown. Rank fields are omitted from the snapshot either way.
    */
   hasRealInspectionText: boolean;
 
@@ -627,6 +646,16 @@ type ProfileInspectionBundle = {
   hiddenNewestYear: number | null;
   /** Empty when every inspection and citation read succeeded. */
   degradedReasons: string[];
+  /**
+   * Countable deficiency rows per window inspection. Null when that read
+   * failed. Empty when the window has no countable deficiency row.
+   */
+  windowCitationRows: TitleCitationInspection[] | null;
+  /**
+   * Window complaint visits marked Substantiated that have no deficiency row.
+   * Null when that read failed.
+   */
+  substantiatedWithoutRowDates: string[] | null;
 };
 
 function withPrecision(row: Omit<InspectionRow, "datePrecision">): InspectionRow {
@@ -694,6 +723,8 @@ function emptyInspectionBundle(degradedReasons: string[] = []): ProfileInspectio
     hiddenOldestYear: null,
     hiddenNewestYear: null,
     degradedReasons,
+    windowCitationRows: null,
+    substantiatedWithoutRowDates: null,
   };
 }
 
@@ -888,6 +919,9 @@ export async function readInspectionBundle(
       }
     }
     const substantiatedWithoutRows = substantiatedIds.filter((id) => !withDeficiency.has(id)).length;
+    const substantiatedWithoutRowDates = light
+      .filter((row) => substantiatedIds.includes(row.id) && !withDeficiency.has(row.id))
+      .map((row) => row.inspection_date.slice(0, 10));
 
     async function fetchDeficiencyRows(ids: string[]): Promise<DeficiencyRow[]> {
       const deficiencies: DeficiencyRow[] = [];
@@ -993,6 +1027,16 @@ export async function readInspectionBundle(
       if (queried) hiddenSpan = queried;
     }
 
+    const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
+    // Rows already loaded by readQuery("deficiency-rows"). A failed count or
+    // row read throws above and the empty bundle returns null, not [].
+    const windowCitationRows = titleCitationRowsFromLoaded({
+      countFailed: false,
+      windowDeficiencyCount: windowDeficiencies,
+      deficiencies,
+      inspections: windowLight.map((row) => ({ id: row.id, date: row.inspection_date })),
+    });
+
     clearDbCooldown("profile");
     return {
       displayInspections,
@@ -1013,6 +1057,8 @@ export async function readInspectionBundle(
       hiddenOldestYear: hiddenSpan?.oldest ?? null,
       hiddenNewestYear: hiddenSpan?.newest ?? null,
       degradedReasons: [],
+      windowCitationRows,
+      substantiatedWithoutRowDates,
     };
   } catch (err) {
     const failed = err instanceof ReadFailed ? err : new ReadFailed("inspection-read", err instanceof Error ? err.message : "failed");
@@ -1378,6 +1424,11 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
 
   const typeACount = citationSummary.typeA;
   const totalDeficiencies = citationSummary.citations;
+  const titleCitations = assembleTitleCitations(
+    facility.state_code,
+    bundle.windowCitationRows,
+    bundle.substantiatedWithoutRowDates,
+  );
   const lastCitation =
     bundle.walkInspections.find((row) => (deficienciesByInspection.get(row.id) ?? []).length > 0)
       ?.inspection_date ?? null;
@@ -1389,8 +1440,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
 
   // ── Narrative validity gate ───────────────────────────────────────────────
   // True when at least one visible inspection has real parsed narrative text.
-  // When false we soft-degrade: null out the grade so downstream consumers
-  // (hero prose, JSON-LD, FAQ schema) never emit unearned quality claims.
+  // When false we soft-degrade before the profile is stored. Rank fields are
+  // removed either way by snapshotForProfile, so they never reach the page.
   const hasRealInspectionText = inspections.some((i) =>
     inspectionHasRealNarrative(i, deficienciesByInspection.get(i.id)),
   );
@@ -1620,10 +1671,6 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     lastComplaintPrecision: latestComplaint?.precision,
     seriousFindings: seriousFindingCounts(deficiencies, cfg.formatSeverityTag),
     classTypeACount: facility.state_code === "CA" ? citationSummary.typeA : undefined,
-    percentile:
-      (degradedSnapshot?.peer_set.n ?? 0) >= 10
-        ? degradedSnapshot?.grade?.composite_percentile ?? null
-        : null,
     severityValue:
       !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
         ? null
@@ -1678,10 +1725,6 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       extras: recordsDegraded
         ? { recordsUnavailable: true }
         : {
-        percentile:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
-            ? degradedSnapshot?.grade?.composite_percentile ?? null
-            : null,
         citationCount: totalDeficiencies,
         inspectionCount: citationSummary.inspections,
         lastInspectionDate: reviewedOn,
@@ -1762,6 +1805,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       olderCitation,
       earliestInspectionDate: bundle.earliestInspectionDate,
       inspectionRows: bundle.allTimeInspections,
+      citationsByInspection: titleCitations?.citationsByInspection ?? null,
+      citationsByYear: titleCitations?.citationsByYear ?? null,
     },
     complianceFlag,
     hiddenOlderCount,
@@ -1776,7 +1821,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     visibilityTier: "free" as InspectionVisibilityTier,
 
     hasRealInspectionText,
-    snapshot: degradedSnapshot,
+    snapshot: snapshotForProfile(degradedSnapshot),
     draftCohorts,
     timeline,
     scopeSeverityGrid,

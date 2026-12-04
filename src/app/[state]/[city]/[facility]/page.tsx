@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
-import { buildFacilityDescription, buildFacilityTitle, clipMetaDescription, reportablePercentile } from "@/lib/seo/meta";
+import { buildFacilityDescription, buildFacilityTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { facilityDisplayName } from "@/lib/facility/aliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
@@ -102,7 +102,7 @@ async function facilityEditorialLinks(
     if (vs) links.push({ href: vs, label: `Memory care vs. nursing home in ${stateName} →` });
   }
 
-  links.push({ href: "/methodology", label: "Our inspection scoring methodology →" });
+  links.push({ href: "/methodology", label: "How a profile uses inspection records →" });
 
   const howTo = HOW_TO_CHECK[stateCode as keyof typeof HOW_TO_CHECK];
   if (howTo && (await isArticleApproved(howTo.path))) {
@@ -171,10 +171,6 @@ export async function generateFacilityMetadata(
   const lastInspectedLabel = profile.latestInspection
     ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
     : null;
-  const compositePercentile = reportablePercentile(
-    profile.snapshot?.grade?.composite_percentile,
-    profile.snapshot?.peer_set.n,
-  );
   const displayName = facilityDisplayName(facility);
   const cityLabel = displayCityName(facility.city, facility.city_slug) || state.name;
 
@@ -184,9 +180,10 @@ export async function generateFacilityMetadata(
     stateCode: facility.state_code,
     waFacilityType: facility.wa_facility_type,
     dementiaTier: dementiaAcceptanceTier(facility),
-    percentile: compositePercentile,
     city: cityLabel,
     citationCount: profile.totals.deficiencies,
+    citationsByInspection: profile.totals.citationsByInspection,
+    citationsByYear: profile.totals.citationsByYear,
     inspectionCount: profile.totals.inspections,
     reviewCount: profile.reviews.length,
     lastInspectionDate,
@@ -216,7 +213,6 @@ export async function generateFacilityMetadata(
       ? `${displayName} has no DSHS reports posted as of ${checkedOn}.`
       : buildFacilityDescription({
           name: displayName,
-          percentile: compositePercentile,
           stateName: state.name,
           stateCode: facility.state_code,
           city: cityLabel,
@@ -262,7 +258,6 @@ export async function generateFacilityMetadata(
       stateCode: facility.state_code,
       waFacilityType: facility.wa_facility_type,
       dementiaTier: dementiaAcceptanceTier(facility),
-      percentile: null,
       city: cityLabel,
       citationCount: null,
       inspectionCount: null,

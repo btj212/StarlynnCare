@@ -20,24 +20,25 @@ const PAGE_PATH = "/pennsylvania/insights";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE = "PA memory care inspection insights — data analysis";
 const DESC =
-  "Data-driven analysis of Pennsylvania DHS OLTL inspection records — immediate-jeopardy trends, county comparisons, and facility size patterns across 354+ licensed memory care facilities.";
+  "Pennsylvania DHS OLTL inspection records: a Brookville personal care home, Chester and Montgomery county records, and facility size.";
 
 const STORIES = [
   {
     slug: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy",
-    title: "A 48-bed rural PA home holds the state's highest immediate-jeopardy count",
-    desc: "Penn Highlands Jefferson Manor in rural Brookville, Jefferson County recorded 21 immediate-jeopardy findings — more than any other memory care facility in Pennsylvania.",
-    eyebrow: "Immediate jeopardy · Story A",
+    title:
+      "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records",
+    desc: "This page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and not covered here.",
+    eyebrow: "Personal care home · Brookville",
     image: {
       src: "/illustrations/pa-insights/rural-care-home-dusk-isolation.png",
-      alt: "Illustrated rural care facility at the end of a long road at dusk, alone in open countryside",
+      alt: "Illustrated care facility at dusk",
     },
   },
   {
     slug: "/pennsylvania/insights/philadelphia-suburbs-worst-records",
-    title: "Philadelphia's affluent suburbs have some of PA's worst memory care records",
-    desc: "Chester and Montgomery counties, home to some of Pennsylvania's wealthiest ZIP codes, are among the counties with the highest deficiencies per facility — with collar-county IJ rates outpacing Pittsburgh metro.",
-    eyebrow: "County comparison · Story B",
+    title: "Chester and Montgomery county inspection records",
+    desc: "An index of PA DHS personal care home inspection records for Chester County and Montgomery County. Each home's record is on its own profile.",
+    eyebrow: "County records · Chester and Montgomery",
     image: {
       src: "/illustrations/pa-insights/affluent-suburban-residence-empty.png",
       alt: "Illustrated grand brick suburban residence with manicured landscaping and dark, empty windows",
@@ -45,9 +46,9 @@ const STORIES = [
   },
   {
     slug: "/pennsylvania/insights/bigger-not-safer",
-    title: "Bigger isn't safer: PA's largest memory care facilities average nearly 4× more severe citations",
-    desc: "Pennsylvania facilities with 100+ beds average 5.1 severe findings per facility — nearly four times the rate of homes with fewer than 20 beds. Scale does not predict safety.",
-    eyebrow: "Facility size analysis · Story C",
+    title: "Facility size and PA DHS inspection records",
+    desc: "PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800. Each citation names a regulation section. Those citations are on the home's profile. Bed count is not that record.",
+    eyebrow: "Facility size · PA DHS",
     image: {
       src: "/illustrations/pa-insights/large-facility-scale-lone-figure.png",
       alt: "Illustrated vast institutional building with rows of identical windows and a single small figure in the courtyard",

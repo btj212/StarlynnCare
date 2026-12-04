@@ -504,7 +504,6 @@ const txTitle = buildFacilityTitle({
   name: "Sample Home",
   stateName: "Texas",
   stateCode: "TX",
-  percentile: null,
   city: "Houston",
   citationCount: 0,
   inspectionCount: 0,

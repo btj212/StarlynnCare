@@ -12,6 +12,10 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
+import { createElement } from "react";
+import { prerender } from "react-dom/static";
+import PennHighlandsPage from "../src/app/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy/page";
+import FacilitySizePage from "../src/app/pennsylvania/insights/bigger-not-safer/page";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -44,17 +48,6 @@ const ALLOWLIST: { file: string; includes: string; why: string }[] = [
     file: "src/app/[state]/page.tsx",
     includes: "not ranked together",
     why: "Says Colorado assisted living and nursing homes are not ranked together, so the two settings are not compared as one list.",
-  },
-  // The methodology page is where the percentile cutoffs are defined.
-  {
-    file: "src/app/methodology/page.tsx",
-    includes: "percentile",
-    why: "The methodology page explains the percentile cutoffs behind a peer comparison. It is not a home's rank badge.",
-  },
-  {
-    file: "src/app/methodology/page.tsx",
-    includes: "Percentile",
-    why: "Same methodology explanation, on the lines that capitalize the word.",
   },
   // Deslop guides quote the wording they tell a writer to cut.
   {
@@ -281,4 +274,145 @@ const masked = renderedCopy(bare, false);
 assert.equal(/\bpercentile\b/i.test(masked), false);
 assert.match(masked, /ranked in the top/);
 
-console.log(`banned copy: ok (${ALLOWLIST.length} allowlist)`);
+// PA insights cannot render "immediate jeopardy". The kept URL slug is the
+// only place that spelling remains, and it is stripped before the check.
+// Pages outside this folder still use the phrase; those hits are reported
+// separately and are not edited here.
+const KEPT_SLUG = "pa-rural-home-highest-immediate-jeopardy";
+const PA_INSIGHT_FILES = [
+  ...filesUnder("src/app/pennsylvania/insights"),
+  "src/lib/stateHubConfigs/pa.ts",
+  "src/lib/content/articleRegistry.ts",
+  "src/lib/llms/buildLlmsTxt.ts",
+  "src/lib/content/articleThumbnails.ts",
+];
+const ijHits: string[] = [];
+for (const rel of PA_INSIGHT_FILES) {
+  const raw = readFileSync(path.join(ROOT, rel), "utf8").replaceAll(KEPT_SLUG, "");
+  const text = renderedCopy(raw, path.extname(rel) === ".md");
+  const re = /immediate[-\s]jeopardy/gi;
+  for (const match of text.matchAll(re)) {
+    const line = lineAt(text, match.index ?? 0).trim();
+    if (line) ijHits.push(`${rel}: ${line}`);
+  }
+}
+assert.deepEqual(ijHits, [], ijHits.join("\n"));
+
+const DISTINCTION =
+  "This page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and not covered here.";
+
+async function assertPennHighlandsHtml(): Promise<void> {
+  // SiteNav's count read returns immediately when no Supabase env is set.
+  // This fixture does not open a database connection.
+  const { prelude } = await prerender(createElement(PennHighlandsPage));
+  const pennHtml = await new Response(prelude).text();
+  assert.ok(pennHtml.includes(DISTINCTION));
+  assert.ok(pennHtml.includes("<h1"));
+  assert.ok(pennHtml.includes("Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records"));
+  assert.ok(
+    pennHtml.includes(
+      "https://www.humanservices.dhs.pa.gov/HUMAN_SERVICE_PROVIDER_DIRECTORY/Home/AzureInspVioltnReprtSearchResults?id=40624&amp;facilityName=PENN%20HIGHLANDS%20JEFFERSON%20MANOR%20P.%20C.",
+    ),
+  );
+  // The kept URL is percent-encoded in the share links, so strip the slug
+  // itself. The site footer link to the nursing-home explainer is chrome.
+  const pennProse = pennHtml
+    .replaceAll("pa-rural-home-highest-immediate-jeopardy", "")
+    .replaceAll("rural-care-home-dusk-isolation.png", "")
+    .replaceAll("/library/memory-care-vs-nursing-home", "")
+    .replaceAll("vs. nursing home", "");
+  for (const banned of [
+    "highest",
+    "more than any other",
+    "jeopardy",
+    "rural",
+    "north-central",
+    "since 2002",
+  ]) {
+    assert.equal(pennProse.toLowerCase().includes(banned), false, banned);
+  }
+  // The one required sentence names the separate PA DOH nursing home.
+  // After that sentence is removed, the personal care home is not called one.
+  const withoutDistinction = pennProse.replaceAll(DISTINCTION, "");
+  assert.equal(/nursing[-\s]home/i.test(withoutDistinction), false);
+}
+
+const SIZE_PHRASE = /immediate[-\s]jeopardy|\bIJ\b|severe citations?|\bsever(e|ity)\b|\bserious\b/i;
+
+function storyCard(raw: string): string {
+  const lines = raw.split("\n");
+  const idx = lines.findIndex((line) => line.includes("bigger-not-safer"));
+  if (idx < 0) return "";
+  let start = idx;
+  while (start > 0 && !/^\s*\{/.test(lines[start]!)) start -= 1;
+  if (!/^\s*\{/.test(lines[start] ?? "")) return lines[idx] ?? "";
+  let end = idx;
+  while (end < lines.length - 1 && !/^\s*\}/.test(lines[end]!)) end += 1;
+  if (start === idx) return lines[idx] ?? "";
+  return lines.slice(start, end + 1).join("\n");
+}
+
+function assertFacilitySizeCopy(): void {
+  const files = [
+    ...filesUnder("src/app/pennsylvania/insights/bigger-not-safer"),
+    "src/app/pennsylvania/insights/page.tsx",
+    "src/lib/stateHubConfigs/pa.ts",
+    "src/lib/content/articleRegistry.ts",
+    "src/lib/llms/buildLlmsTxt.ts",
+  ];
+  const hits: string[] = [];
+  for (const rel of files) {
+    const raw = readFileSync(path.join(ROOT, rel), "utf8");
+    const aroundStory = rel.includes("/bigger-not-safer/") ? raw : storyCard(raw);
+    const text = renderedCopy(aroundStory, false).replaceAll(KEPT_SLUG, "");
+    const re = new RegExp(SIZE_PHRASE.source, "gi");
+    for (const match of text.matchAll(re)) {
+      const line = lineAt(text, match.index ?? 0).trim();
+      if (line) hits.push(`${rel}: ${line}`);
+    }
+  }
+  assert.deepEqual(hits, [], hits.join("\n"));
+}
+
+async function assertFacilitySizeHtml(): Promise<void> {
+  const { prelude } = await prerender(createElement(FacilitySizePage));
+  const html = await new Response(prelude).text();
+  const mainStart = html.indexOf("<main");
+  const mainEnd = html.indexOf("</main>");
+  const main = mainStart >= 0 && mainEnd > mainStart ? html.slice(mainStart, mainEnd) : html;
+  assert.equal(SIZE_PHRASE.test(main), false, main.match(SIZE_PHRASE)?.[0]);
+  assert.ok(main.includes("Facility size and PA DHS inspection records"));
+  assert.ok(main.includes("55 Pa Code Chapter 2600"));
+  assert.ok(main.includes("Chapter 2800"));
+}
+
+assertFacilitySizeCopy();
+
+// This page used to say StarlynnCare takes no referral fees or commissions.
+// Blake asked that claim off this page. The check stays on this file because
+// another branch owns the same words elsewhere.
+function assertRatingsPageHasNoCommissionClaim(): void {
+  const rel = "src/app/memory-care-facility-ratings/page.tsx";
+  const text = renderedCopy(readFileSync(path.join(ROOT, rel), "utf8"), false);
+  const hits: string[] = [];
+  for (const word of ["referral", "commission"]) {
+    const re = new RegExp(word, "gi");
+    for (const match of text.matchAll(re)) {
+      const line = lineAt(text, match.index ?? 0).trim();
+      if (line) hits.push(`${rel}: ${word}: ${line}`);
+    }
+  }
+  assert.deepEqual(hits, [], hits.join("\n"));
+}
+
+assertRatingsPageHasNoCommissionClaim();
+
+assertPennHighlandsHtml()
+  .then(() => assertFacilitySizeHtml())
+  .then(() => {
+    console.log(`banned copy: ok (${ALLOWLIST.length} allowlist)`);
+  })
+  .catch((error: unknown) => {
+    console.error(error);
+    process.exit(1);
+  });

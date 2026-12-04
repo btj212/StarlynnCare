@@ -112,8 +112,8 @@ function DeficiencyTable() {
     },
     {
       attr: "Repeat citation weight",
-      typeA: "Repeat Type A citations are heavily weighted in the facility grade",
-      typeB: "Repeat Type B citations increase grade risk incrementally",
+      typeA: "Listed with the state's Type A label. The profile's peer line is weighted citations per bed against a similar-size median.",
+      typeB: "Listed with the state's Type B label. The same peer line is weighted citations per bed against a similar-size median.",
     },
   ];
   return (
@@ -378,12 +378,12 @@ export default function CaLicensingPage() {
               <li>Inspection history with dates, deficiency classes, and citation descriptions</li>
               <li>Complaint outcomes where substantiated</li>
               <li>
-                A facility grade derived from citation counts, severity, recency, and peer
-                comparisons within the same region — see{" "}
+                Weighted citations per bed against a similar-size peer median, and
+                the citation count from the inspection record. The page says No
+                peer comparison when a figure is missing — see{" "}
                 <Link href="/methodology" className="text-teal underline underline-offset-4">
                   methodology
-                </Link>{" "}
-                for grading detail
+                </Link>
               </li>
               <li>
                 Direct link to the CDSS CCLD portal record for source verification

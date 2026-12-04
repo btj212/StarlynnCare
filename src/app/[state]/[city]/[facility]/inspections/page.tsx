@@ -31,6 +31,7 @@ import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 
 export const revalidate = 21600;
 export const maxDuration = 60;
@@ -229,7 +230,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                         </span>
                         <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
                           {defs.length === 0
-                            ? "No findings"
+                            ? visitAbsenceLabel(profile.facility.state_code)
                             : `${defs.length} ${defs.length === 1 ? "finding" : "findings"}`}
                         </span>
                       </h2>
@@ -255,7 +256,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                           </span>
                           <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
                             {defs.length === 0
-                              ? "No findings"
+                              ? visitAbsenceLabel(profile.facility.state_code)
                               : `${defs.length} ${defs.length === 1 ? "finding" : "findings"}`}
                           </span>
                         </h2>

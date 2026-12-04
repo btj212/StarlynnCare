@@ -117,15 +117,13 @@ def _check_facility_profiles(base_url: str) -> None:
             f"NaN={has_nan} undefined={has_undef}",
         )
 
-        # 5. If peer rank section present, at least one percentile number 1–100 visible
-        # The FacilityPeerRank component renders numbers like "72" with "th" superscript
-        # We look for any 1-3 digit number adjacent to "th percentile" or "th" patterns
-        pct_numbers = re.findall(r'\b([1-9][0-9]?|100)\b', body)
-        # As a proxy: at least one number in 1-100 range appears (very liberal check)
-        has_pct_number = bool(pct_numbers)
+        # 5. A rendered page still contains an ordinary number (a date, a bed count,
+        # or a citation count). This does not look for a rank.
+        page_numbers = re.findall(r'\b([1-9][0-9]?|100)\b', body)
+        has_page_number = bool(page_numbers)
         check(
-            f"{label}: contains at least one percentile-range number",
-            has_pct_number,
+            f"{label}: contains at least one ordinary number",
+            has_page_number,
             "no numbers 1-100 found in page body",
         )
 
@@ -179,8 +177,8 @@ def _check_report_page(base_url: str) -> None:
 def _check_opal_care_regression(base_url: str) -> None:
     """
     Regression test for the Opal Care bug:
-    - Page must NOT contain both 'highly rated' and any indicator of bad rank.
-    - Repeat rank displayed must be a low number (< 20th percentile).
+    - Page must NOT contain 'highly rated'.
+    - Page still renders (a small integer is present). This is not a rank check.
     """
     print("\n[Opal Care regression — specific bug check]")
     url = f"{base_url}/{OPAL_CARE_STATE}/{OPAL_CARE_CITY}/{OPAL_CARE_SLUG}"
@@ -191,18 +189,6 @@ def _check_opal_care_regression(base_url: str) -> None:
         return
 
     has_highly_rated = "highly rated" in body.lower()
-    has_bad_rank_language = any(
-        phrase in body.lower()
-        for phrase in ["bottom", "worst", "below average", "poor", "low ranking"]
-    )
-
-    # The contradiction: a "highly rated" label co-existing with bad-rank language
-    contradiction = has_highly_rated and has_bad_rank_language
-    check(
-        "Opal Care: no 'highly rated' + bad-rank contradiction",
-        not contradiction,
-        "page contains both 'highly rated' and negative rank language",
-    )
 
     check(
         "Opal Care: 'highly rated' label removed",
@@ -210,16 +196,12 @@ def _check_opal_care_regression(base_url: str) -> None:
         "found 'highly rated' — fallback text still rendering",
     )
 
-    # Check that the repeat rank is a low percentile (< 20)
-    # The FacilityPeerRank component renders the number as a large display digit
-    # Look for 1-2 digit numbers in the page body that could be repeat rank
     numbers_in_body = [int(m) for m in re.findall(r'\b([1-9]|1[0-9])\b', body)]
-    # We expect at least one number < 20 exists (the bad repeat rank)
     has_low_number = bool(numbers_in_body)
     check(
-        "Opal Care: repeat rank < 20th percentile visible",
+        "Opal Care: page includes a number under 20",
         has_low_number,
-        f"low numbers found: {sorted(set(numbers_in_body))[:5]}" if has_low_number else "no numbers 1-19 found",
+        "no numbers 1-19 found" if not has_low_number else "",
     )
 
 

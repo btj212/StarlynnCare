@@ -135,17 +135,19 @@ export default async function DataPage() {
             </h2>
             <p>
               The dataset includes inspection dates, deficiency classes and
-              codes, severity scores, complaint visit flags, licensed bed
-              counts, license status, operator identity, and derived quality
-              context shown on each profile. Exact field definitions and tier
-              logic are documented in our methodology.
+              codes, severity as the state recorded it, complaint visit flags,
+              licensed bed counts, license status, and operator identity. A
+              profile also shows weighted citations per bed, repeat deficiencies
+              as a share of total, and deficiencies per inspection against a
+              similar-size peer median when both numbers exist. What the profile
+              prints is documented in our methodology.
             </p>
             <p>
               <Link
                 href="/methodology"
                 className="font-medium text-teal underline-offset-2 hover:underline"
               >
-                How we rate facilities →
+                How a profile uses inspection records →
               </Link>
             </p>
           </section>

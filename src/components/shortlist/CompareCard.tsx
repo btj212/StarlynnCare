@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
 import type { ShortlistItem } from "@/lib/shortlist/context";
+import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
 
 export const CATEGORY_LABEL: Record<string, string> = {
   rcfe_memory_care: "RCFE · Memory care",
@@ -34,10 +35,18 @@ export function TrustBadge({ item }: { item: ShortlistItem }) {
       </span>
     );
   }
+  const absence = listAbsenceLabel(item.state_slug);
+  if (!absence) {
+    return (
+      <span className="text-xs text-ink-3">
+        HHSC has not published a citation count for this home.
+      </span>
+    );
+  }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#4a7a50]">
-      <span className="h-1.5 w-1.5 rounded-full bg-[#6b8f71] shrink-0" />
-      No citations on file (all years)
+    <span className="inline-flex items-center gap-1.5 text-xs text-ink-3">
+      <span className="h-1.5 w-1.5 rounded-full bg-ink-4 shrink-0" />
+      {absence}
     </span>
   );
 }
@@ -67,11 +76,17 @@ export function CompareCard({ item }: { item: ShortlistItem }) {
           <span className="text-ink-3">Trust signal</span>
           <TrustBadge item={item} />
         </div>
-        <div className="flex items-center justify-between text-sm">
+        <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-ink-3">Total citations</span>
-          <span className="font-[family-name:var(--font-mono)] font-semibold text-ink tabular-nums">
-            {item.total_citations}
-          </span>
+          {stateWithholdsWindowCitations(item.state_slug) && item.total_citations === 0 ? (
+            <span className="text-right text-xs text-ink-3">
+              HHSC has not published a citation count for this home.
+            </span>
+          ) : (
+            <span className="font-[family-name:var(--font-mono)] font-semibold text-ink tabular-nums">
+              {item.total_citations}
+            </span>
+          )}
         </div>
         <div className="flex items-center justify-between text-sm">
           <span className="text-ink-3">Inspections on file</span>

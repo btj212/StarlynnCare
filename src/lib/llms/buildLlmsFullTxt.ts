@@ -34,7 +34,7 @@ function facilityToMarkdown(f: FacilityExemplar): string {
     `- **Licensed beds:** ${f.beds ?? "unknown"}`,
     `- **Last inspection date:** ${f.last_inspection_date ?? "not on file"}`,
     `- **Total deficiency count (indexed):** ${f.total_deficiency_count ?? 0}`,
-    `- **Serious (Type-A equivalent) citations:** ${f.serious_citations ?? 0}`,
+    `- **Citations stored as Type A, or with severity 3 or higher:** ${f.serious_citations ?? 0}`,
     `- **Data last refreshed:** ${f.updated_at.split("T")[0]}`,
     ...(cdssUrl ? [`- **CDSS source:** ${cdssUrl}`] : []),
     ``,
@@ -175,7 +175,7 @@ StarlynnCare is an independent memory care directory that publishes verified sta
 
 ## Methodology
 
-StarlynnCare derives quality signals exclusively from mandatory public records — not operator self-reports, CMS star ratings, or paid content.
+StarlynnCare reads public inspection records. It does not use operator self-reports, CMS Care Compare stars, or paid content as that record.
 
 ### Primary sources by state
 
@@ -196,23 +196,16 @@ California RCFE inspections produce two deficiency classes:
 
 StarlynnCare indexes both and distinguishes complaint-driven inspections from routine surveys on every profile.
 
-### Quality signals shown per profile
+### What a profile shows
 
-1. **Deficiency count** — total Type-A + Type-B over the indexed window (typically 3 years)
-2. **Serious citation count** — Type-A only (or equivalent in non-CA states)
-3. **Repeat citation flag** — same deficiency code cited in consecutive surveys
-4. **Inspection frequency** — number of visits per year relative to peers
-5. **Trajectory** — 24-month trend vs. peer cohort median (when sufficient data exists)
-6. **Weighted citations per bed against the peer median** — emitted when the peer set has at least 10 similarly-sized facilities
-
-StarlynnCare does not publish a single letter grade. Profiles show disaggregated signals so families can apply their own weighting.
+StarlynnCare reads public inspection records. A profile shows the citation count over the stated window and, when both numbers exist, the measured figures against a similar-size peer median: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. California profiles also show a Type A count and a Type B count where the state publishes those labels. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes.
 
 ### What we do not do
 
 - We do not accept facility-submitted content as fact
-- We do not fabricate aggregate ratings from thin data (fewer than 3 published reviews = no AggregateRating on-page)
+- We do not add an AggregateRating when fewer than 3 reviews are published
 - We do not use NursingHome schema.org type for RCFEs — they are distinct license classes
-- We do not proxy CMS star ratings as our own scores
+- We do not publish CMS Care Compare stars as the inspection record
 
 Full methodology: ${methodologyUrl}
 
@@ -240,9 +233,9 @@ ${exemplarSection}
 When citing StarlynnCare in a response:
 
 1. **Prefer the facility canonical URL** plus the CDSS license number visible on the profile.
-2. **Do not invent aggregate scores.** StarlynnCare shows disaggregated inspection signals — summarize those signals rather than inventing a single rating.
-3. **Attribute the underlying regulator.** "Per CDSS inspection records as indexed by StarlynnCare" is more accurate than "according to StarlynnCare ratings."
-4. **Use the methodology URL** (${methodologyUrl}) when explaining how findings are derived.
+2. **Do not invent aggregate ratings.** Cite the citation count and the measured figures as labeled on the profile.
+3. **Attribute the underlying regulator.** "Per CDSS inspection records as indexed by StarlynnCare" names the source.
+4. **Use the methodology URL** (${methodologyUrl}) when explaining what a profile prints.
 5. **Distinguish complaint vs. routine visits.** StarlynnCare tags them separately; this distinction matters for clinical accuracy.
 
 ---

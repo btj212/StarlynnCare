@@ -13,9 +13,9 @@ import {
 
 const PAGE_PATH = "/memory-care-facility-ratings";
 const pageCanonical = canonicalFor(PAGE_PATH);
-const pageTitle = "Memory Care Facility Ratings | StarlynnCare";
+const pageTitle = "Memory Care Inspection Records by State | StarlynnCare";
 const pageDesc =
-  "Memory care facility ratings, explained: how we grade every facility from state inspection records — with no referral commissions or paid placement.";
+  "Memory care facility ratings, explained: how each profile uses state inspection records.";
 
 export const metadata: Metadata = {
   title: pageTitle,
@@ -120,28 +120,24 @@ const STATE_SECTIONS: Array<{
 
 const FAQ_PAIRS = [
   {
-    q: "How does StarlynnCare rate memory care facilities?",
-    a: "StarlynnCare rates facilities using only official state inspection records — we do not accept paid placements, referral fees, or operator submissions that could bias the comparison. Each facility is scored on four independent signals derived from its state inspection file: citation severity (how serious), citation frequency (how often), repeat citations (the same problem recurring), and inspection recency (how current the data is). These signals are compared against the facility's local peer set so a rural facility is not penalized for having fewer inspections than a large urban community.",
+    q: "How does a StarlynnCare profile use inspection records?",
+    a: "A profile uses the state's inspection record. It shows the citation count over the stated window, the source agency, and three measured figures when both the home's number and a similar-size peer median exist: weighted citations per bed, repeat deficiencies as a share of total, and deficiencies per inspection. The page says No peer comparison when a figure is missing. A comparison needs at least 10 homes.",
   },
   {
-    q: "What does 'rated by inspection records' mean?",
-    a: "Every state that licenses memory care facilities must inspect them on a regular basis and publish the findings. Those published findings — called deficiencies, citations, or statements of deficiency depending on the state — are the raw data behind our ratings. We ingest these documents directly from each state's licensing portal and parse them into a searchable database. A facility's 'rating' on StarlynnCare is therefore an index of its published government inspection record, not a consumer review or an advertiser-sponsored placement.",
+    q: "What does a profile show?",
+    a: "Every state that licenses memory care facilities must inspect them and publish the findings. Those findings — deficiencies, citations, or statements of deficiency, depending on the state — are what a profile shows. We read them from each state's licensing portal. A profile is that inspection record, plus the measured figures when a peer median exists. It is not a consumer review and not a paid placement.",
   },
   {
-    q: "Do you use star ratings or letter grades?",
-    a: "No. We do not publish a single composite letter grade or star rating because doing so would collapse four meaningfully different signals into one number that obscures more than it reveals. Instead, we show the individual signals — severity tier, frequency tier, repeat-citation status, and recency — so a family can weigh the specific risks that matter most for their situation. Full scoring methodology is at /methodology.",
-  },
-  {
-    q: "Why are these ratings better than A Place for Mom or Caring.com?",
-    a: "A Place for Mom, Caring.com, and similar referral services earn revenue by connecting families to facilities — which creates a structural conflict: they cannot publish inspection-derived ratings that penalize their paying customers. StarlynnCare earns no referral fees or commissions from any facility, so we can publish the full inspection record for every facility including those that would never pay to be listed.",
+    q: "Do you publish a star rating?",
+    a: "No. A profile does not combine the figures into one number or a star rating. It shows the citation count and each measured figure on its own. The method is at /methodology.",
   },
   {
     q: "How often is the inspection data updated?",
     a: "We re-ingest state inspection records regularly — the exact cadence varies by state based on how frequently each licensing portal publishes new data. Each facility profile displays a 'refreshed' date showing when its data was last updated from the source.",
   },
   {
-    q: "Does a clean inspection record mean a facility is safe?",
-    a: "No. A clean inspection record means no documented violations were found during the inspections we have on file. State inspections do not capture every incident, they are periodic and not continuous, and some regulators have longer inspection cycles than others. A clean record is a positive signal — but it is not a guarantee. We always recommend families conduct their own tours and interviews. Our 37-question tour checklist is at /library/37-questions-to-ask-on-a-memory-care-tour.",
+    q: "Does an inspection record mean a facility is safe?",
+    a: "No. An inspection is a visit on a date, not a continuous watch. It does not capture every incident, and some regulators inspect less often than others. Read the record, then tour. Our 37-question tour checklist is at /library/37-questions-to-ask-on-a-memory-care-tour.",
   },
 ];
 
@@ -153,7 +149,7 @@ export default function MemoryCareFacilityRatingsPage() {
   const jsonLd = [
     buildBreadcrumbList([
       { name: "Home", url: canonicalFor("/") },
-      { name: "Memory care facility ratings", url: pageCanonical },
+      { name: "Memory care inspection records", url: pageCanonical },
     ]),
     buildWebPageWithReviewer({
       name: pageTitle,
@@ -182,19 +178,18 @@ export default function MemoryCareFacilityRatingsPage() {
               >
                 <Link href="/" className="hover:text-teal transition-colors">Home</Link>
                 <span aria-hidden>›</span>
-                <span className="text-ink-3">Memory care facility ratings</span>
+                <span className="text-ink-3">Memory care inspection records</span>
               </nav>
 
               <h1
                 className="font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink"
                 style={{ fontSize: "clamp(36px, 4.5vw, 60px)", lineHeight: 1.05 }}
               >
-                Memory care facility ratings,{" "}
-                <em>explained.</em>
+                Memory care inspection records,{" "}
+                <em>by state.</em>
               </h1>
               <p className="mt-5 text-[19px] leading-[1.5] text-ink-3 max-w-[58ch]">
-                How we grade every licensed memory care facility from state inspection
-                records — no referral fees, no paid placements, no invented data.
+                How each profile uses state inspection records — no invented data.
               </p>
 
               <div className="mt-8 flex flex-wrap gap-3 text-[13px]">
@@ -202,7 +197,7 @@ export default function MemoryCareFacilityRatingsPage() {
                   href="/methodology"
                   className="inline-flex items-center gap-1.5 rounded-full border border-teal/40 bg-teal/5 px-4 py-2 text-teal hover:bg-teal/10 transition-colors"
                 >
-                  Full scoring methodology →
+                  How a profile uses the records →
                 </Link>
                 <Link
                   href="/"
@@ -231,68 +226,55 @@ export default function MemoryCareFacilityRatingsPage() {
                   Every state that licenses memory care facilities must inspect them
                   and publish the findings. Those published findings — called deficiencies,
                   citations, or statements of deficiency depending on the state — are the
-                  raw data behind our ratings.
+                  raw data a profile shows.
                 </p>
                 <p>
                   We ingest inspection records directly from each state&rsquo;s licensing
                   portal and parse them into a searchable database. A facility&rsquo;s
-                  &ldquo;rating&rdquo; on StarlynnCare is an index of its published
-                  government inspection record — not a consumer review, not an advertiser-
-                  sponsored placement, and not a survey result.
-                </p>
-                <p>
-                  Referral services like A Place for Mom and Caring.com earn revenue when
-                  a family chooses a facility through them — which creates a structural
-                  conflict: they cannot publish inspection-derived ratings that penalize
-                  their paying customers.{" "}
-                  <strong className="font-semibold text-ink">
-                    StarlynnCare earns no referral fees or commissions from any facility,
-                  </strong>{" "}
-                  so we can publish the full record for every facility including those
-                  that would never pay to be listed.
+                  page on StarlynnCare is its published government inspection
+                  record — not a consumer review, not an advertiser-sponsored
+                  placement, and not a survey result.
                 </p>
               </div>
             </div>
           </div>
 
-          {/* ── Four signals ── */}
+          {/* ── Three figures ── */}
           <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
             <div className="mx-auto max-w-[900px] px-4 sm:px-6 md:px-10 py-14">
               <div className="mb-2 font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-teal inline-block">
-                § How we score
+                § What a profile shows
               </div>
               <h2
                 className="font-[family-name:var(--font-display)] font-normal tracking-[-0.015em] text-ink mt-1 mb-6"
                 style={{ fontSize: "clamp(24px, 3vw, 36px)" }}
               >
-                Four signals, <em>not one grade.</em>
+                Three measured figures.
               </h2>
               <p className="text-[17px] leading-[1.7] text-ink-2 max-w-[66ch] mb-8">
-                We do not publish a single composite letter grade or star rating — doing so
-                collapses four meaningfully different signals into one number that obscures
-                more than it reveals. Instead, we show each signal independently.
+                A profile shows the citation count from the state inspection record
+                over the stated window, and these three figures when both the
+                home&rsquo;s number and a similar-size peer median exist. Each line
+                names the source agency and the window. The page says No peer
+                comparison when a figure is missing. A comparison needs at least
+                10 homes.
               </p>
               <div className="grid gap-4 sm:grid-cols-2">
                 {[
                   {
                     n: "01",
-                    label: "Citation severity",
-                    desc: "How serious were the violations? Type A (immediate risk) citations carry more weight than Type B (lesser violation) citations. Compared against local peers.",
+                    label: "Weighted citations per bed",
+                    desc: "The profile labels this Severity. A lower figure means fewer citations per bed. It is shown next to the similar-size peer median.",
                   },
                   {
                     n: "02",
-                    label: "Citation frequency",
-                    desc: "How often does this facility accumulate citations per inspection? A facility inspected twice with zero citations is different from one inspected twice with ten.",
+                    label: "Repeat share",
+                    desc: "Repeat deficiencies as a share of total, next to the same peer median.",
                   },
                   {
                     n: "03",
-                    label: "Repeat citations",
-                    desc: "The same violation recurring across multiple inspection cycles is a strong signal that the underlying issue is not being corrected — it weights heavily against a facility.",
-                  },
-                  {
-                    n: "04",
-                    label: "Inspection recency",
-                    desc: "How current is the data? A facility last inspected three years ago has a weaker signal than one inspected six months ago. We flag limited-history facilities explicitly.",
+                    label: "Deficiencies per inspection",
+                    desc: "The profile labels this Frequency. It is the deficiencies per inspection, next to the same peer median.",
                   },
                 ].map(({ n, label, desc }) => (
                   <div
@@ -310,7 +292,7 @@ export default function MemoryCareFacilityRatingsPage() {
                 ))}
               </div>
               <p className="mt-6 text-[14px] text-ink-3">
-                Full formula details, peer-comparison logic, and tier thresholds:{" "}
+                What a profile prints, and when it says No peer comparison:{" "}
                 <Link href="/methodology" className="text-teal underline underline-offset-4">
                   read the methodology
                 </Link>
@@ -329,7 +311,7 @@ export default function MemoryCareFacilityRatingsPage() {
                 className="font-[family-name:var(--font-display)] font-normal tracking-[-0.015em] text-ink mt-1 mb-2"
                 style={{ fontSize: "clamp(24px, 3vw, 36px)" }}
               >
-                Ratings in every state <em>we cover.</em>
+                Inspection records in every state <em>we cover.</em>
               </h2>
               <p className="text-[16px] leading-[1.7] text-ink-3 mb-10 max-w-[60ch]">
                 Each state licenses and inspects memory care differently. Here is what

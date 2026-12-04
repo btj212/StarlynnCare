@@ -1,6 +1,7 @@
 import type { CareCategory } from "@/lib/types";
+import { peerPercentileNote } from "@/lib/facility/peerScore";
 
-/** Homepage rotating sample card (§02) — matches `facility_snapshot` + facilities row */
+/** Homepage rotating sample card (§02) — measured inspection figures only. */
 export type HomeSampleFacility = {
   id: string;
   name: string;
@@ -11,11 +12,6 @@ export type HomeSampleFacility = {
   license_number?: string | null;
   beds?: number | null;
   care_category: CareCategory;
-  grade: string | null;
-  composite: number | null;
-  sev_pct: number | null;
-  rep_pct: number | null;
-  freq_pct: number | null;
   /** Weighted citations per bed. Null when the peer set has fewer than 10 homes. */
   severityValue: number | null;
   severityPeerMedian: number | null;
@@ -23,6 +19,11 @@ export type HomeSampleFacility = {
   repeatsPeerMedian: number | null;
   frequencyValue: number | null;
   frequencyPeerMedian: number | null;
+  /**
+   * True when a measured figure is missing, so the card can print
+   * "No peer comparison" without receiving a percentile.
+   */
+  peerFigureMissing: boolean;
 };
 
 type MetricTriple = {
@@ -33,7 +34,6 @@ type MetricTriple = {
 
 function asSnapshot(snap: unknown): {
   peer_set?: { n?: number } | null;
-  grade?: { letter?: string; composite_percentile?: number } | null;
   metrics?: {
     severity?: MetricTriple;
     repeats?: MetricTriple;
@@ -43,7 +43,6 @@ function asSnapshot(snap: unknown): {
   if (!snap || typeof snap !== "object") return null;
   return snap as {
     peer_set?: { n?: number } | null;
-    grade?: { letter?: string; composite_percentile?: number } | null;
     metrics?: {
       severity?: MetricTriple;
       repeats?: MetricTriple;
@@ -55,17 +54,13 @@ function asSnapshot(snap: unknown): {
 /** Snapshot fields the sample card is allowed to print. Thin peer sets print nothing. */
 export function comparisonFieldsFromSnapshot(snap: unknown): Pick<
   HomeSampleFacility,
-  | "grade"
-  | "composite"
-  | "sev_pct"
-  | "rep_pct"
-  | "freq_pct"
   | "severityValue"
   | "severityPeerMedian"
   | "repeatsValue"
   | "repeatsPeerMedian"
   | "frequencyValue"
   | "frequencyPeerMedian"
+  | "peerFigureMissing"
 > {
   const parsed = asSnapshot(snap);
   const ready = (parsed?.peer_set?.n ?? 0) >= 10;
@@ -76,19 +71,21 @@ export function comparisonFieldsFromSnapshot(snap: unknown): Pick<
   const severity = pair(parsed?.metrics?.severity);
   const repeats = pair(parsed?.metrics?.repeats);
   const frequency = pair(parsed?.metrics?.frequency);
-  const repPct = parsed?.metrics?.repeats?.percentile ?? null;
+  const repPctRaw = parsed?.metrics?.repeats?.percentile ?? null;
   const repMedian = parsed?.metrics?.repeats?.peer_median ?? null;
+  const repPct = repMedian === 0 && repPctRaw === 100 ? null : repPctRaw;
+  const figureMissing = [
+    parsed?.metrics?.severity?.percentile ?? null,
+    repPct,
+    parsed?.metrics?.frequency?.percentile ?? null,
+  ].some((value) => peerPercentileNote(value) != null);
   return {
-    grade: parsed?.grade?.letter ?? null,
-    composite: parsed?.grade?.composite_percentile ?? null,
-    sev_pct: parsed?.metrics?.severity?.percentile ?? null,
-    rep_pct: repMedian === 0 && repPct === 100 ? null : repPct,
-    freq_pct: parsed?.metrics?.frequency?.percentile ?? null,
     severityValue: severity.value,
     severityPeerMedian: severity.median,
     repeatsValue: repeats.value,
     repeatsPeerMedian: repeats.median,
     frequencyValue: frequency.value,
     frequencyPeerMedian: frequency.median,
+    peerFigureMissing: figureMissing,
   };
 }

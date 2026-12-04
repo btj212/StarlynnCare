@@ -29,6 +29,16 @@ type MetricCellProps = {
   percentile: number | null | undefined;
 };
 
+/** A stored flag wins. A raw RPC row still uses its percentile, then that number is not printed. */
+function notePercentile(metric: {
+  percentile?: number | null;
+  figureMissing?: boolean;
+} | null | undefined): number | null {
+  if (!metric) return null;
+  if (typeof metric.figureMissing === "boolean") return metric.figureMissing ? null : 1;
+  return metric.percentile ?? null;
+}
+
 function LayerFigures({
   line,
   snapshot,
@@ -80,21 +90,21 @@ function LayerFigures({
           label="Severity"
           value={metrics.severity.value}
           peerMedian={metrics.severity.peer_median}
-          percentile={metrics.severity.percentile}
+          percentile={notePercentile(metrics.severity)}
           caption="weighted citations per bed · peer median"
         />
         <MetricCell
           label="Repeat share"
           value={metrics.repeats.value}
           peerMedian={metrics.repeats.peer_median}
-          percentile={metrics.repeats.percentile}
+          percentile={notePercentile(metrics.repeats)}
           caption="repeat deficiencies as a share of total · peer median"
         />
         <MetricCell
           label="Frequency"
           value={metrics.frequency.value}
           peerMedian={metrics.frequency.peer_median}
-          percentile={metrics.frequency.percentile}
+          percentile={notePercentile(metrics.frequency)}
           caption="deficiencies per inspection · peer median"
         />
       </div>
@@ -177,7 +187,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
       ? careLabel
       : careLabel.replace(/memory care/gi, "care").replace(/\s+/g, " ").trim();
 
-  const trajectoryNote = snapshot ? peerPercentileNote(snapshot.metrics.trajectory.percentile) : null;
+  const trajectoryNote = snapshot ? peerPercentileNote(notePercentile(snapshot.metrics.trajectory)) : null;
   const peerNLabel = peerN > 0 ? peerN.toLocaleString() : "similar";
   const peerTitle = bedNormalized
     ? <><em>{peerNLabel} {state.name} facilities with a similar number of beds.</em></>
@@ -301,21 +311,21 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                 label="Severity"
                 value={snapshot.metrics.severity.value}
                 peerMedian={snapshot.metrics.severity.peer_median}
-                percentile={snapshot.metrics.severity.percentile}
+                percentile={notePercentile(snapshot.metrics.severity)}
                 caption="weighted citations per bed · peer median"
               />
               <MetricCell
                 label="Repeat share"
                 value={snapshot.metrics.repeats.value}
                 peerMedian={snapshot.metrics.repeats.peer_median}
-                percentile={snapshot.metrics.repeats.percentile}
+                percentile={notePercentile(snapshot.metrics.repeats)}
                 caption="repeat deficiencies as a share of total · peer median"
               />
               <MetricCell
                 label="Frequency"
                 value={snapshot.metrics.frequency.value}
                 peerMedian={snapshot.metrics.frequency.peer_median}
-                percentile={snapshot.metrics.frequency.percentile}
+                percentile={notePercentile(snapshot.metrics.frequency)}
                 caption="deficiencies per inspection · peer median"
               />
             </div>
