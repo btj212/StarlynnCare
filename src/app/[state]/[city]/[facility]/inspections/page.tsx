@@ -35,6 +35,12 @@ import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 
 export const revalidate = 21600;
 export const maxDuration = 60;
+// Same ISR opt-in as the profile. The inspections page is its own segment,
+// so it needs its own empty generateStaticParams.
+export const dynamicParams = true;
+export function generateStaticParams(): Array<{ state: string; city: string; facility: string }> {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ state: string; city: string; facility: string }>;

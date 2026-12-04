@@ -85,10 +85,16 @@ import { HubDifferentiators, type RegionHubStats } from "@/components/editorial/
 
 export const revalidate = 21600;
 export const maxDuration = 60;
+// A dynamic segment is rendered on every request until generateStaticParams
+// marks it ISR. No paths are built ahead of time. Unknown cities still
+// render, and a healthy response is stored for six hours.
+export const dynamicParams = true;
+export function generateStaticParams(): Array<{ state: string; city: string }> {
+  return [];
+}
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;
-  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 };
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

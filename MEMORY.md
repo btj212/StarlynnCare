@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Dynamic facility and city routes are ISR only with generateStaticParams
+
+**Decided:** Facility profiles, their inspection pages, and city hubs stay on `revalidate = 21600`. Each of those segments also exports `generateStaticParams` returning an empty list and `dynamicParams = true`. Next.js renders a dynamic segment on every request, with `cache-control: private, no-store`, until that function exists. No paths are built ahead of time. The first healthy request is stored. A failed read still calls `connection()`, so that render is not stored, and it stays noindex. The city hub's facility list reads `?q=` under a Suspense boundary. The list itself is the fallback, so the homes stay in the prerendered HTML.
+
+**Rejected:** `dynamic = 'force-static'`, which would also cache a degraded render. Prerendering every facility at build time. Treating `reviews.body` as the cause: the profile loader selects `*` and the column is `overall_summary`, and a healthy production profile was already showing real citation counts.
+
+**Source:** Production cache headers after PR 294, re-checked after PR 295. No database write.
+
+---
+
 ## 2026-12-04 — The PA facility-size insight does not use parser severity
 
 **Decided:** `/pennsylvania/insights/bigger-not-safer` keeps that URL. Its title is "Facility size and PA DHS inspection records". The page says PA DHS cites a personal care home under 55 Pa Code Chapter 2600 and an assisted living residence under Chapter 2800, by regulation section, and that bed count is not that record. It does not call `pa_bed_tier_severity`. That loader's average counts deficiency rows with `severity >= 3`, so those averages, the 4× ratio, the tier sample sizes, and the words severe, serious, severity, and IJ are off the page and off its cards, registry line, and llms line. Class I/II/III is Missouri's scale, not Pennsylvania's, and is not used here.
