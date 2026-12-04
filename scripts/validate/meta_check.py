@@ -126,6 +126,37 @@ _LETTER_GRADE = re.compile(
 )
 
 
+_NEGATION = re.compile(
+    r"\b(?:not|no|never|without|isn't|isnt|aren't|arent|don't|dont|doesn't|doesnt)\b",
+    re.I,
+)
+_RANK_POSITION = re.compile(r"#\s*\d|\b\d+(?:st|nd|rd|th)\b", re.I)
+
+
+def _sentence_around(text: str, match: re.Match[str]) -> str:
+    start = 0
+    for sep in ".!?;":
+        found = text.rfind(sep, 0, match.start())
+        if found >= start:
+            start = found + 1
+    end = len(text)
+    for sep in ".!?;":
+        found = text.find(sep, match.end())
+        if found >= 0:
+            end = min(end, found)
+    return text[start:end]
+
+
+def _rank_is_denial(text: str, match: re.Match[str]) -> bool:
+    """A sentence that only says the ranking is withheld, such as 'not published'."""
+    sentence = _sentence_around(text, match)
+    if not _NEGATION.search(sentence):
+        return False
+    if _RANK_POSITION.search(sentence):
+        return False
+    return True
+
+
 def unsupported_claim(text: str) -> str | None:
     """A public title or description that states a rank, a share, or a letter."""
     lower = text.lower()
@@ -138,7 +169,8 @@ def unsupported_claim(text: str) -> str | None:
         return "bottom N%"
     if _PERCENTILE_CLAIM.search(text):
         return "percentile"
-    if _RANK_CLAIM.search(text):
+    rank = _RANK_CLAIM.search(text)
+    if rank and not _rank_is_denial(text, rank):
         return "rank"
     if _LETTER_GRADE.search(text):
         return "letter grade"

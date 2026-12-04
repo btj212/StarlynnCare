@@ -4,7 +4,7 @@ import { peerPercentileNote } from "@/lib/facility/peerScore";
  * Rank keys that must not travel with a facility profile. A measured value
  * and its peer median stay. A missing figure is a boolean, not a percentile.
  */
-const RANK_KEY = /^(grade|composite|percentile)$|_pct$/i;
+const RANK_KEY = /^(grade|composite|percentile)$|_pct$|percentile$/i;
 
 type MetricRow = {
   percentile?: number | null;
@@ -33,8 +33,9 @@ function stripRankKeys(value: unknown): unknown {
 
 /**
  * The snapshot stored on a facility profile. Grade, composite, percentile,
- * and any `*_pct` key are removed. Each metric keeps a figureMissing flag
- * so the page can still say "No peer comparison".
+ * any key ending in `percentile`, and any `*_pct` key are removed. Each
+ * metric keeps a figureMissing flag so the page can still say "No peer
+ * comparison".
  */
 export function snapshotForProfile<T>(snapshot: T): T {
   if (snapshot == null || typeof snapshot !== "object") return snapshot;

@@ -4,9 +4,19 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { HomeSampleFacilityCard } from "../src/components/home/HomeSampleFacilityCard.tsx";
 import { comparisonFieldsFromSnapshot } from "../src/components/home/homeSampleFacilityTypes.ts";
 import { FacilityPeerRank } from "../src/components/facility/profile/FacilityPeerRank.tsx";
+import { FacilityRecord } from "../src/components/facility/profile/FacilityRecord.tsx";
+import { TrustBadge } from "../src/components/shortlist/CompareCard.tsx";
 import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile.ts";
+import {
+  listAbsenceLabel,
+  scopeGridAbsenceLabel,
+  stateWithholdsWindowCitations,
+  timelineAbsenceLabel,
+  visitAbsenceLabel,
+} from "../src/lib/facility/pageCopy.ts";
 import { snapshotForProfile } from "../src/lib/facility/snapshotPublic.ts";
-import { assembleTitleCitations } from "../src/lib/facility/titleCitations.ts";
+import { assembleTitleCitations, titleCitationRowsFromLoaded } from "../src/lib/facility/titleCitations.ts";
+import type { ShortlistItem } from "../src/lib/shortlist/context.tsx";
 import {
   buildFacilityDescription,
   buildFacilityDirectAnswer,
@@ -642,6 +652,183 @@ const faqPairs = buildFacilityFaqPairs({
   severityPeerMedian: 0.5,
 });
 assertNoRankKeys("facility faq", faqPairs);
+
+const percentileOnly = snapshotForProfile({
+  composite_percentile: 91,
+  severity_percentile: 40,
+  metrics: {
+    severity: { value: 1.1, composite_percentile: 40, peer_median: 2, percentile: 10 },
+  },
+});
+assert.equal("composite_percentile" in percentileOnly, false);
+assert.equal("severity_percentile" in percentileOnly, false);
+assert.equal("composite_percentile" in percentileOnly.metrics.severity, false);
+assert.equal("percentile" in percentileOnly.metrics.severity, false);
+assert.equal(percentileOnly.metrics.severity.value, 1.1);
+assert.equal(percentileOnly.metrics.severity.peer_median, 2);
+assert.equal(percentileOnly.metrics.severity.figureMissing, false);
+assert.notEqual(percentileOnly, null);
+
+const covered = titleCitationRowsFromLoaded({
+  countFailed: false,
+  windowDeficiencyCount: 3,
+  deficiencies: [
+    { inspection_id: "a", code: "F880" },
+    { inspection_id: "a", code: "F689" },
+    { inspection_id: "b", code: null },
+    { inspection_id: "b", code: "F0000" },
+  ],
+  inspections: [
+    { id: "a", date: "2026-03-02" },
+    { id: "b", date: "2025-11-01" },
+  ],
+});
+assert.deepEqual(covered, [
+  { date: "2026-03-02", count: 2 },
+  { date: "2025-11-01", count: 1 },
+]);
+assert.equal(
+  titleCitationRowsFromLoaded({
+    countFailed: false,
+    windowDeficiencyCount: 4,
+    deficiencies: [{ inspection_id: "a", code: "F880" }],
+    inspections: [{ id: "a", date: "2026-03-02" }],
+  }),
+  null,
+);
+assert.deepEqual(
+  titleCitationRowsFromLoaded({
+    countFailed: false,
+    windowDeficiencyCount: 0,
+    deficiencies: [],
+    inspections: [],
+  }),
+  [],
+);
+assert.equal(
+  titleCitationRowsFromLoaded({
+    countFailed: true,
+    windowDeficiencyCount: 0,
+    deficiencies: [],
+    inspections: [],
+  }),
+  null,
+);
+
+assert.equal(stateWithholdsWindowCitations("TX"), true);
+assert.equal(stateWithholdsWindowCitations("texas"), true);
+assert.equal(stateWithholdsWindowCitations("CA"), false);
+assert.equal(visitAbsenceLabel("TX"), null);
+assert.equal(timelineAbsenceLabel("TX"), null);
+assert.equal(scopeGridAbsenceLabel("TX"), null);
+assert.equal(listAbsenceLabel("texas"), null);
+assert.equal(visitAbsenceLabel("CA"), "No findings");
+
+const txAnswer = buildFacilityDirectAnswer({
+  name: "Lone Star Home",
+  city: "Austin",
+  stateName: "Texas",
+  stateCode: "TX",
+  regulatorAbbr: "HHSC",
+  licenseNumber: "123456",
+  inspectionCount: 2,
+  citationCount: 0,
+  lastInspected: "Jan 2026",
+  beds: 20,
+});
+assert.ok(txAnswer);
+assert.match(txAnswer, /has not published a citation count/);
+assert.doesNotMatch(txAnswer, /no citations|0 citations|clean record/i);
+
+function recordFixture(stateCode: string, slug: string): FacilityProfile {
+  return {
+    facility: {
+      state_code: stateCode,
+      serves_memory_care: false,
+      city_slug: "austin",
+      slug: "lone-star",
+      name: "Lone Star Home",
+    },
+    state: { slug, name: stateCode === "TX" ? "Texas" : "California", code: stateCode },
+    memoryCareBasis: { kind: "none" },
+    snapshot: { severity_measured: true },
+    timeline: [
+      { month: "2026-01", facilityScore: 0, peerMedianScore: 0, cited: false, isCurrent: true },
+    ],
+    scopeSeverityGrid: [],
+    totals: {
+      inspectionRows: 1,
+      inspections: 1,
+      deficiencies: 0,
+      allTimeDeficiencies: 0,
+      olderCitation: false,
+      lastCitationAllTime: null,
+      earliestInspectionDate: "2024-01-15",
+    },
+    cfg: {
+      scopeSeverityScale: "cms",
+      timelineWindowMonths: 24,
+      agencyShort: stateCode === "TX" ? "HHSC" : "CDSS",
+      agencyLong: stateCode === "TX" ? "Texas HHSC" : "CDSS",
+      formatSeverityTag: () => null,
+    },
+    inspections: [
+      {
+        id: "insp-1",
+        inspection_date: "2026-01-15",
+        datePrecision: "day",
+        is_complaint: false,
+        inspection_type: "annual",
+        source_agency: stateCode === "TX" ? "HHSC" : "CDSS",
+        raw_data: {},
+      },
+    ],
+    deficienciesByInspection: new Map(),
+    olderWindowVisits: 0,
+  } as unknown as FacilityProfile;
+}
+
+const txRecordHtml = renderToStaticMarkup(
+  createElement(FacilityRecord, { profile: recordFixture("TX", "texas") }),
+);
+assert.match(txRecordHtml, /has not published a citation count/);
+assert.doesNotMatch(txRecordHtml, /No findings/);
+assert.doesNotMatch(txRecordHtml, /No citation activity/);
+assert.doesNotMatch(txRecordHtml, /no citations|0 citations|clean record/i);
+assert.doesNotMatch(txRecordHtml, /text-grade-a/);
+
+const caRecordHtml = renderToStaticMarkup(
+  createElement(FacilityRecord, { profile: recordFixture("CA", "california") }),
+);
+assert.match(caRecordHtml, /No findings/);
+assert.match(caRecordHtml, /No citation activity in this window/);
+assert.match(caRecordHtml, /No findings in the last 36 months/);
+assert.doesNotMatch(caRecordHtml, /text-grade-a/);
+
+const txCard = {
+  id: "tx-1",
+  name: "Lone Star Home",
+  slug: "lone-star",
+  city_slug: "austin",
+  state_slug: "texas",
+  city: "Austin",
+  beds: 20,
+  total_citations: 0,
+  serious_citations: 0,
+  inspections: 3,
+  care_category: "alf_general",
+} as ShortlistItem;
+const txBadge = renderToStaticMarkup(createElement(TrustBadge, { item: txCard }));
+assert.match(txBadge, /has not published a citation count/);
+assert.doesNotMatch(txBadge, /No citations on file|no citations|0 citations|clean record/i);
+assert.doesNotMatch(txBadge, /4a7a50/);
+
+const caBadge = renderToStaticMarkup(
+  createElement(TrustBadge, { item: { ...txCard, state_slug: "california" } }),
+);
+assert.match(caBadge, /No citations on file \(all years\)/);
+assert.match(caBadge, /text-ink-3/);
+assert.doesNotMatch(caBadge, /4a7a50|text-grade-a/);
 
 console.log("facility SERP checks passed");
 

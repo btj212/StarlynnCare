@@ -51,7 +51,11 @@ import {
   todayIsoDate,
 } from "@/lib/data/inspectionDates";
 import { snapshotForProfile } from "@/lib/facility/snapshotPublic";
-import { assembleTitleCitations, type TitleCitationInspection } from "@/lib/facility/titleCitations";
+import {
+  assembleTitleCitations,
+  titleCitationRowsFromLoaded,
+  type TitleCitationInspection,
+} from "@/lib/facility/titleCitations";
 import { countyRegionContainingCitySlug } from "@/lib/regionsCountyLookup";
 import { stateFromSlug } from "@/lib/states";
 import { getStateProfileConfig, profileFacilityType } from "@/lib/states/profileConfig";
@@ -1023,38 +1027,15 @@ export async function readInspectionBundle(
       if (queried) hiddenSpan = queried;
     }
 
-    let windowCitationRows: TitleCitationInspection[] = [];
-    if (windowDeficiencies > 0) {
-      const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
-      const counts = new Map<string, number>();
-      for (const chunk of chunkIds(windowLight, ID_CHUNK)) {
-        for (let from = 0; ; from += INSPECTION_PAGE) {
-          const pageResult = await readQuery(
-            "title-citation-rows",
-            db
-              .from("deficiencies")
-              .select("inspection_id, code")
-              .in(
-                "inspection_id",
-                chunk.map((row) => row.id),
-              )
-              .or(COUNTABLE_CITATION_OR_FILTER)
-              .order("id", { ascending: true })
-              .range(from, from + INSPECTION_PAGE - 1),
-          );
-          const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
-          for (const row of page) {
-            if (!isCountableCitation(row.code)) continue;
-            counts.set(row.inspection_id, (counts.get(row.inspection_id) ?? 0) + 1);
-          }
-          if (page.length < INSPECTION_PAGE) break;
-        }
-      }
-      for (const row of windowLight) {
-        const count = counts.get(row.id) ?? 0;
-        if (count > 0) windowCitationRows.push({ date: row.inspection_date.slice(0, 10), count });
-      }
-    }
+    const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
+    // Rows already loaded by readQuery("deficiency-rows"). A failed count or
+    // row read throws above and the empty bundle returns null, not [].
+    const windowCitationRows = titleCitationRowsFromLoaded({
+      countFailed: false,
+      windowDeficiencyCount: windowDeficiencies,
+      deficiencies,
+      inspections: windowLight.map((row) => ({ id: row.id, date: row.inspection_date })),
+    });
 
     clearDbCooldown("profile");
     return {
