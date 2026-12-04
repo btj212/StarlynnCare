@@ -46,6 +46,7 @@ import {
   cityHubLede,
   cityHubMetaDescription,
   cityHubTitle,
+  EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
 import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
@@ -813,7 +814,7 @@ export default async function RegionPage({ params }: PageProps) {
                 {
                   n: String(excludedCount),
                   label:
-                    "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Arizona homes of 10 beds or fewer stay off this list under the listing rules.",
+                    EXCLUDED_HOMES_FOOTNOTE,
                   src: "Listing rules",
                 },
               ]
@@ -872,7 +873,7 @@ export default async function RegionPage({ params }: PageProps) {
                 {
                   n: String(excludedCount),
                   label:
-                    "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Arizona homes of 10 beds or fewer stay off this list under the listing rules.",
+                    EXCLUDED_HOMES_FOOTNOTE,
                   src: "Listing rules",
                 },
               ]

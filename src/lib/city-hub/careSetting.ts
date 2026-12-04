@@ -100,8 +100,8 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
       hubNoun: "licensed homes",
       memoryCareNoun: "memory care facilities",
       facilityNoun: "licensed home",
-      h1Topic: "Memory care",
-      collectionName: (city) => `Memory care in ${city}`,
+      h1Topic: "Licensed homes",
+      collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
         "Colorado does not issue a separate memory-care license. Assisted living citations are CDPHE Level A–E; nursing homes use CMS F-tags.",
       peerSet: "Colorado memory care",

@@ -8,6 +8,10 @@ import { canonicalFor } from "@/lib/seo/canonical";
 
 const TITLE_MAX = 60;
 
+/** Homes left off a city list. The last sentence is only some small Arizona homes. */
+export const EXCLUDED_HOMES_FOOTNOTE =
+  "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Some Arizona homes of 10 beds or fewer stay off this list under the listing rules.";
+
 function clipTitle(s: string): string {
   if (s.length <= TITLE_MAX) return s;
   const cut = s.slice(0, TITLE_MAX);

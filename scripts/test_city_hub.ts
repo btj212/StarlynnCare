@@ -13,6 +13,7 @@ import {
   cityDirectAnswer,
   cityGlanceStats,
   cityFaqExtras,
+  EXCLUDED_HOMES_FOOTNOTE,
 } from "../src/lib/city-hub/copy.ts";
 import {
   CITY_HUB_SECTION_ORDER,
@@ -768,6 +769,22 @@ assert.equal(careSettingCopy("AZ").memoryCareNoun, undefined);
 assert.equal(careSettingCopy("CO").hubNoun, "licensed homes");
 assert.equal(careSettingCopy("CO").memoryCareNoun, "memory care facilities");
 assert.equal(careSettingCopy("CO").facilityNoun, "licensed home");
+assert.equal(careSettingCopy("CO").h1Topic, "Licensed homes");
+const denver = city("CO", "denver", "Denver", "colorado", "Colorado");
+assert.equal(careSettingCopy("CO").collectionName("Denver"), "Licensed homes in Denver");
+assert.equal(
+  cityHubH1(denver, 40, 6),
+  "Licensed homes in Denver, CO: state inspection records for 6 homes",
+);
+assert.doesNotMatch(cityHubH1(denver, 40, 6), /Memory care/);
+assert.equal(
+  EXCLUDED_HOMES_FOOTNOTE,
+  "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Some Arizona homes of 10 beds or fewer stay off this list under the listing rules.",
+);
+assert.doesNotMatch(
+  EXCLUDED_HOMES_FOOTNOTE,
+  /(?<!Some )Arizona homes of 10 beds or fewer stay off/,
+);
 for (const sample of [
   { region: oakland, n: 26, mc: 10 },
   { region: portland, n: 334, mc: 17 },
@@ -1014,7 +1031,16 @@ for (const sample of serpSamples) {
     });
     assert.doesNotMatch(title, SERP_BANNED, title);
     assert.doesNotMatch(meta, SERP_BANNED, meta);
+    const h1 = cityHubH1(sample.region, sample.n, sample.mc);
+    assert.doesNotMatch(h1, SERP_BANNED, h1);
   }
+}
+for (const text of [
+  careSettingCopy("CO").collectionName("Denver"),
+  careSettingCopy("CO").h1Topic,
+  EXCLUDED_HOMES_FOOTNOTE,
+]) {
+  assert.doesNotMatch(text, SERP_BANNED, text);
 }
 
 const caFaqs = buildCityFaqs(oakland, { totalCount: 26, facilitiesWithDeficiency: 4 });

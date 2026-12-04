@@ -66,6 +66,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Colorado headings name licensed homes, and the excluded-homes note covers only some small Arizona homes
+
+**Decided:** Colorado `h1Topic` is "Licensed homes" and `collectionName` is "Licensed homes in {place}", matching the capital-first shape of "Memory care" and "Memory care in {place}". The city H1, the facilities section heading, breadcrumbs, and collection JSON-LD names follow those fields. The excluded-homes footnote keeps its first two sentences and ends with "Some Arizona homes of 10 beds or fewer stay off this list under the listing rules."
+
+**Rejected:** Saying every Arizona home of 10 beds or fewer stays off the list. Leaving the Colorado H1 and collection name as "Memory care" after the list noun became "licensed homes".
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy only. No database write.
+
+---
+
 ## 2026-12-04 — City hub copy counts every listed home and does not treat a zero as a clean record
 
 **Decided:** City hub title, meta, and lede lead with the listed-home count. The memory-care clause (`, including {mc} with memory care`) is only for California, Missouri, Oregon, Minnesota, and the default states (Colorado, Illinois, Utah). Arizona, Washington, Pennsylvania, and Texas do not get that clause. Colorado's whole-list noun is "licensed homes". "memory care facilities" remains only as `memoryCareNoun` for a memory-care subset, such as a nearby deck. A zero citation or finding count is omitted. Copy does not say "no finding", "no citations", "clean record", "none on listed homes", or any other sentence that turns a missing count into reassurance. A data limitation can stay: Oregon severity is not in the records we hold, the default meta can say "Includes the citation history we hold", and Colorado can say CDPHE does not publish a memory-care roster. The short disclaimer "StarlynnCare does not publish letter grades" stays in the city FAQ. Titles and metas do not say top N%, bottom N%, percentile, rank, ranked, ranking, or a letter grade such as Grade B.
