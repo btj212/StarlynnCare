@@ -1433,4 +1433,33 @@ for (const text of negativeClaims) {
   assert.equal(wholeListCredentialClaim(text), null, text);
 }
 
+const alamedaIntro = countyIntroTexts().find((text) =>
+  text.startsWith("Alameda County stretches"),
+);
+assert.ok(alamedaIntro);
+assert.equal(
+  alamedaIntro.includes(
+    "Memory care is a label on a home's record when the home holds one.",
+  ),
+  true,
+);
+assert.equal(/\b(?:more|most|largest|than)\b/i.test(alamedaIntro), false);
+
+for (const text of countyIntroTexts()) {
+  assert.equal(/more .* capacity/i.test(text), false, text.slice(0, 160));
+}
+
+assert.equal(
+  /\b(?:more|most|largest|than)\b/i.test(
+    "Memory care is a label on a home's record when the home holds one.",
+  ),
+  false,
+);
+assert.equal(
+  /more .* capacity/i.test(
+    "The county has more CDSS-regulated dementia care capacity than most California counties.",
+  ),
+  true,
+);
+
 console.log("city hub accuracy checks passed");
