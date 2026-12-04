@@ -13,7 +13,7 @@ import {
 
 const PAGE_PATH = "/memory-care-facility-ratings";
 const pageCanonical = canonicalFor(PAGE_PATH);
-const pageTitle = "Memory Care Facility Ratings | StarlynnCare";
+const pageTitle = "Memory Care Inspection Records by State | StarlynnCare";
 const pageDesc =
   "Memory care facility ratings, explained: how each profile uses state inspection records — with no referral commissions or paid placement.";
 
@@ -132,10 +132,6 @@ const FAQ_PAIRS = [
     a: "No. A profile does not combine the figures into one number or a star rating. It shows the citation count and each measured figure on its own. The method is at /methodology.",
   },
   {
-    q: "Why are these ratings better than A Place for Mom or Caring.com?",
-    a: "A Place for Mom, Caring.com, and similar referral services earn revenue by connecting families to facilities — which creates a structural conflict: they cannot publish inspection-derived ratings that penalize their paying customers. StarlynnCare earns no referral fees or commissions from any facility, so we can publish the full inspection record for every facility including those that would never pay to be listed.",
-  },
-  {
     q: "How often is the inspection data updated?",
     a: "We re-ingest state inspection records regularly — the exact cadence varies by state based on how frequently each licensing portal publishes new data. Each facility profile displays a 'refreshed' date showing when its data was last updated from the source.",
   },
@@ -153,7 +149,7 @@ export default function MemoryCareFacilityRatingsPage() {
   const jsonLd = [
     buildBreadcrumbList([
       { name: "Home", url: canonicalFor("/") },
-      { name: "Memory care facility ratings", url: pageCanonical },
+      { name: "Memory care inspection records", url: pageCanonical },
     ]),
     buildWebPageWithReviewer({
       name: pageTitle,
@@ -182,15 +178,15 @@ export default function MemoryCareFacilityRatingsPage() {
               >
                 <Link href="/" className="hover:text-teal transition-colors">Home</Link>
                 <span aria-hidden>›</span>
-                <span className="text-ink-3">Memory care facility ratings</span>
+                <span className="text-ink-3">Memory care inspection records</span>
               </nav>
 
               <h1
                 className="font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink"
                 style={{ fontSize: "clamp(36px, 4.5vw, 60px)", lineHeight: 1.05 }}
               >
-                Memory care facility ratings,{" "}
-                <em>explained.</em>
+                Memory care inspection records,{" "}
+                <em>by state.</em>
               </h1>
               <p className="mt-5 text-[19px] leading-[1.5] text-ink-3 max-w-[58ch]">
                 How each profile uses state inspection records — no referral fees,
@@ -327,7 +323,7 @@ export default function MemoryCareFacilityRatingsPage() {
                 className="font-[family-name:var(--font-display)] font-normal tracking-[-0.015em] text-ink mt-1 mb-2"
                 style={{ fontSize: "clamp(24px, 3vw, 36px)" }}
               >
-                Ratings in every state <em>we cover.</em>
+                Inspection records in every state <em>we cover.</em>
               </h2>
               <p className="text-[16px] leading-[1.7] text-ink-3 mb-10 max-w-[60ch]">
                 Each state licenses and inspects memory care differently. Here is what
