@@ -264,12 +264,26 @@ const unavailableNote = renderToStaticMarkup(<PreviousLicenseNote licenses={[]} 
 assert.equal(unavailableNote.includes("could not be loaded"), true);
 assert.equal(unavailableNote.toLowerCase().includes("no other"), false);
 assert.equal(renderToStaticMarkup(<PreviousLicenseNote licenses={[]} />), "");
+const failedLicenseLoad = renderToStaticMarkup(
+  <PreviousLicenseNote licenses={{ licenses: [], degradedReason: "previous-license: statement timeout" }} />,
+);
+assert.equal(failedLicenseLoad.includes("could not be loaded"), true);
+assert.equal(failedLicenseLoad.toLowerCase().includes("no other"), false);
 
 const unavailableCost = renderToStaticMarkup(
   <FacilityCost rows={[]} stateCode="CA" stateName="California" unavailable />,
 );
 assert.equal(unavailableCost.includes("could not be loaded"), true);
 assert.equal(unavailableCost.includes("No price for this home is listed"), false);
+const failedCostLoad = renderToStaticMarkup(
+  <FacilityCost
+    rows={{ rows: [], degradedReason: "facility-costs: statement timeout" }}
+    stateCode="CA"
+    stateName="California"
+  />,
+);
+assert.equal(failedCostLoad.includes("could not be loaded"), true);
+assert.equal(failedCostLoad.includes("No price for this home is listed"), false);
 
 const browseCard = {
   id: "home-1",

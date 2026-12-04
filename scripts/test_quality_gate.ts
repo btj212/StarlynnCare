@@ -502,6 +502,8 @@ const preExistingNoindex = new Set([
   "src/app/admin/layout.tsx",
   "src/app/[state]/[city]/[facility]/confirm/page.tsx",
   "src/app/[state]/[city]/[facility]/inspections/page.tsx",
+  // Degraded profiles and hubs are noindex here. The pages call this helper.
+  "src/lib/facility/recordAvailability.ts",
   "src/app/watch/area/unsubscribe/[token]/page.tsx",
   "src/app/watch/billing/[token]/page.tsx",
   "src/app/watch/paid/success/page.tsx",
@@ -518,11 +520,6 @@ const preExistingNoindex = new Set([
   "src/app/not-found.tsx",
   "src/lib/content/articleReview.ts",
   "src/lib/seo/indexability.ts",
-  // Degraded-read noindex from PR 294. facilityMetadataRobots (and the state
-  // facility list, which calls it) marks a page noindex when a profile or
-  // browse read failed. That is not a publishability decision, and it does
-  // not go through the quality gate.
-  "src/lib/facility/recordAvailability.ts",
 ]);
 
 for (const file of srcFiles) {

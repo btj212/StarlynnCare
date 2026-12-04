@@ -25,6 +25,7 @@ import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
+import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
 import { ComplianceFlagBanner } from "@/components/facility/ComplianceFlag";
 import { dshsFormsUrl } from "@/lib/facility/complianceFlag";
 
@@ -123,6 +124,7 @@ import { MetroNearbyFacilities } from "@/components/facility/MetroNearbyFaciliti
 import { SameOperatorFacilities } from "@/components/facility/SameOperatorFacilities";
 import { FacilityBrowseLinks } from "@/components/facility/FacilityBrowseLinks";
 import { ReportListingForm } from "@/components/facility/ReportListingForm";
+import { loadPreviousLicensesAtAddress } from "@/lib/facility/previousLicense";
 import { PreviousLicenseNote } from "@/components/facility/profile/PreviousLicenseNote";
 import { PreviousFacilityInspections } from "@/components/facility/profile/PreviousFacilityInspections";
 
@@ -379,13 +381,15 @@ export async function FacilityProfilePage(
   // with an hour-long copy that has no grade.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility, state, county, backHref, backLabel } = profile;
+  const costRows = await loadFacilityCosts([facility.id]);
   const offer = assignOffer(facility.id, facility.state_code);
-  const previousLicensesUnavailable = profile.degradedReasons.some((reason) =>
-    reason.startsWith("previous-license"),
-  );
-  const costsUnavailable = profile.degradedReasons.some((reason) =>
-    reason.startsWith("facility-costs"),
-  );
+  const previousLicenses = await loadPreviousLicensesAtAddress({
+    id: facility.id,
+    stateCode: facility.state_code,
+    street: facility.street,
+    zip: facility.zip,
+    stateSlug: state.slug,
+  });
 
   return (
     <>
@@ -410,7 +414,7 @@ export async function FacilityProfilePage(
             {COHORT_MIGRATION_NOTE}
           </p>
         ) : null}
-        <PreviousLicenseNote licenses={profile.previousLicenses} unavailable={previousLicensesUnavailable} />
+        <PreviousLicenseNote licenses={previousLicenses} />
 
         {/*
           Mobile-first ordering. High-intent mobile visitors must reach the hard
@@ -471,8 +475,7 @@ export async function FacilityProfilePage(
         <FacilityHomeReported facilityId={facility.id} />
 
         <FacilityCost
-          rows={profile.costRows}
-          unavailable={costsUnavailable}
+          rows={costRows}
           stateCode={facility.state_code}
           stateName={state.name}
           memoryCare={

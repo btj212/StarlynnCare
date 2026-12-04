@@ -99,7 +99,14 @@ function percentile(sorted: number[], p: number): number {
  * The middle half of homes with a labeled memory care price, as a band.
  * Null under MIN_HOMES_FOR_CITY_BAND homes: too few to call a city range.
  */
-export function cityMemoryCareBand(rows: CostRow[]): { band: PriceBand; homes: number } | null {
+export function cityMemoryCareBand(
+  rows: CostRow[] | { rows: CostRow[]; degradedReason: string | null },
+): { band: PriceBand; homes: number } | null {
+  // A failed price read is not an empty price list. The city sentence is omitted.
+  if (!Array.isArray(rows)) {
+    if (rows.degradedReason) return null;
+    return cityMemoryCareBand(rows.rows);
+  }
   const perHome = new Map<string, number>();
   for (const row of rows) {
     const value = memoryCareValue(row);

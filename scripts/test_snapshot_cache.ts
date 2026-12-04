@@ -882,6 +882,8 @@ async function read<T>(args: {
   );
   assert.deepEqual(costs.rows, []);
   assert.equal(costs.degradedReason?.startsWith("facility-costs"), true);
+  const { cityMemoryCareBand } = await import("../src/lib/cost/costBand");
+  assert.equal(cityMemoryCareBand(costs), null);
   assert.equal(dbCooldownOpen(Date.now(), "profile"), true);
   assert.equal(dbCooldownOpen(Date.now(), "hub"), false);
   console.log("facility-costs error: profile degraded, section is not an empty none");
