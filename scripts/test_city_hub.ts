@@ -1070,6 +1070,35 @@ for (const sample of [
   }
 }
 
+// TEST FIXTURE: Oakland 26 listed / 10 with a memory-care program. Not a live count.
+// The full-list number is licensed homes. The 10 is only the memory-care clause.
+{
+  const glance = zeroGlance(26);
+  const stats = cityGlanceStats(oakland, glance, "CDSS");
+  const listed = stats[0];
+  assert.ok(listed);
+  assert.equal(listed.n, "26");
+  assert.match(listed.label, /licensed homes listed in Oakland/);
+  assert.doesNotMatch(listed.label, /memory care/i);
+  const h1 = cityHubH1(oakland, 26, 10);
+  const lede = cityHubLede(26, 10, "CDSS", "CA");
+  assert.match(h1, /Licensed homes/);
+  assert.match(h1, /for 26 homes/);
+  assert.doesNotMatch(h1, /memory care facilities/i);
+  assert.equal(
+    lede.startsWith("26 licensed homes, including 10 with memory care on record."),
+    true,
+  );
+  const rendered = [h1, lede, `${listed.n} ${listed.label}`].join(" ");
+  assert.doesNotMatch(rendered, /26 (licensed )?memory care facilities/i);
+  assert.doesNotMatch(rendered, /\b10 licensed homes\b/);
+  assert.doesNotMatch(
+    rendered,
+    /does not offer memory care|clean record|clean inspection|\b0 citations\b|top-rated|\bbest\b/i,
+  );
+  assert.equal(cityHubLede(26, 0, "CDSS", "CA").includes("memory care"), false);
+}
+
 // Titles and metas must stay clear of grade, rank, and percentile claims.
 const SERP_BANNED =
   /\btop \d+%|\bbottom \d+%|\bpercentiles?\b|\brank(?:ed|ing|ings)?\b|\bgrade\s+[A-F][+-]?\b|\b[A-F][+-]?\s+grade\b/i;

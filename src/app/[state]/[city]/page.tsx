@@ -800,7 +800,7 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `Alzheimer-certified assisted living facilities listed in ${region.name}`,
+            label: `licensed homes listed in ${region.name}`,
             src: "HHSC ALF directory",
           },
           {
@@ -825,7 +825,7 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `Licensed PCH / ALR memory care facilities listed in ${region.name} County`,
+            label: `licensed homes listed in ${region.name} County`,
             src: "PA DHS OLTL",
           },
           {
@@ -1043,7 +1043,7 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          Alzheimer-certified facilities indexed in {region.name}
+                          licensed homes indexed in {region.name}
                           {facilitiesWithSeriousDef > 0 ? (
                             <>
                               ,{" "}

@@ -44,7 +44,8 @@ No path that feeds a city page's list, counts, title, lede, H1, ItemList, FAQ, o
 7. `526f409` Describe the city list as every publishable licensed home, and print the Minnesota ALDC clause only when the count is above zero.
 8. `89e2337` The Houston intro shows HHSC Alzheimer Certification as a per-home label, and Pennsylvania titles drop the Memory Care candidate.
 9. `673a9e3` City and county intros that gave a credential to every listed home now say the credential is shown on a home's record when that home holds one.
-10. This commit. The Alameda County intro drops the capacity comparison. Memory care stays a per-home label. No count was added.
+10. `0b24155` The Alameda County intro drops the capacity comparison. Memory care stays a per-home label. No count was added.
+11. This commit. A city-page count of every listed home is labeled licensed homes. The memory-care number stays the smaller count, in the lede, and only when it is above zero.
 
 ## Old and new public strings
 
@@ -225,6 +226,16 @@ Arizona, Washington, Pennsylvania, and Texas do not require the specialty creden
 | Place | Old | New |
 | --- | --- | --- |
 | Alameda County intro (`cityIntros.ts:248`) | `Alameda County stretches from the Port of Oakland across the East Bay hills to the Tri-Cities of Fremont, Newark, and Union City — one of California’s most geographically and economically diverse care markets. Memory care is a label on a home's record when the home holds one. The county has more CDSS-regulated dementia care capacity than most California counties, spread across fourteen cities and communities that vary sharply in staffing costs, building age, and regulatory history.` | `Alameda County stretches from the Port of Oakland across the East Bay hills to the Tri-Cities of Fremont, Newark, and Union City. Memory care is a label on a home's record when the home holds one.` |
+
+### Commit 11
+
+The Oakland 26/10 pair below is a TEST FIXTURE in `scripts/test_city_hub.ts`, not a live count.
+
+| Place | Old | New |
+| --- | --- | --- |
+| Texas county stat (`page.tsx`, listed count) | `Alzheimer-certified assisted living facilities listed in {county}` | `licensed homes listed in {county}` |
+| Pennsylvania county stat (`page.tsx`, listed count) | `Licensed PCH / ALR memory care facilities listed in {county} County` | `licensed homes listed in {county} County` |
+| Texas findings sentence (`page.tsx`, listed count) | `Alzheimer-certified facilities indexed in {name}` | `licensed homes indexed in {name}` |
 
 ## Noticed, not edited
 
