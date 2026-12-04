@@ -8,11 +8,36 @@ import { canonicalFor } from "@/lib/seo/canonical";
 
 const TITLE_MAX = 60;
 
+/** Homes left off a city list. The last sentence is only some small Arizona homes. */
+export const EXCLUDED_HOMES_FOOTNOTE =
+  "Licensed homes left off this list under the listing rules. An inspection may be missing from the records we hold. Some Arizona homes of 10 beds or fewer stay off this list under the listing rules.";
+
 function clipTitle(s: string): string {
   if (s.length <= TITLE_MAX) return s;
   const cut = s.slice(0, TITLE_MAX);
   const lastSpace = cut.lastIndexOf(" ");
   return (lastSpace > TITLE_MAX * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + "…";
+}
+
+/**
+ * Titles that used to lead with a subset count (memory care, or Minnesota's
+ * dementia-license tally) now lead with the listed count. The parenthetical
+ * is used only when it fits; every later candidate also uses that count.
+ * Arizona, Washington, and Pennsylvania already led with the listed count.
+ */
+function listedHomeTitles(
+  name: string,
+  code: string,
+  n: number,
+  mc: number,
+  shorter: string[],
+): string[] {
+  const licensed = `${name}, ${code}: Inspection Records for ${n} Licensed Homes`;
+  const lead =
+    mc > 0
+      ? [`${name}, ${code}: Inspection Records for ${n} Homes (${mc} Memory Care)`, licensed]
+      : [licensed];
+  return [...lead, ...shorter];
 }
 
 export function cityHubTitle(
@@ -23,15 +48,14 @@ export function cityHubTitle(
   const code = region.state.code;
   const n = listedCount;
   const name = region.name;
-  const aldc = extras?.dementiaLicenseCount ?? n;
   const mc = extras?.memoryCareCount ?? n;
-  const mcHeading = extras?.memoryCareCount == null || mc > 0;
+  const homesFallback = `${name}, ${code}: ${n} Homes — Inspection Records`;
   const candidates =
     code === "AZ"
       ? [
-          `${name}, AZ: ${n} Directed Care Homes — Inspection Records`,
-          `${name}, AZ: ${n} Directed Care Homes`,
-          `${name}, AZ Directed Care: ${n} Homes`,
+          `${name}, AZ: ${n} Licensed Homes — Inspection Records`,
+          `${name}, AZ: ${n} Licensed Homes`,
+          `${name}, AZ: ${n} Homes`,
         ]
       : code === "WA"
         ? [
@@ -42,43 +66,64 @@ export function cityHubTitle(
         : code === "PA"
           ? [
               `${name}, PA: ${n} Homes and Their Inspection Records`,
-              `${name} Memory Care: Inspection Records for ${n} Homes`,
+              `${name}, PA: Inspection Records for ${n} Licensed Homes`,
               `${name}, PA: ${n} Homes — Inspection Records`,
+              `${name}, PA: ${n} Homes`,
             ]
-          : code === "CA"
-            ? mcHeading
-              ? [
-                  `${name} Memory Care: CA Inspection Records for ${mc} Homes`,
-                  `${name}, CA: ${n} Homes — Inspection Records`,
-                ]
-              : [`${name}, CA: ${n} Homes — Inspection Records`]
-            : code === "MN"
-              ? [
-                  `${name} Memory Care: MDH Records for ${aldc} Dementia Care Homes`,
-                  `${name}, MN: MDH Records for ${aldc} Homes`,
-                ]
-              : code === "MO"
-            ? mcHeading
-              ? [
-                  `${name} Memory Care: MO Inspection Records for ${mc} Homes`,
-                  `${name}, MO: ${n} Homes — Inspection Records`,
-                ]
-              : [`${name}, MO: ${n} Homes — Inspection Records`]
-          : code === "OR"
-            ? mcHeading
-              ? [
-                  `${name} Memory Care: Oregon Inspection Records for ${mc} Homes`,
-                  `${name}, OR: ${n} Homes — Inspection Records`,
-                ]
-              : [`${name}, OR: ${n} Homes — Inspection Records`]
-            : mcHeading
-              ? [
-                  `${name}, ${code}: ${mc} Memory Care Homes — Inspection Records`,
-                  `${name}, ${code}: ${n} Homes — Inspection Records`,
+          : code === "MN"
+            ? listedHomeTitles(name, code, n, mc, [`${name}, MN: MDH Records for ${n} Homes`])
+            : code === "CA" || code === "MO" || code === "OR"
+              ? listedHomeTitles(name, code, n, mc, [homesFallback])
+              : listedHomeTitles(name, code, n, mc, [
+                  homesFallback,
                   `Memory Care in ${name}, ${code}`,
-                ]
-              : [`${name}, ${code}: ${n} Homes — Inspection Records`];
+                ]);
   return clipTitle(candidates.find((c) => c.length <= TITLE_MAX) ?? candidates.at(-1)!);
+}
+
+/**
+ * City-hub lede. The count sentence keeps the regulator line that already
+ * followed it on the page. The memory-care clause is only for states whose
+ * list mixes a recorded memory-care subset into the full publishable set.
+ * Arizona, Washington, Pennsylvania, and Texas do not get that clause.
+ */
+const NO_MEMORY_CARE_CLAUSE = new Set(["AZ", "WA", "PA", "TX"]);
+
+/** True when a city sentence may name the memory-care count. Zero stays unstated. */
+export function memoryCareCountClause(stateCode: string, memoryCareCount: number): boolean {
+  return memoryCareCount > 0 && !NO_MEMORY_CARE_CLAUSE.has(stateCode.toUpperCase());
+}
+
+/**
+ * Citation count for a city meta sentence.
+ * A sentence that names memory care uses the memory-care subset.
+ * A sentence about the full list, including Arizona, uses every listed home.
+ */
+export function cityHubMetaWithCitation(
+  stateCode: string,
+  memoryCareCount: number,
+  listedWithCitation: number,
+  memoryCareWithCitation: number,
+): number {
+  return memoryCareCountClause(stateCode, memoryCareCount)
+    ? memoryCareWithCitation
+    : listedWithCitation;
+}
+
+export function cityHubLede(
+  listedCount: number,
+  memoryCareCount: number,
+  regulatorAbbr: string,
+  stateCode = "",
+): string {
+  const withClause = memoryCareCountClause(stateCode, memoryCareCount);
+  const count =
+    listedCount <= 0
+      ? ""
+      : withClause
+        ? `${listedCount} licensed homes, including ${memoryCareCount} with memory care on record. `
+        : `${listedCount} licensed homes. `;
+  return `${count}Every citation comes from ${regulatorAbbr} primary data. No referral fees.`;
 }
 
 export function cityHubH1(
@@ -89,26 +134,13 @@ export function cityHubH1(
   const setting = careSettingCopy(region.state.code);
   const st = region.state.code;
   const city = region.name;
-  const mc = memoryCareCount ?? listedCount;
-  if (memoryCareCount === 0 && listedCount > 0) {
-    return `Licensed homes in ${city}, ${st}: state inspection records`;
+  if (listedCount <= 0) {
+    return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
   }
-  if (st === "CA") {
-    return `Memory care in ${city}: California inspection records, home by home`;
-  }
-  if (st === "MN") {
-    return `Memory care in ${city}: Minnesota dementia care licenses and inspection records`;
-  }
-  if (st === "MO") {
-    return `Memory care in ${city}, MO: Missouri inspection records, home by home`;
-  }
-  if (st === "OR") {
-    return `Memory care in ${city}, OR: endorsed homes and their Oregon DHS records`;
-  }
-  if (listedCount > 0) {
-    return `${setting.h1Topic} in ${city}, ${st}: state inspection records for ${mc} homes`;
-  }
-  return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
+  // A zero memory-care count keeps the licensed-homes topic. The number is
+  // always the listed count, the same n as the title and lede.
+  const topic = memoryCareCount === 0 ? "Licensed homes" : setting.h1Topic;
+  return `${topic} in ${city}, ${st}: state inspection records for ${listedCount} homes`;
 }
 
 export function cityHubMetaDescription(input: {
@@ -133,40 +165,56 @@ export function cityHubMetaDescription(input: {
   const setting = careSettingCopy(code);
   const n = listedCount;
   const mc = input.memoryCareCount ?? n;
+  const aside = mc > 0 ? `, including ${mc} with memory care` : "";
 
   let text: string;
   if (input.memoryCareCount === 0 && listedCount > 0) {
-    text = `Compare ${n} licensed homes in ${city} by ${regulatorAbbr} inspection record. No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by ${regulatorAbbr} inspection record.`;
   } else if (code === "AZ") {
     const serious =
-      homesWithSeriousLast12 != null
+      homesWithSeriousLast12 != null && homesWithSeriousLast12 > 0
         ? `; ${homesWithSeriousLast12} had a serious citation in the last 12 months`
         : "";
-    text = `Compare ${mc} Directed Care homes in ${city} by Arizona inspection record. ${withCitation} have a citation on file${serious}. No referral fees.`;
+    const cited =
+      withCitation > 0
+        ? ` ${withCitation} have a citation on file${serious}.`
+        : serious
+          ? ` ${serious.slice(2)}.`
+          : "";
+    text = `Compare ${n} licensed homes in ${city} by Arizona inspection record.${cited}`;
   } else if (code === "WA") {
-    text = `Compare ${mc} ${city} assisted living and adult family homes that serve people with dementia, using ${regulatorAbbr} inspection records. No referral fees.`;
+    text = `Compare ${n} licensed homes in ${city}, using ${regulatorAbbr} inspection records.`;
   } else if (code === "PA") {
-    text = `Compare ${n} ${city}-area personal care and assisted living homes by PA DHS inspection record. Independent data, no referral fees.`;
+    text = `Compare ${n} licensed homes in ${city} by PA DHS inspection record.`;
   } else if (code === "TX") {
-    text = `${mc} Alzheimer-certified assisted living facilities in ${city}. HHSC inspection records. No referral fees.`;
+    text = `${n} licensed homes in ${city}. HHSC inspection records.`;
   } else if (code === "CA") {
-    const lead =
-      homesWithTypeALast12 != null
-        ? `${homesWithTypeALast12} of ${mc} ${city} memory care homes got a Type A citation in the past year. `
-        : `${withCitation} of ${mc} ${city} memory care homes have a CDSS citation on file. `;
-    text = `${lead}Compare CDSS inspection records, citations and listed prices. No referral fees.`;
+    const head = `${n} licensed homes in ${city}${aside}. `;
+    const fact =
+      homesWithTypeALast12 != null && homesWithTypeALast12 > 0
+        ? `${homesWithTypeALast12} got a Type A citation in the past year. `
+        : withCitation > 0
+          ? `${withCitation} of the homes with memory care have a CDSS citation on file. `
+          : "";
+    text = `${head}${fact}Compare CDSS inspection records, citations and listed prices.`;
   } else if (code === "MN") {
-    const clean = Math.max(0, mc - withCitation);
-    text = `Compare ${city} assisted living with dementia care by MDH license and inspection record. ${clean} of ${mc} homes have no finding on file. Free, no referral fees.`;
+    text = `Compare ${n} ${city} assisted living homes${aside}. MDH license and inspection record.`;
   } else if (code === "MO") {
-    text = `${withCitation} of ${mc} ${city} memory care homes have a Missouri DHSS citation on file. Compare citations, inspection dates and care levels. No referral fees.`;
+    const cited =
+      withCitation > 0
+        ? `${withCitation} of the homes with memory care have a Missouri DHSS citation on file. `
+        : "";
+    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare citations, inspection dates and care levels.`;
   } else if (code === "OR") {
-    text =
+    const cited =
       withCitation === mc && mc > 0
-        ? `Every ${city} memory care endorsed home here has an Oregon DHS citation on file. Compare violations, inspection dates and license type. No referral fees.`
-        : `${withCitation} of ${mc} ${city} memory care endorsed homes have an Oregon DHS citation on file. Compare violations, inspection dates and license type. No referral fees.`;
+        ? "Every home with memory care here has an Oregon DHS citation on file. "
+        : withCitation > 0
+          ? `${withCitation} of the homes with memory care have an Oregon DHS citation on file. `
+          : "";
+    text = `${n} licensed homes in ${city}${aside}. ${cited}Compare violations, inspection dates and license type.`;
   } else {
-    text = `${n} ${setting.hubNoun} in ${city}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} have citations on file.` : "Includes the citation history we hold."}`;
+    text = `${n} ${setting.hubNoun} in ${city}${aside}. ${regulatorAbbr} inspection records. ${withCitation > 0 ? `${withCitation} of the homes with memory care have citations on file.` : "Includes the citation history we hold."}`;
   }
   return clipMetaDescription(text);
 }
@@ -200,16 +248,27 @@ export function cityDirectAnswer(input: {
   const through = monthYear(glance.newestInspection);
 
   if (st === "AZ") {
+    const recent: string[] = [];
+    if (glance.inspectionsLast12 > 0) {
+      recent.push(`state inspectors visited ${city} homes ${glance.inspectionsLast12} times`);
+    }
+    if (glance.citationsLast12 > 0) {
+      recent.push(`wrote ${glance.citationsLast12} citations`);
+    }
+    if (glance.homesWithSeriousLast12 > 0) {
+      recent.push(`${glance.homesWithSeriousLast12} homes received a serious citation`);
+    }
+    const recentSentence = recent.length > 0 ? ` Over the last 12 months ${recent.join("; ")}.` : "";
     return {
-      q: `How many Directed Care homes are in ${city}, ${st}?`,
-      a: `Arizona lists ${n} Directed Care homes in ${city} with a public inspection record on this page. Licensed for Directed Care: Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). That is the license level — not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more. Over the last 12 months state inspectors visited ${city} homes ${glance.inspectionsLast12} times and wrote ${glance.citationsLast12} citations; ${glance.homesWithSeriousLast12} homes received a serious citation. StarlynnCare takes no referral fees.`,
+      q: `How many licensed homes are in ${city}, ${st}?`,
+      a: `Arizona lists ${n} licensed homes in ${city} with a public inspection record on this page. Directed Care is one assisted-living license level under A.A.C. R9-10-816. It authorizes memory care services. It is not the only license on this list, and it is not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more.${recentSentence} StarlynnCare takes no referral fees.`,
     };
   }
 
   if (st === "WA") {
     return {
       q: `How do I check a ${city} dementia care community?`,
-      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} ${city} homes that serve residents with dementia, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file. Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`,
+      a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${n} licensed homes in ${city}, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file. Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${glance.sdcCount} ${city} homes on this page have one.`,
     };
   }
 
@@ -218,7 +277,15 @@ export function cityDirectAnswer(input: {
     const alr = glance.alrCount;
     return {
       q: `How do I compare dementia care homes in ${city}?`,
-      a: `This page lists ${n} ${city}-area homes with a public PA DHS inspection record — ${pch} Personal Care Homes and ${alr} Assisted Living Residences among those with a license type on file. ${setting.licenseExplainer} ${glance.withCitation} of ${n} listed homes have at least one citation on file; inspectors wrote ${glance.citationsLast12} citations at them in the last 12 months. StarlynnCare takes no referral fees.`,
+      a: `This page lists ${n} ${city}-area homes with a public PA DHS inspection record — ${pch} Personal Care Homes and ${alr} Assisted Living Residences among those with a license type on file. ${setting.licenseExplainer}${
+        glance.withCitation > 0
+          ? ` ${glance.withCitation} of ${n} listed homes have at least one citation on file.`
+          : ""
+      }${
+        glance.citationsLast12 > 0
+          ? ` Inspectors wrote ${glance.citationsLast12} citations in the last 12 months.`
+          : ""
+      } StarlynnCare takes no referral fees.`,
     };
   }
 
@@ -228,19 +295,33 @@ export function cityDirectAnswer(input: {
       : "";
     return {
       q: `How do I check a ${city} memory care facility's record?`,
-      a: `Memory care in California is provided by licensed Residential Care Facilities for the Elderly (RCFEs), inspected by the California Department of Social Services. Of the ${n} ${city} homes on this page, ${glance.withCitation} have a citation on file. In the last 12 months inspectors wrote ${glance.citationsLast12} citations here, ${glance.typeALast12} of them Type A (immediate health or safety risk), at ${glance.homesWithTypeALast12} homes.${price}`,
+      a: `Memory care in California is provided by licensed Residential Care Facilities for the Elderly (RCFEs), inspected by the California Department of Social Services.${
+        glance.withCitation > 0
+          ? ` Of the ${n} ${city} homes on this page, ${glance.withCitation} have a citation on file.`
+          : ""
+      }${
+        glance.citationsLast12 > 0
+          ? ` In the last 12 months inspectors wrote ${glance.citationsLast12} citations here${
+              glance.typeALast12 > 0
+                ? `, ${glance.typeALast12} of them Type A (immediate health or safety risk), at ${glance.homesWithTypeALast12} homes`
+                : ""
+            }.`
+          : ""
+      }${price}`,
     };
   }
 
   if (st === "MN") {
     const aldc = glance.dementiaLicenseCount;
-    const windowNote =
-      glance.citationsLast12 === 0
-        ? "none has a finding dated in the last 12 months"
-        : `${glance.citationsLast12} findings are dated in the last 12 months`;
     return {
       q: `How do I check a ${city} memory care home?`,
-      a: `In Minnesota, memory care needs an Assisted Living with Dementia Care license from the Minnesota Department of Health (Minn. Stat. ch. 144G). ${aldc} of the ${n} ${city} homes on this page hold that license. ${glance.withCitation} have an MDH finding on file, and ${windowNote}. A clean record can also mean few visits, so check each home's last inspection date.`,
+      a: `In Minnesota, memory care needs an Assisted Living with Dementia Care license from the Minnesota Department of Health (Minn. Stat. ch. 144G).${aldc > 0 ? ` ${aldc} of the ${n} ${city} homes on this page hold that license.` : ""}${
+        glance.withCitation > 0 ? ` ${glance.withCitation} have an MDH finding on file.` : ""
+      }${
+        glance.citationsLast12 > 0
+          ? ` ${glance.citationsLast12} findings are dated in the last 12 months.`
+          : ""
+      } Check each home's last inspection date.`,
     };
   }
 
@@ -255,7 +336,11 @@ export function cityDirectAnswer(input: {
       : "";
     return {
       q: `How do I check a ${city} memory care home?`,
-      a: `In Missouri, memory care is provided in licensed assisted living and residential care facilities inspected by the Department of Health and Senior Services (DHSS). ${glance.withCitation} of the ${n} ${city} homes on this page have at least one DHSS citation on file.${perHomeClause}${throughClause}`,
+      a: `In Missouri, memory care is provided in licensed assisted living and residential care facilities inspected by the Department of Health and Senior Services (DHSS).${
+        glance.withCitation > 0
+          ? ` ${glance.withCitation} of the ${n} ${city} homes on this page have at least one DHSS citation on file.`
+          : ""
+      }${perHomeClause}${throughClause}`,
     };
   }
 
@@ -266,13 +351,25 @@ export function cityDirectAnswer(input: {
         : "";
     return {
       q: `How do I check a ${city} memory care home?`,
-      a: `In Oregon, a home needs a Memory Care Endorsement from the Department of Human Services to offer memory care. Most are licensed residential care facilities (RCFs). ${glance.withCitation === n && n > 0 ? `All ${n}` : `${glance.withCitation} of the ${n}`} endorsed homes on this page have at least one citation on file. In the last 12 months, inspectors recorded ${glance.citationsLast12} citations at these homes${top}. Oregon publishes every report on its Long-Term Care Licensing site.`,
+      a: `In Oregon, a home needs a Memory Care Endorsement from the Department of Human Services to offer memory care. Most are licensed residential care facilities (RCFs).${
+        glance.withCitation > 0
+          ? ` ${glance.withCitation === n && n > 0 ? `All ${n}` : `${glance.withCitation} of the ${n}`} homes on this page have at least one citation on file.`
+          : ""
+      }${
+        glance.citationsLast12 > 0
+          ? ` In the last 12 months, inspectors recorded ${glance.citationsLast12} citations at these homes${top}.`
+          : ""
+      } Oregon publishes every report on its Long-Term Care Licensing site.`,
     };
   }
 
   return {
     q: `How many ${setting.hubNoun} are in ${city}?`,
-    a: `StarlynnCare lists ${n} ${setting.hubNoun} in ${city} with a public inspection record. ${glance.withCitation} (${glance.withCitationPct}%) have a citation on file. ${setting.licenseExplainer} StarlynnCare takes no referral fees.`,
+    a: `StarlynnCare lists ${n} ${setting.hubNoun} in ${city} with a public inspection record.${
+      glance.withCitation > 0
+        ? ` ${glance.withCitation} (${glance.withCitationPct}%) have a citation on file.`
+        : ""
+    } ${setting.licenseExplainer} StarlynnCare takes no referral fees.`,
   };
 }
 
@@ -297,7 +394,7 @@ export function cityFaqExtras(input: {
       },
       {
         q: `How do I check a ${city} home's inspection record?`,
-        a: `Every profile on this page links to AZ Care Check, the ADHS consumer portal. You can also search by name or license number at azcarecheck.azdhs.gov. StarlynnCare lists ${glance.listedCount} ${city} Directed Care homes with a public record; ${glance.withCitation} have at least one citation on file.`,
+        a: `Every profile on this page links to AZ Care Check, the ADHS consumer portal. You can also search by name or license number at azcarecheck.azdhs.gov. StarlynnCare lists ${glance.listedCount} licensed homes in ${city} with a public record${glance.withCitation > 0 ? `; ${glance.withCitation} have at least one citation on file` : ""}.`,
       },
     );
   }
@@ -331,14 +428,14 @@ export function cityFaqExtras(input: {
   if (st === "CA") {
     extras.push({
       q: `What is a Type A citation?`,
-      a: `A Type A deficiency is CDSS's most serious class: an immediate risk to health or safety. Type B is a lesser violation. Of the ${glance.listedCount} ${city} homes on this page, ${glance.homesWithTypeALast12} had a Type A citation in the last 12 months. Each profile links to the CDSS record.`,
+      a: `A Type A deficiency is CDSS's most serious class: an immediate risk to health or safety. Type B is a lesser violation.${glance.homesWithTypeALast12 > 0 ? ` Of the ${glance.listedCount} ${city} homes on this page, ${glance.homesWithTypeALast12} had a Type A citation in the last 12 months.` : ""} Each profile links to the CDSS record.`,
     });
   }
 
   if (st === "MN") {
     extras.push({
       q: `What is an ALDC license?`,
-      a: `Assisted Living with Dementia Care (ALDC) is Minnesota's dementia-care license under Minn. Stat. ch. 144G, issued by the Minnesota Department of Health. It requires dementia-trained staff, individualized programming, and a secured environment where clinically indicated. ${glance.dementiaLicenseCount} of the ${glance.listedCount} ${city} homes on this page hold that license. Homes licensed only as assisted living (AL) are labeled separately and are not counted as licensed memory care.`,
+      a: `Assisted Living with Dementia Care (ALDC) is Minnesota's dementia-care license under Minn. Stat. ch. 144G, issued by the Minnesota Department of Health. It requires dementia-trained staff, individualized programming, and a secured environment where clinically indicated.${glance.dementiaLicenseCount > 0 ? ` ${glance.dementiaLicenseCount} of the ${glance.listedCount} ${city} homes on this page hold that license.` : ""} Homes licensed only as assisted living (AL) are labeled separately and are not counted as licensed memory care.`,
     });
   }
 
@@ -358,7 +455,7 @@ export function cityFaqExtras(input: {
   if (st === "OR") {
     extras.push({
       q: `What is a Consumer Summary Statement?`,
-      a: `Oregon requires a Consumer Summary Statement for assisted living and residential care homes that offer memory care. It is the facility's own description of services, staffing, and the Memory Care Endorsement program, filed with DHS Long-Term Care Licensing. It is not an inspection grade. Each profile links to the Oregon LTC Licensing site where that packet is published.`,
+      a: `Oregon requires a Consumer Summary Statement for assisted living and residential care homes that offer memory care. It is the facility's own description of services, staffing, and the Memory Care Endorsement program, filed with DHS Long-Term Care Licensing. It is the operator's statement, not a state inspection finding. Each profile links to the Oregon LTC Licensing site where that packet is published.`,
     });
   }
 
@@ -393,14 +490,18 @@ export function cityGlanceStats(
       src,
     });
   }
-  items.push({
-    n: `${glance.withCitationPct}%`,
-    label: "Listed homes with at least one citation on file",
-    src,
-    delta: `${glance.withCitation} of ${glance.listedCount}`,
-  });
+  if (glance.withCitation > 0) {
+    items.push({
+      n: `${glance.withCitationPct}%`,
+      label: "Listed homes with at least one citation on file",
+      src,
+      delta: `${glance.withCitation} of ${glance.listedCount}`,
+    });
+  }
   const showSerious =
-    glance.severityMeasured && hasReliable12MonthWindow(glance.inspectionsLast12);
+    glance.severityMeasured &&
+    hasReliable12MonthWindow(glance.inspectionsLast12) &&
+    glance.seriousLast12 > 0;
   if (showSerious) {
     items.push({
       n: String(glance.seriousLast12),
@@ -409,12 +510,12 @@ export function cityGlanceStats(
       delta:
         glance.homesWithSeriousLast12 > 0
           ? `at ${glance.homesWithSeriousLast12} homes`
-          : "none on listed homes",
+          : undefined,
     });
   } else if (!glance.severityMeasured && region.state.code === "OR") {
     items.push({
-      n: String(glance.citationsLast12),
-      label: "Oregon DHS citations in the last 12 months (no severity grade in our data)",
+      n: glance.citationsLast12 > 0 ? String(glance.citationsLast12) : "—",
+      label: "Oregon DHS citations in the last 12 months (severity is not in the records we hold)",
       src,
     });
   }

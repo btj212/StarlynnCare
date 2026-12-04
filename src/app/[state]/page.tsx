@@ -80,7 +80,7 @@ export async function generateMetadata({
   const dataDriven =
     facilityCount > 0
       ? state.code === "CO"
-        ? `${facilityCount} memory care facilities across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`
+        ? `${facilityCount} licensed homes across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`
         : state.code === "AZ"
         ? `${facilityCount} Directed Care licensed homes across ${state.name} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
         : state.code === "WA"
@@ -160,7 +160,9 @@ export default async function StatePage({ params }: PageProps) {
               countStateCode={state.code}
               badge={state.name}
               ctaHref={`/${state.slug}/facilities`}
-              ctaLabel={`${state.name} memory care facilities`}
+              ctaLabel={
+                state.code === "CO" ? `${state.name} licensed homes` : `${state.name} memory care facilities`
+              }
               stateNavHref={`/${state.slug}`}
             />
             {state.code !== "CO" && (

@@ -56,7 +56,8 @@ export async function MetroNearbyFacilities({
   if (!raw?.length) return null;
 
   const ranked = raw as Row[];
-  const nearbyNoun = memoryCare ? careSettingCopy(stateInfo.code).hubNoun : "licensed care homes";
+  const setting = careSettingCopy(stateInfo.code);
+  const nearbyNoun = memoryCare ? (setting.memoryCareNoun ?? setting.hubNoun) : "licensed care homes";
 
   return (
     <section className="border-t border-paper-rule pt-12 mt-12">

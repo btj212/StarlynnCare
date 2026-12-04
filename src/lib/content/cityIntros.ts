@@ -50,7 +50,7 @@ const INTROS: Record<string, string> = {
 
   // ── Oregon ───────────────────────────────────────────────────────────────────
   "OR:portland":
-    "Portland's memory care market spans a wide geography — from inner SE neighborhoods to Beaverton and Lake Oswego suburbs. Facilities here hold Oregon DHS Memory Care Endorsements; inspection records on each profile reflect DHS licensing violations and complaint outcomes, not California CDSS criteria.",
+    "Portland's memory care market spans a wide geography — from inner SE neighborhoods to Beaverton and Lake Oswego suburbs. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Inspection records on each profile reflect DHS licensing violations and complaint outcomes, not California CDSS criteria.",
   "OR:lake-oswego":
     "Lake Oswego draws families seeking proximity to Portland with a quieter suburban setting. Compare DHS inspection histories and endorsement status before scheduling tours — the endorsement is required, but the depth of programming varies significantly by operator.",
   "OR:beaverton":
@@ -58,9 +58,9 @@ const INTROS: Record<string, string> = {
   "OR:gresham":
     "Gresham sits at the eastern edge of the Portland metro, with generally lower price points than western suburbs. Use the DHS enforcement record to identify operators with repeated licensing violations before narrowing your tour list.",
   "OR:eugene":
-    "Eugene anchors the Willamette Valley south of Portland with a distinct care market. DHS Memory Care Endorsement status is required for any facility indexed here — read violation history with attention to complaint investigations, which reflect resident and family-triggered findings.",
+    "Eugene anchors the Willamette Valley south of Portland with a distinct care market. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Read violation history with attention to complaint investigations, which reflect resident and family-triggered findings.",
   "OR:salem":
-    "Salem is the capital-region hub for mid-Willamette Valley families. Compare ALF and RCF endorsement holders using DHS inspection dates — older inspection records deserve closer scrutiny about whether staffing or programming has changed.",
+    "Salem is the capital-region hub for mid-Willamette Valley families. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Compare DHS inspection dates — older inspection records deserve closer scrutiny about whether staffing or programming has changed.",
   "OR:bend":
     "Bend's rapid growth has brought new ALF construction alongside established operators. For newer facilities, pay attention to opening inspection dates and whether routine surveys have caught up to marketing claims.",
   "OR:medford":
@@ -68,11 +68,11 @@ const INTROS: Record<string, string> = {
 
   // ── Washington ───────────────────────────────────────────────────────────────
   "WA:seattle":
-    "Seattle's dementia-care market is dense and expensive. StarlynnCare lists DSHS-licensed assisted living facilities and adult family homes that serve people with dementia; a Specialized Dementia Care contract is labeled when DSHS records it, and it is not the listing bar. Inspection and investigation report links on each profile go directly to the DSHS ALF Reports portal.",
+    "Seattle's dementia-care market is dense and expensive. StarlynnCare lists licensed homes. A Specialized Dementia Care contract is shown on a home's record when the home holds one, and it is not the listing bar. Inspection and investigation report links on each profile go directly to the DSHS ALF Reports portal.",
   "WA:bellevue":
     "Bellevue families often compare Eastside operators against Seattle and south King County options simultaneously. DSHS investigation findings from complaint-driven visits are the most revealing part of the record — look for clusters of incident reports over time.",
   "WA:tacoma":
-    "Tacoma anchors Pierce County with a broader price range than Seattle. StarlynnCare lists DSHS-licensed assisted living and adult family homes that serve people with dementia; a Specialized Dementia Care contract is a separate, uncommon signal — not the listing bar. Focus on DSHS inspection frequency and investigation outcomes — facilities with more reports aren't automatically worse, but the content of findings matters.",
+    "Tacoma anchors Pierce County with a broader price range than Seattle. StarlynnCare lists licensed homes. A Specialized Dementia Care contract is shown on a home's record when the home holds one. It is a separate signal, and it is not the listing bar. Focus on DSHS inspection frequency and investigation outcomes — facilities with more reports aren't automatically worse, but the content of findings matters.",
   "WA:spokane":
     "Spokane is the eastern Washington hub, with a distinct care market from Puget Sound. DSHS investigation records on each profile reflect complaint-driven reviews — compare these across similarly sized operators before touring.",
   "WA:kirkland":
@@ -90,13 +90,13 @@ const INTROS: Record<string, string> = {
 
   // ── Washington (expanded) ────────────────────────────────────────────────
   "WA:spokane-valley":
-    "Spokane Valley's suburban setting offers more facilities than downtown Spokane for families seeking space. Homes here are DSHS-licensed assisted living and adult family homes that serve people with dementia; SDC contract status is labeled when DSHS records it. Compare investigation records before touring.",
+    "Spokane Valley's suburban setting offers more facilities than downtown Spokane for families seeking space. This page lists licensed homes. A Specialized Dementia Care contract is shown on a home's record when the home holds one. Compare investigation records before touring.",
   "WA:kennewick":
     "Kennewick anchors the Tri-Cities market alongside Richland and Pasco. DSHS inspection and complaint investigation history for each facility links directly to the state portal — read these as a set across the Tri-Cities before choosing.",
   "WA:bremerton":
     "Bremerton families often face ferry and bridge logistics when comparing options across Kitsap Peninsula. DSHS reports for each facility reflect both routine surveys and complaint-driven investigations.",
   "WA:puyallup":
-    "Puyallup serves Pierce County families east of Tacoma. Homes here are DSHS-licensed assisted living and adult family homes that serve people with dementia; a Specialized Dementia Care contract is not required for listing. Enforcement letters are the strongest signal of regulatory concern beyond routine surveys.",
+    "Puyallup serves Pierce County families east of Tacoma. This page lists licensed homes. A Specialized Dementia Care contract is shown on a home's record when the home holds one. It is not required for listing. Enforcement letters are the strongest signal of regulatory concern beyond routine surveys.",
   "WA:lacey":
     "Lacey sits in greater Olympia and offers options for south Sound families. DSHS investigation records and inspection history are publicly posted for each facility on the state ALF reports portal.",
   "WA:vancouver":
@@ -112,27 +112,27 @@ const INTROS: Record<string, string> = {
 
   // ── Oregon (expanded) ────────────────────────────────────────────────────
   "OR:grants-pass":
-    "Grants Pass serves the Rogue Valley with options for families between Medford and the coast. Oregon DHS Memory Care Endorsement status is required for all facilities indexed here — DHS inspection and complaint records are publicly available.",
+    "Grants Pass serves the Rogue Valley with options for families between Medford and the coast. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. DHS inspection and complaint records are publicly available.",
   "OR:mcminnville":
     "McMinnville anchors Yamhill County wine country south of Portland. DHS licensing violation history is an independent quality signal — read complaint-driven investigation outcomes alongside routine surveys.",
   "OR:hillsboro":
-    "Hillsboro's tech-corridor demographics mirror Beaverton's pricing dynamics on the west side. DHS inspection records for endorsed facilities reflect both routine and complaint-driven reviews — read both categories before shortlisting.",
+    "Hillsboro's tech-corridor demographics mirror Beaverton's pricing dynamics on the west side. DHS inspection records reflect both routine and complaint-driven reviews. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Read both categories before shortlisting.",
   "OR:springfield":
     "Springfield families often compare Lane County options with Eugene simultaneously. DHS violation history and Memory Care Endorsement renewal dates help distinguish operators with consistent regulatory track records.",
   "OR:milwaukie":
-    "Milwaukie sits between Portland and Lake Oswego — useful for families bridging inner metro access. DHS Memory Care Endorsement holders are indexed here; violation counts and investigation outcomes vary more than endorsement status alone suggests.",
+    "Milwaukie sits between Portland and Lake Oswego — useful for families bridging inner metro access. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Violation counts and investigation outcomes vary more than endorsement status alone suggests.",
   "OR:albany":
-    "Albany anchors mid-valley families between Salem and Corvallis. For each Oregon facility, the DHS endorsement is necessary but not sufficient — compare complaint investigation outcomes to assess operator responsiveness.",
+    "Albany anchors mid-valley families between Salem and Corvallis. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Compare complaint investigation outcomes to assess operator responsiveness.",
   "OR:roseburg":
     "Roseburg serves Douglas County families in southern Oregon. DHS inspection and complaint records are the primary public quality signal in this market — read the full investigation narrative, not just the outcome code.",
   "OR:woodburn":
-    "Woodburn sits between Salem and Portland on I-5 — practical for families commuting between metro areas. DHS endorsement holders in this corridor have inspectable records on the state portal.",
+    "Woodburn sits between Salem and Portland on I-5 — practical for families commuting between metro areas. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Inspection records are on the state portal.",
   "OR:redmond":
     "Redmond serves Central Oregon families alongside Bend. For newer facilities built with Bend-area growth, compare opening inspection dates against recent surveys — the regulatory record builds over time.",
 
   // ── Texas ────────────────────────────────────────────────────────────────
   "TX:houston":
-    "Houston is one of the largest memory care markets in Texas — a sprawling metro where family commute time and proximity to medical centers drive geography as much as quality scores. All facilities indexed here hold an active HHSC Alzheimer Certification; compare HHSC LTCR inspection findings before touring.",
+    "Houston is one of the largest memory care markets in Texas — a sprawling metro where family commute time and proximity to medical centers drive geography as much as quality scores. HHSC Alzheimer Certification is shown on a home's record when the home holds one. Compare HHSC LTCR inspection findings before touring.",
   "TX:san-antonio":
     "San Antonio blends major medical infrastructure with a large military-adjacent family population. HHSC LTCR inspection records for each facility are the primary public quality signal — read scope and severity of cited deficiencies alongside certification status.",
   "TX:dallas":
@@ -142,7 +142,7 @@ const INTROS: Record<string, string> = {
   "TX:fort-worth":
     "Fort Worth families often compare Tarrant County options against North Dallas and Denton alternatives. HHSC LTCR records here use the same scope-and-severity framework as the rest of Texas — read both routine survey and complaint investigation outcomes.",
   "TX:plano":
-    "Plano anchors the North Dallas Collin County corridor with a concentration of mid-to-upper market memory care operators. HHSC Alzheimer Certification is required for all indexed facilities; deficiency history is the key differentiator.",
+    "Plano anchors the North Dallas Collin County corridor with a concentration of mid-to-upper market memory care operators. HHSC Alzheimer Certification is shown on a home's record when the home holds one. Deficiency history is the key differentiator.",
   "TX:spring":
     "Spring is a north Houston suburb with a growing senior housing market. HHSC inspection and complaint records for each facility reflect the same public LTCR dataset — compare operators by deficiency frequency and scope before touring.",
   "TX:conroe":
@@ -150,7 +150,7 @@ const INTROS: Record<string, string> = {
   "TX:mckinney":
     "McKinney's rapid growth has added new ALF memory care construction alongside established operators. For newer facilities, compare their first inspection outcomes with recent surveys — the regulatory record tells a different story than marketing materials.",
   "TX:arlington-tx":
-    "Arlington sits between Dallas and Fort Worth — a practical option for families splitting commutes between both metros. HHSC LTCR inspection findings and Alzheimer Certification status are indexed for all facilities listed here.",
+    "Arlington sits between Dallas and Fort Worth — a practical option for families splitting commutes between both metros. HHSC LTCR inspection findings are on each profile. HHSC Alzheimer Certification is shown on a home's record when the home holds one.",
   "TX:katy":
     "Katy is a west Houston suburb with strong family concentration and a range of ALF memory care pricing tiers. Read HHSC deficiency scope and severity across multiple inspection cycles — single-year snapshots miss operator trends.",
   "TX:denton":
@@ -174,35 +174,35 @@ const INTROS: Record<string, string> = {
 
   // ── Minnesota ────────────────────────────────────────────────────────────
   "MN:minneapolis":
-    "Minneapolis offers a range of ALF with Dementia Care options across city neighborhoods and inner-ring suburbs. MDH licenses these under Chapter 144G — inspection and complaint survey records are indexed on each profile.",
+    "Minneapolis offers licensed homes across city neighborhoods and inner-ring suburbs. An Assisted Living with Dementia Care license is shown on a home's record when the home holds one. MDH licenses that credential under Chapter 144G — inspection and complaint survey records are indexed on each profile.",
   "MN:st-paul":
-    "St. Paul families often cross-compare with Minneapolis and inner-ring suburbs simultaneously. MDH inspection records for Chapter 144G ALF-DC facilities reflect both routine licensing surveys and complaint-driven investigations.",
+    "St. Paul families often cross-compare with Minneapolis and inner-ring suburbs simultaneously. MDH inspection records are on each profile. An Assisted Living with Dementia Care license is shown on a home's record when the home holds one. The records reflect both routine licensing surveys and complaint-driven investigations.",
   "MN:minnetonka":
     "Minnetonka anchors the western Twin Cities suburbs with a concentration of established memory care operators. MDH survey history is the primary public quality signal — read correction orders and civil penalties alongside routine survey outcomes.",
   "MN:rochester":
-    "Rochester's medical corridor anchors southeast Minnesota with strong referral networks. MDH ALF-DC inspection records here reflect Chapter 144G standards — compare facilities by correction order frequency and complaint investigation outcomes.",
+    "Rochester's medical corridor anchors southeast Minnesota with strong referral networks. MDH inspection records here reflect Chapter 144G standards. An Assisted Living with Dementia Care license is shown on a home's record when the home holds one. Compare facilities by correction order frequency and complaint investigation outcomes.",
   "MN:edina":
     "Edina is a high-income south Twin Cities suburb with mid-to-upper market memory care pricing. MDH enforcement records — including correction orders — are the most reliable independent signal for operator consistency.",
   "MN:burnsville":
     "Burnsville anchors the south Metro with a range of pricing tiers and operator sizes. MDH Chapter 144G inspection records and complaint investigation outcomes are indexed on each profile — compare over multiple survey cycles.",
   "MN:duluth":
-    "Duluth is the hub for northeastern Minnesota families who often face limited alternatives. MDH licensing records for ALF-DC facilities here reflect both routine surveys and complaint-driven investigations — read the full narrative.",
+    "Duluth is the hub for northeastern Minnesota families who often face limited alternatives. MDH licensing records here reflect both routine surveys and complaint-driven investigations. An Assisted Living with Dementia Care license is shown on a home's record when the home holds one. Read the full narrative.",
   "MN:eden-prairie":
     "Eden Prairie combines southwest Metro access with a strong senior housing market. MDH correction order and civil penalty records are the strongest signals of regulatory escalation — compare these across similarly sized operators.",
   "MN:bloomington":
-    "Bloomington sits between Minneapolis and the south suburbs — central for families managing multiple commute directions. MDH ALF-DC survey records reflect Chapter 144G standards in effect since August 2021.",
+    "Bloomington sits between Minneapolis and the south suburbs — central for families managing multiple commute directions. MDH survey records reflect Chapter 144G standards in effect since August 2021. An Assisted Living with Dementia Care license is shown on a home's record when the home holds one.",
   "MN:blaine":
     "Blaine serves north Metro families between Minneapolis and the St. Cloud corridor. MDH inspection frequency and complaint investigation outcomes for Chapter 144G facilities are indexed on each profile.",
 
   // ── Pennsylvania ──────────────────────────────────────────────────────────
-  "PA:pittsburgh": "Pittsburgh's memory care facilities range from in-city buildings converted for residential use to newer purpose-built campuses in the South Hills and North Hills suburbs. All are regulated by PA DHS OLTL under 55 Pa Code Ch 2600 (Personal Care Home) or Ch 2800 (Assisted Living Residence). Use inspection severity and frequency on each profile to distinguish operators with isolated citations from those with repeated enforcement patterns.",
+  "PA:pittsburgh": "Pittsburgh's memory care facilities range from in-city buildings converted for residential use to newer purpose-built campuses in the South Hills and North Hills suburbs. A Personal Care Home or Assisted Living Residence license is shown on a home's record when the home holds one. Use inspection severity and frequency on each profile to distinguish operators with isolated citations from those with repeated enforcement patterns.",
   "PA:philadelphia": "Philadelphia's memory care supply is concentrated in neighborhoods served by Penn Medicine, Jefferson Health, and Temple affiliates. PA DHS OLTL regulates all licensed Personal Care Homes and Assisted Living Residences in the city under 55 Pa Code. Read each profile's full DHS inspection record — complaint-driven surveys in Philadelphia often reflect staffing volatility that doesn't appear in routine annual surveys alone.",
-  "PA:lancaster": "Lancaster city sits at the center of Lancaster County's faith-affiliated care market. Most facilities here are regulated under 55 Pa Code Ch 2600 as Personal Care Homes, with inspection records published by PA DHS OLTL. Compare citation frequency and severity across the county to anchor what a typical inspection record looks like before evaluating any single facility.",
+  "PA:lancaster": "Lancaster city sits at the center of Lancaster County's faith-affiliated care market. A Personal Care Home license is shown on a home's record when the home holds one. Inspection records are published by PA DHS OLTL. Compare citation frequency and severity across the county to anchor what a typical inspection record looks like before evaluating any single facility.",
   "PA:allentown": "Allentown anchors Lehigh County's memory care market, with facilities close to Lehigh Valley Hospital. PA DHS OLTL regulates both Personal Care Homes and Assisted Living Residences in the Lehigh Valley under 55 Pa Code. Inspection records are parsed and indexed on each profile — check whether citations cluster around staffing, care planning, or physical environment issues.",
-  "PA:york": "York offers a mid-state memory care market between Harrisburg and Baltimore, with a mix of older PCH operators and newer campus builds. PA DHS OLTL inspects all facilities here under 55 Pa Code. Compare each home with similar-sized facilities to understand how York-area inspection records sit across the state.",
+  "PA:york": "York offers a mid-state memory care market between Harrisburg and Baltimore, with a mix of older PCH operators and newer campus builds. A Personal Care Home or Assisted Living Residence license is shown on a home's record when the home holds one. Compare each home with similar-sized facilities to understand how York-area inspection records sit across the state.",
   "PA:west-chester": "West Chester is Chester County's county seat and a hub for Main Line-adjacent memory care. Facilities here range from standalone PCHs to larger continuing care campuses. PA DHS OLTL inspection records for each facility are indexed on StarlynnCare — use the full history, not just the most recent survey, before narrowing your tour list.",
   "PA:harrisburg": "Harrisburg and its suburbs are home to facilities serving central Pennsylvania families, with close access to Penn State Health Milton S. Hershey Medical Center and UPMC Pinnacle. PA DHS OLTL regulates all PCHs and ALRs in the region. Read each profile's deficiency timeline — severity escalations like Provisional License status or Civil Money Penalties are rare but important signals.",
-  "PA:erie": "Erie sits in northwestern Pennsylvania with a smaller but distinct memory care market. Facilities here are regulated by PA DHS OLTL under 55 Pa Code Ch 2600 and Ch 2800. Compare inspection frequency and cite dates on each profile, and check whether facilities hold a Special Care or Secure Dementia Care Unit designation in the DHS directory.",
+  "PA:erie": "Erie sits in northwestern Pennsylvania with a smaller but distinct memory care market. A Personal Care Home or Assisted Living Residence license is shown on a home's record when the home holds one. Compare inspection frequency and cite dates on each profile, and check whether facilities hold a Special Care or Secure Dementia Care Unit designation in the DHS directory.",
   "PA:king-of-prussia": "King of Prussia anchors the Route 202 / I-76 corridor in Montgomery County, with strong access to Penn Medicine and Jefferson Health affiliates. Several large campus memory care communities operate here alongside standalone PCH facilities. PA DHS inspection records indexed on each profile let you compare regulatory history before scheduling tours.",
   "PA:exton": "Exton sits at the center of Chester County's Route 30 corridor with easy access to Chester County Hospital and Paoli Hospital. Memory care here tends toward newer builds in planned communities. PA DHS inspection records for each Exton-area facility are indexed on StarlynnCare — use the severity breakdown alongside geographic access when prioritizing tours.",
 };
@@ -217,6 +217,16 @@ export function cityIntroForRegion(
 ): string | null {
   const key = `${stateCode.toUpperCase()}:${regionSlug.toLowerCase()}`;
   return INTROS[key] ?? null;
+}
+
+/** Every authored city intro, for the whole-list credential check. */
+export function cityIntroTexts(): string[] {
+  return Object.values(INTROS);
+}
+
+/** Every authored county intro paragraph, for the same check. */
+export function countyIntroTexts(): string[] {
+  return Object.values(COUNTY_INTROS).flat();
 }
 
 /**
@@ -235,7 +245,7 @@ export function cityIntroForSlug(_regionSlug: string): string | null {
 
 const COUNTY_INTROS: Record<string, string[]> = {
   "CA:alameda-county": [
-    "Alameda County stretches from the Port of Oakland across the East Bay hills to the Tri-Cities of Fremont, Newark, and Union City — one of California\u2019s most geographically and economically diverse care markets. With 93 licensed memory care facilities indexed, it has more CDSS-regulated dementia care capacity than most California counties, spread across fourteen cities and communities that vary sharply in staffing costs, building age, and regulatory history.",
+    "Alameda County stretches from the Port of Oakland across the East Bay hills to the Tri-Cities of Fremont, Newark, and Union City. Memory care is a label on a home's record when the home holds one.",
     "Ninety-two of the 93 indexed facilities in Alameda County carry at least one Type-A or Type-B deficiency in their state inspection record. That near-universal rate reflects how thoroughly CDSS documents even minor violations during routine surveys \u2014 but the distribution matters far more than the headline number. A cluster of serious citations concentrated in a single facility\u2019s history looks very different from citations spread thinly across many routine surveys. Every profile on StarlynnCare shows the full deficiency timeline, not just the most recent survey date, so you can distinguish a facility that had one bad year from one with a pattern.",
     "The county\u2019s RCFE market divides roughly into three tiers by geography. Oakland, Berkeley, and Emeryville offer urban density and proximity to UCSF and Alta Bates — useful when a family member has ongoing medical needs that require frequent off-site coordination. Mid-county cities like Hayward, San Leandro, and Castro Valley tend toward medium-sized facilities, often with lower base rates than coastal cities, though level-of-care surcharges can close the gap quickly. The Tri-Valley — Pleasanton, Livermore, Dublin — leans toward newer builds with larger campus footprints and suburban parking-friendly layouts for visiting families.",
     "Medi-Cal does not cover room and board in an RCFE memory care setting. The Assisted Living Waiver (ALW) can cover personal care services in participating Alameda County facilities for residents meeting income and functional eligibility criteria, but the program runs a waitlist and not every licensed RCFE participates. Families exploring ALW coverage should confirm directly with CDSS\u2019s Alameda County contact and verify the facility\u2019s current participation status before making placement decisions. Skilled nursing facilities (SNFs) with secured dementia units operate under a separate license class and do accept Medi-Cal for clinical care; a small number of those are indexed here.",

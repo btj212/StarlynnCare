@@ -66,6 +66,46 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — The city list is every publishable licensed home
+
+**Decided:** City-hub explainers and the Illinois cost answer describe the list as every publishable licensed home. Memory care is a label on a home's record (Oregon: the DHS Memory Care Endorsement when that home holds one; Illinois and Utah: the dementia-care label when the state file has one). Illinois prices assisted living, and memory-care pricing applies only to homes with that label. The cost figures stay the existing `formatCostRange` bands. A California newly published home can be an RCFE, RCFE-CCRC, Residential Care Elderly, or a nursing home, so the FAQ does not say the list is RCFEs only. Minnesota prints the ALDC count clause only when that count is above zero. Oregon attributes the citation tally to homes on the page. The Houston 40 / 12 and Chicago 40 / 9 figures in the H1 examples are literals in `scripts/test_city_hub.ts`, not live counts. The full old/new table is in `PR_BODY.md`.
+
+**Rejected:** Treating those 40s as a database or sitemap count. Inventing a share of California memory care that lives in RCFEs. Querying the database to check the Dec 3 audit totals.
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy and tests only. No database write.
+
+---
+
+## 2026-12-04 — A city H1 counts listed homes in every state
+
+**Decided:** `cityHubH1` uses the listed-home count for every state. The topic word stays (`Memory care`, `Licensed homes`, `Directed Care homes`, and the other state topics). A memory-care count of zero still uses the topic "Licensed homes". The city collection ItemList counts the same listed homes. The H1 does not add an "including N with memory care" clause.
+
+**Rejected:** Leaving Colorado's H1 on the memory-care subset (40 listed, 6 in the heading). Keeping California, Oregon, Missouri, and Minnesota headings with no listed count.
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy and the city collection list only. No database write.
+
+---
+
+## 2026-12-04 — Colorado headings name licensed homes, and the excluded-homes note covers only some small Arizona homes
+
+**Decided:** Colorado `h1Topic` is "Licensed homes" and `collectionName` is "Licensed homes in {place}", matching the capital-first shape of "Memory care" and "Memory care in {place}". The city H1, the facilities section heading, breadcrumbs, and collection JSON-LD names follow those fields. The excluded-homes footnote keeps its first two sentences and ends with "Some Arizona homes of 10 beds or fewer stay off this list under the listing rules."
+
+**Rejected:** Saying every Arizona home of 10 beds or fewer stays off the list. Leaving the Colorado H1 and collection name as "Memory care" after the list noun became "licensed homes".
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy only. No database write.
+
+---
+
+## 2026-12-04 — City hub copy counts every listed home and does not treat a zero as a clean record
+
+**Decided:** City hub title, meta, and lede lead with the listed-home count. The memory-care clause (`, including {mc} with memory care`) is only for California, Missouri, Oregon, Minnesota, and the default states (Colorado, Illinois, Utah). Arizona, Washington, Pennsylvania, and Texas do not get that clause. Colorado's whole-list noun is "licensed homes". "memory care facilities" remains only as `memoryCareNoun` for a memory-care subset, such as a nearby deck. A zero citation or finding count is omitted. Copy does not say "no finding", "no citations", "clean record", "none on listed homes", or any other sentence that turns a missing count into reassurance. A data limitation can stay: Oregon severity is not in the records we hold, the default meta can say "Includes the citation history we hold", and Colorado can say CDPHE does not publish a memory-care roster. The short disclaimer "StarlynnCare does not publish letter grades" stays in the city FAQ. Titles and metas do not say top N%, bottom N%, percentile, rank, ranked, ranking, or a letter grade such as Grade B.
+
+**Rejected:** Leading a title with the memory-care subset or Minnesota's dementia-license count. Calling a mixed Colorado list "memory care facilities". The Minnesota sentence "{clean} of the homes with memory care have no finding on file". The Arizona footnote that said small homes have no citations. The Pennsylvania label "No citations in the PA DHS records we hold".
+
+**Source:** Reviewer on the city-hub listed-count branch, Dec 4 2026. Copy only. No database write.
+
+---
+
 ## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
 
 **Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.
@@ -1810,5 +1850,25 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** `scrapers/_cdss_live.py`, `scrapers/ca_status_refresh.py`, `scrapers/ccld_rcfe_ingest.py`,
 `supabase/migrations/0082_license_status_provenance.sql`.
+
+---
+
+## 2026-12-04 — City headings say licensed homes
+
+**Decided:** City H1 topic and collection name are "Licensed homes" in every covered state, including Arizona, Washington, Pennsylvania, and Texas. Those four also use hubNoun "licensed homes". The old list names stay on memoryCareNoun for nearby memory-care copy.
+
+**Why:** The city page loads every publishable home. The publish rule does not require Directed Care, a Washington dementia credential, a Pennsylvania personal-care license, or Texas Alzheimer certification. A Personal Care ALH, a plain Washington ALF, a Pennsylvania nursing home, and an already-publishable Texas Type B home can all appear.
+
+**Source:** `src/lib/city-hub/careSetting.ts`, `src/lib/facility/peerCohort.ts`, `src/lib/facility/productionAllowList.ts`, `src/app/[state]/[city]/page.tsx`.
+
+---
+
+## 2026-12-04 — City list nouns stay licensed homes
+
+**Decided:** `facilityNoun` is "licensed home" for every state, because the state facilities sentence applies it to every publishable home. A specialty noun stays on a profile only after that home's credential is recorded (Arizona Directed Care, a Washington dementia designation, or any other recorded memory-care basis). The overall peer label matches the elder cohort in `peerCohort.ts`: licensed homes, except Pennsylvania (personal care and assisted living) and Minnesota (assisted living), whose elder buckets are those licenses. The memory-care layer sentence is unchanged.
+
+**Why:** The Illinois FAQ said the index was memory-care only. The publish rule lists every licensed home, and the memory-care count is the same clause as the city lede.
+
+**Source:** `src/lib/content/cityFaqs.ts`, `src/lib/city-hub/careSetting.ts`, `src/lib/facility/pageCopy.ts`, `src/lib/facility/peerCohort.ts`.
 
 <!-- New session summaries go above this line -->

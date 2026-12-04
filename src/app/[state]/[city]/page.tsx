@@ -43,8 +43,11 @@ import {
   cityFaqExtras,
   cityGlanceStats,
   cityHubH1,
+  cityHubLede,
   cityHubMetaDescription,
+  cityHubMetaWithCitation,
   cityHubTitle,
+  EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
 import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
@@ -144,7 +147,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
       : cityHubMetaDescription({
           region,
           listedCount: totalCount,
-          withCitation: memoryCareCount > 0 ? memoryCareWithCitation : withDeficiency,
+          withCitation: cityHubMetaWithCitation(
+            region.state.code,
+            memoryCareCount,
+            withDeficiency,
+            memoryCareWithCitation,
+          ),
           regulatorAbbr: reg,
           memoryCareCount,
         });
@@ -465,7 +473,6 @@ export default async function RegionPage({ params }: PageProps) {
   paCutoff.setFullYear(paCutoff.getFullYear() - 3);
   const paCutoffStr = paCutoff.toISOString().split("T")[0];
   const paInspById = new Map(allInspData.map((row) => [row.id, row]));
-  let paEarliest: string | null = null;
   let paLastCitation: string | null = null;
   let paWindowCitations = 0;
   let paHeldCitations = 0;
@@ -473,10 +480,6 @@ export default async function RegionPage({ params }: PageProps) {
   let paWindowSevere = 0;
   let paWindowSeverity4 = 0;
   const paWindowSeriousByFac = new Map<string, number>();
-  for (const row of allInspData) {
-    if (!isUsableInspectionDate(row.inspection_date)) continue;
-    if (!paEarliest || row.inspection_date < paEarliest) paEarliest = row.inspection_date;
-  }
   for (const row of allDefs) {
     const visit = paInspById.get(row.inspection_id);
     if (!visit || !isUsableInspectionDate(visit.inspection_date)) continue;
@@ -502,10 +505,6 @@ export default async function RegionPage({ params }: PageProps) {
     totalCount > 0 ? Math.round((paWindowSevere / totalCount) * 10) / 10 : 0;
   const paLastCitationLabel =
     paOlderCitation && paLastCitation ? `Last citation ${formatCopyDate(paLastCitation)}` : undefined;
-  const paEmptyFileLabel = paEarliest
-    ? `No citations in the PA DHS records we hold since ${formatCopyDate(paEarliest)}`
-    : "No citations in the PA DHS records we hold";
-
   const paMostCited = facilities
     .map((facility) => ({
       ...facility,
@@ -640,7 +639,12 @@ export default async function RegionPage({ params }: PageProps) {
     : cityHubMetaDescription({
     region,
     listedCount,
-    withCitation: memoryCareCount > 0 ? memoryCareWithCitation : glance.withCitation,
+    withCitation: cityHubMetaWithCitation(
+      region.state.code,
+      memoryCareCount,
+      glance.withCitation,
+      memoryCareWithCitation,
+    ),
     homesWithSeriousLast12: glance.severityMeasured ? glance.homesWithSeriousLast12 : undefined,
     homesWithTypeALast12: glance.homesWithTypeALast12,
     regulatorAbbr: reg,
@@ -674,7 +678,7 @@ export default async function RegionPage({ params }: PageProps) {
     postalCode: f.zip,
     addressRegion: region.state.name,
   });
-  const itemListFacilities = memoryCareHomes.map(toItem);
+  const itemListFacilities = listedHomes.map(toItem);
   const otherItemListFacilities = otherLicensedHomes.map(toItem);
   // Opening cards are the fullest records. Small homes and both Washington
   // tier sections are passed in full so those sections are complete. A
@@ -741,6 +745,7 @@ export default async function RegionPage({ params }: PageProps) {
         ...buildCityFaqs(region, {
           totalCount: listedCount,
           facilitiesWithDeficiency: facilitiesWithSeriousDef,
+          memoryCareCount,
         }),
       ];
 
@@ -773,7 +778,7 @@ export default async function RegionPage({ params }: PageProps) {
       datePublished: firstPublishedAt,
       dateModified: findingsDate,
     }),
-    ...(memoryCareCount > 0
+    ...(listedCount > 0
       ? [
           buildItemListSchema(
             setting.collectionName(region.name),
@@ -782,7 +787,7 @@ export default async function RegionPage({ params }: PageProps) {
           ),
         ]
       : []),
-    ...(otherLicensedHomes.length > 0
+    ...(memoryCareCount > 0 && otherLicensedHomes.length > 0
       ? [
           buildItemListSchema(
             otherLicensedSectionTitle(region.name),
@@ -806,7 +811,7 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `Alzheimer-certified assisted living facilities listed in ${region.name}`,
+            label: `licensed homes listed in ${region.name}`,
             src: "HHSC ALF directory",
           },
           {
@@ -821,7 +826,7 @@ export default async function RegionPage({ params }: PageProps) {
                 {
                   n: String(excludedCount),
                   label:
-                    "Licensed homes not listed here (no inspection on file, or Arizona homes of 10 beds or fewer with no citations in the records we hold)",
+                    EXCLUDED_HOMES_FOOTNOTE,
                   src: "Listing rules",
                 },
               ]
@@ -831,15 +836,12 @@ export default async function RegionPage({ params }: PageProps) {
       ? [
           {
             n: String(listedCount),
-            label: `Licensed PCH / ALR memory care facilities listed in ${region.name} County`,
+            label: `licensed homes listed in ${region.name} County`,
             src: "PA DHS OLTL",
           },
           {
             n: paHeldCitations === 0 ? "—" : String(paWindowCitations),
-            label:
-              paHeldCitations === 0
-                ? paEmptyFileLabel
-                : `PA DHS citations in the last 3 years across ${region.name} facilities`,
+            label: `PA DHS citations in the last 3 years across ${region.name} facilities`,
             src: "PA DHS OLTL deficiency rows",
             delta:
               paHeldCitations === 0
@@ -883,7 +885,7 @@ export default async function RegionPage({ params }: PageProps) {
                 {
                   n: String(excludedCount),
                   label:
-                    "Licensed homes not listed here (no inspection on file, or Arizona homes of 10 beds or fewer with no citations in the records we hold)",
+                    EXCLUDED_HOMES_FOOTNOTE,
                   src: "Listing rules",
                 },
               ]
@@ -957,14 +959,7 @@ export default async function RegionPage({ params }: PageProps) {
               {fetchError ? (
                 INSPECTION_RECORDS_UNAVAILABLE
               ) : (
-                <>
-                  {listedCount > 0
-                    ? memoryCareCount > 0
-                      ? `${memoryCareCount} ${setting.hubNoun}. `
-                      : `${listedCount} licensed homes. `
-                    : ""}
-                  Every citation comes from {reg} primary data. No referral fees.
-                </>
+                cityHubLede(listedCount, memoryCareCount, reg, region.state.code)
               )}
             </p>
             {answer && !fetchError && !citationReadsFailed && (
@@ -1059,10 +1054,16 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          Alzheimer-certified facilities indexed in {region.name},{" "}
-                          <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
-                          ({severePct}%) have at least one cited deficiency in the inspection data on
-                          file. Texas ALF license Type A/B/C is a <em>capacity</em> class on the
+                          licensed homes indexed in {region.name}
+                          {facilitiesWithSeriousDef > 0 ? (
+                            <>
+                              ,{" "}
+                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
+                              ({severePct}%) have at least one cited deficiency in the inspection data on
+                              file
+                            </>
+                          ) : null}
+                          . Texas ALF license Type A/B/C is a <em>capacity</em> class on the
                           license — not the same as California&rsquo;s Type-A/Type-B{" "}
                           <em>deficiency</em> labels.
                         </>
@@ -1070,22 +1071,30 @@ export default async function RegionPage({ params }: PageProps) {
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          memory care facilities indexed in {region.name},{" "}
-                          <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
-                          ({severePct}%) have at least one higher-severity finding on file.
-                          Assisted living findings use CDPHE Levels A–E. Nursing-home findings use CMS letters.
-                          Those scales are not combined into one rank.
+                          {setting.hubNoun} indexed in {region.name}
+                          {facilitiesWithSeriousDef > 0 ? (
+                            <>
+                              ,{" "}
+                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
+                              ({severePct}%) have at least one higher-severity finding on file
+                            </>
+                          ) : null}
+                          . Assisted living findings use CDPHE Levels A–E. Nursing-home findings use CMS letters.
+                          Those scales stay separate.
                         </>
                       ) : (
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          {setting.hubNoun} indexed in {region.name},{" "}
-                          <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
-                          ({severePct}%) have a {findingsVocab.findingPhrase} on file.
-                          {region.state.code === "MN" && glance.citationsLast12 === 0
-                            ? " None of those findings is dated in the last 12 months."
-                            : ""}
+                          {setting.hubNoun} indexed in {region.name}
+                          {facilitiesWithSeriousDef > 0 ? (
+                            <>
+                              ,{" "}
+                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
+                              ({severePct}%) have a {findingsVocab.findingPhrase} on file
+                            </>
+                          ) : null}
+                          .
                         </>
                       )}
                     </p>

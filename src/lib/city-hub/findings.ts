@@ -57,7 +57,7 @@ const COPY: Record<string, FindingsCopy> = {
   },
   OR: {
     source: "Oregon DHS Long-Term Care Licensing",
-    note: "Oregon does not grade citations by severity in our data; figures are licensing violations and substantiated abuse findings as published",
+    note: "Oregon does not record a severity class for citations in our data; figures are licensing violations and substantiated abuse findings as published",
     findingPhrase: "licensing violation or substantiated abuse finding",
     anyFindingLabel:
       "Homes with at least one Oregon DHS licensing violation or substantiated abuse finding on file",
