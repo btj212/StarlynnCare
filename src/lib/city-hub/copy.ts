@@ -123,7 +123,7 @@ export function cityHubLede(
       : withClause
         ? `${listedCount} licensed homes, including ${memoryCareCount} with memory care on record. `
         : `${listedCount} licensed homes. `;
-  return `${count}Every citation comes from ${regulatorAbbr} primary data. No referral fees.`;
+  return `${count}Every citation comes from ${regulatorAbbr} primary data.`;
 }
 
 export function cityHubH1(
@@ -261,7 +261,7 @@ export function cityDirectAnswer(input: {
     const recentSentence = recent.length > 0 ? ` Over the last 12 months ${recent.join("; ")}.` : "";
     return {
       q: `How many licensed homes are in ${city}, ${st}?`,
-      a: `Arizona lists ${n} licensed homes in ${city} with a public inspection record on this page. Directed Care is one assisted-living license level under A.A.C. R9-10-816. It authorizes memory care services. It is not the only license on this list, and it is not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more.${recentSentence} StarlynnCare takes no referral fees.`,
+      a: `Arizona lists ${n} licensed homes in ${city} with a public inspection record on this page. Directed Care is one assisted-living license level under A.A.C. R9-10-816. It authorizes memory care services. It is not the only license on this list, and it is not a claim that a given home runs a dedicated secured memory-care unit. Most are small: ${small} have 10 beds or fewer, and ${large} have 11 or more.${recentSentence}`,
     };
   }
 
@@ -289,7 +289,7 @@ export function cityDirectAnswer(input: {
         glance.citationsLast12 > 0
           ? ` Inspectors wrote ${glance.citationsLast12} citations in the last 12 months.`
           : ""
-      } StarlynnCare takes no referral fees.`,
+      }`,
     };
   }
 
@@ -373,7 +373,7 @@ export function cityDirectAnswer(input: {
       glance.withCitation > 0
         ? ` ${glance.withCitation} (${glance.withCitationPct}%) have a citation on file.`
         : ""
-    } ${setting.licenseExplainer} StarlynnCare takes no referral fees.`,
+    } ${setting.licenseExplainer}`,
   };
 }
 

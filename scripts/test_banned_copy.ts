@@ -65,6 +65,36 @@ const ALLOWLIST: { file: string; includes: string; why: string }[] = [
     includes: "best",
     why: "The before-and-cut lines are wording the guide tells writers to remove, not a claim on a facility page.",
   },
+  {
+    file: "src/app/[state]/page.tsx",
+    includes: "no commissions",
+    why: "State hub metas, handled in a separate PR",
+  },
+  {
+    file: "src/lib/content/howToCheckDeslop.ts",
+    includes: "clean record",
+    why: "The before-example is wording the guide tells writers to remove, not a claim on a facility page.",
+  },
+  {
+    file: "src/app/library/the-first-72-hours/page.tsx",
+    includes: "referral fee",
+    why: "Describes discharge planners and placement companies. It is not a claim about StarlynnCare.",
+  },
+  {
+    file: "src/app/washington/why-dshs-contract-isnt-a-quality-badge/page.tsx",
+    includes: "funded by DSHS",
+    why: "Washington Medicaid pays for a resident's care. It is not a claim about how StarlynnCare is funded.",
+  },
+  {
+    file: "src/app/oregon/memory-care-vs-nursing-home/page.tsx",
+    includes: "funded by",
+    why: "Oregon Medicaid pays for a resident's care. It is not a claim about how StarlynnCare is funded.",
+  },
+  {
+    file: "src/app/arizona/memory-care-vs-nursing-home/page.tsx",
+    includes: "funded by",
+    why: "Arizona ALTCS pays for a resident's care. It is not a claim about how StarlynnCare is funded.",
+  },
 ];
 
 const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
@@ -78,6 +108,19 @@ const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
   { name: "percentile", pattern: /\bpercentiles?\b/i },
   { name: "top performers", pattern: /top performers/i },
   { name: "no citations", pattern: /\bno citations\b/i, qualify: true },
+  { name: "referral fee", pattern: /referral fees?/i },
+  { name: "referral commission", pattern: /referral commissions?/i },
+  { name: "lead fee", pattern: /lead fees?/i },
+  { name: "paid placement", pattern: /paid placements?/i },
+  { name: "no commissions", pattern: /no commissions/i },
+  { name: "reader membership", pattern: /reader memberships?/i },
+  { name: "funded by", pattern: /funded by/i },
+  { name: "verified family review", pattern: /verified family reviews?/i },
+  { name: "Rankings built from", pattern: /Rankings built from/i },
+  { name: "clean inspection", pattern: /clean inspections?/i },
+  { name: "clean record", pattern: /clean records?/i },
+  { name: "Independent data", pattern: /Independent\s+data/i },
+  { name: "no paid ads", pattern: /no paid ads/i },
 ];
 
 const WINDOW_QUALIFIER =

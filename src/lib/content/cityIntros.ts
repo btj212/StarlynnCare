@@ -64,7 +64,7 @@ const INTROS: Record<string, string> = {
   "OR:bend":
     "Bend's rapid growth has brought new ALF construction alongside established operators. For newer facilities, pay attention to opening inspection dates and whether routine surveys have caught up to marketing claims.",
   "OR:medford":
-    "Medford serves southern Oregon families who often face longer drives to urban alternatives. DHS inspection outcomes are the clearest independent signal for operators in this market — read complaint findings alongside routine visit results.",
+    "Medford serves southern Oregon families who often face longer drives to urban alternatives. DHS inspection outcomes are on each profile. Read complaint findings alongside routine visit results.",
 
   // ── Washington ───────────────────────────────────────────────────────────────
   "WA:seattle":
@@ -106,7 +106,7 @@ const INTROS: Record<string, string> = {
   "WA:pasco":
     "Pasco is part of the Tri-Cities corridor with Kennewick and Richland. DSHS reports for all three cities can be reviewed in parallel — aggregate the investigation record before committing to a tour schedule.",
   "WA:centralia":
-    "Centralia is midway between Olympia and Portland — useful for families splitting distance between two metros. DSHS inspection records are the clearest independent signal for operators in this corridor.",
+    "Centralia is midway between Olympia and Portland — useful for families splitting distance between two metros. DSHS inspection records are on each profile.",
   "WA:chehalis":
     "Chehalis sits in the Lewis County corridor between Olympia and Portland. Compare investigation findings with Centralia alternatives using DSHS records — the complaint-driven reports capture issues routine surveys sometimes miss.",
 
@@ -114,7 +114,7 @@ const INTROS: Record<string, string> = {
   "OR:grants-pass":
     "Grants Pass serves the Rogue Valley with options for families between Medford and the coast. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. DHS inspection and complaint records are publicly available.",
   "OR:mcminnville":
-    "McMinnville anchors Yamhill County wine country south of Portland. DHS licensing violation history is an independent quality signal — read complaint-driven investigation outcomes alongside routine surveys.",
+    "McMinnville anchors Yamhill County wine country south of Portland. Read complaint-driven investigation outcomes alongside routine surveys.",
   "OR:hillsboro":
     "Hillsboro's tech-corridor demographics mirror Beaverton's pricing dynamics on the west side. DHS inspection records reflect both routine and complaint-driven reviews. An Oregon DHS Memory Care Endorsement is shown on a home's record when the home holds one. Read both categories before shortlisting.",
   "OR:springfield":
@@ -170,7 +170,7 @@ const INTROS: Record<string, string> = {
   "TX:georgetown":
     "Georgetown is a north Austin suburb with a strong retiree population. HHSC LTCR records for facilities here reflect both routine surveys and complaint investigations — the latter often surfaces family-reported concerns.",
   "TX:allen":
-    "Allen sits in Collin County northeast of Plano — a high-demographic suburb with operators at various quality tiers. HHSC Alzheimer Certification and LTCR inspection records are the clearest independent signals for this market.",
+    "Allen sits in Collin County northeast of Plano. HHSC Alzheimer Certification and LTCR inspection records are on each profile.",
 
   // ── Minnesota ────────────────────────────────────────────────────────────
   "MN:minneapolis":

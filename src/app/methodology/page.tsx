@@ -191,9 +191,9 @@ export default async function MethodologyPage() {
           <section
             id="no-paid-placement"
             className="mt-8 rounded-lg border border-teal/25 bg-teal-light/40 px-5 py-4 text-sm leading-relaxed text-slate"
-            aria-label="Editorial independence"
+            aria-label="Inspection records"
           >
-            <p className="font-semibold text-navy">Editorial independence</p>
+            <p className="font-semibold text-navy">Inspection records</p>
             <p className="mt-2">{GOVERNANCE_24_WORDS}</p>
             <p className="mt-3">
               <Link

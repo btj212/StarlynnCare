@@ -696,7 +696,8 @@ assert.match(oaklandMeta, /^26\b/);
 assert.match(oaklandMeta, /including 10 with memory care/);
 const oaklandLede = cityHubLede(26, 10, "CDSS", "CA");
 assert.match(oaklandLede, /^26 licensed homes, including 10 with memory care on record\./);
-assert.match(oaklandLede, /Every citation comes from CDSS primary data\. No referral fees\.$/);
+assert.match(oaklandLede, /Every citation comes from CDSS primary data\.$/);
+assert.doesNotMatch(oaklandLede, /referral|commission|paid placement/i);
 
 // Large lists do not fit the parenthetical, so the title still leads with n.
 const sanDiegoListed = cityHubTitle(sanDiego, 164, { memoryCareCount: 23 });
@@ -768,7 +769,7 @@ assert.match(fresnoMeta, /\b8\b/);
 assert.doesNotMatch(fresnoMeta, /memory care|including/i);
 assert.equal(
   cityHubLede(8, 0, "CDSS"),
-  "8 licensed homes. Every citation comes from CDSS primary data. No referral fees.",
+  "8 licensed homes. Every citation comes from CDSS primary data.",
 );
 
 // A mixed list is not named as if every home were memory care.
@@ -1269,6 +1270,16 @@ assert.match(
 
 const chicago = city("IL", "chicago", "Chicago", "illinois", "Illinois");
 const provo = city("UT", "provo", "Provo", "utah", "Utah");
+const BY_RECORD =
+  "The By record control lists the fewest citations first. When the citation counts match, the home with more inspections on file comes first, then name. A home with no inspection on file is last.";
+for (const region of [oakland, chicago]) {
+  const rated = buildCityFaqs(region, { totalCount: 12, facilitiesWithDeficiency: 1 }).find((pair) =>
+    /rated|ratings/.test(pair.q),
+  );
+  assert.ok(rated, region.name);
+  assert.ok(rated.a.endsWith(BY_RECORD), rated.a);
+  assert.doesNotMatch(rated.a, /referral|commission|paid placement/i);
+}
 for (const sample of [
   { region: oakland, n: 26, mc: 10, collection: "Licensed homes in Oakland" },
   { region: portland, n: 334, mc: 17, collection: "Licensed homes in Portland" },

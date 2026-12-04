@@ -244,7 +244,7 @@ export const AZ_FAQS: FaqItem[] = [
   },
   {
     q: "How often is Arizona data updated?",
-    a: "The ADHS ArcGIS directory is refreshed monthly. StarlynnCare re-ingests the directory on a 36-month freshness cycle. Inspection records are collected directly from the AZ Care Check platform via the underlying data API — structured inspection data including dates, inspector narratives, and deficiency counts. Each profile shows the inspection exit date and a direct link to the AZ Care Check source page for independent verification.",
+    a: "The ADHS ArcGIS directory is refreshed monthly. StarlynnCare re-ingests the directory on a 36-month freshness cycle. Inspection records are collected directly from the AZ Care Check platform via the underlying data API — structured inspection data including dates, inspector narratives, and deficiency counts. Each profile shows the inspection exit date and a direct link to the AZ Care Check source page.",
   },
 ];
 
@@ -283,7 +283,7 @@ export const MO_FAQS: FaqItem[] = [
   },
   {
     q: "How often is Missouri data updated?",
-    a: "The DHSS LTC Directory is refreshed when DHSS publishes updates to the public dataset. Inspection records were obtained via FOIA and cover 2018–2026 as of the initial ingest. Each profile shows source dates for independent verification.",
+    a: "The DHSS LTC Directory is refreshed when DHSS publishes updates to the public dataset. Inspection records were obtained via FOIA and cover 2018–2026 as of the initial ingest. Each profile shows source dates.",
   },
   {
     q: "What is an ALF** license in Missouri?",

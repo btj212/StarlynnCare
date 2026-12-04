@@ -26,14 +26,14 @@ export function GovernanceBar({ scope = "CA" }: GovernanceBarProps = {}) {
   const scopeLabel = SCOPE_LABELS[scope] ?? SCOPE_LABELS["CA"];
   return (
     <section
-      aria-label="Editorial independence statement"
+      aria-label="Inspection records"
       className="bg-clearing-footer py-2.5 text-[12px] tracking-[0.01em] text-paper md:py-2.5 md:text-[13px]"
     >
       <div className="mx-auto flex max-w-[1280px] flex-col gap-2.5 px-4 sm:px-6 md:flex-row md:items-center md:justify-between md:gap-6 md:px-[60px]">
         {/* Left badge */}
         <div className="flex shrink-0 items-center gap-2 font-[family-name:var(--font-sans)] text-[10px] font-semibold uppercase tracking-[0.14em] text-gold-soft md:text-[11px]">
           <span className="h-1.5 w-1.5 rounded-full bg-gold" aria-hidden />
-          Editorial Independence
+          Inspection records
         </div>
 
         {/* Statement */}

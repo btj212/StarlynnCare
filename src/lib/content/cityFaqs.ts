@@ -267,6 +267,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
   const stateCode = region.state.code;
 
   const s = getStateStrings(stateCode);
+  const byRecord =
+    "The By record control lists the fewest citations first. When the citation counts match, the home with more inspections on file comes first, then name. A home with no inspection on file is last.";
   // CA has a state-specific deeper version with RCFE/Medi-Cal framing; all other
   // states link to the universal /library/ checklist that translates across regulators.
   const resolvedTourUrl = canonicalFor(
@@ -344,10 +346,10 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
         : `How are memory care facilities in ${cityName} rated?`,
       a:
         stateCode === "CO"
-          ? `Profiles use the public inspection record, not a star rating. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. The list shows licensed homes with their state inspection records.`
+          ? `Profiles use the public inspection record, not a star rating. Assisted living severity is CDPHE Level A through E. Nursing-home severity is the CMS letter on the F-tag. ${byRecord}`
           : stateCode === "CA"
-            ? `StarlynnCare uses CDSS inspection data. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. The list shows licensed homes with their state inspection records.`
-            : `StarlynnCare uses state inspection data. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. The list shows licensed homes with their state inspection records.`,
+            ? `StarlynnCare uses CDSS inspection data. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a "limited history" label. ${byRecord}`
+            : `StarlynnCare uses state inspection data. Each profile shows ${s.deficiencyLabel} with dates, not a star rating. Facilities with too few inspections receive a "limited history" label rather than a misleading composite score. ${byRecord}`,
     },
     {
       q: s.medicaidQ(cityName),

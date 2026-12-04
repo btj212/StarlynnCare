@@ -118,8 +118,8 @@ export default function EditorialPolicyPage() {
             </p>
             <p>
               StarlynnCare indexes records produced by state and federal regulators in the course of statutory
-              inspections. The site does not solicit voluntary data submissions from facilities, accept paid
-              placement, or derive content from facility-side surveys.
+              inspections. The site does not solicit voluntary data submissions from facilities or derive
+              content from facility-side surveys.
             </p>
           </Section>
 

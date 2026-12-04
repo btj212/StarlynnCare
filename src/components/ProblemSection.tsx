@@ -8,8 +8,8 @@ const painPoints = [
   },
   {
     icon: "💰",
-    title: "Free services aren't free",
-    body: "Referral platforms earn $3,000–$7,000 per placement from facilities. The facilities with the most referrals are the ones paying the most.",
+    title: "A placement list is not the record",
+    body: "Ask who pays a placement service before you use its list. The inspection record is the state file, and each profile links to it.",
     accent: "#b7791f",
     accentBg: "#fffbeb",
   },
@@ -38,9 +38,8 @@ export default function ProblemSection() {
             <div className="space-y-4 text-base leading-[1.7] text-slate max-w-[480px]">
               <p>
                 When someone you love needs memory care, you face a choice no one
-                is prepared to make. Tours are staged. Ratings are snapshots. Free
-                referral services are paid by facilities, not you. And the clock is
-                almost always ticking.
+                is prepared to make. Tours are staged. Ratings are snapshots. And the
+                clock is almost always ticking.
               </p>
               <p>
                 Families describe being told: &ldquo;If you don&apos;t decide today, the

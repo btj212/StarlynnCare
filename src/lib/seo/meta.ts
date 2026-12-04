@@ -493,10 +493,10 @@ export function buildFacilityDescription(f: {
 }): string {
   if (f.inspectionRows != null && !hasAnyInspection(f.inspectionRows)) {
     const sentence = `${f.name} in ${f.city}, ${f.stateName}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
-    const full = `${sentence} View the home on StarlynnCare. No referral fees.`;
+    const full = `${sentence} View the home on StarlynnCare.`;
     return full.length >= MIN_DESC
       ? full
-      : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare. No referral fees.`;
+      : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
   const citations =
@@ -514,7 +514,7 @@ export function buildFacilityDescription(f: {
           earliestInspectionDate: f.earliestInspectionDate,
         });
   const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
-  const ctaSuffix = `View the full inspection record on StarlynnCare — no referral fees.`;
+  const ctaSuffix = `View the full inspection record on StarlynnCare.`;
   const reviewCta =
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
@@ -724,11 +724,11 @@ export function buildFacilityDirectAnswer(input: {
         }));
 
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
-    const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record} StarlynnCare does not take referral fees.`;
+    const empty = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}`;
     return wordCount(empty) < 40 ? `${empty} The license record is on this page.` : empty;
   }
 
-  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page; StarlynnCare does not take referral fees.`;
+  const base = `${input.name} is a ${noun} in ${input.city}, ${input.stateName}.${license}${beds} ${record}${inspected} Read the dated inspection record on this page.`;
   const words = wordCount(base);
   let body = base;
   if (words < 40) {
