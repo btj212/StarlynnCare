@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-04 — State hub headlines stopped at the first 1,000 homes
+
+**What went wrong:** `loadStateHubData` selected publishable facility ids with no `.order()` and no `.range()`. PostgREST returns 1,000 rows. California has 3,551 publishable homes, so `/california` counted inspections and severe deficiencies for about a thousand of them. The severe path then selected in-window inspection ids the same way. Several 200-home chunks have more than 1,000 visits in 24 months, so that count was short even inside a chunk. A failed chunk must stay a hub `fetchError`, not a sum of the chunks that succeeded.
+
+**What worked instead:** Page facility ids with `.order("id").range()`, count inspections with `{ count: "exact", head: true }` in chunks of 200, and page the in-window inspection ids the same way before the severity `>= 3` count. Do not add a SQL function for this. Both headlines use `headlineLookbackWindow`. An all-time inspection total next to a 24-month severe label was the wrong pair.
+
+**Source:** Read-only SQL on project `fwvrupjgwvvzqiutwwdg`, 2026-12-04. No database write.
+
+---
+
 ## 2026-12-03 — next/font/google failed a preview build, then the next build passed
 
 **What went wrong:** A preview build reported `next/font/google queries have exactly one entry` while loading Inter Tight on Next 16.2.6. Main's pull request 290 failed the same way on 16.2.6. Pull request 291 built on that same Next version. Upgrading Next was the wrong fix for an intermittent Google Fonts fetch.

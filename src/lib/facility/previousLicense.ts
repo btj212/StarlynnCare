@@ -1,5 +1,8 @@
+import { cooldownOpenNow, tripDbCooldown } from "@/lib/cache/failureCooldown";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+
+type PublicDb = NonNullable<ReturnType<typeof tryPublicSupabaseClient>>;
 
 export type PreviousLicense = {
   name: string;
@@ -7,6 +10,12 @@ export type PreviousLicense = {
   licenseStatus: string | null;
   /** Set only when the prior row is still a public profile. */
   href: string | null;
+};
+
+export type PreviousLicenseLoad = {
+  licenses: PreviousLicense[];
+  /** Set when the read failed. An empty `licenses` list is not "none found". */
+  degradedReason: string | null;
 };
 
 function normalizeStreet(value: string): string {
@@ -32,19 +41,27 @@ function isClosedStatus(status: string | null): boolean {
  * Other licenses at the same street + ZIP, including unpublished closed rows.
  * Display only. Does not merge records and does not write the database.
  */
-export async function loadPreviousLicensesAtAddress(input: {
-  id: string;
-  stateCode: string;
-  street: string | null;
-  zip: string | null;
-  stateSlug: string;
-}): Promise<PreviousLicense[]> {
+const EMPTY_LICENSES: PreviousLicenseLoad = { licenses: [], degradedReason: null };
+
+export async function loadPreviousLicensesAtAddress(
+  input: {
+    id: string;
+    stateCode: string;
+    street: string | null;
+    zip: string | null;
+    stateSlug: string;
+  },
+  db?: PublicDb | null,
+): Promise<PreviousLicenseLoad> {
   const street = input.street?.trim();
   const zip = input.zip?.trim().slice(0, 5);
-  if (!street || !zip) return [];
+  if (!street || !zip) return EMPTY_LICENSES;
+  if (cooldownOpenNow("profile")) {
+    return { licenses: [], degradedReason: "previous-license: database cooldown" };
+  }
 
-  const supabase = tryPublicSupabaseClient();
-  if (!supabase) return [];
+  const supabase = db === undefined ? tryPublicSupabaseClient() : db;
+  if (!supabase) return EMPTY_LICENSES;
 
   const { data, error } = await supabase
     .from("facilities")
@@ -54,10 +71,15 @@ export async function loadPreviousLicensesAtAddress(input: {
     .neq("id", input.id)
     .limit(25);
 
-  if (error || !data) return [];
+  if (error) {
+    console.error(`[previous-license] ${error.message}`);
+    tripDbCooldown(Date.now(), "profile");
+    return { licenses: [], degradedReason: `previous-license: ${error.message}` };
+  }
+  if (!data) return EMPTY_LICENSES;
 
   const needle = normalizeStreet(street);
-  if (!needle) return [];
+  if (!needle) return EMPTY_LICENSES;
 
   const out: PreviousLicense[] = [];
   for (const row of data as Array<{
@@ -82,5 +104,5 @@ export async function loadPreviousLicensesAtAddress(input: {
           : null,
     });
   }
-  return out;
+  return { licenses: out, degradedReason: null };
 }

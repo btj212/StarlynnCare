@@ -143,25 +143,30 @@ type DeficiencyHit = { inspection_id: string; code: string | null };
  * plus a link to the successor when this row is closed and that home is public.
  * Arizona only. Other states are not queried.
  */
-export async function loadAddressHistory(input: {
-  facilityId: string;
-  stateCode: string;
-  stateSlug: string;
-  licenseStatus: string | null;
-  licenseStatusDetail: string | null;
-}): Promise<AddressHistory> {
+type AddressDb = NonNullable<ReturnType<typeof tryPublicSupabaseClient>>;
+
+export async function loadAddressHistory(
+  input: {
+    facilityId: string;
+    stateCode: string;
+    stateSlug: string;
+    licenseStatus: string | null;
+    licenseStatusDetail: string | null;
+  },
+  db?: AddressDb | null,
+): Promise<AddressHistory> {
   if (input.stateCode.toUpperCase() !== "AZ") return EMPTY_HISTORY;
   if (cooldownOpenNow("profile")) {
     return { ...EMPTY_HISTORY, degradedReason: "address-history: database cooldown" };
   }
-  const supabase = tryPublicSupabaseClient();
+  const supabase = db === undefined ? tryPublicSupabaseClient() : db;
   if (!supabase) return EMPTY_HISTORY;
 
   const closed = (input.licenseStatus ?? "").trim().toUpperCase() === "CLOSED";
   const [previous, successor] = await Promise.all([
-    loadPredecessors(input.facilityId),
+    loadPredecessors(input.facilityId, supabase),
     closed
-      ? loadSuccessorLink(input.licenseStatusDetail, input.stateSlug)
+      ? loadSuccessorLink(input.licenseStatusDetail, input.stateSlug, supabase)
       : Promise.resolve({ value: null as AddressSuccessorLink | null, reason: null as string | null }),
   ]);
   const degradedReason = previous.reason ?? successor.reason;
@@ -177,9 +182,8 @@ export async function loadAddressHistory(input: {
 
 async function loadPredecessors(
   facilityId: string,
+  supabase: AddressDb,
 ): Promise<{ value: PreviousFacilityAtAddress[]; reason: string | null }> {
-  const supabase = tryPublicSupabaseClient();
-  if (!supabase) return { value: [], reason: null };
   const { data, error } = await supabase
     .from("facilities")
     .select(
@@ -197,7 +201,7 @@ async function loadPredecessors(
     .sort((a, b) => a.name.localeCompare(b.name));
   if (rows.length === 0) return { value: [], reason: null };
 
-  const inspections = await loadInspections(rows.map((row) => row.id));
+  const inspections = await loadInspections(rows.map((row) => row.id), supabase);
   if (inspections.reason) return { value: [], reason: inspections.reason };
   return {
     value: rows.map((row) => ({
@@ -217,10 +221,10 @@ async function loadPredecessors(
 
 async function loadInspections(
   facilityIds: string[],
+  supabase: AddressDb,
 ): Promise<{ value: Map<string, PreviousFacilityInspection[]>; reason: string | null }> {
-  const supabase = tryPublicSupabaseClient();
   const grouped = new Map<string, PreviousFacilityInspection[]>();
-  if (!supabase || facilityIds.length === 0) return { value: grouped, reason: null };
+  if (facilityIds.length === 0) return { value: grouped, reason: null };
 
   const today = todayIsoDate();
   const batches = await Promise.all(
@@ -288,11 +292,10 @@ async function loadInspections(
 async function loadSuccessorLink(
   detail: string | null,
   stateSlug: string,
+  supabase: AddressDb,
 ): Promise<{ value: AddressSuccessorLink | null; reason: string | null }> {
   const successorId = successorRowIdFromNote(detail);
   if (!successorId) return { value: null, reason: null };
-  const supabase = tryPublicSupabaseClient();
-  if (!supabase) return { value: null, reason: null };
   const { data, error } = await supabase
     .from("facilities")
     .select("name, slug, city_slug, publishable")

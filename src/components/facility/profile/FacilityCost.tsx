@@ -2,6 +2,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { DataFootnote } from "@/components/editorial/DataFootnote";
 import { formatCurrency, getStateCostBand } from "@/lib/content/stateCostBands";
 import { summarizeHomeCost, type CostRow, type PriceBand } from "@/lib/cost/costBand";
+import type { FacilityCostLoad } from "@/lib/cost/loadFacilityCosts";
 
 function formatBand(band: PriceBand): string {
   return `${formatCurrency(band.low)}\u2013${formatCurrency(band.high)}`;
@@ -24,14 +25,37 @@ export function FacilityCost({
   stateCode,
   stateName,
   memoryCare = false,
+  unavailable = false,
 }: {
-  rows: CostRow[];
+  /** An array, or the load result. A failed load is not "no price listed". */
+  rows: CostRow[] | FacilityCostLoad;
   stateCode: string;
   stateName: string;
   /** When false, do not quote the memory-care price band for this home. */
   memoryCare?: boolean;
+  /** The price read failed. Do not describe that as "no price listed". */
+  unavailable?: boolean;
 }) {
-  const cost = summarizeHomeCost(rows);
+  const list = Array.isArray(rows) ? rows : rows.rows;
+  const failed = unavailable || (!Array.isArray(rows) && rows.degradedReason != null);
+  if (failed) {
+    return (
+      <section id="cost" className="scroll-mt-36 border-b border-clearing-rule py-16 md:scroll-mt-28">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px]">
+          <SectionHead
+            label="Cost"
+            title={
+              <>
+                What it <em>costs.</em>
+              </>
+            }
+          />
+          <p className={prose}>Prices for this home could not be loaded.</p>
+        </div>
+      </section>
+    );
+  }
+  const cost = summarizeHomeCost(list);
   const state = getStateCostBand(stateCode);
 
   return (

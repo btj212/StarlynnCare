@@ -16,6 +16,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — State hub headlines page ids; they do not use a new SQL function
+
+**Decided:** `loadStateHubData` counts every publishable home in the state. The inspection headline and the severe headline share `headlineLookbackWindow`: `inspection_date` from 24 calendar months before now through today's UTC date. Severe is `deficiencies.severity >= 3` on a visit in that window. The inspection label is "State inspections in the last 24 months". Facility ids and in-window inspection ids are read with `.order("id").range()` because PostgREST stops at 1,000 rows. Counts use `{ count: "exact", head: true }` in chunks of 200. A failed page or chunk is a hub `fetchError` and the total is not a partial sum. California on 2026-12-04 is 3,551 publishable homes, 17,063 inspections in the window, and 3,792 severe deficiencies in the same window. Visits on or before that day with no start date are 35,033, and that is not the headline.
+
+**Rejected:** A new count RPC, view, or migration. Using `count_serious_deficiencies`, which is Type A or severity >= 3 with no end date. Treating the first 1,000 facility ids as the state. Summing the chunks that succeeded after one chunk failed.
+
+**Source:** Read-only SQL on project `fwvrupjgwvvzqiutwwdg`. No database write.
+
+---
+
 ## 2026-12-04 — Penn Highlands Jefferson Manor is a personal care home page, not an immediate-jeopardy ranking
 
 **Decided:** `/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy` keeps that URL. Its title, H1, meta title, share image, and card title are exactly "Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records". The body is one sentence: the page covers the PA DHS personal care home, license 40624, and a separate nursing home with the same name on that campus is licensed by PA DOH and is not covered here. The only record link is the DHS report list for id 40624. The page shows no finding count, no bed count, no license status, and no data-as-of date. The Chester and Montgomery page keeps its URL and is an index of those two county pages and their facility lists, with no severity ranking. `PA_DATA_AS_OF` is not used on either page because the existing loaders do not return each home's newest inspection date. The banned-copy guard rejects "immediate jeopardy" on `src/app/pennsylvania/insights` and on the reused hub, registry, llms, and thumbnail strings. It is not sitewide yet.

@@ -502,6 +502,8 @@ const preExistingNoindex = new Set([
   "src/app/admin/layout.tsx",
   "src/app/[state]/[city]/[facility]/confirm/page.tsx",
   "src/app/[state]/[city]/[facility]/inspections/page.tsx",
+  // Degraded profiles and hubs are noindex here. The pages call this helper.
+  "src/lib/facility/recordAvailability.ts",
   "src/app/watch/area/unsubscribe/[token]/page.tsx",
   "src/app/watch/billing/[token]/page.tsx",
   "src/app/watch/paid/success/page.tsx",

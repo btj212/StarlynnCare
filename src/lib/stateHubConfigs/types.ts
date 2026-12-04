@@ -100,7 +100,7 @@ export function buildStateStatItems(
     },
     {
       n: stats.inspections > 0 ? stats.inspections.toLocaleString() : "0",
-      label: "State inspection reports, parsed and dated",
+      label: "State inspections in the last 24 months",
       src: inspectionSrc,
       delta: config.inspectionDelta ?? "Updated regularly",
     },

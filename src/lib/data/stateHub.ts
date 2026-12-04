@@ -12,9 +12,22 @@ import {
 import type { CareCategory } from "@/lib/types";
 import { stateFromCode } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
+import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
 
 /** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
 export const SAMPLE_CARD_ROTATION_COUNT = 10;
+
+/**
+ * One window for both state-hub headlines. Inspections and severe
+ * deficiencies use these same two dates, so the labels cannot drift.
+ * `cutoff` is 24 calendar months before `now`; `today` is that instant's UTC date.
+ */
+export function headlineLookbackWindow(now: Date): { cutoff: string; today: string } {
+  const today = todayIsoDate(now);
+  const cutoffDate = new Date(now.getTime());
+  cutoffDate.setMonth(cutoffDate.getMonth() - 24);
+  return { cutoff: cutoffDate.toISOString().slice(0, 10), today };
+}
 
 type PublishableCityRow = {
   id: string;
@@ -173,6 +186,154 @@ function stateHubFromCooldown(stateCode: string, fallback: StateHubData): StateH
 /** Legacy alias — CaliforniaStateHubData is identical to StateHubData. */
 export type CaliforniaStateHubData = StateHubData;
 
+type HeadlineClient = NonNullable<ReturnType<typeof tryPublicSupabaseClient>>;
+
+/** PostgREST `.in()` lists stay short enough for the request URL. */
+const HEADLINE_ID_CHUNK = 200;
+
+export type StateHeadlineCounts = {
+  facilityIds: string[];
+  facilities: number;
+  inspections: number;
+  severeCitations: number;
+  /**
+   * A page or a chunk failed. The numbers above are not a total:
+   * callers must not add a successful chunk to a failed one.
+   */
+  error: string | null;
+};
+
+function chunkList<T>(arr: T[], size: number): T[][] {
+  const out: T[][] = [];
+  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
+  return out;
+}
+
+/**
+ * Every publishable id in the state. An unpaged select stops at PostgREST's
+ * 1,000-row cap, which is why a California headline counted about 1,000 homes.
+ * A failed page returns no ids, so a short page is not treated as the full set.
+ */
+export async function pagePublishableFacilityIds(
+  supabase: HeadlineClient,
+  stateCode: string,
+): Promise<{ ids: string[]; error: string | null }> {
+  const ids: string[] = [];
+  for (let from = 0; ; from += POSTGREST_PAGE) {
+    const { data, error } = await supabase
+      .from("facilities")
+      .select("id")
+      .eq("state_code", stateCode)
+      .eq("publishable", true)
+      .order("id", { ascending: true })
+      .range(from, from + POSTGREST_PAGE - 1);
+    if (error) return { ids: [], error: error.message };
+    const page = ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
+    ids.push(...page);
+    if (page.length < POSTGREST_PAGE) return { ids, error: null };
+  }
+}
+
+async function pageWindowInspectionIds(
+  supabase: HeadlineClient,
+  facilityIds: string[],
+  cutoff: string,
+  today: string,
+): Promise<{ ids: string[]; error: string | null }> {
+  const ids: string[] = [];
+  for (let from = 0; ; from += POSTGREST_PAGE) {
+    const { data, error } = await supabase
+      .from("inspections")
+      .select("id")
+      .in("facility_id", facilityIds)
+      .gte("inspection_date", cutoff)
+      .lte("inspection_date", today)
+      .order("id", { ascending: true })
+      .range(from, from + POSTGREST_PAGE - 1);
+    if (error) return { ids: [], error: error.message };
+    const page = ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
+    ids.push(...page);
+    if (page.length < POSTGREST_PAGE) return { ids, error: null };
+  }
+}
+
+/**
+ * Headline inspection and severe-deficiency totals for one state.
+ *
+ * Inspections are visits on publishable homes inside `headlineLookbackWindow`.
+ * Severe is a deficiency with `severity >= 3` on a visit in that same window.
+ * Both counts page past the 1,000-row cap. A failed chunk sets `error` and
+ * does not return a partial sum.
+ */
+export async function loadStateHeadlineCounts(
+  supabase: HeadlineClient,
+  stateCode: string,
+  now: Date = new Date(),
+): Promise<StateHeadlineCounts> {
+  const blank: StateHeadlineCounts = {
+    facilityIds: [],
+    facilities: 0,
+    inspections: 0,
+    severeCitations: 0,
+    error: null,
+  };
+
+  const facRes = await supabase
+    .from("facilities")
+    .select("id", { count: "exact", head: true })
+    .eq("publishable", true)
+    .eq("state_code", stateCode);
+  if (facRes.error) return { ...blank, error: facRes.error.message };
+  const facilities = facRes.count ?? 0;
+
+  const idPage = await pagePublishableFacilityIds(supabase, stateCode);
+  if (idPage.error) return { ...blank, facilities, error: idPage.error };
+  const facilityIds = idPage.ids;
+  if (facilityIds.length === 0) return { ...blank, facilities };
+
+  const { cutoff, today } = headlineLookbackWindow(now);
+  const chunks = chunkList(facilityIds, HEADLINE_ID_CHUNK);
+  const inspCounts = await Promise.all(
+    chunks.map(async (ids) => {
+      const row = await supabase
+        .from("inspections")
+        .select("id", { count: "exact", head: true })
+        .in("facility_id", ids)
+        .gte("inspection_date", cutoff)
+        .lte("inspection_date", today);
+      return { count: row.count ?? 0, error: row.error?.message ?? null };
+    }),
+  );
+  const inspError = inspCounts.find((row) => row.error)?.error ?? null;
+  if (inspError) return { ...blank, facilities, error: inspError };
+  const inspections = inspCounts.reduce((sum, row) => sum + row.count, 0);
+
+  const windowPages = await Promise.all(
+    chunks.map((ids) => pageWindowInspectionIds(supabase, ids, cutoff, today)),
+  );
+  const windowError = windowPages.find((row) => row.error)?.error ?? null;
+  if (windowError) return { ...blank, facilities, error: windowError };
+  const windowIds = windowPages.flatMap((row) => row.ids);
+  if (windowIds.length === 0) {
+    return { facilityIds, facilities, inspections, severeCitations: 0, error: null };
+  }
+
+  const sevCounts = await Promise.all(
+    chunkList(windowIds, HEADLINE_ID_CHUNK).map(async (ids) => {
+      const row = await supabase
+        .from("deficiencies")
+        .select("id", { count: "exact", head: true })
+        .in("inspection_id", ids)
+        .gte("severity", 3);
+      return { count: row.count ?? 0, error: row.error?.message ?? null };
+    }),
+  );
+  const sevError = sevCounts.find((row) => row.error)?.error ?? null;
+  if (sevError) return { ...blank, facilities, error: sevError };
+  const severeCitations = sevCounts.reduce((sum, row) => sum + row.count, 0);
+  return { facilityIds, facilities, inspections, severeCitations, error: null };
+}
+
 /**
  * Loads homepage / California rich-hub data.
  * Mirrors legacy `loadHomeData` in `src/app/page.tsx` — global stats + CA county rollups + global city leaderboard + recent reviews.
@@ -222,17 +383,13 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
   const firstCreated = firstRes.data?.created_at as string | null;
   const firstPublishedAt = firstCreated ? new Date(firstCreated).toISOString() : null;
 
-  const { data: idRows, error: idError } = await supabase
-    .from("facilities")
-    .select("id")
-    .eq("publishable", true)
-    .eq("state_code", "CA");
-  if (idError) {
-    console.error(`[state hub] facility id query failed: ${idError.message}`);
-    return rememberStateHub("CA", { ...fallback, fetchError: idError.message });
+  const idPage = await pagePublishableFacilityIds(supabase, "CA");
+  if (idPage.error) {
+    console.error(`[state hub] facility id query failed: ${idPage.error}`);
+    return rememberStateHub("CA", { ...fallback, fetchError: idPage.error });
   }
 
-  const allIds = (idRows ?? []).map((r: { id: string }) => r.id);
+  const allIds = idPage.ids;
   const hourSeed = Math.floor(Date.now() / 3600000);
   const pickedIds = seededShuffle(allIds, hourSeed).slice(0, SAMPLE_CARD_ROTATION_COUNT);
 
@@ -355,111 +512,30 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
-  const [facRes, refreshRes, firstRes, idRes] = await Promise.all([
-    supabase.from("facilities").select("id", { count: "exact", head: true }).eq("publishable", true).eq("state_code", stateCode),
+  const [headline, refreshRes, firstRes] = await Promise.all([
+    loadStateHeadlineCounts(supabase, stateCode),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", stateCode).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", stateCode).order("created_at", { ascending: true }).limit(1).maybeSingle(),
-    supabase.from("facilities").select("id").eq("publishable", true).eq("state_code", stateCode),
   ]);
 
   const countError =
-    facRes.error?.message ??
+    headline.error ??
     refreshRes.error?.message ??
     firstRes.error?.message ??
-    idRes.error?.message ??
     null;
   if (countError) {
     console.error(`[state hub] count query failed: ${countError}`);
     return rememberStateHub(stateCode, { ...fallback, fetchError: countError });
   }
 
-  const facilityCount = facRes.count ?? 0;
+  const facilityCount = headline.facilities;
+  const inspCount = headline.inspections;
+  const sevCount = headline.severeCitations;
   const lastUpdated = refreshRes.data?.updated_at as string | null;
   const lastRefreshed = lastUpdated ? new Date(lastUpdated).toISOString().split("T")[0] : null;
   const firstCreated = firstRes.data?.created_at as string | null;
   const firstPublishedAt = firstCreated ? new Date(firstCreated).toISOString() : null;
-
-  const idRows = idRes.data ?? [];
-  const allIds = idRows.map((r: { id: string }) => r.id);
-
-  // Chunk helper — PostgREST .in() is URL-encoded; batching avoids length limits
-  // when a state has many facilities (e.g. AZ with 1,900+).
-  function chunk<T>(arr: T[], size: number): T[][] {
-    const out: T[][] = [];
-    for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-    return out;
-  }
-
-  // Fetch inspection count scoped to this state's facilities
-  let inspCount = 0;
-  let sevCount = 0;
-  if (allIds.length > 0) {
-    const ID_BATCH = 200;
-    const idChunks = chunk(allIds, ID_BATCH);
-
-    const inspCounts = await Promise.all(
-      idChunks.map((ids) =>
-        supabase
-          .from("inspections")
-          .select("id", { count: "exact", head: true })
-          .in("facility_id", ids)
-          .lte("inspection_date", todayIsoDate())
-          .then((r) => ({ count: r.count ?? 0, error: r.error?.message ?? null }))
-      )
-    );
-    const inspError = inspCounts.find((row) => row.error)?.error ?? null;
-    if (inspError) {
-      console.error(`[state hub] inspection count failed: ${inspError}`);
-      return rememberStateHub(stateCode, { ...fallback, fetchError: inspError });
-    }
-    inspCount = inspCounts.reduce((s, n) => s + n.count, 0);
-
-    // Severe deficiencies in last 24 months, chunked the same way
-    const cutoffDate = new Date();
-    cutoffDate.setMonth(cutoffDate.getMonth() - 24);
-    const cutoff = cutoffDate.toISOString().split("T")[0];
-
-    const inspIdArrays = await Promise.all(
-      idChunks.map((ids) =>
-        supabase
-          .from("inspections")
-          .select("id")
-          .in("facility_id", ids)
-          .gte("inspection_date", cutoff)
-          .lte("inspection_date", todayIsoDate())
-          .then((r) => ({
-            ids: r.error ? [] : (r.data ?? []).map((row: { id: string }) => row.id),
-            error: r.error?.message ?? null,
-          }))
-      )
-    );
-    const inspIdError = inspIdArrays.find((row) => row.error)?.error ?? null;
-    if (inspIdError) {
-      console.error(`[state hub] inspection id query failed: ${inspIdError}`);
-      return rememberStateHub(stateCode, { ...fallback, fetchError: inspIdError });
-    }
-    const inspIds = inspIdArrays.flatMap((row) => row.ids);
-
-    if (inspIds.length > 0) {
-      const inspIdChunks = chunk(inspIds, ID_BATCH);
-      const sevCounts = await Promise.all(
-        inspIdChunks.map((ids) =>
-          supabase
-            .from("deficiencies")
-            .select("id", { count: "exact", head: true })
-            .in("inspection_id", ids)
-            .gte("severity", 3)
-            .then((r) => ({ count: r.count ?? 0, error: r.error?.message ?? null }))
-        )
-      );
-      const sevError = sevCounts.find((row) => row.error)?.error ?? null;
-      if (sevError) {
-        console.error(`[state hub] severe citation count failed: ${sevError}`);
-        return rememberStateHub(stateCode, { ...fallback, fetchError: sevError });
-      }
-      sevCount = sevCounts.reduce((s, n) => s + n.count, 0);
-    }
-  }
+  const allIds = headline.facilityIds;
 
   const hourSeed = Math.floor(Date.now() / 3600000);
   const pickedIds = seededShuffle(allIds, hourSeed).slice(0, SAMPLE_CARD_ROTATION_COUNT);
