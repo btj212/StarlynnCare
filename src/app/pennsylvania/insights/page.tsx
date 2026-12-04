@@ -25,8 +25,8 @@ const DESC =
 const STORIES = [
   {
     slug: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy",
-    title: "A 48-bed rural PA home holds the state's highest immediate-jeopardy count",
-    desc: "Penn Highlands Jefferson Manor in rural Brookville, Jefferson County recorded 21 immediate-jeopardy findings — more than any other memory care facility in Pennsylvania.",
+    title: "Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings",
+    desc: "Penn Highlands Jefferson Manor in Brookville, Jefferson County: 21 immediate-jeopardy findings on a 48-bed personal care home. PA DHS OLTL inspection record, data as of 2026-06-07.",
     eyebrow: "Immediate jeopardy · Story A",
     image: {
       src: "/illustrations/pa-insights/rural-care-home-dusk-isolation.png",
@@ -35,8 +35,8 @@ const STORIES = [
   },
   {
     slug: "/pennsylvania/insights/philadelphia-suburbs-worst-records",
-    title: "Philadelphia's affluent suburbs have some of PA's worst memory care records",
-    desc: "Chester and Montgomery counties, home to some of Pennsylvania's wealthiest ZIP codes, are among the counties with the highest deficiencies per facility — with collar-county IJ rates outpacing Pittsburgh metro.",
+    title: "Chester and Montgomery county inspection records",
+    desc: "Deficiency and immediate-jeopardy counts for Chester and Montgomery counties, from PA DHS OLTL, next to other Pennsylvania counties with 5 or more licensed facilities.",
     eyebrow: "County comparison · Story B",
     image: {
       src: "/illustrations/pa-insights/affluent-suburban-residence-empty.png",

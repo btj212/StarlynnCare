@@ -25,11 +25,10 @@ const PAGE_PATH =
   "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const HEADLINE =
-  "A 48-bed rural PA home holds the state's highest immediate-jeopardy count";
+  "Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings";
 const TITLE =
-  "A 48-bed rural PA home holds PA's highest immediate-jeopardy count — 21 IJ findings";
-const DESC =
-  "Penn Highlands Jefferson Manor in rural Brookville, Jefferson County recorded 21 immediate-jeopardy findings in its PA DHS OLTL inspection history — more than any other licensed memory care facility in Pennsylvania.";
+  "Penn Highlands Jefferson Manor in Brookville: 21 immediate-jeopardy findings";
+const DESC = `Penn Highlands Jefferson Manor in Brookville, Jefferson County: 21 immediate-jeopardy findings on a 48-bed personal care home. PA DHS OLTL inspection record. Data as of ${PA_DATA_AS_OF}.`;
 const DATE_PUBLISHED = "2026-06-07";
 
 const FAQ_PAIRS = [
@@ -42,12 +41,12 @@ const FAQ_PAIRS = [
     a: "Penn Highlands Jefferson Manor P.C. in Brookville, Jefferson County holds an active PA DHS license as of this analysis. Individual facility profiles on StarlynnCare display the current license status and full inspection history. Families should verify current operating status and any enforcement actions directly on the PA DHS Human Services Provider Directory before making a decision.",
   },
   {
-    q: "Why do small rural facilities sometimes have high immediate-jeopardy counts?",
-    a: "A high IJ count can accumulate from a single period of serious staffing problems, from repeated complaint-triggered inspections, or from a long license history with multiple routine survey cycles. The citation codes matter: IJ findings in medication management, abuse prevention, and supervision of cognitively impaired residents represent different risk profiles. The StarlynnCare profile shows which regulation sections were cited and in which inspection year — that timeline tells you whether the problems are historical or recent.",
+    q: "What does a count of 21 immediate-jeopardy findings show?",
+    a: "A count of 21 can come from one period of serious staffing problems, from complaint-triggered inspections, or from several routine survey cycles. The citation codes matter: IJ findings in medication management, abuse prevention, and supervision of cognitively impaired residents are different kinds of findings. The profile lists the regulation section and the inspection year for each one.",
   },
   {
-    q: "How does this compare to the Pennsylvania state average?",
-    a: "Among the 354 publishable PA memory care facilities in the StarlynnCare dataset, the median IJ count is significantly lower than 21. Raw IJ-count comparisons favor facilities with shorter license histories or fewer inspection cycles. The county hub pages on StarlynnCare show how a facility's IJ count compares with its county peers — a more useful comparison than a statewide total that does not control for license age.",
+    q: "Does a count of 21 adjust for the length of the license?",
+    a: "No. A raw count of 21 does not adjust for how long the home has been licensed or how many inspection cycles it has had. The county pages list each home's immediate-jeopardy count from the same PA DHS records.",
   },
 ];
 
@@ -136,13 +135,13 @@ export default async function StoryAPage() {
           <ul className="list-disc pl-5 space-y-2.5">
             <li>
               <strong className="font-medium text-ink">Penn Highlands Jefferson Manor</strong> in
-              Brookville, Jefferson County holds 21 immediate-jeopardy findings — the highest
-              IJ count of any publishable PA memory care facility in the StarlynnCare dataset.
+              Brookville, Jefferson County: 21 immediate-jeopardy findings in the PA DHS
+              records on this page. Data as of {PA_DATA_AS_OF}.
             </li>
             <li>
-              At <strong className="font-medium text-ink">48 beds</strong>, it is among
-              Pennsylvania&apos;s smaller licensed facilities — demonstrating that immediate-jeopardy
-              risk does not track facility size.
+              It is a <strong className="font-medium text-ink">48-bed</strong> licensed personal
+              care home. The immediate-jeopardy count on this page is the published count for
+              that home.
             </li>
             <li>
               IJ findings are the most severe citation level PA DHS OLTL issues. An IJ means

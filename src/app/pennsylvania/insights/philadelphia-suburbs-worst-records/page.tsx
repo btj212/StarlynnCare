@@ -22,12 +22,9 @@ export const revalidate = 3600;
 
 const PAGE_PATH = "/pennsylvania/insights/philadelphia-suburbs-worst-records";
 const canonicalUrl = canonicalFor(PAGE_PATH);
-const HEADLINE =
-  "Philadelphia's affluent suburbs have some of PA's worst memory care records";
-const TITLE =
-  "Philadelphia suburbs lead PA in memory care deficiencies per facility — inspection data analysis";
-const DESC =
-  "Chester and Montgomery counties — among Pennsylvania's wealthiest — are among the five Pennsylvania counties with the highest memory care deficiencies per facility. Chester County's 26 facilities average 80 deficiencies each, and outpace Pittsburgh's Allegheny County on IJ findings per facility despite having 40% fewer homes.";
+const HEADLINE = "Chester and Montgomery county inspection records";
+const TITLE = "Chester and Montgomery county inspection records";
+const DESC = `Deficiency and immediate-jeopardy counts for Pennsylvania counties with 5 or more licensed facilities, from PA DHS OLTL. Data as of ${PA_DATA_AS_OF}.`;
 const DATE_PUBLISHED = "2026-06-07";
 
 /** Collar counties around Philadelphia — accented in the chart. */
@@ -35,20 +32,20 @@ const COLLAR_COUNTIES = new Set(["Chester", "Montgomery", "Bucks", "Delaware"]);
 
 const FAQ_PAIRS = [
   {
-    q: "Which Pennsylvania counties have the most memory care deficiencies per facility?",
-    a: "Based on PA DHS OLTL inspection records through mid-2026, Philadelphia (87.6 deficiencies/facility), Chester (80.1), Lackawanna (75.6), Delaware (75.4), and Montgomery (75.4) counties have the highest rates among counties with 5 or more publishable memory care facilities. Note that Philadelphia's rate is based on only 7 facilities — a small sample that inflates the average — while Chester and Montgomery represent much larger samples of 26 and 48 facilities, respectively.",
+    q: "What does this page show?",
+    a: `County deficiency counts and immediate-jeopardy counts from PA DHS OLTL, for counties with 5 or more licensed facilities. The chart uses the published counts. Data as of ${PA_DATA_AS_OF}.`,
   },
   {
-    q: "Why are deficiency rates high in wealthy suburban counties?",
-    a: "A few structural factors contribute. Chester and Montgomery counties have high concentrations of large-capacity facilities — larger facilities accumulate more total deficiency findings across inspection cycles. Wealthier suburban markets attract more facility investment, which increases the number of inspection targets. PA DHS OLTL also responds to family complaints; more engaged families means more complaint-triggered inspections on top of routine surveys. None of that cancels the finding. The per-facility rate controls for facility count, and Chester still outpaces Allegheny on IJ findings per facility.",
+    q: "Why show a per-facility count?",
+    a: "A county total grows with the number of facilities. The chart uses deficiencies per facility so a county with more homes is not shown as a raw total alone. Each home's inspection record is the source for the findings at that address.",
   },
   {
-    q: "How does Allegheny County (Pittsburgh) compare to the Philadelphia collar counties?",
-    a: "Allegheny County has 44 publishable memory care facilities and 136 total immediate-jeopardy findings in the PA DHS records we hold since 2002. Chester County has 26 facilities and 109 IJ findings — roughly 40% fewer facilities, but accumulating IJ findings at a rate of 4.2 per facility versus Allegheny's 3.1 per facility. This means Chester County's facilities collectively have a higher per-facility IJ rate than Pittsburgh-area facilities, despite being a smaller and wealthier suburban market.",
+    q: "How do Chester County and Allegheny County appear?",
+    a: "Each county's facility count, deficiency count, and immediate-jeopardy count come from the PA DHS records loaded on this page. The figures are those published counts.",
   },
   {
-    q: "What is a 'collar county' in the context of Pennsylvania memory care?",
-    a: "The collar counties — Chester, Montgomery, Bucks, and Delaware — are the four counties that border Philadelphia County. They are part of the greater Philadelphia metropolitan area and among the highest-income counties in Pennsylvania. For memory care, they represent a densely competitive market with many large facilities, which may partially explain their higher aggregate deficiency counts.",
+    q: "What is a collar county on this page?",
+    a: "The collar counties — Chester, Montgomery, Bucks, and Delaware — are the four counties that border Philadelphia County. The chart highlights them so those four can be read next to the other counties in the same list.",
   },
 ];
 
@@ -74,7 +71,6 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function StoryBPage() {
   const countyStats = await loadCountyDeficiencyStats();
 
-  // Show top 10 counties for the chart
   const chartCounties = countyStats.slice(0, 10);
 
   const jsonLd = [
@@ -98,12 +94,10 @@ export default async function StoryBPage() {
   const chester = countyStats.find((c) => c.county === "Chester");
   const montgomery = countyStats.find((c) => c.county === "Montgomery");
 
-  const chesterIjPerFac = chester
-    ? (chester.ijTotal / chester.facilities).toFixed(1)
-    : "4.2";
-  const alleghenyIjPerFac = allegheny
-    ? (allegheny.ijTotal / allegheny.facilities).toFixed(1)
-    : "3.1";
+  const perFacility = (row: { ijTotal: number; facilities: number } | undefined) =>
+    row && row.facilities > 0 ? (row.ijTotal / row.facilities).toFixed(1) : null;
+  const chesterIjPerFac = perFacility(chester);
+  const alleghenyIjPerFac = perFacility(allegheny);
 
   return (
     <>
@@ -149,36 +143,37 @@ export default async function StoryBPage() {
             The short version
           </p>
           <ul className="list-disc pl-5 space-y-2.5">
+            {chester ? (
+              <li>
+                Chester County: {chester.facilities} licensed facilities,{" "}
+                <strong className="font-medium text-ink">
+                  {chester.defPerFacility} deficiencies per facility
+                </strong>
+                {chesterIjPerFac ? `, ${chester.ijTotal} immediate-jeopardy findings (${chesterIjPerFac} per facility)` : ""}.
+              </li>
+            ) : null}
+            {montgomery ? (
+              <li>
+                Montgomery County: {montgomery.facilities} licensed facilities, {montgomery.defPerFacility} deficiencies per facility.
+              </li>
+            ) : null}
+            {allegheny && alleghenyIjPerFac ? (
+              <li>
+                Allegheny County: {allegheny.facilities} licensed facilities, {allegheny.ijTotal} immediate-jeopardy findings ({alleghenyIjPerFac} per facility).
+              </li>
+            ) : null}
             <li>
-              Chester County ({chester?.facilities ?? 26} facilities) and Montgomery County (
-              {montgomery?.facilities ?? 48} facilities) are among the five Pennsylvania
-              counties with the highest deficiencies per facility.
-            </li>
-            <li>
-              Chester County averages{" "}
-              <strong className="font-medium text-ink">
-                {chester?.defPerFacility ?? "80.1"} deficiencies per facility
-              </strong>{" "}
-              — second statewide among counties with 5+ facilities.
-            </li>
-            <li>
-              Chester County&apos;s {chester?.facilities ?? 26} facilities accumulate IJ findings
-              at a higher per-facility rate ({chesterIjPerFac}/facility) than Allegheny County
-              (Pittsburgh metro), which has {allegheny?.facilities ?? 44} facilities at{" "}
-              {alleghenyIjPerFac}/facility.
-            </li>
-            <li>
-              Wealth and suburban location do not predict safer memory care. Individual facility
-              records — not county averages — should drive family decisions.
+              The chart lists counties with 5 or more licensed facilities. Read each home&apos;s inspection record for the findings at that address.
             </li>
           </ul>
         </aside>
 
-        {/* Pull stat */}
-        <PullStat
-          stat={`Chester County, PA: ${chester?.defPerFacility ?? 80.1} deficiencies per memory care facility — second-highest rate in the state.`}
-          context={`Based on ${chester?.facilities ?? 26} publishable PA DHS-licensed facilities · ${PA_DATA_SOURCE} · data as of ${PA_DATA_AS_OF}`}
-        />
+        {chester ? (
+          <PullStat
+            stat={`Chester County, PA: ${chester.defPerFacility} deficiencies per facility across ${chester.facilities} licensed facilities.`}
+            context={`${PA_DATA_SOURCE} · data as of ${PA_DATA_AS_OF}`}
+          />
+        ) : null}
 
         {/* Chart */}
         <section aria-labelledby="chart-b-heading" className="my-10">
@@ -190,7 +185,7 @@ export default async function StoryBPage() {
           </h2>
           <div className="rounded-lg border border-paper-rule bg-paper-2 p-4 sm:p-6 overflow-x-auto">
             <BarChartSSR
-              title="Deficiencies per facility — top PA counties"
+              title="Deficiencies per facility — 10 PA counties with 5 or more facilities"
               description="Vertical bar chart showing deficiencies per facility for 10 Pennsylvania counties with 5 or more facilities, with Philadelphia collar counties highlighted."
               data={chartCounties.map((c) => ({
                 label: c.county,
@@ -216,31 +211,30 @@ export default async function StoryBPage() {
         </section>
 
         <h2 className="font-[family-name:var(--font-display)] font-normal text-[clamp(22px,3vw,32px)] leading-[1.1] tracking-[-0.01em] text-ink mt-16 mb-5">
-          Chester County vs. Allegheny County: a telling comparison
+          Chester County and Allegheny County
         </h2>
         <div className="text-[16.5px] leading-[1.75] text-ink-2 max-w-[72ch] space-y-5">
+          {allegheny && alleghenyIjPerFac ? (
+            <p>
+              Allegheny County has{" "}
+              <strong className="font-medium text-ink">
+                {allegheny.facilities} licensed facilities
+              </strong>{" "}
+              and{" "}
+              <strong className="font-medium text-ink">
+                {allegheny.ijTotal} immediate-jeopardy findings
+              </strong>{" "}
+              in the PA DHS records we hold since 2002 — {alleghenyIjPerFac} per facility.
+            </p>
+          ) : null}
+          {chester && chesterIjPerFac ? (
+            <p>
+              Chester County has {chester.facilities} licensed facilities and {chester.ijTotal} immediate-jeopardy findings:{" "}
+              <strong className="font-medium text-ink">{chesterIjPerFac} per facility</strong>.
+            </p>
+          ) : null}
           <p>
-            Allegheny County (Pittsburgh) has{" "}
-            <strong className="font-medium text-ink">
-              {allegheny?.facilities ?? 44} publishable memory care facilities
-            </strong>{" "}
-            and{" "}
-            <strong className="font-medium text-ink">
-              {allegheny?.ijTotal ?? 136} total immediate-jeopardy findings
-            </strong>{" "}
-            in the PA DHS records we hold since 2002 — {alleghenyIjPerFac} IJ findings per facility.
-          </p>
-          <p>
-            Chester County, with {chester?.facilities ?? 26} facilities — roughly 40% fewer than
-            Allegheny — has accumulated {chester?.ijTotal ?? 109} IJ findings:{" "}
-            <strong className="font-medium text-ink">{chesterIjPerFac} per facility</strong>.
-            Chester has a higher per-facility IJ rate than Pennsylvania&apos;s largest urban county
-            despite operating in one of the state&apos;s wealthiest markets.
-          </p>
-          <p>
-            The relationship between price and inspection record does not run in the direction
-            families typically assume. Several Chester County facilities have strong records;
-            several have the worst in the state. Read each home&apos;s inspection record, not the zip code.
+            Read each home&apos;s inspection record. A county figure is the published count for that county, not a description of every home in it.
           </p>
           <DataFootnote
             source={`${PA_DATA_SOURCE} · ${PA_DATA_WINDOW}`}
@@ -253,14 +247,10 @@ export default async function StoryBPage() {
         </h2>
         <div className="text-[16.5px] leading-[1.75] text-ink-2 max-w-[72ch] space-y-5">
           <p>
-            County averages locate you in the right search area, but the within-county variance is
-            large. Chester County contains facilities with 0 IJ findings and facilities with 10+.
-            The aggregate rate flags that the county warrants scrutiny — it doesn&apos;t identify
-            which facilities to avoid or which to trust.
+            A county count is one number for many homes. The inspection record for a single home is on that home&apos;s page.
           </p>
           <p>
-            Suburb and price point are poor proxies for inspection quality. The data is public,
-            free, and sortable on every county hub and facility profile on StarlynnCare.
+            The counts on this page come from PA DHS OLTL. County hub pages and facility profiles use the same records.
           </p>
         </div>
 

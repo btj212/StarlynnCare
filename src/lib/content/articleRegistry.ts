@@ -276,16 +276,16 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   // Pennsylvania insights — data analysis stories
   {
     slug: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy",
-    title: "A 48-bed rural PA home holds the state's highest immediate-jeopardy count",
-    desc: "Penn Highlands Jefferson Manor in rural Brookville recorded 21 immediate-jeopardy findings — more than any other licensed memory care facility in Pennsylvania.",
+    title: "Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings",
+    desc: "Penn Highlands Jefferson Manor in Brookville, Jefferson County: 21 immediate-jeopardy findings on a 48-bed personal care home. PA DHS OLTL inspection record, data as of 2026-06-07.",
     states: ["PA"],
     tags: ["data", "inspection"],
     live: true,
   },
   {
     slug: "/pennsylvania/insights/philadelphia-suburbs-worst-records",
-    title: "Philadelphia's affluent suburbs have some of PA's worst memory care records",
-    desc: "Chester and Montgomery counties are among the Pennsylvania counties with the highest deficiencies per facility. Chester County's 26 facilities average 80 deficiencies each.",
+    title: "Chester and Montgomery county inspection records",
+    desc: "Deficiency and immediate-jeopardy counts for Chester and Montgomery counties, from PA DHS OLTL, next to other Pennsylvania counties with 5 or more licensed facilities.",
     states: ["PA"],
     tags: ["data", "inspection"],
     live: true,

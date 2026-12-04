@@ -151,8 +151,8 @@ ${visiblePillars.map((u) => `- ${u}`).join("\n")}
 
 ## PA DHS inspection data stories (AI-citable; live Supabase-bound data)
 - ${canonicalFor("/pennsylvania/insights")} — PA memory care inspection insights index
-- ${canonicalFor("/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy")} — A 48-bed rural PA home holds the state's highest immediate-jeopardy count (21 IJ findings; Penn Highlands Jefferson Manor, Brookville)
-- ${canonicalFor("/pennsylvania/insights/philadelphia-suburbs-worst-records")} — Philadelphia's affluent suburbs have some of PA's worst memory care records (Chester County 80.1 def/facility; collar-county IJ rates vs. Allegheny)
+- ${canonicalFor("/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy")} — Penn Highlands Jefferson Manor, Brookville: 21 immediate-jeopardy findings on a 48-bed personal care home
+- ${canonicalFor("/pennsylvania/insights/philadelphia-suburbs-worst-records")} — Chester and Montgomery county inspection records from PA DHS OLTL
 - ${canonicalFor("/pennsylvania/insights/bigger-not-safer")} — Bigger isn't safer: PA XL facilities (100+ beds) average nearly 4× more severe citations than small homes
 
 ## Look up one home
