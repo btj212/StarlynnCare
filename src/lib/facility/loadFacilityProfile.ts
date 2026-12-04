@@ -25,6 +25,7 @@ import {
 import { loadDraftCohortCounts, type DraftCohortView } from "@/lib/facility/draftCohorts";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { cache } from "react";
+import { fetchFacilitySnapshot } from "@/lib/facility/snapshotCache";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { regionFromSlug } from "@/lib/regions";
 import {
@@ -493,6 +494,16 @@ export interface FacilityProfile {
 // Internal loaders
 // ─────────────────────────────────────────────────────────────────
 
+/**
+ * Columns the profile, its JSON-LD, and the publish gate read off this row.
+ * `ca_memory_care_designation_basis` is on the type and in migration 0013,
+ * and it is not a column on the live database, so it stays off this list.
+ * `photo_urls` and `photo_sources` are not on the Facility type; the gallery
+ * reads them from the same row.
+ */
+const PROFILE_FACILITY_SELECT =
+  "id, state_code, name, slug, city, city_slug, street, zip, beds, license_number, license_type, license_status, license_status_detail, license_expiration, facility_type, or_facility_type, care_category, capacity_tier, operator_name, management_company, ownership_type, certification_type, cms_id, cms_star_rating, phone, phone_override, website, marketing_name, name_aliases, latitude, longitude, source_url, photo_url, photo_attribution, photo_urls, photo_sources, content, publishable, created_at, updated_at, last_inspection_date, state_records_checked_at, historical_city_slugs, serves_memory_care, memory_care_designation, memory_care_disclosure_filed, memory_care_disclosure_source, ca_cdss_client_served, ca_cdss_client_served_checked_at, tx_alzheimer_certified, tx_alzheimer_cert_no, mc_designation_type, mc_program_confirmed, mc_program_source_url, mc_program_quote, mc_review_notes, mc_program_checked_at, mc_signal_apfm_listed, mc_signal_caring_listed, mc_signal_explicit_name, il_dementia_program_flag, il_license_subtype, mn_dementia_care_licensed, mn_lic_type, mo_alzheimer_scu, mo_level_of_care, az_memory_care_endorsed, az_license_level, wa_facility_type, wa_dementia_care_contract, wa_memory_care_certified, wa_earc_sdc_contracted, wa_dementia_specialty, wa_contract_types, wa_afh_residential_flag, wa_county, co_care_setting, afh_class, mce_endorsed, mce_evidence, enhanced_oversight, or_accepts_medicaid, secure_beds, unendorsed_mc_violation, cms_overall_rating";
+
 async function fetchFacility(
   stateCode: string,
   citySlug: string,
@@ -504,7 +515,7 @@ async function fetchFacility(
 
   let query = supabase
     .from("facilities")
-    .select("*")
+    .select(PROFILE_FACILITY_SELECT)
     .eq("state_code", stateCode)
     .eq("city_slug", citySlug)
     .eq("slug", facilitySlug);
@@ -512,9 +523,17 @@ async function fetchFacility(
   const { data, error } = await query.limit(1);
 
   if (error) return { facility: null, error: error.message, configured: true };
-  const row = (data ?? [])[0] as Facility | undefined;
+  const row = (data ?? [])[0] as Omit<Facility, "ca_memory_care_designation_basis"> | undefined;
   // State refreshes rewrite `phone`; a number the home gave us is kept apart.
-  const facility = row ? { ...row, phone: row.phone_override ?? row.phone } : null;
+  // The designation-basis column is not on the live database, so the profile
+  // carries null the same way a row without that column did.
+  const facility = row
+    ? {
+        ...row,
+        ca_memory_care_designation_basis: null,
+        phone: row.phone_override ?? row.phone,
+      }
+    : null;
   return { facility, error: null, configured: true };
 }
 
@@ -945,21 +964,7 @@ async function fetchWaLatestPostedReport(
 }
 
 async function fetchSnapshot(facilityId: string): Promise<SnapshotPayload | null> {
-  const supabase = tryPublicSupabaseClient();
-  if (!supabase) return null;
-  try {
-    const { data, error } = await supabase.rpc("facility_snapshot", {
-      p_facility_id: facilityId,
-    });
-    if (error) {
-      console.error("[loadFacilityProfile] snapshot RPC error:", error.message);
-      return null;
-    }
-    return (data as SnapshotPayload) ?? null;
-  } catch (err) {
-    console.error("[loadFacilityProfile] snapshot RPC threw:", err);
-    return null;
-  }
+  return fetchFacilitySnapshot(facilityId);
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1057,18 +1062,15 @@ export type FacilityRedirect = {
   canonicalCitySlug?: string;
 };
 
-export const loadFacilityProfile = cache(async function loadFacilityProfile(params: {
-  stateSlug: string;
-  regionSlug: string;
-  facilitySlug: string;
+const loadFacilityProfileCached = cache(async function loadFacilityProfileCached(
+  stateSlug: string,
+  regionSlug: string,
+  facilitySlug: string,
   /** summary: newest 25 visits. full: every visit in the three-year window, paged. */
-  detail?: "summary" | "full";
-  /** Preview-only. Ignored unless VERCEL_ENV is preview. */
-  draft?: boolean;
-}): Promise<FacilityProfile | "not_found" | "unconfigured" | FacilityRedirect> {
-  const { stateSlug, regionSlug, facilitySlug } = params;
-  const detail = params.detail ?? "summary";
-  const draft = params.draft === true && draftPreviewEnabled();
+  detail: "summary" | "full",
+  /** Preview-only. Already resolved by the wrapper. Ignored unless VERCEL_ENV is preview. */
+  draft: boolean,
+): Promise<FacilityProfile | "not_found" | "unconfigured" | FacilityRedirect> {
 
   const state = stateFromSlug(stateSlug);
   if (!state) return "not_found";
@@ -1655,3 +1657,28 @@ export const loadFacilityProfile = cache(async function loadFacilityProfile(para
     addressSuccessor: addressHistory.successor,
   };
 });
+
+/**
+ * One profile per request. The cached function takes strings and a boolean
+ * so React's `cache()` hits when metadata and the page both ask for it.
+ * An object argument would miss, because `cache()` uses `Object.is`.
+ */
+export function loadFacilityProfile(params: {
+  stateSlug: string;
+  regionSlug: string;
+  facilitySlug: string;
+  /** summary: newest 25 visits. full: every visit in the three-year window, paged. */
+  detail?: "summary" | "full";
+  /** Preview-only. Ignored unless VERCEL_ENV is preview. */
+  draft?: boolean;
+}): Promise<FacilityProfile | "not_found" | "unconfigured" | FacilityRedirect> {
+  const detail = params.detail ?? "summary";
+  const draft = params.draft === true && draftPreviewEnabled();
+  return loadFacilityProfileCached(
+    params.stateSlug,
+    params.regionSlug,
+    params.facilitySlug,
+    detail,
+    draft,
+  );
+}

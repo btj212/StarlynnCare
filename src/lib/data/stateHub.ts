@@ -158,9 +158,9 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
   if (!supabase) return fallback;
 
   const [facRes, inspRes, sevRes, refreshRes, firstRes] = await Promise.all([
-    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).eq("state_code", "CA"),
-    supabase.from("inspections").select("*", { count: "exact", head: true }),
-    supabase.from("deficiencies").select("*", { count: "exact", head: true }).gte("severity", 3),
+    supabase.from("facilities").select("id", { count: "exact", head: true }).eq("publishable", true).eq("state_code", "CA"),
+    supabase.from("inspections").select("id", { count: "exact", head: true }),
+    supabase.from("deficiencies").select("id", { count: "exact", head: true }).gte("severity", 3),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", "CA").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", "CA").order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
@@ -294,7 +294,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   if (!supabase) return fallback;
 
   const [facRes, refreshRes, firstRes, idRes] = await Promise.all([
-    supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).eq("state_code", stateCode),
+    supabase.from("facilities").select("id", { count: "exact", head: true }).eq("publishable", true).eq("state_code", stateCode),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", stateCode).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", stateCode).order("created_at", { ascending: true }).limit(1).maybeSingle(),
     supabase.from("facilities").select("id").eq("publishable", true).eq("state_code", stateCode),
@@ -328,7 +328,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
       idChunks.map((ids) =>
         supabase
           .from("inspections")
-          .select("*", { count: "exact", head: true })
+          .select("id", { count: "exact", head: true })
           .in("facility_id", ids)
           .lte("inspection_date", todayIsoDate())
           .then((r) => r.count ?? 0)
@@ -360,7 +360,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
         inspIdChunks.map((ids) =>
           supabase
             .from("deficiencies")
-            .select("*", { count: "exact", head: true })
+            .select("id", { count: "exact", head: true })
             .in("inspection_id", ids)
             .gte("severity", 3)
             .then((r) => r.count ?? 0)

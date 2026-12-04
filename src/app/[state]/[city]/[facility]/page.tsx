@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, redirect, permanentRedirect } from "next/navigation";
+import { connection } from "next/server";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -154,6 +155,9 @@ export async function generateFacilityMetadata(
   }
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
+  // A missing snapshot must not become the cached page for `revalidate`.
+  // connection() leaves this request out of the ISR cache and still renders.
+  if (profile.snapshot == null) await connection();
   const { facility } = profile;
   const canonical = canonicalFor(`/${state.slug}/${facility.city_slug}/${facility.slug}`);
 
@@ -348,6 +352,10 @@ export async function FacilityProfilePage(
   if (result === "not_found") redirect(`/${stateSlug}/${regionSlug}`);
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
+  // Same opt-out as generateFacilityMetadata. A first visit with no stored
+  // page still renders; a later failure does not replace a good cached page
+  // with an hour-long copy that has no grade.
+  if (profile.snapshot == null) await connection();
   const { facility, state, county, backHref, backLabel } = profile;
   const costRows = await loadFacilityCosts([facility.id]);
   const offer = assignOffer(facility.id, facility.state_code);

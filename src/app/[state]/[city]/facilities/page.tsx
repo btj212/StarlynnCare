@@ -28,6 +28,7 @@ import {
 } from "@/lib/seo/cityBrowse";
 
 export const revalidate = 3600;
+export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;

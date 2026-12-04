@@ -32,6 +32,7 @@ import { MobileStateHubView } from "@/components/mobile/MobileStateHubView";
 import { AreaWatchModal } from "@/components/facility/AreaWatchModal";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string }>;

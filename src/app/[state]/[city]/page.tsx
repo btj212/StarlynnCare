@@ -13,7 +13,7 @@ import { AreaWatchModal } from "@/components/facility/AreaWatchModal";
 import { SiblingCityHubLinks } from "@/components/facility/SiblingCityHubLinks";
 import { HubFaqSection } from "@/components/facility/HubFaqSection";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
-import { resolveListingRegion } from "@/lib/resolveListingRegion";
+import { loadCityHubSource } from "@/lib/city-hub/loadCityHubSource";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { getRegulatorPrimer } from "@/lib/content/regulatorPrimer";
@@ -43,14 +43,7 @@ import {
 } from "@/lib/city-hub/copy";
 import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
-import {
-  belongsOnCityPage,
-  displayMunicipality,
-  paOverrideOrFilter,
-  paOverridePageSlugs,
-  waOverrideOrFilter,
-  waOverridePageSlugs,
-} from "@/lib/city-hub/municipality";
+import { displayMunicipality } from "@/lib/city-hub/municipality";
 import { localHelpFor } from "@/lib/city-hub/localHelp";
 import { CityDirectAnswer } from "@/components/city-hub/CityDirectAnswer";
 import { CityRelatedGuides } from "@/components/city-hub/CityRelatedGuides";
@@ -62,7 +55,7 @@ import { areasServedFor, displayCountyCrumb, nearbyHubsFor } from "@/lib/city-hu
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { RecentSeriousCitations } from "@/components/city-hub/RecentSeriousCitations";
 import type { CareCategory } from "@/lib/types";
-import { loadRegionHubSummary } from "@/lib/regionsHubCount";
+import { summarizeCityHubSource } from "@/lib/regionsHubCount";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { homesForCityHubGrid, homesForCityIndex, rankHubFacilities } from "@/lib/facility/hubPreview";
 import { contentAliasFields } from "@/lib/facility/aliases";
@@ -72,7 +65,7 @@ import {
   type RecentReport,
 } from "@/components/facility/RecentInspectionReports";
 import { displayCityName } from "@/lib/resolveListingRegion";
-import { isUsableInspectionDate, todayIsoDate } from "@/lib/data/inspectionDates";
+import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { parentCountyForCity } from "@/lib/regions";
 import { cityIntroForRegion, countyIntroParasForRegion } from "@/lib/content/cityIntros";
@@ -83,52 +76,7 @@ import { HubEligibility } from "@/components/hub/HubEligibility";
 import { HubDifferentiators, type RegionHubStats } from "@/components/editorial/HubDifferentiators";
 
 export const revalidate = 3600;
-
-const HUB_FACILITY_SELECT =
-  "id, name, city, street, zip, city_slug, slug, beds, care_category, photo_url, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, capacity_tier, content, license_type, wa_dementia_care_contract, wa_earc_sdc_contracted, wa_memory_care_certified, wa_dementia_specialty, wa_facility_type, wa_contract_types, mc_program_confirmed, mc_program_source_url, mc_program_quote, mc_review_notes, wa_county, historical_city_slugs, az_mc_subclass, az_license_level, az_memory_care_endorsed, mce_endorsed, mc_designation_type, memory_care_disclosure_source, mn_dementia_care_licensed, il_dementia_program_flag, mo_alzheimer_scu, mo_level_of_care, ca_cdss_client_served, secure_beds";
-
-type HubFacilityRow = {
-  id: string;
-  name: string;
-  city: string | null;
-  street: string | null;
-  zip: string | null;
-  city_slug: string;
-  slug: string;
-  beds: number | null;
-  care_category: string;
-  photo_url: string | null;
-  serves_memory_care: boolean;
-  memory_care_disclosure_filed: boolean;
-  tx_alzheimer_certified: boolean | null;
-  capacity_tier: "small" | "medium" | "large" | "unknown";
-  content: unknown;
-  license_type: string | null;
-  wa_dementia_care_contract: boolean | null;
-  wa_earc_sdc_contracted: boolean | null;
-  wa_memory_care_certified: boolean | null;
-  wa_dementia_specialty: boolean | null;
-  wa_facility_type: string | null;
-  wa_contract_types?: string[] | null;
-  mc_program_confirmed?: boolean | null;
-  mc_program_source_url?: string | null;
-  mc_program_quote?: string | null;
-  mc_review_notes?: string | null;
-  wa_county?: string | null;
-  historical_city_slugs?: string[] | null;
-  az_mc_subclass: boolean | null;
-  az_license_level: string | null;
-  az_memory_care_endorsed: boolean | null;
-  mce_endorsed: boolean | null;
-  mc_designation_type: string | null;
-  memory_care_disclosure_source: string | null;
-  ca_cdss_client_served?: string[] | null;
-  mn_dementia_care_licensed: boolean | null;
-  il_dementia_program_flag: boolean | null;
-  mo_alzheimer_scu: boolean | null;
-  mo_level_of_care: string | null;
-  secure_beds: number | null;
-};
+export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;
@@ -137,20 +85,20 @@ type PageProps = {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { state: stateSlug, city: regionSlug } = await params;
-  const supabase = tryPublicSupabaseClient();
-  const region = await resolveListingRegion(stateSlug, regionSlug, supabase);
-  if (!region) return { title: "Region not found | StarlynnCare" };
+  const source = await loadCityHubSource(stateSlug, regionSlug);
+  if (source.status === "not_found") return { title: "Region not found | StarlynnCare" };
+  const region = source.region;
 
   // Thin hub guardrail: empty regions 404 — avoids indexing placeholder shells (CA + future states).
-  // We also reuse the same query path to derive the data-driven SERP snippet.
+  // The page calls the same loader, so this does not run the facility query twice.
   let totalCount = 0;
   let withDeficiency = 0;
   let dementiaLicenseCount = 0;
   let memoryCareCount = 0;
   let memoryCareWithCitation = 0;
   let hubNoindex = false;
-  if (supabase) {
-    const summary = await loadRegionHubSummary(supabase, region);
+  if (source.status === "ready") {
+    const summary = summarizeCityHubSource(source);
     // Only 404 on a confirmed empty hub. A transient Supabase error used to
     // return totalCount: 0 and get cached as not-found for up to revalidate.
     if (!summary.fetchError && summary.totalCount === 0) notFound();
@@ -204,8 +152,9 @@ export default async function RegionPage({ params }: PageProps) {
   const { state: stateSlug, city: regionSlug } = await params;
 
   const supabase = tryPublicSupabaseClient();
-  const region = await resolveListingRegion(stateSlug, regionSlug, supabase);
-  if (!region) notFound();
+  const source = await loadCityHubSource(stateSlug, regionSlug);
+  if (source.status === "not_found") notFound();
+  const region = source.region;
   const isCounty = region.kind === "county";
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
   // For city pages: look up parent county so we can show a county breadcrumb link
@@ -224,116 +173,16 @@ export default async function RegionPage({ params }: PageProps) {
     code: string | null;
   }> = [];
 
-  if (!supabase) {
+  if (source.status === "unconfigured") {
     fetchError = "Supabase is not configured.";
+  } else if (source.facilityError) {
+    fetchError = source.facilityError;
   } else {
-    // 1. Facilities. Page past the 1000-row cap so a county hub lists every home.
-    const pageSize = 1000;
-    const rawFacilities: HubFacilityRow[] = [];
-    let facilityError: string | null = null;
-    for (let from = 0; ; from += pageSize) {
-      const { data, error } = await supabase
-        .from("facilities")
-        .select(HUB_FACILITY_SELECT)
-        .eq("state_code", region.state.code)
-        .eq("publishable", true)
-        .in("city_slug", region.citySlugs as unknown as string[])
-        .order("id")
-        .range(from, from + pageSize - 1);
-      if (error) {
-        facilityError = error.message;
-        break;
-      }
-      const page = (data ?? []) as HubFacilityRow[];
-      rawFacilities.push(...page);
-      if (page.length < pageSize) break;
-    }
-    rawFacilities.sort((a, b) => a.name.localeCompare(b.name));
+    const raw = source.facilitiesPageOrder;
+    allInspData.push(...source.inspections);
+    allDefs.push(...source.deficiencies);
 
-    if (facilityError) {
-      fetchError = facilityError;
-    } else {
-      const seen = new Map<string, HubFacilityRow>();
-      for (const row of (rawFacilities ?? []) as HubFacilityRow[]) seen.set(row.id, row);
-
-      if (
-        !isCounty &&
-        region.state.code === "PA" &&
-        paOverridePageSlugs().includes(region.slug)
-      ) {
-        const { data: extraRows } = await supabase
-          .from("facilities")
-          .select(HUB_FACILITY_SELECT)
-          .eq("state_code", "PA")
-          .eq("publishable", true)
-          .or(paOverrideOrFilter());
-        for (const row of (extraRows ?? []) as HubFacilityRow[]) {
-          if (!seen.has(row.id)) seen.set(row.id, row);
-        }
-      }
-
-      if (
-        !isCounty &&
-        region.state.code === "WA" &&
-        waOverridePageSlugs().includes(region.slug)
-      ) {
-        const { data: extraRows } = await supabase
-          .from("facilities")
-          .select(HUB_FACILITY_SELECT)
-          .eq("state_code", "WA")
-          .eq("publishable", true)
-          .or(waOverrideOrFilter());
-        for (const row of (extraRows ?? []) as HubFacilityRow[]) {
-          if (!seen.has(row.id)) seen.set(row.id, row);
-        }
-      }
-
-      const raw = [...seen.values()].filter((row) =>
-        isCounty
-          ? true
-          : belongsOnCityPage(
-              {
-                stateCode: region.state.code,
-                zip: row.zip,
-                name: row.name,
-                citySlug: row.city_slug,
-                county: row.wa_county,
-                historicalCitySlugs: row.historical_city_slugs,
-              },
-              region.slug,
-            ),
-      );
-
-      if (raw.length > 0) {
-        const ids = raw.map((f) => f.id);
-
-        // 2. Inspections — chunked to avoid URL-length limits and PostgREST's
-        //    default 1000-row cap. Large county pages can have 100+ facilities
-        //    with hundreds of inspections each; without chunking the counts are
-        //    silently truncated and citation badges show 0.
-        const INSP_CHUNK = 150;
-        for (let ci = 0; ci < ids.length; ci += INSP_CHUNK) {
-          const chunk = ids.slice(ci, ci + INSP_CHUNK);
-          const inspPage = await collectInPages<{
-            id: string;
-            facility_id: string;
-            inspection_date: string;
-          }>((from, to) =>
-            supabase
-              .from("inspections")
-              .select("id, facility_id, inspection_date")
-              .in("facility_id", chunk)
-              .lte("inspection_date", todayIsoDate())
-              .order("id", { ascending: true })
-              .range(from, to),
-          );
-          if (inspPage.error) {
-            console.error("[hub] inspections chunk failed:", inspPage.error);
-            break;
-          }
-          allInspData.push(...inspPage.rows);
-        }
-
+    if (raw.length > 0) {
         const cutoff3y = new Date();
         cutoff3y.setFullYear(cutoff3y.getFullYear() - 3);
         const cutoff3yStr = cutoff3y.toISOString().split("T")[0];
@@ -348,35 +197,6 @@ export default async function RegionPage({ params }: PageProps) {
           if (i.inspection_date >= cutoff3yStr) {
             recentInspCountByFac.set(i.facility_id, (recentInspCountByFac.get(i.facility_id) ?? 0) + 1);
           }
-        }
-
-        const inspIds = allInspData.map((i) => i.id);
-
-        // 3. Deficiencies — chunked to avoid URL-length limits on the IN clause.
-        //    Each chunk query uses a high explicit limit (5000) to bypass PostgREST's
-        //    default 1000-row cap, which otherwise silently truncates large cities.
-        //    Serious = Type A class OR severity >= 3 (whichever is populated by the ingest).
-        const DEF_CHUNK = 150;
-        for (let ci = 0; ci < inspIds.length; ci += DEF_CHUNK) {
-          const chunk = inspIds.slice(ci, ci + DEF_CHUNK);
-          const defPage = await collectInPages<{
-            inspection_id: string;
-            class: string | null;
-            severity: number | null;
-            code: string | null;
-          }>((from, to) =>
-            supabase
-              .from("deficiencies")
-              .select("inspection_id, class, severity, code")
-              .in("inspection_id", chunk)
-              .order("id", { ascending: true })
-              .range(from, to),
-          );
-          if (defPage.error) {
-            console.error("[hub] deficiencies chunk query failed:", defPage.error, { ci, chunkLen: chunk.length });
-            break;
-          }
-          allDefs.push(...defPage.rows);
         }
 
         const totalCitByFac = new Map<string, number>();
@@ -521,7 +341,6 @@ export default async function RegionPage({ params }: PageProps) {
         recentReports = recentReports.map((r) => ({ ...r, name: formatFacilityName(r.name) }));
       }
     }
-  }
 
   // Hub differentiators RPC — runs in parallel with the date queries below.
   // Returns a single row; result is null when Supabase is unavailable.

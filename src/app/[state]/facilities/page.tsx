@@ -18,6 +18,7 @@ import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 
 export const revalidate = 3600;
+export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string }>;

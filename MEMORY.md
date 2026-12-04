@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — A failed facility snapshot keeps the last good value
+
+**Decided:** `facility_snapshot` is cached for 24 hours under the tags `facility-snapshot` and `facility-snapshot:<id>`. A null or failed read is not stored, and the next call retries. When a good value is already cached, a later failure returns that value and logs `served_stale=true`. The facility profile calls `connection()` when the snapshot is still missing, so that render is not stored for the one-hour ISR window. A first visit with nothing cached still renders. City-hub metadata and the page share one request-scoped read of facilities, inspections, and deficiencies. The profile and the state-hub counts select the columns they read. `ca_memory_care_designation_basis` stays off the profile select because it is not a live column.
+
+**Rejected:** Caching a null snapshot. Throwing so a first visit with no snapshot returns 500. Changing `revalidate`. Rewriting the city hub's county inspection loops. Putting `import "server-only"` on the cache helper, which breaks the tsx tests.
+
+**Source:** Production timeouts on facility and city pages, December 2026. No database write.
+
+---
+
 ## 2026-12-03 — A new memory-care home needs the same phone, address, and report check
 
 **Decided:** This replaces the sentence in the value-rule entry below that let a memory-care label skip the value rule. A home that is not already publishable needs a fresh visit in the existing window (36 months in California), report text or a deficiency row, a phone, a street address, and lat/lng. That includes a memory-care home. A home that is already publishable stays exempt, including a live memory-care home that is missing a phone. The zero-inspection hold, the nursing cohort, the license list, the Texas hold, the Minnesota id exception, the Oregon empty-type exclusion, and the Arizona Assisted Living Home / Washington adult-family-home name exception stay as they are. The same predicate is `publishable_from_signals` and `new_home_rule_sql` in `scrapers/recompute_publishable.py`, and `eligibleUnderNewGate` in `src/lib/facility/peerCohort.ts`. Migration 0089 still reads `publishable` and does not recompute it. It is not applied.
