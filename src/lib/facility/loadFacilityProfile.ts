@@ -50,6 +50,7 @@ import {
   latestInspectionDate,
   todayIsoDate,
 } from "@/lib/data/inspectionDates";
+import { assembleTitleCitations, type TitleCitationInspection } from "@/lib/facility/titleCitations";
 import { countyRegionContainingCitySlug } from "@/lib/regionsCountyLookup";
 import { stateFromSlug } from "@/lib/states";
 import { getStateProfileConfig, profileFacilityType } from "@/lib/states/profileConfig";
@@ -365,6 +366,13 @@ export interface FacilityProfile {
      * When `degraded` is true, zero means the read failed.
      */
     inspectionRows: number;
+    /**
+     * Citations per inspection in the same window as `deficiencies`.
+     * Null when the row read failed.
+     */
+    citationsByInspection: TitleCitationInspection[] | null;
+    /** Same citations, summed by calendar year. */
+    citationsByYear: Record<number, number> | null;
   };
   /** Released state enforcement flag. Pending Tier 1 is not public. */
   complianceFlag: ComplianceFlag | null;
@@ -627,6 +635,16 @@ type ProfileInspectionBundle = {
   hiddenNewestYear: number | null;
   /** Empty when every inspection and citation read succeeded. */
   degradedReasons: string[];
+  /**
+   * Countable deficiency rows per window inspection. Null when that read
+   * failed. Empty when the window has no countable deficiency row.
+   */
+  windowCitationRows: TitleCitationInspection[] | null;
+  /**
+   * Window complaint visits marked Substantiated that have no deficiency row.
+   * Null when that read failed.
+   */
+  substantiatedWithoutRowDates: string[] | null;
 };
 
 function withPrecision(row: Omit<InspectionRow, "datePrecision">): InspectionRow {
@@ -694,6 +712,8 @@ function emptyInspectionBundle(degradedReasons: string[] = []): ProfileInspectio
     hiddenOldestYear: null,
     hiddenNewestYear: null,
     degradedReasons,
+    windowCitationRows: null,
+    substantiatedWithoutRowDates: null,
   };
 }
 
@@ -888,6 +908,9 @@ export async function readInspectionBundle(
       }
     }
     const substantiatedWithoutRows = substantiatedIds.filter((id) => !withDeficiency.has(id)).length;
+    const substantiatedWithoutRowDates = light
+      .filter((row) => substantiatedIds.includes(row.id) && !withDeficiency.has(row.id))
+      .map((row) => row.inspection_date.slice(0, 10));
 
     async function fetchDeficiencyRows(ids: string[]): Promise<DeficiencyRow[]> {
       const deficiencies: DeficiencyRow[] = [];
@@ -993,6 +1016,39 @@ export async function readInspectionBundle(
       if (queried) hiddenSpan = queried;
     }
 
+    let windowCitationRows: TitleCitationInspection[] = [];
+    if (windowDeficiencies > 0) {
+      const windowLight = light.filter((row) => inspectionInProfileWindow(row.inspection_date, today));
+      const counts = new Map<string, number>();
+      for (const chunk of chunkIds(windowLight, ID_CHUNK)) {
+        for (let from = 0; ; from += INSPECTION_PAGE) {
+          const pageResult = await readQuery(
+            "title-citation-rows",
+            db
+              .from("deficiencies")
+              .select("inspection_id, code")
+              .in(
+                "inspection_id",
+                chunk.map((row) => row.id),
+              )
+              .or(COUNTABLE_CITATION_OR_FILTER)
+              .order("id", { ascending: true })
+              .range(from, from + INSPECTION_PAGE - 1),
+          );
+          const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
+          for (const row of page) {
+            if (!isCountableCitation(row.code)) continue;
+            counts.set(row.inspection_id, (counts.get(row.inspection_id) ?? 0) + 1);
+          }
+          if (page.length < INSPECTION_PAGE) break;
+        }
+      }
+      for (const row of windowLight) {
+        const count = counts.get(row.id) ?? 0;
+        if (count > 0) windowCitationRows.push({ date: row.inspection_date.slice(0, 10), count });
+      }
+    }
+
     clearDbCooldown("profile");
     return {
       displayInspections,
@@ -1013,6 +1069,8 @@ export async function readInspectionBundle(
       hiddenOldestYear: hiddenSpan?.oldest ?? null,
       hiddenNewestYear: hiddenSpan?.newest ?? null,
       degradedReasons: [],
+      windowCitationRows,
+      substantiatedWithoutRowDates,
     };
   } catch (err) {
     const failed = err instanceof ReadFailed ? err : new ReadFailed("inspection-read", err instanceof Error ? err.message : "failed");
@@ -1378,6 +1436,11 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
 
   const typeACount = citationSummary.typeA;
   const totalDeficiencies = citationSummary.citations;
+  const titleCitations = assembleTitleCitations(
+    facility.state_code,
+    bundle.windowCitationRows,
+    bundle.substantiatedWithoutRowDates,
+  );
   const lastCitation =
     bundle.walkInspections.find((row) => (deficienciesByInspection.get(row.id) ?? []).length > 0)
       ?.inspection_date ?? null;
@@ -1678,10 +1741,6 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       extras: recordsDegraded
         ? { recordsUnavailable: true }
         : {
-        percentile:
-          (degradedSnapshot?.peer_set.n ?? 0) >= 10
-            ? degradedSnapshot?.grade?.composite_percentile ?? null
-            : null,
         citationCount: totalDeficiencies,
         inspectionCount: citationSummary.inspections,
         lastInspectionDate: reviewedOn,
@@ -1762,6 +1821,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       olderCitation,
       earliestInspectionDate: bundle.earliestInspectionDate,
       inspectionRows: bundle.allTimeInspections,
+      citationsByInspection: titleCitations?.citationsByInspection ?? null,
+      citationsByYear: titleCitations?.citationsByYear ?? null,
     },
     complianceFlag,
     hiddenOlderCount,

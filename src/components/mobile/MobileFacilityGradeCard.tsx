@@ -15,11 +15,8 @@ export type MobileGradeFacility = {
   license_number?: string | null;
   beds?: number | null;
   care_category: CareCategory;
-  grade: string | null;
-  composite: number | null;
-  sev_pct: number | null;
-  rep_pct: number | null;
-  freq_pct: number | null;
+  /** True when a measured figure is missing. The card prints "No peer comparison". */
+  peerFigureMissing: boolean;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   repeatsValue?: number | null;
@@ -43,7 +40,7 @@ export function MobileFacilityGradeCard({ facility }: { facility: MobileGradeFac
       frequencyValue: facility.frequencyValue,
       frequencyPeerMedian: facility.frequencyPeerMedian,
     }),
-    percentiles: [facility.sev_pct, facility.rep_pct, facility.freq_pct],
+    percentiles: facility.peerFigureMissing ? [null] : [1],
   });
 
   return (

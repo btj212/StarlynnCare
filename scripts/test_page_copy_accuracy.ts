@@ -537,23 +537,24 @@ assert.doesNotMatch(txCopy, /0 citations/);
 assert.doesNotMatch(txCopy, /clean record/i);
 assert.equal(facilityPageNoun({ stateCode: "TX", basisRecorded: false }), "state-licensed assisted living facility");
 
-/** The title names the window. A bare "no citations" is the claim the review caught. */
+/** A zero total is not a title claim, including the old "no citations in 3 yrs" line. */
 const quietTitle = buildFacilityTitle({
   name: "Quiet Home",
   stateName: "California",
   stateCode: "CA",
-  percentile: null,
   city: "Napa",
   citationCount: 0,
   inspectionCount: 4,
   lastInspectionDate: "2026-07-24",
+  citationsByInspection: [],
+  citationsByYear: {},
 });
-assert.equal(quietTitle, "Quiet Home, Napa — no citations in 3 yrs, inspected Jul 2026");
+assert.equal(quietTitle, "Quiet Home, CA | State inspection records");
+assert.doesNotMatch(quietTitle, /no citations/i);
 const txTypeTitle = buildFacilityTitle({
   name: "Sample Home",
   stateName: "Texas",
   stateCode: "TX",
-  percentile: null,
   city: "Houston",
   citationCount: 0,
   inspectionCount: 0,

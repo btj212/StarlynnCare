@@ -12,6 +12,7 @@ import {
   texasRecentResultsUnpublished,
   texasRegulatorRecordUrl,
 } from "@/lib/facility/texasRecord";
+import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
 
 /**
  * Clip meta descriptions for `<meta name="description">` and matching OG/Twitter fields.
@@ -120,15 +121,6 @@ function clipTitle(s: string): string {
   return (lastSpace > MAX_TITLE * 0.6 ? cut.slice(0, lastSpace) : cut).trimEnd() + "…";
 }
 
-/** A rank against fewer than 10 peers is not a public claim. */
-export function reportablePercentile(
-  percentile: number | null | undefined,
-  peerCount: number | null | undefined,
-): number | null {
-  if (percentile == null || (peerCount ?? 0) < 10) return null;
-  return percentile;
-}
-
 function countLabel(count: number, singular: string, plural: string): string {
   return `${count} ${count === 1 ? singular : plural}`;
 }
@@ -175,6 +167,50 @@ function licenseTitlePhrase(label: string | null | undefined): { prose: string; 
   return { prose: raw, short: raw };
 }
 
+function finiteCitationTotal(
+  rows: readonly { count: number }[] | null | undefined,
+): number | null {
+  if (!rows) return null;
+  let total = 0;
+  for (const row of rows) {
+    if (!Number.isFinite(row.count)) return null;
+    total += row.count;
+  }
+  return total;
+}
+
+/** Every citation is on the one inspection whose date the title names. */
+function citationsMatchNamedInspection(
+  citationCount: number,
+  lastInspectionDate: string | null | undefined,
+  rows: readonly TitleCitationInspection[] | null | undefined,
+): boolean {
+  if (citationCount <= 0 || !lastInspectionDate || !rows) return false;
+  if (finiteCitationTotal(rows) !== citationCount) return false;
+  const named = lastInspectionDate.slice(0, 10);
+  const positive = rows.filter((row) => row.count > 0);
+  return positive.length === 1 && positive[0]!.date.slice(0, 10) === named;
+}
+
+/** Every citation falls in the calendar year the title names. */
+function citationsMatchNamedYear(
+  citationCount: number,
+  lastInspectionDate: string | null | undefined,
+  byYear: Record<number, number> | null | undefined,
+): boolean {
+  if (citationCount <= 0 || !lastInspectionDate || !byYear) return false;
+  const year = Number(lastInspectionDate.slice(0, 4));
+  if (!Number.isFinite(year)) return false;
+  const total = finiteCitationTotal(Object.values(byYear).map((count) => ({ count })));
+  if (total !== citationCount) return false;
+  return (byYear[year] ?? 0) === citationCount;
+}
+
+function stateRecordsTitle(name: string, stateName: string): string {
+  const abbr = STATE_ABBR[stateName] ?? stateName;
+  return `${name}, ${abbr} | State inspection records`;
+}
+
 function licenseFallbackTitles(place: string, licenseLabel: string | null | undefined): string[] {
   const { prose, short } = licenseTitlePhrase(licenseLabel);
   const titles = [`${place} — Licensed ${prose}`];
@@ -198,12 +234,18 @@ function licenseFallbackTitles(place: string, licenseLabel: string | null | unde
 export function buildFacilityTitle(input: {
   name: string;
   stateName: string;
-  /** Kept for callers. Rank is no longer a title claim. */
-  percentile: number | null;
   city: string;
   citationCount?: number | null;
   inspectionCount?: number | null;
   reviewCount?: number | null;
+  /**
+   * Countable citations on each inspection in the same 3-year window as
+   * `citationCount`. The title names a citation total only when these rows
+   * show that every citation is on the inspection, or in the year, it names.
+   */
+  citationsByInspection?: readonly TitleCitationInspection[] | null;
+  /** Same citations, summed by calendar year. Not inferred from the total. */
+  citationsByYear?: Record<number, number> | null;
   /** ISO yyyy-mm-dd of the latest inspection, used for the title year. */
   lastInspectionDate?: string | null;
   /** When Washington and not memory care, use the Adult Family Home / Assisted Living suffix. */
@@ -226,16 +268,37 @@ export function buildFacilityTitle(input: {
   const reviews = reviewCount ?? 0;
   const year = lastInspectionDate?.slice(0, 4) ?? null;
   const inspected = shortMonthYear(lastInspectionDate);
+  // A zero total is not a title claim. Texas still drops the hook and keeps
+  // the inspection-record candidates below. Other states use the records title.
+  if (inspections > 0 && citationCount === 0 && input.stateCode !== "TX") {
+    return clipTitle(stateRecordsTitle(name, stateName));
+  }
+  const inspectionHook = citationsMatchNamedInspection(
+    citationCount ?? 0,
+    lastInspectionDate,
+    input.citationsByInspection,
+  );
+  const yearHook = citationsMatchNamedYear(
+    citationCount ?? 0,
+    lastInspectionDate,
+    input.citationsByYear,
+  );
+  if (inspections > 0 && (citationCount ?? 0) > 0 && !inspectionHook && !yearHook) {
+    return clipTitle(stateRecordsTitle(name, stateName));
+  }
   const citationHook =
-    inspections > 0 && citationCount != null && !(input.stateCode === "TX" && citationCount === 0)
-      ? citationCount === 0
-        ? "no citations in 3 yrs"
-        : countLabel(citationCount, "citation", "citations")
+    inspections > 0 &&
+    citationCount != null &&
+    citationCount > 0 &&
+    !(input.stateCode === "TX" && citationCount === 0) &&
+    (inspectionHook || yearHook)
+      ? countLabel(citationCount, "citation", "citations")
       : null;
   const facts: string[] = [];
   if (inspections > 0) facts.push(countLabel(inspections, "inspection", "inspections"));
   if (
     citationCount != null &&
+    citationCount > 0 &&
     inspections > 0 &&
     !(input.stateCode === "TX" && citationCount === 0)
   ) {
@@ -263,8 +326,10 @@ export function buildFacilityTitle(input: {
   const inspectionTitles =
     inspections > 0
       ? [
-          citationHook && inspected ? `${place} — ${citationHook}, inspected ${inspected}` : null,
-          citationHook ? `${place} — ${citationHook}${year ? ` (${year})` : ""}` : null,
+          inspectionHook && citationHook && inspected
+            ? `${place} — ${citationHook}, inspected ${inspected}`
+            : null,
+          yearHook && citationHook ? `${place} — ${citationHook}${year ? ` (${year})` : ""}` : null,
           inspected ? `${place} — last inspected ${inspected}` : null,
           year ? `${place}: Inspection record (${year})` : `${place}: Inspection record`,
           `${placeAbbr}: Inspection record`,
@@ -402,8 +467,6 @@ const MIN_DESC = 110;
  */
 export function buildFacilityDescription(f: {
   name: string;
-  /** Kept so callers can still pass the snapshot grade. Not printed. */
-  percentile: number | null;
   stateName: string;
   stateCode?: string;
   city: string;

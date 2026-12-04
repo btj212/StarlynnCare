@@ -1,4 +1,9 @@
 import assert from "node:assert/strict";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { HomeSampleFacilityCard } from "../src/components/home/HomeSampleFacilityCard.tsx";
+import { comparisonFieldsFromSnapshot } from "../src/components/home/homeSampleFacilityTypes.ts";
+import { assembleTitleCitations } from "../src/lib/facility/titleCitations.ts";
 import {
   buildFacilityDescription,
   buildFacilityDirectAnswer,
@@ -18,12 +23,14 @@ const longName = "The Heritage at Brookdale Tanque Verde Estates";
 const titled = buildFacilityTitle({
   name: "Brookdale Tanque Verde",
   stateName: "Arizona",
-  percentile: 82,
   city: "Tucson",
   citationCount: 5,
   inspectionCount: 4,
   reviewCount: 0,
   lastInspectionDate: "2024-09-12",
+  // All 5 citations are on the Sep 2024 visit. The other visits had none.
+  citationsByInspection: [{ date: "2024-09-12", count: 5 }],
+  citationsByYear: { 2024: 5 },
 });
 assert.equal(titled, "Brookdale Tanque Verde, Tucson — 5 citations, inspected Sep 2024");
 assert.equal(titled.includes("Top"), false);
@@ -34,12 +41,13 @@ assert.equal(titled.includes("Inspection Record & Citations"), false);
 const withReviews = buildFacilityTitle({
   name: "Short Home",
   stateName: "Arizona",
-  percentile: 10,
   city: "Mesa",
   citationCount: 1,
   inspectionCount: 2,
   reviewCount: 3,
   lastInspectionDate: "2025-03-01",
+  citationsByInspection: [{ date: "2025-03-01", count: 1 }],
+  citationsByYear: { 2025: 1 },
 });
 assert.equal(withReviews, "Short Home, Mesa — 1 citation, inspected Mar 2025");
 assert.equal(withReviews.includes("Top"), false);
@@ -49,7 +57,6 @@ assert.ok(withReviews.length <= 70);
 const noRecord = buildFacilityTitle({
   name: "Quiet Cottage",
   stateName: "Oregon",
-  percentile: null,
   city: "Portland",
   citationCount: 0,
   inspectionCount: 0,
@@ -119,7 +126,6 @@ for (const row of licenseFallbacks) {
   const title = buildFacilityTitle({
     name: row.name,
     stateName: row.stateName,
-    percentile: null,
     city: row.city,
     citationCount: 0,
     inspectionCount: 0,
@@ -134,7 +140,6 @@ const azDirectedNoInspection = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 0,
   inspectionCount: 0,
@@ -149,7 +154,6 @@ const azPersonalNoInspection = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 0,
   inspectionCount: 0,
@@ -165,12 +169,13 @@ const azPersonalWithCitations = buildFacilityTitle({
   name: "Desert Home",
   stateName: "Arizona",
   stateCode: "AZ",
-  percentile: null,
   city: "Mesa",
   citationCount: 2,
   inspectionCount: 1,
   reviewCount: 0,
   lastInspectionDate: "2026-03-01",
+  citationsByInspection: [{ date: "2026-03-01", count: 2 }],
+  citationsByYear: { 2026: 2 },
   azLicenseLevel: "Personal Care",
   licenseLabel: "Personal Care Home",
 });
@@ -184,12 +189,13 @@ assert.equal(/memory care/i.test(namedMc.name), true);
 const clipped = buildFacilityTitle({
   name: longName,
   stateName: "Arizona",
-  percentile: 90,
   city: "Tucson",
   citationCount: 12,
   inspectionCount: 8,
   reviewCount: 4,
   lastInspectionDate: "2024-01-01",
+  citationsByInspection: [{ date: "2024-01-01", count: 12 }],
+  citationsByYear: { 2024: 12 },
 });
 assert.equal(clipped.startsWith("The Heritage at Brookdale"), true);
 assert.ok(clipped.length <= 70);
@@ -219,7 +225,6 @@ assert.equal(none, null);
 
 const desc = buildFacilityDescription({
   name: "Quiet Cottage",
-  percentile: 20,
   stateName: "Oregon",
   city: "Portland",
   citationCount: 0,
@@ -391,6 +396,161 @@ const alphaOnly = pickNearbyFacilities({
   homes: nearby.map((home) => ({ ...home, latitude: null, longitude: null })),
 });
 assert.deepEqual(alphaOnly.map((home) => home.id), ["far", "near", "alpha"]);
+
+/**
+ * A title may name a citation total only when every citation is on the
+ * inspection or in the year that title names. A spread, or a zero, does not.
+ */
+const multiYear = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 22,
+  inspectionCount: 4,
+  lastInspectionDate: "2026-07-01",
+  citationsByInspection: [
+    { date: "2026-07-01", count: 10 },
+    { date: "2025-03-01", count: 12 },
+  ],
+  citationsByYear: { 2026: 10, 2025: 12 },
+});
+assert.equal(multiYear, "Harbor House, CA | State inspection records");
+assert.doesNotMatch(multiYear, /22 citations/);
+
+const oneInspection = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 22,
+  inspectionCount: 3,
+  lastInspectionDate: "2026-07-01",
+  citationsByInspection: [{ date: "2026-07-01", count: 22 }],
+  citationsByYear: { 2026: 22 },
+});
+assert.equal(oneInspection, "Harbor House, Napa — 22 citations, inspected Jul 2026");
+
+const oneYear = buildFacilityTitle({
+  name: "Harbor House",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 14,
+  inspectionCount: 2,
+  lastInspectionDate: "2025-11-01",
+  citationsByInspection: [
+    { date: "2025-11-01", count: 8 },
+    { date: "2025-02-01", count: 6 },
+  ],
+  citationsByYear: { 2025: 14 },
+});
+assert.equal(oneYear, "Harbor House, Napa — 14 citations (2025)");
+assert.doesNotMatch(oneYear, /inspected Nov 2025/);
+
+const txZero = buildFacilityTitle({
+  name: "Sample Home",
+  stateName: "Texas",
+  stateCode: "TX",
+  city: "Houston",
+  citationCount: 0,
+  inspectionCount: 2,
+  lastInspectionDate: "2025-03-01",
+  citationsByInspection: [],
+  citationsByYear: {},
+});
+assert.equal(txZero, "Sample Home, Houston — last inspected Mar 2025");
+assert.doesNotMatch(txZero, /0 citations|no citations|clean record/i);
+
+const caZero = buildFacilityTitle({
+  name: "Quiet Home",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Napa",
+  citationCount: 0,
+  inspectionCount: 4,
+  lastInspectionDate: "2026-07-24",
+});
+assert.equal(caZero, "Quiet Home, CA | State inspection records");
+assert.doesNotMatch(caZero, /no citations/i);
+
+const longRecords = buildFacilityTitle({
+  name: "The Very Long Named Residential Home of Northern California Valley Oaks",
+  stateName: "California",
+  stateCode: "CA",
+  city: "Sacramento",
+  citationCount: 4,
+  inspectionCount: 2,
+  lastInspectionDate: "2026-01-01",
+  citationsByInspection: [
+    { date: "2026-01-01", count: 2 },
+    { date: "2024-06-01", count: 2 },
+  ],
+  citationsByYear: { 2026: 2, 2024: 2 },
+});
+assert.ok(longRecords.length <= 70, longRecords);
+assert.ok(longRecords.endsWith("…"), longRecords);
+assert.doesNotMatch(longRecords, /citations/);
+
+const caBreakdown = assembleTitleCitations("CA", [{ date: "2026-07-01", count: 3 }], ["2026-01-01"]);
+assert.equal(caBreakdown?.citationsByInspection.length, 1);
+assert.equal(caBreakdown?.citationsByYear[2026], 3);
+const waBreakdown = assembleTitleCitations("WA", [{ date: "2026-07-01", count: 3 }], ["2025-01-01"]);
+assert.equal(waBreakdown?.citationsByInspection.length, 2);
+assert.equal(waBreakdown?.citationsByYear[2026], 3);
+assert.equal(waBreakdown?.citationsByYear[2025], 1);
+assert.equal(assembleTitleCitations("CA", null, []), null);
+assert.equal(assembleTitleCitations("WA", [], null), null);
+
+const sampleSnap = {
+  peer_set: { n: 12 },
+  grade: { letter: "A−", composite_percentile: 85 },
+  metrics: {
+    severity: { value: 0.4, percentile: 70, peer_median: 0.5 },
+    repeats: { value: 0.1, percentile: 40, peer_median: 0.2 },
+    frequency: { value: 1.2, percentile: 55, peer_median: 1.0 },
+  },
+};
+const sampleFields = comparisonFieldsFromSnapshot(sampleSnap);
+const samplePayload = {
+  id: "1",
+  name: "Harbor House",
+  city: "Napa",
+  state_code: "CA",
+  slug: "harbor-house",
+  city_slug: "napa",
+  care_category: "alf_memory_care" as const,
+  ...sampleFields,
+};
+const sampleJson = JSON.stringify(samplePayload);
+assert.equal(sampleJson.includes('"grade"'), false);
+assert.equal(sampleJson.includes('"composite"'), false);
+assert.equal(sampleJson.includes('"percentile"'), false);
+assert.equal(/_pct"/.test(sampleJson), false);
+assert.equal(sampleFields.severityValue, 0.4);
+assert.equal(sampleFields.severityPeerMedian, 0.5);
+assert.equal(sampleFields.peerFigureMissing, false);
+const sampleHtml = renderToStaticMarkup(createElement(HomeSampleFacilityCard, { facility: samplePayload }));
+assert.match(sampleHtml, /Weighted citations per bed: 0\.40/);
+assert.match(sampleHtml, /peer median of 0\.50 \(CDSS, 36 months\)/);
+assert.doesNotMatch(sampleHtml, /No peer comparison/);
+
+const thinSnap = {
+  peer_set: { n: 4 },
+  grade: { letter: "B", composite_percentile: 10 },
+  metrics: {
+    severity: { value: 1, percentile: null, peer_median: 1 },
+    repeats: { value: 0, percentile: 100, peer_median: 0 },
+    frequency: { value: 1, percentile: 50, peer_median: 1 },
+  },
+};
+const thinFields = comparisonFieldsFromSnapshot(thinSnap);
+const thinJson = JSON.stringify(thinFields);
+assert.equal(thinJson.includes('"grade"'), false);
+assert.equal(thinJson.includes('"percentile"'), false);
+assert.equal(/_pct"/.test(thinJson), false);
+assert.equal(thinFields.severityValue, null);
+assert.equal(thinFields.peerFigureMissing, true);
 
 console.log("facility SERP checks passed");
 
