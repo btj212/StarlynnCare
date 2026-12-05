@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-05 — Bot protection challenges unknowns, and public pages skip the proxy
+
+**Decided:** This narrows the same-day country deny and removes the crawler user-agent bypass. Vercel Bot Protection is on, action challenge. AI crawlers and AI assistants stay allowed. Custom rules, in order: bypass only `/api/stripe/webhook`, `/api/revalidate-profiles`, and the header `x-starlynn-ci` (GitHub secret `FIREWALL_CI_TOKEN`); deny SemrushBot, MJ12bot, DotBot, DataForSeoBot, BLEXBot, PetalBot, Bytespider, YandexBot, and HeadlessChrome by name; challenge the Netherlands, Singapore, Germany, France, Brazil, Pakistan, Argentina, and Bangladesh; rate limit facility and inspections pages to 100 requests per IP per minute, excluding prefetch. `src/proxy.ts` matches only `/admin`, `/api/admin`, and `/sign-in`. A hidden state 404s from `src/app/[state]/layout.tsx`, and the Texas article files 404 from `src/app/texas/layout.tsx`. `robots.ts` allows the search and assistant agents and disallows the named low-value crawlers. AhrefsBot is left alone.
+
+**Rejected:** A user-agent allow list for Googlebot and the LLM crawlers. Anyone in a blocked country could send that name and skip the geo rule, and Vercel already checks real crawlers by IP. Denying those countries, which blocks families and VPN users while US-hosted scrapers pass. Leaving Clerk's proxy on every public page, including a CDN hit. Turning AI bots to deny. Blocking AhrefsBot.
+
+**Source:** Blake, December 5 2026, after the Ahrefs country chart. Google Search Console for November 5 through December 4 still showed almost no readers in those countries. `SITE_UNLOCK_PASSWORD` is not set on the Vercel project, so the preview password gate has no password to enforce. The gate code remains and runs on the paths the proxy matches.
+
+---
+
 ## 2026-12-05 — The firewall blocks seven countries, not the rest of the world
 
 **Decided:** This narrows the same-day worldwide deny. The live rule denies only the Netherlands, Singapore, Germany, France, Brazil, Pakistan, and Argentina. The crawler bypass is unchanged: Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot pass from any country, and so do `/api/revalidate-profiles` and `/api/stripe/webhook`. India, Bangladesh, Canada, the United Kingdom, the Philippines, and US territories stay open.

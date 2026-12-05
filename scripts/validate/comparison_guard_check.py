@@ -23,6 +23,8 @@ Usage:
     python3 scripts/validate/comparison_guard_check.py --url https://your-preview.vercel.app --per-state 10
 
 Optional env: VERCEL_AUTOMATION_BYPASS_SECRET for protected preview deployments.
+FIREWALL_CI_TOKEN is sent as x-starlynn-ci so Bot Protection does not
+challenge this script.
 
 Exit 0 = all checks passed. Exit 1 = one or more checks failed.
 """
@@ -76,6 +78,9 @@ def fetch(url: str, timeout: int = 30) -> tuple[int, str]:
     cookie = os.environ.get("VERCEL_PROTECTION_COOKIE")
     if cookie:
         headers["Cookie"] = cookie
+    ci_token = os.environ.get("FIREWALL_CI_TOKEN", "").strip()
+    if ci_token:
+        headers["x-starlynn-ci"] = ci_token
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:

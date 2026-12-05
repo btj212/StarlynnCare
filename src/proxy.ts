@@ -6,7 +6,6 @@ import {
 } from "@clerk/nextjs/server";
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
-import { hiddenStateNotFound } from "@/lib/hiddenStateNotFound";
 import { unlockCookieMatches } from "@/lib/security/unlockCookie";
 
 const isAdminRoute = createRouteMatcher(["/admin(.*)"]);
@@ -67,48 +66,53 @@ function isPublicPath(pathname: string): boolean {
   );
 }
 
+async function previewPasswordGate(req: NextRequest): Promise<NextResponse | null> {
+  const { pathname } = req.nextUrl;
+  // Compares an HMAC of the password (constant-time) instead of the literal
+  // value to prevent leaked cookies from exposing the preview password
+  // (audit H8).
+  const sitePassword = process.env.SITE_UNLOCK_PASSWORD;
+  if (!sitePassword || isPublicPath(pathname)) return null;
+  const cookie = req.cookies.get(UNLOCK_COOKIE)?.value;
+  if (await unlockCookieMatches(cookie, sitePassword)) return null;
+  const url = req.nextUrl.clone();
+  url.pathname = "/unlock";
+  url.searchParams.set("from", pathname);
+  return NextResponse.redirect(url);
+}
+
+async function protectAdmin(
+  auth: ClerkMiddlewareAuth,
+  req: NextRequest,
+): Promise<NextResponse | null> {
+  const locked = await previewPasswordGate(req);
+  if (locked) return locked;
+  if (isAdminRoute(req) || isAdminApiRoute(req)) {
+    await auth.protect();
+    return redirectIfNotAllowlisted(auth, req);
+  }
+  return null;
+}
+
 export default process.env.CLERK_SECRET_KEY
   ? clerkMiddleware(
       async (auth: ClerkMiddlewareAuth, req) => {
-        const hidden = hiddenStateNotFound(req);
-        if (hidden) return hidden;
-
-        const { pathname } = req.nextUrl;
-
-        // Site-wide password gate — runs before Clerk auth.
-        // Compares an HMAC of the password (constant-time) instead of the literal
-        // value to prevent leaked cookies from exposing the preview password
-        // (audit H8).
-        const sitePassword = process.env.SITE_UNLOCK_PASSWORD;
-        if (sitePassword && !isPublicPath(pathname)) {
-          const cookie = req.cookies.get(UNLOCK_COOKIE)?.value;
-          if (!(await unlockCookieMatches(cookie, sitePassword))) {
-            const url = req.nextUrl.clone();
-            url.pathname = "/unlock";
-            url.searchParams.set("from", pathname);
-            return NextResponse.redirect(url);
-          }
-        }
-
-        // Clerk: protect admin UI + admin APIs; then ADMIN_EMAILS allowlist
-        if (isAdminRoute(req) || isAdminApiRoute(req)) {
-          await auth.protect();
-          const denied = await redirectIfNotAllowlisted(auth, req);
-          if (denied) return denied;
-        }
+        const denied = await protectAdmin(auth, req);
+        if (denied) return denied;
       },
       {
         signInUrl: "/sign-in",
         signUpUrl: "/sign-in",
       },
     )
-  : function proxy(req: NextRequest) {
-      return hiddenStateNotFound(req) ?? NextResponse.next();
+  : async function proxy(req: NextRequest) {
+      return (await previewPasswordGate(req)) ?? NextResponse.next();
     };
 
+// Public facility, city, and state pages are absent on purpose. A match
+// starts a function even when the CDN already has the page. Admin auth and
+// the preview password gate still run for the paths listed here. The
+// password is unset on the project, so it does not lock the public site.
 export const config = {
-  matcher: [
-    "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)",
-    "/(api|trpc)(.*)",
-  ],
+  matcher: ["/admin/:path*", "/api/admin/:path*", "/sign-in/:path*"],
 };
