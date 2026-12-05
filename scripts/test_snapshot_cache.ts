@@ -717,9 +717,9 @@ async function read<T>(args: {
   resetDbCooldownForTests();
 
   // The profile and inspections pages call connection() only when
-  // profileSkipsStoredPage is true. A healthy read has a snapshot and
-  // degraded=false, so the six-hour ISR entry can be stored. A failed read
-  // stays true, so that render is left out of the cache.
+  // profileSkipsStoredPage is true. That is a failed facility or inspection
+  // read. A missing snapshot with degraded=false is a normal page and is
+  // stored for seven days, without the comparison block.
   const healthyProfile = {
     snapshot: { metrics: { severity: { value: 0.5, peer_median: 0.1 } } },
     degraded: false,
@@ -732,8 +732,8 @@ async function read<T>(args: {
   };
   assert.equal(failedProfile.degraded, true);
   assert.equal(profileSkipsStoredPage(failedProfile), true);
-  assert.equal(profileSkipsStoredPage({ snapshot: null, degraded: false }), true);
-  console.log("healthy profile is cacheable; a failed read is not");
+  assert.equal(profileSkipsStoredPage({ snapshot: null, degraded: false }), false);
+  console.log("a missing snapshot is cacheable; a failed read is not");
 }
 
 // State hub headlines must count every publishable id. PostgREST returns at

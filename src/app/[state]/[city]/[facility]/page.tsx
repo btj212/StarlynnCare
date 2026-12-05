@@ -131,14 +131,15 @@ import { loadPreviousLicensesAtAddress } from "@/lib/facility/previousLicense";
 import { PreviousLicenseNote } from "@/components/facility/profile/PreviousLicenseNote";
 import { PreviousFacilityInspections } from "@/components/facility/profile/PreviousFacilityInspections";
 
-export const revalidate = 21600;
+export const revalidate = 604800;
 export const maxDuration = 60;
 // Empty generateStaticParams marks this segment ISR. Nothing is built ahead
-// of time. An unknown facility is rendered on demand, and a healthy response
-// is stored for six hours. A failed read calls connection(), which throws
-// DynamicServerError on this route. That render is not stored. A cold page
-// (nothing cached) returns HTTP 500, not the 200 noindex notice a fully
-// dynamic render would show.
+// of time. An unknown facility is rendered on demand and stored for seven
+// days, including a page whose comparison snapshot is not stored yet.
+// A failed facility or inspection read calls connection(), which throws
+// DynamicServerError on this route. That render is not stored. A cold
+// failure returns HTTP 500, not the 200 noindex notice a fully dynamic
+// render would show.
 export const dynamicParams = true;
 export function generateStaticParams(): Array<{ state: string; city: string; facility: string }> {
   return [];
@@ -173,9 +174,9 @@ export async function generateFacilityMetadata(
   }
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
-  // A missing snapshot or a failed read must not be stored for `revalidate`.
-  // connection() throws DynamicServerError on this ISR route, so the render
-  // is not stored. A cold page returns HTTP 500, not the 200 noindex notice.
+  // A failed facility or inspection read must not be stored. connection()
+  // throws DynamicServerError on this ISR route. A missing snapshot is
+  // stored: the record renders without the comparison block.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility } = profile;
   const canonical = canonicalFor(`/${state.slug}/${facility.city_slug}/${facility.slug}`);
@@ -389,7 +390,7 @@ export async function FacilityProfilePage(
 
   const profile = result as import("@/lib/facility/loadFacilityProfile").FacilityProfile;
   // Same opt-out as generateFacilityMetadata. connection() throws
-  // DynamicServerError, so a cold failure is HTTP 500 and is not stored.
+  // DynamicServerError, so a failed read is HTTP 500 and is not stored.
   // A later failure does not replace a page that was already stored.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility, state, county, backHref, backLabel } = profile;

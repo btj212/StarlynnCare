@@ -12,13 +12,12 @@ export function unavailableCityHubTitle(city: string, stateCode: string): string
 
 /**
  * True when this render must call connection() so Next does not store it.
- * A missing snapshot or a failed citation read are both that case.
+ * That is only a failed facility or inspection read (`degraded`). A missing
+ * snapshot is a normal page: the record renders without the comparison
+ * block and the page is cached.
  */
-export function profileSkipsStoredPage(profile: {
-  snapshot: unknown;
-  degraded: boolean;
-}): boolean {
-  return profile.snapshot == null || profile.degraded;
+export function profileSkipsStoredPage(profile: { degraded: boolean }): boolean {
+  return profile.degraded;
 }
 
 /**
