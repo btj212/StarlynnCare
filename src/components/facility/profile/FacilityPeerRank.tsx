@@ -59,6 +59,7 @@ function comparisonFootnote(input: {
 function PeerMetricGrid({
   metrics,
   measured,
+  memoryCareMeasured,
   beds,
   agencyShort,
   windowMonths,
@@ -66,12 +67,17 @@ function PeerMetricGrid({
 }: {
   metrics: NonNullable<SnapshotPayload["metrics"]>;
   measured: boolean;
+  memoryCareMeasured?: boolean | null;
   beds: number | null | undefined;
   agencyShort: string;
   windowMonths: number;
   against: string;
 }) {
-  const showSeverity = severityFigureSupported({ severityMeasured: measured, beds });
+  const showSeverity = severityFigureSupported({
+    severityMeasured: measured,
+    memoryCareSeverityMeasured: memoryCareMeasured,
+    beds,
+  });
   return (
     <>
       <div className={`mt-4 grid gap-1 ${showSeverity ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
@@ -156,6 +162,7 @@ function LayerFigures({
     <PeerMetricGrid
       metrics={metrics}
       measured={measured}
+      memoryCareMeasured={snapshot?.memory_care_severity_measured}
       beds={beds}
       agencyShort={agencyShort}
       windowMonths={windowMonths}
@@ -357,6 +364,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
             <PeerMetricGrid
               metrics={snapshot.metrics}
               measured={snapshot.severity_measured !== false}
+              memoryCareMeasured={snapshot.memory_care_severity_measured}
               beds={facility.beds}
               agencyShort={cfg.agencyShort}
               windowMonths={cfg.inspectionWindowMonths}

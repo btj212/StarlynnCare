@@ -5,8 +5,9 @@
 # count, or a severity figure where the state records no severity.
 # See scripts/validate/comparison_guard_check.py for the rules.
 #
-# Optional repo secret VERCEL_AUTOMATION_BYPASS_SECRET is needed only if
-# preview deployments are behind Vercel Deployment Protection.
+# Repo secret VERCEL_AUTOMATION_BYPASS_SECRET is required when preview
+# deployments use Vercel Authentication. Without it the sitemap fetch gets
+# the protection page and this job reports "no profile URLs found".
 
 name: Comparison Guards
 

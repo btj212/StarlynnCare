@@ -72,10 +72,17 @@ def fetch(url: str, timeout: int = 30) -> tuple[int, str]:
     bypass = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET")
     if bypass:
         headers["x-vercel-protection-bypass"] = bypass
+        headers["x-vercel-set-bypass-cookie"] = "true"
+    cookie = os.environ.get("VERCEL_PROTECTION_COOKIE")
+    if cookie:
+        headers["Cookie"] = cookie
     req = urllib.request.Request(url, headers=headers)
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read().decode("utf-8", errors="replace")
+            body = resp.read().decode("utf-8", errors="replace")
+            if "Protected by Vercel Authentication" in body:
+                return 401, ""
+            return resp.status, body
     except urllib.error.HTTPError as e:
         return e.code, ""
     except Exception as e:  # noqa: BLE001 (network errors are reported as -1)
@@ -110,7 +117,13 @@ def jsonld_text(html: str) -> str:
 def sample_profile_paths(base_url: str, per_state: int, seed: int | None) -> list[str]:
     status, index = fetch(f"{base_url}/sitemap.xml")
     if status != 200:
-        check("sitemap index: HTTP 200", False, f"got {status}")
+        hint = ""
+        if status in (401, 403):
+            hint = (
+                " (preview is behind Vercel Authentication; "
+                "set repo secret VERCEL_AUTOMATION_BYPASS_SECRET)"
+            )
+        check("sitemap index: HTTP 200", False, f"got {status}{hint}")
         return []
     rng = random.Random(seed)
     paths: list[str] = []

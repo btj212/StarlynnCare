@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — A page with any unmeasured comparison layer prints no per-bed figure
+
+**Decided:** The per-bed severity figure stays off a facility page when `severity_measured === false` or `memory_care_severity_measured === false`, or when `facility.beds` is null. That covers the overall layer, the memory-care layer, the hero, the meta description, and JSON-LD. A Colorado assisted-living home can have a measured overall peer group and an unmeasured memory-care group on the same snapshot. Printing the overall figure next to "severity is not compared" on the memory-care group is the same unsupported number. Repeat share and Frequency stay. Missing flags still mean measured, which is the older snapshot rule.
+
+**Rejected:** Showing the overall per-bed figure when the memory-care layer on the same page is unmeasured. Editing migration 0091 to null `sev_raw` for null beds.
+
+**Source:** Live comparison-guard check on the Phase 1 preview, Dec 4 2026 (Brookdale Skyline ALR, Grace Pointe Greeley). Phase 1 fix list P0.1–2. No database write.
+
+---
+
 ## 2026-12-04 — Snapshot cooldown sits inside the Next data cache; a cold ISR 500 stays
 
 **Decided:** The 45-second family cooldown for facility-profile reads stays. It is checked inside the `unstable_cache` callback for `facility_snapshot`, not before it. A Next data-cache hit still serves during a burst. A cache miss during the cooldown throws `database cooldown` and is not stored. Facility and city routes remain ISR-only (`revalidate = 21600`, empty `generateStaticParams`). A failed read still calls `connection()`, so a cold page with nothing cached returns HTTP 500. That is the later same-day decision ("Dynamic facility and city routes are ISR only"). It overrides the earlier same-day rejection of "Throwing so a first visit with no snapshot returns 500".

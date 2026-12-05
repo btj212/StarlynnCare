@@ -1,5 +1,6 @@
 import type { CareCategory } from "@/lib/types";
 import { peerPercentileNote } from "@/lib/facility/peerScore";
+import { severityFigureSupported } from "@/lib/facility/pageCopy";
 
 /** Homepage rotating sample card (§02) — measured inspection figures only. */
 export type HomeSampleFacility = {
@@ -35,6 +36,7 @@ type MetricTriple = {
 function asSnapshot(snap: unknown): {
   peer_set?: { n?: number } | null;
   severity_measured?: boolean | null;
+  memory_care_severity_measured?: boolean | null;
   metrics?: {
     severity?: MetricTriple;
     repeats?: MetricTriple;
@@ -45,6 +47,7 @@ function asSnapshot(snap: unknown): {
   return snap as {
     peer_set?: { n?: number } | null;
     severity_measured?: boolean | null;
+    memory_care_severity_measured?: boolean | null;
     metrics?: {
       severity?: MetricTriple;
       repeats?: MetricTriple;
@@ -73,7 +76,11 @@ export function comparisonFieldsFromSnapshot(
     ready
       ? { value: metric?.value ?? null, median: metric?.peer_median ?? null }
       : { value: null, median: null };
-  const showPerBed = parsed?.severity_measured !== false && beds !== null;
+  const showPerBed = severityFigureSupported({
+    severityMeasured: parsed?.severity_measured,
+    memoryCareSeverityMeasured: parsed?.memory_care_severity_measured,
+    beds,
+  });
   const severity = showPerBed ? pair(parsed?.metrics?.severity) : { value: null, median: null };
   const repeats = pair(parsed?.metrics?.repeats);
   const frequency = pair(parsed?.metrics?.frequency);

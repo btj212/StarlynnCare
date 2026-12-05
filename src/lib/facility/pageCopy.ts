@@ -127,20 +127,37 @@ export const NOT_IN_STATE_FILE = "Not in the state file we hold";
  * The per-bed severity figure is only true when the peer group recorded
  * severity and the home's bed count is known. Missing severity is stored as
  * weight 1; missing beds are stored as 1 bed (`greatest(coalesce(beds, 1), 1)`).
+ *
+ * `memoryCareSeverityMeasured === false` hides the figure on the whole page,
+ * including the overall layer, hero, meta, and JSON-LD. A family that just
+ * read "severity is not compared" on one cohort must not then see a per-bed
+ * number from a second cohort on the same page.
  */
 export function severityFigureSupported(input: {
   severityMeasured?: boolean | null;
+  memoryCareSeverityMeasured?: boolean | null;
   beds?: number | null;
 }): boolean {
   if (input.severityMeasured === false) return false;
-  if (input.beds == null) return false;
+  if (input.memoryCareSeverityMeasured === false) return false;
+  if (input.beds === null) return false;
   return true;
 }
+
+type SnapshotSeveritySource = {
+  peer_set?: { n?: number | null } | null;
+  severity_measured?: boolean | null;
+  memory_care_severity_measured?: boolean | null;
+  metrics?: {
+    severity?: { value?: number | null; peer_median?: number | null };
+  };
+} | null | undefined;
 
 /** Nulls the per-bed figure when the data cannot support it. */
 export function snapshotSeverityForCopy(input: {
   peerN?: number | null;
   severityMeasured?: boolean | null;
+  memoryCareSeverityMeasured?: boolean | null;
   beds?: number | null;
   value?: number | null;
   peerMedian?: number | null;
@@ -156,6 +173,27 @@ export function snapshotSeverityForCopy(input: {
     value: input.value ?? null,
     peerMedian: input.peerMedian ?? null,
   };
+}
+
+/** Same guard, reading both layer flags off a snapshot payload. */
+export function snapshotSeverityForCopyFromSnapshot(
+  snapshot: SnapshotSeveritySource,
+  extra: {
+    beds?: number | null;
+    noInspectionData?: boolean;
+    draft?: boolean;
+  },
+): { value: number | null; peerMedian: number | null } {
+  return snapshotSeverityForCopy({
+    peerN: snapshot?.peer_set?.n,
+    severityMeasured: snapshot?.severity_measured,
+    memoryCareSeverityMeasured: snapshot?.memory_care_severity_measured,
+    beds: extra.beds,
+    value: snapshot?.metrics?.severity?.value,
+    peerMedian: snapshot?.metrics?.severity?.peer_median,
+    noInspectionData: extra.noInspectionData,
+    draft: extra.draft,
+  });
 }
 
 /**

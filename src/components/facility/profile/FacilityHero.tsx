@@ -43,7 +43,7 @@ import {
   citationRecordPhrase,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
-  snapshotSeverityForCopy,
+  snapshotSeverityForCopyFromSnapshot,
   visitAbsenceLabel,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
@@ -155,14 +155,9 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // normalizes for facility size: a 120-bed and a 20-bed facility are
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
-  const sevMetric = snapshot?.metrics.severity ?? null;
   const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
-  const supportedSeverity = snapshotSeverityForCopy({
-    peerN: snapshot?.peer_set.n,
-    severityMeasured: snapshot?.severity_measured,
+  const supportedSeverity = snapshotSeverityForCopyFromSnapshot(snapshot, {
     beds: facility.beds,
-    value: sevMetric?.value,
-    peerMedian: sevMetric?.peer_median,
     noInspectionData,
     draft: Boolean(profile.draftCohorts),
   });
@@ -457,12 +452,8 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const formsUrl = noReportsPosted
     ? dshsFormsUrl(facility.license_number, facility.wa_facility_type)
     : null;
-  const heroSeverity = snapshotSeverityForCopy({
-    peerN: profile.snapshot?.peer_set.n,
-    severityMeasured: profile.snapshot?.severity_measured,
+  const heroSeverity = snapshotSeverityForCopyFromSnapshot(profile.snapshot, {
     beds: facility.beds,
-    value: profile.snapshot?.metrics.severity.value,
-    peerMedian: profile.snapshot?.metrics.severity.peer_median,
     noInspectionData,
     draft: Boolean(profile.draftCohorts),
   });

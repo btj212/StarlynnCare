@@ -97,7 +97,7 @@ import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordD
 import { seriousFindingCounts } from "@/lib/facility/seriousFindings";
 import { freshenTourQuestions } from "@/lib/facility/tourQuestions";
 import { combinedVisitNote, summarizeVisitKinds, withArticle } from "@/lib/facility/visitLabel";
-import { newestCitedDate, snapshotSeverityForCopy } from "@/lib/facility/pageCopy";
+import { newestCitedDate, snapshotSeverityForCopyFromSnapshot } from "@/lib/facility/pageCopy";
 import type { Facility, Deficiency, DataDepth, InspectionVisibilityTier } from "@/lib/types";
 import { finalizeJsonLd, type GateInspection } from "@/lib/quality/gate";
 import type { StateProfileConfig, Rule } from "@/lib/states/profileConfig";
@@ -1657,12 +1657,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
           nursing: nursingHome,
         })
       : null;
-  const copySeverity = snapshotSeverityForCopy({
-    peerN: degradedSnapshot?.peer_set.n,
-    severityMeasured: degradedSnapshot?.severity_measured,
+  const copySeverity = snapshotSeverityForCopyFromSnapshot(degradedSnapshot, {
     beds: facility.beds,
-    value: degradedSnapshot?.metrics.severity.value,
-    peerMedian: degradedSnapshot?.metrics.severity.peer_median,
     noInspectionData: !hasAnyInspection(bundle.allTimeInspections),
     draft: Boolean(draftCohorts),
   });

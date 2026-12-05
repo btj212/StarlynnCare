@@ -25,34 +25,62 @@ import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { FacilityPeerRank } from "../src/components/facility/profile/FacilityPeerRank.tsx";
 import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile.ts";
+import { snapshotSeverityForCopyFromSnapshot } from "../src/lib/facility/pageCopy.ts";
 import { snapshotForProfile } from "../src/lib/facility/snapshotPublic.ts";
 
 const SEVERITY_CAPTION = /weighted citations per bed/i;
+
+function metrics(severityMeasured: boolean) {
+  return {
+    severity: { value: 1.8, percentile: severityMeasured ? 30 : null, peer_median: 0.4 },
+    repeats: { value: 0.1, percentile: 50, peer_median: 0.1 },
+    frequency: { value: 2.0, percentile: 40, peer_median: 1.5 },
+    trajectory: { value: 0, percentile: 50, peer_median: 0 },
+  };
+}
 
 function snapshot(severityMeasured: boolean) {
   return snapshotForProfile({
     has_inspections: true,
     severity_measured: severityMeasured,
     peer_set: { n: 40, fallback_level: 0, definition: "test" },
-    metrics: {
-      severity: { value: 1.8, percentile: severityMeasured ? 30 : null, peer_median: 0.4 },
-      repeats: { value: 0.1, percentile: 50, peer_median: 0.1 },
-      frequency: { value: 2.0, percentile: 40, peer_median: 1.5 },
-      trajectory: { value: 0, percentile: 50, peer_median: 0 },
-    },
+    metrics: metrics(severityMeasured),
   });
 }
 
-function render(args: { stateCode: string; beds: number | null; severityMeasured: boolean }): string {
+function dualLayerSnapshot() {
+  return snapshotForProfile({
+    has_inspections: true,
+    severity_measured: true,
+    memory_care_severity_measured: false,
+    peer_set: { n: 68, fallback_level: 0, definition: "test", layer: "overall" },
+    memory_care_peer_set: { n: 25, fallback_level: 0, definition: "test", layer: "memory-care" },
+    metrics: metrics(true),
+    memory_care_metrics: metrics(false),
+  });
+}
+
+function render(args: {
+  stateCode: string;
+  beds: number | null;
+  severityMeasured: boolean;
+  snapshot?: ReturnType<typeof snapshot>;
+  servesMemoryCare?: boolean;
+}): string {
   const profile = {
-    facility: { care_category: "alf_general", beds: args.beds, state_code: args.stateCode },
+    facility: {
+      care_category: "alf_general",
+      beds: args.beds,
+      state_code: args.stateCode,
+      serves_memory_care: args.servesMemoryCare === true,
+    },
     state: { code: args.stateCode, name: "Test State", slug: "test-state" },
     cfg: { agencyLong: "Test Agency", agencyShort: "TA", inspectionWindowMonths: 36 },
     inspections: [],
     totals: { inspections: 3 },
     hiddenOlderCount: 0,
     gateInspections: [],
-    snapshot: snapshot(args.severityMeasured),
+    snapshot: args.snapshot ?? snapshot(args.severityMeasured),
   } as unknown as FacilityProfile;
   return renderToStaticMarkup(createElement(FacilityPeerRank, { profile }));
 }
@@ -84,5 +112,35 @@ assert.doesNotMatch(
   "no bed count: the page must not print a per-bed figure (the snapshot divides by 1)",
 );
 assert.doesNotMatch(noBeds, /1\.80/, "no bed count: the per-bed value must not print");
+
+// Colorado ALR: the memory-care layer is unmeasured, the overall layer is
+// measured. Printing the overall figure next to "severity is not compared"
+// is the same unsupported number. Hero / FAQ / JSON-LD use this helper.
+const dual = dualLayerSnapshot();
+const dualPage = render({
+  stateCode: "CO",
+  beds: 187,
+  severityMeasured: true,
+  snapshot: dual,
+  servesMemoryCare: true,
+});
+assert.doesNotMatch(
+  dualPage,
+  SEVERITY_CAPTION,
+  "unmeasured memory-care layer: the page must not print a per-bed figure on any layer",
+);
+assert.doesNotMatch(
+  dualPage,
+  /1\.80/,
+  "unmeasured memory-care layer: the overall severity value must not print either",
+);
+assert.match(
+  dualPage,
+  /deficiencies per inspection/i,
+  "unmeasured memory-care layer: frequency can still render",
+);
+const dualCopy = snapshotSeverityForCopyFromSnapshot(dual, { beds: 187 });
+assert.equal(dualCopy.value, null, "unmeasured memory-care layer: meta and JSON-LD must not carry the figure");
+assert.equal(dualCopy.peerMedian, null, "unmeasured memory-care layer: meta and JSON-LD must not carry the median");
 
 console.log("comparison guard checks passed");
