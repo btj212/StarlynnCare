@@ -45,32 +45,41 @@ jobs:
       matrix:
         include:
           - state: MN
-            timeout_minutes: 25
+            timeout_minutes: 70
             ingest_timeout_minutes: 15
+            snapshot_timeout_minutes: 40
           - state: OR
-            timeout_minutes: 60
-            ingest_timeout_minutes: 45
-          - state: IL
-            timeout_minutes: 15
-            ingest_timeout_minutes: 8
-          - state: UT
-            timeout_minutes: 20
-            ingest_timeout_minutes: 12
-          - state: TX
-            timeout_minutes: 15
-            ingest_timeout_minutes: 8
-          - state: AZ
-            timeout_minutes: 60
-            ingest_timeout_minutes: 45
-          - state: MO
-            timeout_minutes: 15
-            ingest_timeout_minutes: 8
-          - state: PA
-            timeout_minutes: 90
-            ingest_timeout_minutes: 70
-          - state: WA
             timeout_minutes: 150
+            ingest_timeout_minutes: 45
+            snapshot_timeout_minutes: 90
+          - state: IL
+            timeout_minutes: 55
+            ingest_timeout_minutes: 8
+            snapshot_timeout_minutes: 40
+          - state: UT
+            timeout_minutes: 60
+            ingest_timeout_minutes: 12
+            snapshot_timeout_minutes: 40
+          - state: TX
+            timeout_minutes: 45
+            ingest_timeout_minutes: 8
+            snapshot_timeout_minutes: 30
+          - state: AZ
+            timeout_minutes: 150
+            ingest_timeout_minutes: 45
+            snapshot_timeout_minutes: 90
+          - state: MO
+            timeout_minutes: 55
+            ingest_timeout_minutes: 8
+            snapshot_timeout_minutes: 40
+          - state: PA
+            timeout_minutes: 180
+            ingest_timeout_minutes: 70
+            snapshot_timeout_minutes: 90
+          - state: WA
+            timeout_minutes: 240
             ingest_timeout_minutes: 130
+            snapshot_timeout_minutes: 90
     steps:
       - name: Decide whether this state runs
         id: gate
@@ -124,6 +133,13 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python3 scripts/validate/post_ingest_check.py --state ${{ matrix.state }}
+
+      - name: Refresh snapshot store — ${{ matrix.state }}
+        if: steps.ingest.outcome == 'success' && steps.gate.outputs.skip != 'true'
+        timeout-minutes: ${{ matrix.snapshot_timeout_minutes }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 scrapers/refresh_snapshot_cache.py --state ${{ matrix.state }}
 
       - name: Export State Watch scan report — ${{ matrix.state }}
         if: always() && steps.gate.outputs.skip != 'true'

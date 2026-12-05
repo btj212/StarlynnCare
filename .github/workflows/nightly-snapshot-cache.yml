@@ -1,0 +1,83 @@
+# Nightly facility_snapshot_store refresh.
+#
+# Profile pages read this table first. The live facility_snapshot RPC is the
+# fallback when a row is missing. Time one state (`--state UT` on a manual
+# run) before a full pass. States run two at a time so the pooler is not
+# exhausted the way a full parallel ingest is.
+name: Nightly snapshot cache
+
+on:
+  schedule:
+    # 07:00 UTC = 11:00pm Pacific during standard time
+    - cron: "0 7 * * *"
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "State code (e.g. UT). Leave blank for all live states."
+        required: false
+        type: string
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: ${{ matrix.timeout_minutes }}
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - state: UT
+            timeout_minutes: 45
+          - state: IL
+            timeout_minutes: 45
+          - state: MO
+            timeout_minutes: 45
+          - state: CO
+            timeout_minutes: 90
+          - state: AZ
+            timeout_minutes: 90
+          - state: MN
+            timeout_minutes: 90
+          - state: OR
+            timeout_minutes: 120
+          - state: PA
+            timeout_minutes: 180
+          - state: WA
+            timeout_minutes: 180
+          - state: CA
+            timeout_minutes: 240
+    steps:
+      - name: Decide whether this state runs
+        id: gate
+        run: |
+          TARGET="$(echo "${{ inputs.state }}" | tr '[:lower:]' '[:upper:]' | tr -d ' ')"
+          if [ -n "$TARGET" ]; then
+            case ",$TARGET," in
+              *",${{ matrix.state }},"*) echo "skip=false" >> "$GITHUB_OUTPUT" ;;
+              *)
+                echo "skip=true" >> "$GITHUB_OUTPUT"
+                echo "Skipping ${{ matrix.state }} (workflow_dispatch targeted $TARGET)"
+                ;;
+            esac
+          else
+            echo "skip=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.gate.outputs.skip != 'true'
+
+      - uses: actions/setup-python@v5
+        if: steps.gate.outputs.skip != 'true'
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        if: steps.gate.outputs.skip != 'true'
+        timeout-minutes: 10
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Refresh snapshot store — ${{ matrix.state }}
+        if: steps.gate.outputs.skip != 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 scrapers/refresh_snapshot_cache.py --state ${{ matrix.state }}

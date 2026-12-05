@@ -33,3 +33,21 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python scripts/validate/hub_content_drift_check.py --state CA
+
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Refresh California snapshot store
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 scrapers/refresh_snapshot_cache.py --state CA

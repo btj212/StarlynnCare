@@ -66,15 +66,15 @@ export function metricCellDisplay(input: {
   };
 }
 
-/** Card lines. A missing figure adds the neutral line once. The letter is not included. */
+/** Card lines. A missing figure adds the neutral line only when nothing else prints. */
 export function cardScoreLines(input: {
   lines: readonly string[];
   percentiles: ReadonlyArray<number | null | undefined>;
 }): string[] {
   const lines = input.lines.filter((line) => line.trim().length > 0);
   const missing = input.percentiles.some((value) => peerPercentileNote(value) != null);
-  if (missing && !lines.includes(NO_PEER_COMPARISON)) {
-    return [...lines, NO_PEER_COMPARISON];
+  if (missing && lines.length === 0) {
+    return [NO_PEER_COMPARISON];
   }
   return lines;
 }

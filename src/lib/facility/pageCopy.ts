@@ -206,12 +206,16 @@ export function metricAgainstPeerMedian(input: {
   peerMedian: number | null | undefined;
   agencyShort: string;
   windowMonths?: number | null;
+  /** False when bed count is unknown, so the group is not size-based. */
+  bedsKnown?: boolean;
 }): string | null {
   if (input.value == null || input.peerMedian == null) return null;
   if (!Number.isFinite(input.value) || !Number.isFinite(input.peerMedian)) return null;
   const months = input.windowMonths != null && input.windowMonths > 0 ? input.windowMonths : 36;
   const figure = (n: number) => n.toFixed(2);
-  return `${input.label}: ${figure(input.value)}, against a similar-size peer median of ${figure(input.peerMedian)} (${input.agencyShort}, ${months} months)`;
+  const peerLabel =
+    input.bedsKnown === false ? "the peer median" : "a similar-size peer median";
+  return `${input.label}: ${figure(input.value)}, against ${peerLabel} of ${figure(input.peerMedian)} (${input.agencyShort}, ${months} months)`;
 }
 
 export function weightedCitationsPerBedPhrase(input: {
@@ -219,6 +223,7 @@ export function weightedCitationsPerBedPhrase(input: {
   peerMedian: number | null | undefined;
   agencyShort: string;
   windowMonths?: number | null;
+  bedsKnown?: boolean;
 }): string | null {
   return metricAgainstPeerMedian({ ...input, label: "Weighted citations per bed" });
 }
@@ -228,6 +233,7 @@ export function repeatSharePhrase(input: {
   peerMedian: number | null | undefined;
   agencyShort: string;
   windowMonths?: number | null;
+  bedsKnown?: boolean;
 }): string | null {
   return metricAgainstPeerMedian({
     ...input,
@@ -240,6 +246,7 @@ export function deficiencyFrequencyPhrase(input: {
   peerMedian: number | null | undefined;
   agencyShort: string;
   windowMonths?: number | null;
+  bedsKnown?: boolean;
 }): string | null {
   return metricAgainstPeerMedian({
     ...input,
@@ -257,8 +264,13 @@ export function peerMedianLines(input: {
   repeatsPeerMedian?: number | null;
   frequencyValue?: number | null;
   frequencyPeerMedian?: number | null;
+  bedsKnown?: boolean;
 }): string[] {
-  const shared = { agencyShort: input.agencyShort, windowMonths: input.windowMonths };
+  const shared = {
+    agencyShort: input.agencyShort,
+    windowMonths: input.windowMonths,
+    bedsKnown: input.bedsKnown,
+  };
   return [
     weightedCitationsPerBedPhrase({
       ...shared,

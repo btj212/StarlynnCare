@@ -490,6 +490,8 @@ export function buildFacilityDescription(f: {
   peerSentence?: string | null;
   /** Inspection rows ever. Zero omits the peer sentence and any citation count. */
   inspectionRows?: number | null;
+  /** False when the state does not publish bed counts. Peer copy then omits "similar-size". */
+  bedsKnown?: boolean;
 }): string {
   if (f.inspectionRows != null && !hasAnyInspection(f.inspectionRows)) {
     const sentence = `${f.name} in ${f.city}, ${f.stateName}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
@@ -509,8 +511,9 @@ export function buildFacilityDescription(f: {
           windowCount: f.citationCount,
           inspectionCount,
           heldCount: f.heldCount,
-          olderCitation: f.olderCitation,
-          lastCitationDate: f.lastCitationDate,
+          // The snippet uses the window count only. "Last citation <date>"
+          // belongs on the profile body; appending it here repeats the date
+          // next to "last inspected".
           earliestInspectionDate: f.earliestInspectionDate,
         });
   const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";

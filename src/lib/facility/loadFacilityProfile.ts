@@ -1701,6 +1701,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     severityPeerMedian: copySeverity.peerMedian,
     peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
+    beds: facility.beds,
     memoryCareLabel: careBasis.label,
     memoryCareRecorded: nursingHome ? false : careBasis.recorded,
     servesMemoryCare:

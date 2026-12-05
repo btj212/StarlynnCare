@@ -30,7 +30,7 @@ const STATE_DESCRIPTIONS: Record<string, string> = {
   TX: "Alzheimer-certified assisted living · HHSC LTCR records",
   PA: "Personal care homes, assisted living & nursing homes · PA DHS OLTL portal",
   AZ: "Directed Care ALH & ALC · ADHS BRFL · AZ Care Check inspections",
-  UT: "Type I & II Assisted Living · DLBC · R432-270",
+  UT: "Type I & II assisted living & nursing care facilities · DLBC · R432-270",
   IL: "Assisted living & shared housing · IDPH",
   MO: "Assisted living and residential care · DHSS LTCR · 19 CSR 30",
   CO: "CDPHE assisted living · CMS nursing homes · no state memory-care roster",

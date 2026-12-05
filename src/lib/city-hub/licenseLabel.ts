@@ -250,7 +250,12 @@ export function listSectionDeck(stateSlug: string, size: "large" | "medium"): st
   return "Small to medium licensed homes listed for this city.";
 }
 
-export function listSectionTitle(_stateSlug: string, size: "large" | "medium"): string {
+export function listSectionTitle(stateSlug: string, size: "large" | "medium"): string {
   const beds = size === "large" ? "50+ beds" : "7–49 beds";
+  const slug = stateSlug.toLowerCase();
+  // These headings only wrap the memory-care group. California and Oregon
+  // can name that group; other states keep the license-neutral title.
+  if (slug === "california") return `Memory care · ${beds}`;
+  if (slug === "oregon") return `Memory care endorsed · ${beds}`;
   return `Licensed homes · ${beds}`;
 }

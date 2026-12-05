@@ -70,8 +70,16 @@ const card = cardScoreLines({
   lines: ["Weighted citations per bed: 1.25, against a similar-size peer median of 0.40 (DSHS, 36 months)"],
   percentiles: [80, null, 15],
 });
-assert.equal(card.includes(NO_PEER_COMPARISON), true);
-assert.equal(card.filter((line) => line === NO_PEER_COMPARISON).length, 1);
+// A missing percentile on one metric used to append a bare "No peer comparison"
+// under lines that already compare the other figures. Drop that extra line
+// when other comparison lines print; keep it only when nothing else is shown.
+assert.equal(card.includes(NO_PEER_COMPARISON), false);
+
+const emptyCard = cardScoreLines({
+  lines: [],
+  percentiles: [null],
+});
+assert.deepEqual(emptyCard, [NO_PEER_COMPARISON]);
 
 const fullCard = cardScoreLines({
   lines: ["Weighted citations per bed: 1.25, against a similar-size peer median of 0.40 (DSHS, 36 months)"],

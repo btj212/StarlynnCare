@@ -189,11 +189,11 @@ export function showsMemoryCareLabel(basis: MemoryCareBasis): boolean {
 }
 
 /**
- * Washington city-hub cards group as memory care only when the chip names a
- * real designation. `serves_memory_care` stays true for published adult
- * family homes whose review cited only the dementia-specialty training flag.
- * Pages that have not computed a chip leave `careChip` undefined and keep
- * the older serves_memory_care grouping.
+ * When the caller has given the card a chip (`string` or `null`, not
+ * `undefined`), that chip decides the memory-care group for every state.
+ * Arizona stays Directed Care only. Washington `CONFIRMED_ACCEPTS_CHIP` and
+ * `DEMENTIA_CREDENTIAL_CHIP` stay out. Callers that omit `careChip` keep the
+ * row-flag rule (`serves_memory_care` / disclosure / Texas Alzheimer).
  */
 export function listedInMemoryCareGroup(input: {
   stateSlug: string;
@@ -209,18 +209,18 @@ export function listedInMemoryCareGroup(input: {
   if (GATE_ENFORCED && input.gateTier) {
     return input.gateTier === "A";
   }
-  if (input.stateSlug === "arizona") {
-    if (input.careChip !== undefined) return input.careChip === "Directed Care";
-    if (input.azLicenseLevel !== undefined) return azDirectedCareLicense(input.azLicenseLevel);
-  }
-  if (input.stateSlug === "washington" && input.careChip !== undefined) {
+  if (input.careChip !== undefined) {
     if (
       input.careChip === CONFIRMED_ACCEPTS_CHIP ||
       input.careChip === DEMENTIA_CREDENTIAL_CHIP
     ) {
       return false;
     }
+    if (input.stateSlug === "arizona") return input.careChip === "Directed Care";
     return Boolean(input.careChip);
+  }
+  if (input.stateSlug === "arizona" && input.azLicenseLevel !== undefined) {
+    return azDirectedCareLicense(input.azLicenseLevel);
   }
   return (
     input.memoryCareDisclosureFiled ||
