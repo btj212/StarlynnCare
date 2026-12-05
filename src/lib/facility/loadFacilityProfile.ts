@@ -97,7 +97,7 @@ import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordD
 import { seriousFindingCounts } from "@/lib/facility/seriousFindings";
 import { freshenTourQuestions } from "@/lib/facility/tourQuestions";
 import { combinedVisitNote, summarizeVisitKinds, withArticle } from "@/lib/facility/visitLabel";
-import { newestCitedDate } from "@/lib/facility/pageCopy";
+import { newestCitedDate, snapshotSeverityForCopy } from "@/lib/facility/pageCopy";
 import type { Facility, Deficiency, DataDepth, InspectionVisibilityTier } from "@/lib/types";
 import { finalizeJsonLd, type GateInspection } from "@/lib/quality/gate";
 import type { StateProfileConfig, Rule } from "@/lib/states/profileConfig";
@@ -1657,6 +1657,15 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
           nursing: nursingHome,
         })
       : null;
+  const copySeverity = snapshotSeverityForCopy({
+    peerN: degradedSnapshot?.peer_set.n,
+    severityMeasured: degradedSnapshot?.severity_measured,
+    beds: facility.beds,
+    value: degradedSnapshot?.metrics.severity.value,
+    peerMedian: degradedSnapshot?.metrics.severity.peer_median,
+    noInspectionData: !hasAnyInspection(bundle.allTimeInspections),
+    draft: Boolean(draftCohorts),
+  });
   const faqPairs = recordsDegraded
     ? []
     : buildFacilityFaqPairs({
@@ -1692,18 +1701,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     lastComplaintPrecision: latestComplaint?.precision,
     seriousFindings: seriousFindingCounts(deficiencies, cfg.formatSeverityTag),
     classTypeACount: facility.state_code === "CA" ? citationSummary.typeA : undefined,
-    severityValue:
-      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
-        ? null
-        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-          ? degradedSnapshot?.metrics.severity.value ?? null
-          : null,
-    severityPeerMedian:
-      !hasAnyInspection(bundle.allTimeInspections) || draftCohorts
-        ? null
-        : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-          ? degradedSnapshot?.metrics.severity.peer_median ?? null
-          : null,
+    severityValue: copySeverity.value,
+    severityPeerMedian: copySeverity.peerMedian,
     peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     memoryCareLabel: careBasis.label,
@@ -1755,16 +1754,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
         inspectionRows: bundle.allTimeInspections,
-        severityValue: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts
-          ? null
-          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-            ? degradedSnapshot?.metrics.severity.value ?? null
-            : null,
-        severityPeerMedian: draftCohorts
-          ? null
-          : (degradedSnapshot?.peer_set.n ?? 0) >= 10
-            ? degradedSnapshot?.metrics.severity.peer_median ?? null
-            : null,
+        severityValue: copySeverity.value,
+        severityPeerMedian: copySeverity.peerMedian,
         peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },

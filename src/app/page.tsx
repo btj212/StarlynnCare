@@ -35,14 +35,14 @@ export const revalidate = 3600;
 const homeCanonical = canonicalFor("/");
 
 const _stateNameList = COVERED_STATES.map((s) => s.name).join(", ");
-const _homeDesc = `Memory care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). Public regulator data for families.`;
+const _homeDesc = `Licensed elder-care facilities with state inspection records across ${COVERED_STATES.length} states (${_stateNameList}). Public regulator data for families.`;
 
 export const metadata: Metadata = {
-  title: "Memory care facilities, with state inspection records | StarlynnCare",
+  title: "Licensed elder-care facilities, with state inspection records | StarlynnCare",
   description: _homeDesc,
   alternates: { canonical: homeCanonical },
   openGraph: {
-    title: "Memory care facilities, with state inspection records | StarlynnCare",
+    title: "Licensed elder-care facilities, with state inspection records | StarlynnCare",
     description: _homeDesc,
     url: homeCanonical,
     type: "website",
@@ -87,7 +87,7 @@ async function loadGradeCardFacilities(): Promise<HomeSampleFacility[]> {
         return {
           ...picked,
           care_category: picked.care_category as CareCategory,
-          ...comparisonFieldsFromSnapshot(snap),
+          ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
         } satisfies HomeSampleFacility;
       }),
     )
@@ -118,7 +118,7 @@ export default async function Home() {
     buildHomeOrganizationGraph({ founderPersonNode }),
     buildBreadcrumbList([{ name: "Home", url: homeCanonical }]),
     buildWebPageWithReviewer({
-      name: "Memory care facilities, with state inspection records | StarlynnCare",
+      name: "Licensed elder-care facilities, with state inspection records | StarlynnCare",
       url: homeCanonical,
       description: `No sales calls. Public inspection data from ${coverage.indexedStateCount} states — ${coverageStateNames(coverage)}.`,
       datePublished: "2025-01-01T00:00:00Z",
@@ -145,7 +145,7 @@ export default async function Home() {
             countStateCode={undefined}
             badge=""
             ctaHref="/states"
-            ctaLabel="memory care facilities nationwide"
+            ctaLabel="licensed facilities nationwide"
             national
           />
 

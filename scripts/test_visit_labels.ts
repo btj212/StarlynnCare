@@ -17,6 +17,7 @@ import {
   lastInspectionKindNote,
   summarizeVisitKinds,
   visitKindLabel,
+  withArticle,
 } from "../src/lib/facility/visitLabel";
 
 const yumaAnnual = {
@@ -228,5 +229,12 @@ assert.equal(
   tours.some((question) => question.includes("7 complaint")),
   false,
 );
+
+assert.equal(
+  visitKindLabel({ is_complaint: false, inspection_type: "CHOW, LICENSURE" }),
+  "change of ownership and Licensure",
+);
+assert.equal(withArticle("CHOW and licensure"), "a change of ownership and licensure");
+assert.equal(withArticle("Change of ownership"), "a change of ownership");
 
 console.log("visit labels: ok");

@@ -77,25 +77,25 @@ const REGIONAL_STATS: StatItem[] = [
     n: "$8,000–$12,000",
     unit: "/ mo",
     label: "Bay Area (Alameda, Contra Costa, San Mateo, Santa Clara counties)",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "$6,500–$9,500",
     unit: "/ mo",
     label: "Southern California (Los Angeles, Orange, San Diego counties)",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "$5,500–$7,500",
     unit: "/ mo",
     label: "Sacramento region and Inland Empire",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "~$7,800",
     unit: "/ mo",
     label: "Working median for RCFE memory care (estimate, base + typical LOC)",
-    src: "Genworth + operator benchmarks",
+    src: "Genworth 2024 assisted living + operator benchmarks",
   },
 ];
 
@@ -212,7 +212,7 @@ export default function CaliforniaCostGuidePage() {
               </li>
             </ul>
           </Prose>
-          <DataFootnote source="Genworth Cost of Care Survey · CA RCFE market benchmarks" refreshed={DATE_PUBLISHED} />
+          <DataFootnote source="Genworth 2024 Cost of Care Survey (assisted living; no memory-care category) · CA RCFE market benchmarks" refreshed={DATE_PUBLISHED} />
 
           <H2 id="bill-structure">How the bill is structured</H2>
           <Prose>
@@ -252,7 +252,7 @@ export default function CaliforniaCostGuidePage() {
               compact
               stats={REGIONAL_STATS}
               footnotes={[
-                "Genworth 2024 Cost of Care Survey, California. Luxury units and specialized behavioral programs can exceed ranges.",
+                "Genworth 2024 Cost of Care Survey (assisted living; that survey has no memory-care category), California. Luxury units and specialized behavioral programs can exceed ranges.",
                 "Confirm pricing in writing before admission; StarlynnCare does not verify operator rates.",
               ]}
             />
@@ -365,7 +365,7 @@ export default function CaliforniaCostGuidePage() {
           <H2 id="methodology">Methodology</H2>
           <Prose>
             <p>
-              StarlynnCare cites Genworth and CDSS licensing context for benchmarks. We do not accept
+              StarlynnCare cites the Genworth 2024 Cost of Care Survey (assisted living; that survey has no memory-care category) and CDSS licensing context for benchmarks. We do not accept
               payment to alter cost figures. Operators may submit published rate sheets via{" "}
               <a href="mailto:hello@starlynncare.com" className="text-teal underline">
                 hello@starlynncare.com

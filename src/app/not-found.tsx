@@ -24,7 +24,7 @@ export default function NotFound() {
     <>
       <div className="hidden md:block">
         <GovernanceBar scope="national" />
-        <SiteNav national ctaHref="/states" ctaLabel="memory care facilities nationwide" />
+        <SiteNav national ctaHref="/states" ctaLabel="licensed facilities nationwide" />
         <main className="border-b border-paper-rule" style={{ background: "var(--color-paper)" }}>
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 py-20 md:py-28">
 

@@ -31,16 +31,16 @@ export const metadata: Metadata = {
 };
 
 const STATE_DESCRIPTIONS: Record<string, string> = {
-  CA: "CDSS · RCFE Memory Care · Annual unannounced inspections",
-  OR: "Oregon DHS · Memory Care Endorsed ALFs & RCFs",
+  CA: "CDSS · RCFE & residential care · Annual unannounced inspections",
+  OR: "Oregon DHS · Assisted living, residential care & adult foster homes",
   WA: "DSHS · Assisted living & adult family homes",
-  MN: "MDH · ALF with Dementia Care license",
+  MN: "MDH · Assisted living (AL and ALDC)",
   TX: "HHSC · Alzheimer-certified assisted living",
   UT: "DLBC · Type I & II Assisted Living · R432-270",
-  PA: "PA DHS OLTL · PCH & ALR Special Care designations",
+  PA: "PA DHS OLTL · Personal care homes, assisted living & nursing homes",
   AZ: "ADHS BRFL · Directed Care ALH & ALC · AZ Care Check",
   IL: "IDPH · Assisted Living & Shared Housing",
-  MO: "DHSS LTCR · ALF** & Alzheimer's SCU Disclosure · 19 CSR 30",
+  MO: "DHSS LTCR · Assisted living and residential care · 19 CSR 30",
   CO: "CDPHE assisted living · CMS nursing homes · Chapter 7",
 };
 
@@ -87,7 +87,7 @@ export default async function StatesPage() {
         countStateCode={undefined}
         badge={undefined}
         ctaHref="/states"
-        ctaLabel="memory care facilities nationwide"
+        ctaLabel="licensed facilities nationwide"
         national
       />
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>

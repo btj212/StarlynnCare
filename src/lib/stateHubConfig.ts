@@ -97,7 +97,7 @@ export function californiaStatItems(stats: CaliforniaStateHubData["stats"]): Sta
   return [
     {
       n: stats.facilities > 0 ? stats.facilities.toLocaleString() : "0",
-      label: "Licensed memory care facilities indexed across California",
+      label: "Licensed facilities indexed across California",
       src: "CDSS",
     },
     {

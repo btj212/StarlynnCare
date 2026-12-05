@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-04 — Family cooldown in front of unstable_cache turned cached profiles into HTTP 500
+
+**What went wrong:** One snapshot timeout opened a 45-second process-wide (later family) cooldown. `fetchFacilitySnapshot` checked that cooldown before `unstable_cache`. A data-cache hit never ran. The loader returned null, the ISR page called `connection()`, and a cold render returned HTTP 500 for 45+ seconds. Eight parallel requests did this on 44 of 193 profiles. One-at-a-time fetches did not. GPTBot, ClaudeBot, and PerplexityBot crawl in bursts.
+
+**What worked instead:** Check the cooldown inside the `unstable_cache` callback. A 24-hour cache hit still serves. Only a miss is skipped. Cold pages with no cached snapshot can still 500; that is the later ISR decision, not a first-visit 200.
+
+**Source:** Production Vercel logs Dec 4 2026; `src/lib/facility/snapshotCache.ts`. No database write.
+
+---
+
 ## 2026-12-04 — An error.tsx boundary does not catch the ISR outage throw
 
 **What went wrong:** `src/app/[state]/[city]/error.tsx` was added so a cold facility or city render would show "Inspection records could not be loaded right now. Please check back shortly." On these ISR routes a failed read calls `connection()`, and that throws `DynamicServerError` (`digest` `DYNAMIC_SERVER_USAGE`). Next rethrows it from the prerender instead of rendering the segment error boundary. The response stays `text/plain` `Internal Server Error` with HTTP 500. A boundary that did render would be the wrong fix if it turned that status into 200.

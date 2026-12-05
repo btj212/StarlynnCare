@@ -11,6 +11,7 @@ import {
 } from "@/components/home/homeSampleFacilityTypes";
 import type { CareCategory } from "@/lib/types";
 import { stateFromCode } from "@/lib/states";
+import { displayCityName } from "@/lib/resolveListingRegion";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
 
@@ -95,7 +96,8 @@ function cityTallies(
   for (const [slug, list] of bySlug) {
     const quoted = quotedRows(list, stateCode);
     if (!cityHubPageExists(quoted.length)) continue;
-    const name = quoted.find((row) => row.city?.trim())?.city?.trim() || slug;
+    const name =
+      displayCityName(quoted.find((row) => row.city?.trim())?.city, slug) || slug;
     cityMap.set(slug, { name, slug, count: quoted.length });
   }
   return cityMap;
@@ -422,7 +424,7 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
           return {
             ...picked,
             care_category: picked.care_category as CareCategory,
-            ...comparisonFieldsFromSnapshot(snap),
+            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
           } satisfies HomeSampleFacility;
         }),
       )
@@ -561,7 +563,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
           return {
             ...picked,
             care_category: picked.care_category as CareCategory,
-            ...comparisonFieldsFromSnapshot(snap),
+            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
           } satisfies HomeSampleFacility;
         }),
       )

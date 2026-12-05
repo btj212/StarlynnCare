@@ -95,7 +95,7 @@ export function buildStateStatItems(
   return [
     {
       n: stats.facilities > 0 ? stats.facilities.toLocaleString() : "0",
-      label: `Licensed memory care facilities indexed across ${stateName}`,
+      label: `Licensed facilities indexed across ${stateName}`,
       src: regulatorAbbr,
     },
     {

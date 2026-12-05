@@ -26,7 +26,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from validate._lib import check, get_conn, run_all_checks  # noqa: E402
 
-PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "TX", "UT", "CO")
+PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO")
 # A state that publishes bed counts can have a few blanks. Illinois publishes none.
 BED_GAP_ALLOWANCE = 5
 # One near-future date is the known Washington source file for Aegis Living Kirkland.

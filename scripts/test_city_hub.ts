@@ -671,19 +671,15 @@ assert.equal(quoteHomesOnPage(pittsburgh, "AZ").length, 2);
 // count is only a clause. These fixtures are the cities where the list and
 // the memory-care subset diverged.
 const oakland = city("CA", "oakland", "Oakland", "california", "California");
-const oaklandParenthetical = "Oakland, CA: Inspection Records for 26 Homes (10 Memory Care)";
-// One character over the 60-character title limit, so the Licensed Homes form is used.
-assert.equal(oaklandParenthetical.length, 61);
 const oaklandTitle = cityHubTitle(oakland, 26, { memoryCareCount: 10 });
 assert.equal(oaklandTitle, "Oakland, CA: Inspection Records for 26 Licensed Homes");
 assert.ok(oaklandTitle.length <= 60, oaklandTitle);
 assert.match(oaklandTitle, /^Oakland, CA: Inspection Records for 26/);
 assert.doesNotMatch(oaklandTitle, /\b10\b/);
-// The same pattern is kept when it is exactly 60 characters.
-assert.equal("Oakland, CA: Inspection Records for 26 Homes (8 Memory Care)".length, 60);
+assert.doesNotMatch(oaklandTitle, /Memory Care/);
 assert.equal(
   cityHubTitle(oakland, 26, { memoryCareCount: 8 }),
-  "Oakland, CA: Inspection Records for 26 Homes (8 Memory Care)",
+  "Oakland, CA: Inspection Records for 26 Licensed Homes",
 );
 const oaklandMeta = cityHubMetaDescription({
   region: oakland,
@@ -871,14 +867,14 @@ assert.doesNotMatch(houstonZero, /memory care|including/i);
 const joplin = city("MO", "joplin", "Joplin", "missouri", "Missouri");
 assert.equal(
   cityHubTitle(joplin, 8, { memoryCareCount: 3 }),
-  "Joplin, MO: Inspection Records for 8 Homes (3 Memory Care)",
+  "Joplin, MO: Inspection Records for 8 Licensed Homes",
 );
 assert.match(cityHubLede(8, 3, "DHSS", "MO"), /^8 licensed homes, including 3 with memory care on record\./);
 
 // Minnesota no longer leads with the dementia-license count.
 const duluth = city("MN", "duluth", "Duluth", "minnesota", "Minnesota");
 const duluthTitle = cityHubTitle(duluth, 12, { dementiaLicenseCount: 9, memoryCareCount: 4 });
-assert.equal(duluthTitle, "Duluth, MN: Inspection Records for 12 Homes (4 Memory Care)");
+assert.equal(duluthTitle, "Duluth, MN: Inspection Records for 12 Licensed Homes");
 assert.doesNotMatch(duluthTitle, /\b9\b/);
 assert.match(
   cityHubMetaDescription({

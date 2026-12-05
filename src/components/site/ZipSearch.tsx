@@ -4,132 +4,13 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { emitZipSearchSubmit } from "@/lib/analytics/gtagEvents";
+import { normalizeZip } from "@/lib/search/zipLookup";
 
-// Bay Area coverage (county hubs). Expand as we add counties.
-const COVERED_ZIPS: Record<string, string> = {
-  // Alameda County zip codes
-  "94501": "/california/alameda-county",
-  "94502": "/california/alameda-county",
-  "94536": "/california/alameda-county",
-  "94537": "/california/alameda-county",
-  "94538": "/california/alameda-county",
-  "94539": "/california/alameda-county",
-  "94540": "/california/alameda-county",
-  "94541": "/california/alameda-county",
-  "94542": "/california/alameda-county",
-  "94543": "/california/alameda-county",
-  "94544": "/california/alameda-county",
-  "94545": "/california/alameda-county",
-  "94546": "/california/alameda-county",
-  "94550": "/california/alameda-county",
-  "94551": "/california/alameda-county",
-  "94552": "/california/alameda-county",
-  "94555": "/california/alameda-county",
-  "94560": "/california/alameda-county",
-  "94566": "/california/alameda-county",
-  "94568": "/california/alameda-county",
-  "94577": "/california/alameda-county",
-  "94578": "/california/alameda-county",
-  "94579": "/california/alameda-county",
-  "94580": "/california/alameda-county",
-  "94586": "/california/alameda-county",
-  "94587": "/california/alameda-county",
-  "94588": "/california/alameda-county",
-  "94601": "/california/alameda-county",
-  "94602": "/california/alameda-county",
-  "94603": "/california/alameda-county",
-  "94604": "/california/alameda-county",
-  "94605": "/california/alameda-county",
-  "94606": "/california/alameda-county",
-  "94607": "/california/alameda-county",
-  "94608": "/california/alameda-county",
-  "94609": "/california/alameda-county",
-  "94610": "/california/alameda-county",
-  "94611": "/california/alameda-county",
-  "94612": "/california/alameda-county",
-  "94613": "/california/alameda-county",
-  "94614": "/california/alameda-county",
-  "94615": "/california/alameda-county",
-  "94617": "/california/alameda-county",
-  "94618": "/california/alameda-county",
-  "94619": "/california/alameda-county",
-  "94620": "/california/alameda-county",
-  "94621": "/california/alameda-county",
-  "94706": "/california/alameda-county",
-  "94707": "/california/alameda-county",
-  "94708": "/california/alameda-county",
-  "94709": "/california/alameda-county",
-  "94710": "/california/alameda-county",
-  "94712": "/california/alameda-county",
-  "94720": "/california/alameda-county",
-
-  // Contra Costa County (common)
-  "94509": "/california/contra-costa-county",
-  "94513": "/california/contra-costa-county",
-  "94519": "/california/contra-costa-county",
-  "94520": "/california/contra-costa-county",
-  "94521": "/california/contra-costa-county",
-  "94523": "/california/contra-costa-county",
-  "94526": "/california/contra-costa-county",
-  "94530": "/california/contra-costa-county",
-  "94531": "/california/contra-costa-county",
-  "94549": "/california/contra-costa-county",
-  "94553": "/california/contra-costa-county",
-  "94556": "/california/contra-costa-county",
-  "94563": "/california/contra-costa-county",
-  "94565": "/california/contra-costa-county",
-  "94572": "/california/contra-costa-county",
-  "94575": "/california/contra-costa-county",
-  "94583": "/california/contra-costa-county",
-  "94595": "/california/contra-costa-county",
-  "94596": "/california/contra-costa-county",
-  "94597": "/california/contra-costa-county",
-  "94598": "/california/contra-costa-county",
-  "94801": "/california/contra-costa-county",
-  "94804": "/california/contra-costa-county",
-
-  // San Mateo County (common)
-  "94010": "/california/san-mateo-county",
-  "94014": "/california/san-mateo-county",
-  "94015": "/california/san-mateo-county",
-  "94044": "/california/san-mateo-county",
-  "94061": "/california/san-mateo-county",
-  "94063": "/california/san-mateo-county",
-  "94065": "/california/san-mateo-county",
-  "94066": "/california/san-mateo-county",
-  "94070": "/california/san-mateo-county",
-  "94074": "/california/san-mateo-county",
-  "94080": "/california/san-mateo-county",
-  "94128": "/california/san-mateo-county",
-  "94401": "/california/san-mateo-county",
-  "94402": "/california/san-mateo-county",
-  "94403": "/california/san-mateo-county",
-
-  // Santa Clara County (common)
-  "94022": "/california/santa-clara-county",
-  "94024": "/california/santa-clara-county",
-  "94040": "/california/santa-clara-county",
-  "94041": "/california/santa-clara-county",
-  "94043": "/california/santa-clara-county",
-  "94085": "/california/santa-clara-county",
-  "94086": "/california/santa-clara-county",
-  "94087": "/california/santa-clara-county",
-  "94089": "/california/santa-clara-county",
-  "94301": "/california/santa-clara-county",
-  "94303": "/california/santa-clara-county",
-  "94306": "/california/santa-clara-county",
-  "95008": "/california/santa-clara-county",
-  "95014": "/california/santa-clara-county",
-  "95020": "/california/santa-clara-county",
-  "95030": "/california/santa-clara-county",
-  "95032": "/california/santa-clara-county",
-  "95035": "/california/santa-clara-county",
-  "95037": "/california/santa-clara-county",
-  "95110": "/california/santa-clara-county",
-  "95112": "/california/santa-clara-county",
-  "95123": "/california/santa-clara-county",
-  "95124": "/california/santa-clara-county",
-  "95125": "/california/santa-clara-county",
+type ZipLookupResponse = {
+  covered?: boolean;
+  path?: string | null;
+  stateName?: string | null;
+  stateSlug?: string | null;
 };
 
 export function ZipSearch({
@@ -139,21 +20,35 @@ export function ZipSearch({
 }) {
   const router = useRouter();
   const [zip, setZip] = useState("");
-  const [status, setStatus] = useState<"idle" | "not-covered">("idle");
+  const [status, setStatus] = useState<"idle" | "searching" | "not-covered">("idle");
+  const [notCovered, setNotCovered] = useState<{ name: string; slug: string } | null>(null);
 
   async function handleSubmit(e: FormEvent) {
     e.preventDefault();
     const clean = zip.trim();
-    if (!clean) return;
+    if (!clean || status === "searching") return;
 
-    if (/^\d{5}$/.test(clean)) {
-      const zipDest = COVERED_ZIPS[clean];
-      if (zipDest) {
-        emitZipSearchSubmit({ zip: clean });
-        router.push(zipDest);
-        return;
+    const fiveDigit = normalizeZip(clean);
+    if (fiveDigit && /^\d/.test(clean)) {
+      setStatus("searching");
+      try {
+        const res = await fetch(`/api/zip-lookup?zip=${encodeURIComponent(fiveDigit)}`);
+        const data = (await res.json()) as ZipLookupResponse;
+        if (res.ok && data.covered && data.path) {
+          emitZipSearchSubmit({ zip: fiveDigit });
+          router.push(data.path);
+          return;
+        }
+        setNotCovered(
+          data.stateName && data.stateSlug
+            ? { name: data.stateName, slug: data.stateSlug }
+            : null,
+        );
+        setStatus("not-covered");
+      } catch {
+        setNotCovered(null);
+        setStatus("not-covered");
       }
-      setStatus("not-covered");
       return;
     }
 
@@ -165,8 +60,13 @@ export function ZipSearch({
       return;
     }
 
+    setNotCovered(null);
     setStatus("not-covered");
   }
+
+  const notCoveredLink = notCovered
+    ? { href: `/${notCovered.slug}`, label: `browse ${notCovered.name}` }
+    : { href: "/states", label: "browse covered states" };
 
   if (variant === "mobileShell") {
     return (
@@ -197,8 +97,8 @@ export function ZipSearch({
         {status === "not-covered" && (
           <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 tracking-[0.04em] px-0.5">
             ZIP or city not in coverage yet —{" "}
-            <Link href="/california" className="text-rust underline underline-offset-2">
-              browse California
+            <Link href={notCoveredLink.href} className="text-rust underline underline-offset-2">
+              {notCoveredLink.label}
             </Link>
             .
           </p>
@@ -238,8 +138,8 @@ export function ZipSearch({
         {status === "not-covered" && (
           <p className="font-[family-name:var(--font-sans)] text-[13px] tracking-[0.02em] text-ink-3">
             City or ZIP not covered yet —{" "}
-            <Link href="/california" className="text-teal underline underline-offset-2 hover:text-rust">
-              browse California
+            <Link href={notCoveredLink.href} className="text-teal underline underline-offset-2 hover:text-rust">
+              {notCoveredLink.label}
             </Link>
             .
           </p>
@@ -276,11 +176,12 @@ export function ZipSearch({
         <p className="text-xs text-muted">
           We don&apos;t cover that city or ZIP yet —{" "}
           <Link
-            href="/california/alameda-county"
+            href={notCoveredLink.href}
             className="text-teal underline underline-offset-2 hover:text-teal-mid"
           >
-            browse Alameda County
-          </Link>{" "}
+            {notCoveredLink.label}
+          </Link>
+          {" "}
           or{" "}
           <a
             href="mailto:hello@starlynncare.com"
@@ -293,7 +194,7 @@ export function ZipSearch({
       )}
 
       {status === "idle" && (
-        <p className="text-xs text-muted">Currently covering the Bay Area (CA)</p>
+        <p className="text-xs text-muted">Enter a city or ZIP in a covered state</p>
       )}
     </div>
   );

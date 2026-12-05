@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Snapshot cooldown sits inside the Next data cache; a cold ISR 500 stays
+
+**Decided:** The 45-second family cooldown for facility-profile reads stays. It is checked inside the `unstable_cache` callback for `facility_snapshot`, not before it. A Next data-cache hit still serves during a burst. A cache miss during the cooldown throws `database cooldown` and is not stored. Facility and city routes remain ISR-only (`revalidate = 21600`, empty `generateStaticParams`). A failed read still calls `connection()`, so a cold page with nothing cached returns HTTP 500. That is the later same-day decision ("Dynamic facility and city routes are ISR only"). It overrides the earlier same-day rejection of "Throwing so a first visit with no snapshot returns 500".
+
+**Rejected:** Dropping the family-level cooldown. Checking cooldown before `unstable_cache`, which skipped the shared 24-hour snapshot and turned a burst of crawler traffic into 500s on pages that already had a cached snapshot. Serving a 200 noindex notice on a cold ISR miss.
+
+**Source:** Live audit Dec 4 2026 (8 parallel requests, 44 of 193 profiles 500; Vercel `database cooldown served_stale=false` and `DYNAMIC_SERVER_USAGE`). Phase 1 fix list. No database write.
+
+---
+
 ## 2026-12-04 — Texas stays in the database and off the public site
 
 **Decided:** `HIDDEN_STATE_CODES` in `src/lib/states.ts` is `["TX"]`. `COVERED_STATES` leaves those codes out, so the footer, homepage grid, state picker, national totals, the "N STATES" badge, sitemap loops, llms files, and state APIs do not list Texas. `src/proxy.ts` rewrites `/texas`, `/tx`, `/api/facilities/texas*`, and Texas sitemap paths to a page that calls `notFound()`, which is a real 404 with the branded page. The `/tx` redirects in `next.config.ts` stay off while Texas is hidden, because those redirects run before the proxy. To publish Texas again, remove `"TX"` from `HIDDEN_STATE_CODES`.

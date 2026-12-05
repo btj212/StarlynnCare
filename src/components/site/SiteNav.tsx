@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { COVERED_STATES } from "@/lib/states";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 
 async function getFacilityCount(stateCode?: string): Promise<number> {
@@ -9,6 +10,7 @@ async function getFacilityCount(stateCode?: string): Promise<number> {
     .select("*", { count: "exact", head: true })
     .eq("publishable", true);
   if (stateCode) q = q.eq("state_code", stateCode);
+  else q = q.in("state_code", COVERED_STATES.map((state) => state.code));
   const { count } = await q;
   return count ?? 0;
 }

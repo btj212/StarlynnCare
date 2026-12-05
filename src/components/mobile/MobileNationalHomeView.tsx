@@ -25,7 +25,7 @@ export function MobileNationalHomeView({ data }: Props) {
   const reviewsToShow = sampleReviews.slice(0, 3);
 
   const statItems = [
-    { n: totalFacilities > 0 ? totalFacilities.toLocaleString() : "0", label: `Licensed memory care facilities indexed across ${indexedStateCount} states`, src: "Multi-state" },
+    { n: totalFacilities > 0 ? totalFacilities.toLocaleString() : "0", label: `Licensed facilities indexed across ${indexedStateCount} states`, src: "Multi-state" },
     { n: totalInspections > 0 ? totalInspections.toLocaleString() : "0", label: "State inspection reports, parsed and dated", src: "Regulators", delta: "Updated regularly" },
     { n: totalSevereCitations > 0 ? totalSevereCitations.toLocaleString() : "0", label: "Severe deficiencies on file in the last 6 months", src: "State regulators" },
   ];

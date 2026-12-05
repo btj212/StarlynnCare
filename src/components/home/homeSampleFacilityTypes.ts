@@ -34,6 +34,7 @@ type MetricTriple = {
 
 function asSnapshot(snap: unknown): {
   peer_set?: { n?: number } | null;
+  severity_measured?: boolean | null;
   metrics?: {
     severity?: MetricTriple;
     repeats?: MetricTriple;
@@ -43,6 +44,7 @@ function asSnapshot(snap: unknown): {
   if (!snap || typeof snap !== "object") return null;
   return snap as {
     peer_set?: { n?: number } | null;
+    severity_measured?: boolean | null;
     metrics?: {
       severity?: MetricTriple;
       repeats?: MetricTriple;
@@ -52,7 +54,10 @@ function asSnapshot(snap: unknown): {
 }
 
 /** Snapshot fields the sample card is allowed to print. Thin peer sets print nothing. */
-export function comparisonFieldsFromSnapshot(snap: unknown): Pick<
+export function comparisonFieldsFromSnapshot(
+  snap: unknown,
+  beds?: number | null,
+): Pick<
   HomeSampleFacility,
   | "severityValue"
   | "severityPeerMedian"
@@ -68,7 +73,8 @@ export function comparisonFieldsFromSnapshot(snap: unknown): Pick<
     ready
       ? { value: metric?.value ?? null, median: metric?.peer_median ?? null }
       : { value: null, median: null };
-  const severity = pair(parsed?.metrics?.severity);
+  const showPerBed = parsed?.severity_measured !== false && beds !== null;
+  const severity = showPerBed ? pair(parsed?.metrics?.severity) : { value: null, median: null };
   const repeats = pair(parsed?.metrics?.repeats);
   const frequency = pair(parsed?.metrics?.frequency);
   const repPctRaw = parsed?.metrics?.repeats?.percentile ?? null;

@@ -6,7 +6,6 @@ import {
   citationRecordPhrase,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
-  weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import {
   texasRecentResultsSentence,
@@ -520,30 +519,24 @@ export function buildFacilityDescription(f: {
     (f.reviewCount ?? 0) > 0
       ? ` Read reviews and the full ${f.agency} inspection record on StarlynnCare.`
       : ` Read the full ${f.agency} inspection record on StarlynnCare.`;
-  const peer =
-    f.peerSentence ??
-    weightedCitationsPerBedPhrase({
-      value: f.severityValue,
-      peerMedian: f.severityPeerMedian,
-      agencyShort: f.agency,
-      windowMonths: f.windowMonths,
-    });
   const padNoun = facilityPageNoun({
     stateCode: f.stateCode ?? "",
     basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
     nursingHome: f.nursingHome,
   });
 
-  if (peer) {
-    const base = `${peer}. ${citations}${inspPart}.`;
-    const full = `${base} ${ctaSuffix}`;
-    return full.length >= MIN_DESC ? full : `${base} ${padNoun} in ${f.city}, ${f.stateName}. ${ctaSuffix}`;
-  }
-
-  const base = `${f.name} in ${f.city}, ${f.stateName} · ${citations}${inspPart}.`;
-  const core = base + reviewCta;
+  // Lead with the record, not the comparison. The peer figure stays on the page.
+  const inspected = f.lastInspected ? `, last inspected ${f.lastInspected}` : "";
+  const agencyBit = f.lastInspected ? ` (${f.agency})` : "";
+  const recordLead = `${citations}${inspected}${agencyBit}.`;
+  const full = `${recordLead} ${ctaSuffix}`;
+  if (full.length >= MIN_DESC) return full;
+  const padded = `${recordLead} ${padNoun} in ${f.city}, ${f.stateName}. ${ctaSuffix}`;
+  if (padded.length >= MIN_DESC) return padded;
+  const named = `${f.name} in ${f.city}, ${f.stateName} · ${citations}${inspPart}.`;
+  const core = named + reviewCta;
   if (core.length >= MIN_DESC) return core;
-  return `${base} ${padNoun.charAt(0).toUpperCase()}${padNoun.slice(1)}. ${ctaSuffix}`;
+  return `${named} ${padNoun.charAt(0).toUpperCase()}${padNoun.slice(1)}. ${ctaSuffix}`;
 }
 
 export type FacilitySnippetVariant = "meta" | "prose";
@@ -552,9 +545,7 @@ export interface FacilitySnippetArgs {
   facilityName: string;
   stateName: string;
   stateCode: string;
-  /** Snapshot composite letter grade (e.g. "B+"). Null when peer set too thin. */
-  grade: string | null;
-  /** Composite percentile 0–100, higher = better. Null when grade missing. */
+  /** Composite percentile 0–100, higher = better. Kept for callers; not printed. */
   percentile: number | null;
   /** Sub-metric percentiles — used to surface the worst signal instead of the composite. */
   severityPercentile?: number | null;
@@ -616,24 +607,14 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
-  const peer =
-    args.peerSentence ??
-    weightedCitationsPerBedPhrase({
-      value: args.severityValue,
-      peerMedian: args.severityPeerMedian,
-      agencyShort: reg,
-      windowMonths: args.windowMonths,
-    });
-  const peerBit = peer ? ` ${peer}.` : "";
-
   if (variant === "prose") {
     const lead = citeFrag.includes("records we hold")
       ? `${facilityName}: ${citeFrag}`
       : `${facilityName} has ${citeFrag}`;
-    return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.${peerBit}`;
+    return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.`;
   }
 
-  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}.${peerBit} Independent public-record review on StarlynnCare.`;
+  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}. Independent public-record review on StarlynnCare.`;
 }
 
 function wordCount(text: string): number {

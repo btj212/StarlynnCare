@@ -4,6 +4,7 @@ import { LruMap } from "@/lib/cache/lruMap";
 import { countSeriousDeficiencies } from "@/lib/data/seriousDeficiencyCount";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { COVERED_STATES, HIDDEN_STATE_CODES, isHiddenState, stateFromCode } from "@/lib/states";
+import { displayCityName } from "@/lib/resolveListingRegion";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { AZ_SMALL_BED_LIMIT, cityHubPageExists, facilityListedOnHub } from "@/lib/seo/indexability";
 import { loadLatestInspectionDates, todayIsoDate } from "@/lib/data/inspectionDates";
@@ -218,7 +219,8 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
     cityBuckets.set(`${code}:${citySlug}`, {
       slug: citySlug,
-      name: list.find((row) => row.city?.trim())?.city?.trim() || citySlug,
+      name:
+        displayCityName(list.find((row) => row.city?.trim())?.city, citySlug) || citySlug,
       count: quoted.length,
       stateCode: code,
     });

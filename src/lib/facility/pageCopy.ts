@@ -124,6 +124,41 @@ export const NO_INSPECTION_DATE_WE_HOLD = "No inspection date in the records we 
 export const NOT_IN_STATE_FILE = "Not in the state file we hold";
 
 /**
+ * The per-bed severity figure is only true when the peer group recorded
+ * severity and the home's bed count is known. Missing severity is stored as
+ * weight 1; missing beds are stored as 1 bed (`greatest(coalesce(beds, 1), 1)`).
+ */
+export function severityFigureSupported(input: {
+  severityMeasured?: boolean | null;
+  beds?: number | null;
+}): boolean {
+  if (input.severityMeasured === false) return false;
+  if (input.beds == null) return false;
+  return true;
+}
+
+/** Nulls the per-bed figure when the data cannot support it. */
+export function snapshotSeverityForCopy(input: {
+  peerN?: number | null;
+  severityMeasured?: boolean | null;
+  beds?: number | null;
+  value?: number | null;
+  peerMedian?: number | null;
+  noInspectionData?: boolean;
+  draft?: boolean;
+}): { value: number | null; peerMedian: number | null } {
+  if (input.noInspectionData || input.draft) {
+    return { value: null, peerMedian: null };
+  }
+  if ((input.peerN ?? 0) < 10) return { value: null, peerMedian: null };
+  if (!severityFigureSupported(input)) return { value: null, peerMedian: null };
+  return {
+    value: input.value ?? null,
+    peerMedian: input.peerMedian ?? null,
+  };
+}
+
+/**
  * Measured figure against the peer median. Null when either number is missing,
  * so the caller renders nothing.
  */

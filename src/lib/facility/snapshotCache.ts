@@ -1,5 +1,9 @@
 import { unstable_cache } from "next/cache";
-import { readWithCooldown } from "@/lib/cache/failureCooldown";
+import {
+  clearDbCooldown,
+  dbCooldownOpen,
+  tripDbCooldown,
+} from "@/lib/cache/failureCooldown";
 import { LruMap } from "@/lib/cache/lruMap";
 import { readWithStaleOnError, type CacheEntry } from "@/lib/cache/staleOnError";
 import type { SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
@@ -33,10 +37,26 @@ async function readSnapshotFromDatabase(facilityId: string): Promise<SnapshotPay
  * Next data cache for one facility. The id is part of the key and the tag.
  * The inner function throws on a null or failed RPC so Next does not store
  * that result. A throw leaves any previous entry in place.
+ *
+ * The family cooldown is checked inside this callback so a data-cache hit
+ * still serves during a burst. Only a cache miss is skipped.
  */
 function readSnapshotFromNextCache(facilityId: string): Promise<SnapshotPayload> {
   return unstable_cache(
-    () => readSnapshotFromDatabase(facilityId),
+    async () => {
+      const now = Date.now();
+      if (dbCooldownOpen(now, "profile")) {
+        throw new Error("database cooldown");
+      }
+      try {
+        const data = await readSnapshotFromDatabase(facilityId);
+        clearDbCooldown("profile");
+        return data;
+      } catch (err) {
+        tripDbCooldown(now, "profile");
+        throw err;
+      }
+    },
     ["facility-snapshot", facilityId],
     {
       revalidate: SNAPSHOT_TTL_SECONDS,
@@ -57,29 +77,12 @@ export async function fetchFacilitySnapshot(
   if (!tryPublicSupabaseClient()) return null;
 
   const now = Date.now();
-  const { value: result } = await readWithCooldown({
+  const result = await readWithStaleOnError({
+    key: facilityId,
+    ttlMs: SNAPSHOT_TTL_SECONDS * 1000,
     now,
-    family: "profile",
-    load: () =>
-      readWithStaleOnError({
-        key: facilityId,
-        ttlMs: SNAPSHOT_TTL_SECONDS * 1000,
-        now,
-        store: memory,
-        load: () => readSnapshotFromNextCache(facilityId),
-      }),
-    fallback: () => {
-      const cached = memory.get(facilityId);
-      if (cached) {
-        return {
-          value: cached.value,
-          servedStale: true,
-          errorMessage: "database cooldown",
-        };
-      }
-      return { value: null, servedStale: false, errorMessage: "database cooldown" };
-    },
-    ok: (read) => read.value != null && read.errorMessage == null,
+    store: memory,
+    load: () => readSnapshotFromNextCache(facilityId),
   });
 
   if (result.errorMessage) {

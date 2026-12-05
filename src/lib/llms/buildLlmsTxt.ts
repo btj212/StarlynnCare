@@ -112,7 +112,7 @@ export async function buildLlmsTxtBody(supabase: SupabaseClient | null): Promise
 
   return `# StarlynnCare
 
-StarlynnCare publishes state inspection records for licensed memory care homes in ${coveredNames}. The records come from ${coveredRegulators}. Families use these records to make care decisions.
+StarlynnCare publishes state inspection records for licensed elder-care homes in ${coveredNames}. The records come from ${coveredRegulators}. Families use these records to make care decisions. Memory care is a label on a home when the state file supports it.
 
 ## How to cite us
 - Prefer the facility canonical URL on this domain plus the regulator license number shown on the profile.

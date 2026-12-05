@@ -9,6 +9,7 @@ import {
   peerComparisonLines,
   type CohortLine,
 } from "@/lib/facility/peerCohort";
+import { severityFigureSupported } from "@/lib/facility/pageCopy";
 
 const CARE_LABEL: Record<string, string> = {
   rcfe_memory_care: "RCFE memory care",
@@ -39,16 +40,84 @@ function notePercentile(metric: {
   return metric.percentile ?? null;
 }
 
+function comparisonFootnote(input: {
+  measured: boolean;
+  beds: number | null | undefined;
+  agencyShort: string;
+  windowMonths: number;
+  against: string;
+}): string {
+  if (!input.measured) {
+    return `Most homes in this comparison group have no severity on file, so severity is not compared. The other figures are this home's measure against ${input.against} over ${input.windowMonths} months.`;
+  }
+  if (input.beds == null) {
+    return `Bed count is not in the state file, so a per-bed figure is not compared. The other figures are this home's measure against ${input.against} over ${input.windowMonths} months.`;
+  }
+  return `Figures are this home's measure against ${input.against} over ${input.windowMonths} months (${input.agencyShort}). A lower weighted-citation figure means fewer citations per bed.`;
+}
+
+function PeerMetricGrid({
+  metrics,
+  measured,
+  beds,
+  agencyShort,
+  windowMonths,
+  against,
+}: {
+  metrics: NonNullable<SnapshotPayload["metrics"]>;
+  measured: boolean;
+  beds: number | null | undefined;
+  agencyShort: string;
+  windowMonths: number;
+  against: string;
+}) {
+  const showSeverity = severityFigureSupported({ severityMeasured: measured, beds });
+  return (
+    <>
+      <div className={`mt-4 grid gap-1 ${showSeverity ? "md:grid-cols-3" : "md:grid-cols-2"}`}>
+        {showSeverity ? (
+          <MetricCell
+            label="Severity"
+            value={metrics.severity.value}
+            peerMedian={metrics.severity.peer_median}
+            percentile={notePercentile(metrics.severity)}
+            caption="weighted citations per bed · peer median"
+          />
+        ) : null}
+        <MetricCell
+          label="Repeat share"
+          value={metrics.repeats.value}
+          peerMedian={metrics.repeats.peer_median}
+          percentile={notePercentile(metrics.repeats)}
+          caption="repeat deficiencies as a share of total · peer median"
+        />
+        <MetricCell
+          label="Frequency"
+          value={metrics.frequency.value}
+          peerMedian={metrics.frequency.peer_median}
+          percentile={notePercentile(metrics.frequency)}
+          caption="deficiencies per inspection · peer median"
+        />
+      </div>
+      <p className="mt-5 font-[family-name:var(--font-mono)] text-[11px] text-paper/50 tracking-[0.06em] leading-relaxed">
+        {comparisonFootnote({ measured, beds, agencyShort, windowMonths, against })}
+      </p>
+    </>
+  );
+}
+
 function LayerFigures({
   line,
   snapshot,
   agencyShort,
   windowMonths,
+  beds,
 }: {
   line: CohortLine;
   snapshot: SnapshotPayload | null;
   agencyShort: string;
   windowMonths: number;
+  beds: number | null | undefined;
 }) {
   if (!line.fromSnapshot) {
     const view = layerPresentation(line);
@@ -84,36 +153,14 @@ function LayerFigures({
       ? snapshot?.memory_care_severity_measured !== false
       : snapshot?.severity_measured !== false;
   return (
-    <>
-      <div className="mt-4 grid gap-1 md:grid-cols-3">
-        <MetricCell
-          label="Severity"
-          value={metrics.severity.value}
-          peerMedian={metrics.severity.peer_median}
-          percentile={notePercentile(metrics.severity)}
-          caption="weighted citations per bed · peer median"
-        />
-        <MetricCell
-          label="Repeat share"
-          value={metrics.repeats.value}
-          peerMedian={metrics.repeats.peer_median}
-          percentile={notePercentile(metrics.repeats)}
-          caption="repeat deficiencies as a share of total · peer median"
-        />
-        <MetricCell
-          label="Frequency"
-          value={metrics.frequency.value}
-          peerMedian={metrics.frequency.peer_median}
-          percentile={notePercentile(metrics.frequency)}
-          caption="deficiencies per inspection · peer median"
-        />
-      </div>
-      <p className="mt-5 font-[family-name:var(--font-mono)] text-[11px] text-paper/50 tracking-[0.06em] leading-relaxed">
-        {measured
-          ? `Figures are this home's measure against that cohort's median over ${windowMonths} months (${agencyShort}). A lower weighted-citation figure means fewer citations per bed.`
-          : `${agencyShort} does not record a severity on these findings. The other figures are this home's measure against that cohort's median over ${windowMonths} months.`}
-      </p>
-    </>
+    <PeerMetricGrid
+      metrics={metrics}
+      measured={measured}
+      beds={beds}
+      agencyShort={agencyShort}
+      windowMonths={windowMonths}
+      against="that cohort's median"
+    />
   );
 }
 
@@ -296,6 +343,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                   snapshot={snapshot}
                   agencyShort={cfg.agencyShort}
                   windowMonths={cfg.inspectionWindowMonths}
+                  beds={facility.beds}
                 />
               </div>
             ))}
@@ -306,39 +354,19 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
           </div>
         ) : snapshot && snapshot.has_inspections && peerN >= 10 ? (
           <>
-            <div className="grid gap-1 md:grid-cols-3">
-              <MetricCell
-                label="Severity"
-                value={snapshot.metrics.severity.value}
-                peerMedian={snapshot.metrics.severity.peer_median}
-                percentile={notePercentile(snapshot.metrics.severity)}
-                caption="weighted citations per bed · peer median"
-              />
-              <MetricCell
-                label="Repeat share"
-                value={snapshot.metrics.repeats.value}
-                peerMedian={snapshot.metrics.repeats.peer_median}
-                percentile={notePercentile(snapshot.metrics.repeats)}
-                caption="repeat deficiencies as a share of total · peer median"
-              />
-              <MetricCell
-                label="Frequency"
-                value={snapshot.metrics.frequency.value}
-                peerMedian={snapshot.metrics.frequency.peer_median}
-                percentile={notePercentile(snapshot.metrics.frequency)}
-                caption="deficiencies per inspection · peer median"
-              />
-            </div>
+            <PeerMetricGrid
+              metrics={snapshot.metrics}
+              measured={snapshot.severity_measured !== false}
+              beds={facility.beds}
+              agencyShort={cfg.agencyShort}
+              windowMonths={cfg.inspectionWindowMonths}
+              against="the similar-size peer median"
+            />
             {trajectoryNote ? (
               <p className="mt-5 font-[family-name:var(--font-mono)] text-[13px] tracking-[0.04em] text-paper/70">
                 {trajectoryNote}
               </p>
             ) : null}
-            <p className="mt-5 font-[family-name:var(--font-mono)] text-[11px] text-paper/50 tracking-[0.06em] leading-relaxed">
-              {snapshot.severity_measured === false
-                ? `${cfg.agencyShort} does not record a severity on these findings. The other figures are this home's measure against the similar-size peer median over ${cfg.inspectionWindowMonths} months.`
-                : `Figures are this home's measure against the similar-size peer median over ${cfg.inspectionWindowMonths} months (${cfg.agencyShort}). A lower weighted-citation figure means fewer citations per bed.`}
-            </p>
           </>
         ) : null}
       </div>

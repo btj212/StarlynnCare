@@ -28,7 +28,7 @@ export function NationalHomeSections({ data }: Props) {
   const nationalStats = [
     {
       n: totalFacilities > 0 ? totalFacilities.toLocaleString() : "0",
-      label: `Licensed memory care facilities indexed across ${coverage.indexedStateCount} states`,
+      label: `Licensed facilities indexed across ${coverage.indexedStateCount} states`,
       src: `${coverage.indexedStateCount} state regulators`,
       srcTitle: regulatorList,
       srcHref: "/data#regulators",
