@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — A missing snapshot is a normal cached page
+
+**Decided:** This reverses the same-day "cold miss returns 500" decision for the missing-snapshot case only. `profileSkipsStoredPage` is true only when `profile.degraded` (the facility or inspection read failed). A home with no `facility_snapshot_store` row renders the record without the comparison block, and that page is stored. The same rule is on `/[facility]/inspections`. The request path does not call `facility_snapshot()`. A real read failure still throws, or calls `connection()`, and is not stored. Facility profile and inspections `revalidate` is 7 days (`604800`). Changed homes are rebuilt by `POST /api/revalidate-profiles` (secret `REVALIDATE_SECRET`), which also expires that home's snapshot data-cache tag immediately. The per-instance snapshot map no longer answers from a fresh hit, so that expiry is what the re-render reads. It still returns the last good snapshot when the read fails. The refresh job bumps `computed_at` on every successful recompute and posts only the homes whose snapshot JSON changed. Ingest posts homes it touched (`facilities.updated_at`, or a new inspection or deficiency row). The nightly job fails and emails the operator when coverage of publishable homes is under 99%, or any publishable `computed_at` is older than 48 hours. Vercel functions are pinned to `iad1`. Peer medians stay in the snapshot JSON; a medians table waits until the nightly fill does not finish.
+
+**Rejected:** Removing the live RPC while still treating a missing snapshot as `connection()` — that 500s every home not yet in the store. Caching a null snapshot in `unstable_cache` for 24 hours, which would rebuild a 7-day page with no comparison after the row exists. Leaving functions in whichever region handled the request (logs showed iad1, sfo1, sin1, gru1, cle1, and cdg1) while Supabase is us-east-1.
+
+**This also overrides** the same-day note that said not to edit the `unstable_cache` arrow. That arrow was edited once so a missing row is not cached and does not open the 45-second cooldown. Next 16.2.6 keys the data cache from the arrow's source, so this deploy drops cached snapshots. The read is a primary key, so that flush is not a stampede of live RPCs. Do not edit the arrow again for a drive-by change. The "snapshots are stored at refresh time" note still holds, except the request path no longer falls back to the RPC.
+
+**Source:** Amendments to the snapshot plan, verified Dec 4 2026, 10:30 PM PT. Idle `facility_snapshot` timings that evening: Utah 46 ms, Pennsylvania nursing 63 ms, Oregon adult foster home 0.4 s, California 6-bed 0.9 s.
+
+---
+
 ## 2026-12-04 — Facility snapshots are stored at refresh time
 
 **Decided:** Profile pages read `facility_snapshot_store.snapshot` first (migration 0092) and call the live `facility_snapshot` RPC only when no row exists. `scrapers/refresh_snapshot_cache.py` upserts the full JSON after each RPC, and still writes `composite_percentile`. Nightly and post-ingest workflows run that script, by state. Peer medians stay fixed between refreshes. That matches the grading-plan rule that a band moves only when a home's record changes.

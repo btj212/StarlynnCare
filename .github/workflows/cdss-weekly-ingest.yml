@@ -50,4 +50,6 @@ jobs:
       - name: Refresh California snapshot store
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
         run: python3 scrapers/refresh_snapshot_cache.py --state CA

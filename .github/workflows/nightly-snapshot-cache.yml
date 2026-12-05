@@ -1,9 +1,12 @@
 # Nightly facility_snapshot_store refresh.
 #
-# Profile pages read this table first. The live facility_snapshot RPC is the
-# fallback when a row is missing. Time one state (`--state UT` on a manual
-# run) before a full pass. States run two at a time so the pooler is not
-# exhausted the way a full parallel ingest is.
+# Profile pages read only this table. A missing row is a normal page, with
+# no comparison block. States run two at a time so the pooler is not
+# exhausted the way a full parallel ingest is. Texas is the one hidden
+# publishable home; it is included so the freshness check covers every
+# publishable row. A full run then fails when coverage is under 99% or any
+# publishable computed_at is older than 48 hours. A single-state manual run
+# does not run that check.
 name: Nightly snapshot cache
 
 on:
@@ -27,6 +30,8 @@ jobs:
       matrix:
         include:
           - state: UT
+            timeout_minutes: 45
+          - state: TX
             timeout_minutes: 45
           - state: IL
             timeout_minutes: 45
@@ -80,4 +85,31 @@ jobs:
         if: steps.gate.outputs.skip != 'true'
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
         run: python3 scrapers/refresh_snapshot_cache.py --state ${{ matrix.state }}
+
+  freshness:
+    needs: refresh
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    if: >-
+      always() &&
+      (github.event_name == 'schedule' || inputs.state == '')
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Fail when coverage is under 99% or a snapshot is older than 48 hours
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LOOPS_API_KEY: ${{ secrets.LOOPS_API_KEY }}
+          LOOPS_ADMIN_ALERT_ID: ${{ secrets.LOOPS_ADMIN_ALERT_ID }}
+          ADMIN_ALERT_EMAIL: ${{ secrets.ADMIN_ALERT_EMAIL }}
+        run: python3 scripts/validate/snapshot_store_check.py --admin-url "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"

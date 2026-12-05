@@ -33,10 +33,11 @@ import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 
-export const revalidate = 21600;
+export const revalidate = 604800;
 export const maxDuration = 60;
-// Same ISR opt-in as the profile. The inspections page is its own segment,
-// so it needs its own empty generateStaticParams.
+// Same ISR opt-in as the profile, including a page with no stored snapshot.
+// The inspections page is its own segment, so it needs its own empty
+// generateStaticParams. connection() runs only when the read failed.
 export const dynamicParams = true;
 export function generateStaticParams(): Array<{ state: string; city: string; facility: string }> {
   return [];

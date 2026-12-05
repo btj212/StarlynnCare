@@ -123,6 +123,7 @@ jobs:
           PYTHONUNBUFFERED: "1"
           WA_SAMPLE: ${{ inputs.sample == true && '1' || '0' }}
         run: |
+          date -u +%Y-%m-%dT%H:%M:%SZ > /tmp/ingest-started-at
           echo "skip=false" >> "$GITHUB_OUTPUT"
           python3 scripts/weekly_inspection_ingest.py --state "${{ matrix.state }}" --skip-validate --scan-run-output /tmp/state-watch-run-id
 
@@ -139,7 +140,17 @@ jobs:
         timeout-minutes: ${{ matrix.snapshot_timeout_minutes }}
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
         run: python3 scrapers/refresh_snapshot_cache.py --state ${{ matrix.state }}
+
+      - name: Revalidate profiles this ingest touched — ${{ matrix.state }}
+        if: steps.ingest.outcome == 'success' && steps.gate.outputs.skip != 'true'
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
+        run: python3 scripts/revalidate_touched_profiles.py --state ${{ matrix.state }} --since "$(tr -d '\n' < /tmp/ingest-started-at)"
 
       - name: Export State Watch scan report — ${{ matrix.state }}
         if: always() && steps.gate.outputs.skip != 'true'
