@@ -223,3 +223,28 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python3 scripts/validate/smoke_test.py --env production || true
+
+  followups:
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.dispatch_alerts)
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        timeout-minutes: 10
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Send due records and tour follow-ups
+        timeout-minutes: 10
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LOOPS_API_KEY: ${{ secrets.LOOPS_API_KEY }}
+          LOOPS_DECISION_FOLLOWUP_ID: ${{ secrets.LOOPS_DECISION_FOLLOWUP_ID }}
+          NEXT_PUBLIC_SITE_URL: https://www.starlynncare.com
+        run: python3 scripts/send_decision_followups.py

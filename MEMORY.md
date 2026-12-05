@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — The records and tour follow-up sends; Missouri, Colorado, and paid watch stay as they were
+
+**Decided:** A records or tour-pack request already opens a follow-up row. `scripts/send_decision_followups.py` sends that one note on the Sunday scan, after the data check, once `LOOPS_DECISION_FOLLOWUP_ID` is set. The note says how to read the public page. It is not a score. Missouri and Colorado notes say we will not email a later inspection. Texas notes are not sent. Ned is not a recipient. The $9 Facility Watch block stays off the page. Articles still wait for the review screen. Illinois summaries still quote the rule the file actually contains. The monthly digest still prints a draft and still refuses to send, because Sunday already emails each new inspection.
+
+**Rejected:** Turning on the Missouri or Colorado inspection checkbox without a live inspection feed. Inventing Illinois inspector narratives. Republishing a monthly copy of the Sunday alert. Putting the $9 block back after it produced no signups. Approving articles that have not passed review.
+
+**Source:** Owner ask, December 4 2026, to wire the signup follow-up. This narrows the October line that said no customer template is sent for a due follow-up. The October hold on monthly updates, the decision-course campaign beyond this one note, and Missouri and Colorado watches still stands. No database write from this change.
+
+---
+
 ## 2026-12-04 — Texas stays in the database and off the public site
 
 **Decided:** `HIDDEN_STATE_CODES` in `src/lib/states.ts` is `["TX"]`. `COVERED_STATES` leaves those codes out, so the footer, homepage grid, state picker, national totals, the "N STATES" badge, sitemap loops, llms files, and state APIs do not list Texas. `src/proxy.ts` rewrites `/texas`, `/tx`, `/api/facilities/texas*`, and Texas sitemap paths to a page that calls `notFound()`, which is a real 404 with the branded page. The `/tx` redirects in `next.config.ts` stay off while Texas is hidden, because those redirects run before the proxy. To publish Texas again, remove `"TX"` from `HIDDEN_STATE_CODES`.
