@@ -32,3 +32,4 @@ jobs:
           # Production deploys check the public domain, which has no Vercel login.
           TARGET_URL: ${{ startsWith(github.event.deployment_status.environment, 'Production') && 'https://www.starlynncare.com' || github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
           VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}
+          FIREWALL_CI_TOKEN: ${{ secrets.FIREWALL_CI_TOKEN }}

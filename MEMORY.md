@@ -6,6 +6,36 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-05 — Bot protection challenges unknowns, and public pages skip the proxy
+
+**Decided:** This narrows the same-day country deny and removes the crawler user-agent bypass. Vercel Bot Protection is on, action challenge. AI crawlers and AI assistants stay allowed. Custom rules, in order: bypass only `/api/stripe/webhook`, `/api/revalidate-profiles`, and the header `x-starlynn-ci` (GitHub secret `FIREWALL_CI_TOKEN`); deny SemrushBot, MJ12bot, DotBot, DataForSeoBot, BLEXBot, PetalBot, Bytespider, YandexBot, and HeadlessChrome by name; challenge the Netherlands, Singapore, Germany, France, Brazil, Pakistan, Argentina, and Bangladesh; rate limit facility and inspections pages to 100 requests per IP per minute, excluding prefetch. `src/proxy.ts` matches only `/admin`, `/api/admin`, and `/sign-in`. A hidden state 404s from `src/app/[state]/layout.tsx`, and the Texas article files 404 from `src/app/texas/layout.tsx`. `robots.ts` allows the search and assistant agents and disallows the named low-value crawlers. AhrefsBot is left alone.
+
+**Rejected:** A user-agent allow list for Googlebot and the LLM crawlers. Anyone in a blocked country could send that name and skip the geo rule, and Vercel already checks real crawlers by IP. Denying those countries, which blocks families and VPN users while US-hosted scrapers pass. Leaving Clerk's proxy on every public page, including a CDN hit. Turning AI bots to deny. Blocking AhrefsBot.
+
+**Source:** Blake, December 5 2026, after the Ahrefs country chart. Google Search Console for November 5 through December 4 still showed almost no readers in those countries. `SITE_UNLOCK_PASSWORD` is not set on the Vercel project, so the preview password gate has no password to enforce. The gate code remains and runs on the paths the proxy matches.
+
+---
+
+## 2026-12-05 — The firewall blocks seven countries, not the rest of the world
+
+**Decided:** This narrows the same-day worldwide deny. The live rule denies only the Netherlands, Singapore, Germany, France, Brazil, Pakistan, and Argentina. The crawler bypass is unchanged: Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot pass from any country, and so do `/api/revalidate-profiles` and `/api/stripe/webhook`. India, Bangladesh, Canada, the United Kingdom, the Philippines, and US territories stay open.
+
+**Rejected:** Leaving the deny as "country is not the US," which blocked families abroad and territories for a few search clicks a month. Blocking India, which is a real audience for this directory and a small share of the chart. Turning on Vercel's AI-bot ruleset, which would close the LLM crawlers. A bots-only rule, which misses scrapers that look like a normal browser.
+
+**Source:** Ahrefs geography Blake sent December 5 2026: Netherlands 1,996 (21.2%), Singapore 1,893 (20.1%), United States 1,594 (16.9%), Germany 903 (9.6%), France 310 (3.3%), Bangladesh 267 (2.8%), Pakistan 246 (2.6%), India 179 (1.9%), Argentina 161 (1.7%), Brazil 154 (1.6%). Google Search Console for November 5 through December 4 had 536 US clicks and, for those countries, Netherlands 0, Singapore 0, Germany 1, France 1, Brazil 1, Pakistan 0, Argentina 0, India 1, Bangladesh 4.
+
+---
+
+## 2026-12-05 — City hubs stay a week, and visitors outside the US are blocked
+
+**Decided:** City hubs use `revalidate = 604800`. An ingest posts each touched home's city path to `POST /api/revalidate-profiles`, along with the profile and inspections paths. A failed `region_hub_stats` call logs and leaves that block off the page. It does not call `connection()`. The home list is already loaded, and a 500 was being requested again by crawlers. Sitemap routes stay `force-dynamic` so a deploy does not query every facility while it builds. Their `Cache-Control` is one day (`86400`), which is what the edge holds. Vercel functions stay in `iad1`. The project firewall denies requests whose country is not the US. It bypasses that deny for Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot, and for `POST /api/revalidate-profiles` and `/api/stripe/webhook`.
+
+**Rejected:** Caching a city page for six hours. Turning a stats timeout into a 500 so the page is not stored. Giving the sitemaps `revalidate = 86400`, which prerendered the full facility list into every deploy and failed a build that has no database. Blocking the named crawlers, which would close the site to search and to the LLM bots already named in `robots.ts`. Blocking Stripe webhooks or the rebuild route, which are called from outside the US.
+
+**Source:** Vercel usage for the cycle that opened November 27 2026. City-hub `region_hub_stats` timeouts were still in the production logs on the morning of December 5. Function regions in the earlier logs included Singapore, São Paulo, and Paris. Blake asked to stay open for LLMs and to block foreign traffic.
+
+---
+
 ## 2026-12-04 — A missing snapshot is a normal cached page
 
 **Decided:** This reverses the same-day "cold miss returns 500" decision for the missing-snapshot case only. `profileSkipsStoredPage` is true only when `profile.degraded` (the facility or inspection read failed). A home with no `facility_snapshot_store` row renders the record without the comparison block, and that page is stored. The same rule is on `/[facility]/inspections`. The request path does not call `facility_snapshot()`. A real read failure still throws, or calls `connection()`, and is not stored. Facility profile and inspections `revalidate` is 7 days (`604800`). Changed homes are rebuilt by `POST /api/revalidate-profiles` (secret `REVALIDATE_SECRET`), which also expires that home's snapshot data-cache tag immediately. The per-instance snapshot map no longer answers from a fresh hit, so that expiry is what the re-render reads. It still returns the last good snapshot when the read fails. The refresh job bumps `computed_at` on every successful recompute and posts only the homes whose snapshot JSON changed. Ingest posts homes it touched (`facilities.updated_at`, or a new inspection or deficiency row). The nightly job fails and emails the operator when coverage of publishable homes is under 99%, or any publishable `computed_at` is older than 48 hours. Vercel functions are pinned to `iad1`. Peer medians stay in the snapshot JSON; a medians table waits until the nightly fill does not finish.

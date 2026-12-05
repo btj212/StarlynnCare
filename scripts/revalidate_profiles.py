@@ -2,7 +2,8 @@
 """Ask the site to rebuild specific facility profile and inspections pages.
 
 POST /api/revalidate-profiles with Authorization: Bearer $REVALIDATE_SECRET
-and JSON {"paths", "facilityIds"}. The route only accepts facility paths.
+and JSON {"paths", "facilityIds"}. The route accepts a facility profile,
+its inspections page, or a city hub.
 
 A missing secret skips the post, unless REQUIRE_REVALIDATE=1, which exits
 so a scheduled job cannot look green while those pages stay stale for
@@ -33,6 +34,13 @@ STATE_SLUGS = {
 
 PATH_BATCH = 400
 ID_BATCH = 200
+
+
+def city_path(state_code: str, city_slug: str | None) -> str | None:
+    state = STATE_SLUGS.get((state_code or "").upper())
+    if not state or not city_slug:
+        return None
+    return f"/{state}/{city_slug}"
 
 
 def profile_paths(state_code: str, city_slug: str | None, slug: str | None) -> list[str]:

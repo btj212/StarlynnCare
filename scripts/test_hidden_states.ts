@@ -10,12 +10,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { createElement, type ReactNode } from "react";
 import { prerender } from "react-dom/static";
-import { NextRequest } from "next/server";
 import { AppRouterContext } from "next/dist/shared/lib/app-router-context.shared-runtime";
 import Home from "../src/app/page";
 import RatingsPage from "../src/app/memory-care-facility-ratings/page";
 import WaArticle from "../src/app/washington/why-dshs-contract-isnt-a-quality-badge/page";
-import { hiddenStateNotFound } from "../src/lib/hiddenStateNotFound";
 import { collectStaticSitemapEntries } from "../src/lib/sitemap/buildSitemapEntries";
 import nextConfig from "../next.config";
 import {
@@ -63,16 +61,18 @@ assert.equal(coveredCodes.includes("AZ"), true);
 
 for (const path of HIDDEN_PATHS) {
   assert.equal(isHiddenPublicPath(path), true, path);
-  const response = hiddenStateNotFound(new NextRequest(`http://localhost${path}`));
-  assert.ok(response, path);
-  const rewrite = response.headers.get("x-middleware-rewrite") ?? "";
-  assert.match(rewrite, /\/hidden-state$/, path);
 }
 
 for (const path of PUBLIC_PATHS) {
   assert.equal(isHiddenPublicPath(path), false, path);
-  assert.equal(hiddenStateNotFound(new NextRequest(`http://localhost${path}`)), null, path);
 }
+
+const stateLayout = readFileSync(new URL("../src/app/[state]/layout.tsx", import.meta.url), "utf8");
+assert.match(stateLayout, /isHiddenState\(state\)/);
+assert.match(stateLayout, /notFound\(\)/);
+const texasLayout = readFileSync(new URL("../src/app/texas/layout.tsx", import.meta.url), "utf8");
+assert.match(texasLayout, /isHiddenState\("TX"\)/);
+assert.match(texasLayout, /notFound\(\)/);
 
 const sitemap = collectStaticSitemapEntries().map((entry) => entry.loc);
 const texasSitemap = sitemap.filter((loc) => /\/texas(?:\/|$)/.test(loc) || /\/tx(?:\/|$)/.test(loc));
@@ -92,8 +92,9 @@ assert.equal(footer.includes("Washington"), true);
 assert.equal(footer.includes("Arizona"), true);
 
 const proxySource = readFileSync(new URL("../src/proxy.ts", import.meta.url), "utf8");
-const hiddenCalls = proxySource.match(/hiddenStateNotFound\(req\)/g) ?? [];
-assert.equal(hiddenCalls.length, 2, "both proxy branches must 404 hidden states");
+assert.equal(proxySource.includes("hiddenStateNotFound"), false);
+assert.match(proxySource, /\/admin\/:path\*/);
+assert.equal(proxySource.includes("(?!_next"), false);
 
 function assertNoTexasHref(html: string, label: string): void {
   assert.equal(/href="\/texas(?:\/|")/.test(html), false, `${label} links to /texas`);

@@ -25,16 +25,23 @@ function isSlug(value: string): boolean {
   return value.length > 0 && value.length <= 160 && SLUG.test(value);
 }
 
-/** Profile path, or the same path plus /inspections. Nothing else. */
+/**
+ * A facility profile, its inspections page, or the city hub for a home an
+ * ingest touched. Nothing else.
+ */
 function acceptedPaths(value: unknown): string[] | null {
   if (!Array.isArray(value) || value.length === 0 || value.length > MAX_PATHS) return null;
   const paths: string[] = [];
   for (const item of value) {
     if (typeof item !== "string" || item.length > 400) return null;
     const parts = item.split("/");
+    if (parts[0] !== "") return null;
+    const cityHub = parts.length === 3;
+    const profile = parts.length === 4;
     const inspections = parts.length === 5 && parts[4] === "inspections";
-    if (parts[0] !== "" || (parts.length !== 4 && !inspections)) return null;
-    if (!stateFromSlug(parts[1]) || !isSlug(parts[2]) || !isSlug(parts[3])) return null;
+    if (!cityHub && !profile && !inspections) return null;
+    if (!stateFromSlug(parts[1]) || !isSlug(parts[2])) return null;
+    if (!cityHub && !isSlug(parts[3])) return null;
     paths.push(item);
   }
   return paths;
