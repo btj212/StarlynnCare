@@ -37,7 +37,7 @@ def _state_path(state_code: str) -> str:
     return STATE_SLUG[state_code.upper()]
 
 
-PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "TX")
+PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO")
 MIN_FACILITIES = 10
 MIN_HUBS = 10
 MIN_STATES = 3

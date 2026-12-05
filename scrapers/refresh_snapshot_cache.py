@@ -3,8 +3,8 @@
 Refresh the facility_snapshot_cache columns on the facilities table.
 
 Reads the full facility_snapshot() RPC for every publishable facility and writes
-the result to facilities.grade_letter and facilities.composite_percentile so
-discovery rails and facility cards can avoid per-facility RPC calls.
+facilities.composite_percentile so discovery rails can avoid per-facility RPC
+calls. grade_letter is cleared: no live page prints a letter.
 
 Run after any ingest that changes inspection or deficiency data:
     python3 scrapers/refresh_snapshot_cache.py
@@ -64,30 +64,28 @@ def run(state_code: str | None, dry_run: bool) -> None:
                     result = cur.fetchone()
                     snap = result["snap"] if result else None
 
-                    grade_letter: str | None = None
                     composite_percentile: int | None = None
 
                     if snap and isinstance(snap, dict):
                         g = snap.get("grade")
                         if isinstance(g, dict):
-                            grade_letter = g.get("letter")
                             cp = g.get("composite_percentile")
                             if cp is not None:
                                 composite_percentile = int(cp)
 
                     if dry_run:
-                        print(f"  [dry] {fid}: grade={grade_letter} pct={composite_percentile}")
+                        print(f"  [dry] {fid}: pct={composite_percentile}")
                         skipped += 1
                     else:
                         cur.execute(
                             """
                             UPDATE facilities
-                            SET grade_letter         = %s,
+                            SET grade_letter         = NULL,
                                 composite_percentile = %s,
                                 grade_refreshed_at   = %s
                             WHERE id = %s
                             """,
-                            (grade_letter, composite_percentile, now, fid),
+                            (composite_percentile, now, fid),
                         )
                         updated += 1
 

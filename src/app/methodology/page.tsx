@@ -14,7 +14,7 @@ export const revalidate = 3600;
 
 const METHODOLOGY_PATH = "/methodology";
 const methodologyCanonical = canonicalFor(METHODOLOGY_PATH);
-const EFFECTIVE = "May 2026";
+const EFFECTIVE = "December 2026";
 const PAGE_TITLE = "How StarlynnCare reads inspection records";
 const methodologyDesc =
   "How a StarlynnCare profile uses state inspection records: the citation count, three measured figures against a similar-size peer median, and when the page says No peer comparison. This is not a license lookup.";
@@ -313,22 +313,24 @@ export default async function MethodologyPage() {
               )}
             </p>
             <ul className="list-disc pl-5 space-y-1 text-sm">
-              <li><span className="font-medium text-ink">California</span> — {publishedCount(coverageStats, "CA")?.toLocaleString() ?? "licensed"} RCFEs, covering counties statewide.</li>
+              <li><span className="font-medium text-ink">California</span> — {publishedCount(coverageStats, "CA")?.toLocaleString() ?? "licensed"} published RCFEs and related licensed homes in selected counties (not statewide; San Francisco is not yet listed). Memory care is a label on a home, not a listing requirement.</li>
               <li><span className="font-medium text-ink">Arizona</span> — {publishedCount(coverageStats, "AZ")?.toLocaleString() ?? "Directed Care"} published homes. ADHS confirmed Directed Care authorizes memory care (public records, Jun 2026).</li>
-              <li><span className="font-medium text-ink">Minnesota</span> — {publishedCount(coverageStats, "MN")?.toLocaleString() ?? "licensed"} published assisted living facilities with a Dementia Care license (ALDC and AL).</li>
-              <li><span className="font-medium text-ink">Oregon</span> — {publishedCount(coverageStats, "OR")?.toLocaleString() ?? "licensed"} published residential care facilities with a Memory Care Endorsement.</li>
-              <li><span className="font-medium text-ink">Washington</span> — {publishedCount(coverageStats, "WA")?.toLocaleString() ?? "licensed"} published assisted living facilities and adult family homes that serve people with dementia. A Specialized Dementia Care contract is labeled when DSHS records it; it is not required for listing.</li>
-              <li><span className="font-medium text-ink">Pennsylvania</span> — {publishedCount(coverageStats, "PA")?.toLocaleString() ?? "designated"} published PCH and ALR facilities with a Special Care designation.</li>
+              <li><span className="font-medium text-ink">Minnesota</span> — {publishedCount(coverageStats, "MN")?.toLocaleString() ?? "licensed"} published assisted living facilities (AL and ALDC). ALDC is the dementia-care license and is labeled when MDH records it.</li>
+              <li><span className="font-medium text-ink">Oregon</span> — {publishedCount(coverageStats, "OR")?.toLocaleString() ?? "licensed"} published assisted living, residential care, and adult foster homes. A Memory Care Endorsement is labeled when DHS records it.</li>
+              <li><span className="font-medium text-ink">Washington</span> — {publishedCount(coverageStats, "WA")?.toLocaleString() ?? "licensed"} published assisted living facilities and adult family homes. A Specialized Dementia Care contract is labeled when DSHS records it; it is not required for listing. Some listed homes have no inspection on file yet.</li>
+              <li><span className="font-medium text-ink">Pennsylvania</span> — {publishedCount(coverageStats, "PA")?.toLocaleString() ?? "designated"} published personal care homes, assisted living residences, and nursing homes. Special Care is labeled when DHS records it.</li>
               <li><span className="font-medium text-ink">Utah</span> — {publishedCount(coverageStats, "UT")?.toLocaleString() ?? "licensed"} published Type I and II assisted living facilities.</li>
               <li><span className="font-medium text-ink">Illinois</span> — {publishedCount(coverageStats, "IL")?.toLocaleString() ?? "published"} published homes. The Alzheimer&rsquo;s Special Care Program field is on the public LLCS lookup. Citations come from the IDPH visit file.</li>
-              <li><span className="font-medium text-ink">Missouri</span> — {publishedCount(coverageStats, "MO")?.toLocaleString() ?? "published"} published homes with an ALF** license or an Alzheimer&rsquo;s special care unit disclosure, from the DHSS directory and FOIA records.</li>
-              <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX") != null ? `${publishedCount(coverageStats, "TX")?.toLocaleString()} published homes.` : "Early coverage; ingest in progress."}</li>
+              <li><span className="font-medium text-ink">Missouri</span> — {publishedCount(coverageStats, "MO")?.toLocaleString() ?? "published"} published assisted living and residential care homes, from the DHSS directory and FOIA records. An Alzheimer&rsquo;s special care disclosure is labeled when DHSS records it.</li>
+              <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX") != null ? `${publishedCount(coverageStats, "TX")?.toLocaleString()} published homes.` : "Early coverage; ingest in progress."} Texas is in the database and off the public site.</li>
               <li><span className="font-medium text-ink">Colorado</span> — {publishedCount(coverageStats, "CO")?.toLocaleString() ?? "published"} published homes. Assisted living records are CDPHE. Nursing homes are CMS. CDPHE does not publish a facility-level memory-care roster.</li>
             </ul>
             <p>
-              Only facilities with an active state license and at least one
-              published inspection record are shown. Facilities missing key data
-              fields are held back until the next ingest run resolves them.
+              Listed homes are licensed facilities that pass the listing rules.
+              An inspection on file is not required. Some live pages, including
+              Washington adult family homes, have no inspection record yet.
+              Facilities missing key data fields are held back until the next ingest
+              run resolves them.
             </p>
             <p className="text-sm text-muted">
               Peer medians are recomputed as coverage expands. A median can change
@@ -401,20 +403,18 @@ export default async function MethodologyPage() {
               what the facility puts on its own website.
             </p>
             <p>
-              Until CDSS publishes a machine-readable list of these filings, we
-              identify memory-care facilities through two proxies: (1) a facility
-              name or licensee name that contains a recognized dementia-program
-              keyword or known memory-care chain name, and (2) any CDSS citation
-              under Title 22 §87705 or §87706 — the dementia-care-specific
-              regulations — which constitutes regulatory confirmation that the
-              facility operates a dementia program.
+              A California home is labeled memory care when the state file supports
+              it: a CDSS dementia-care disclosure under HSC §1569.627 (including
+              client type 983, RCFE / Dementia), or a citation under Title 22
+              §87705 or §87706. A name keyword is not a state file and does not
+              set the label.
             </p>
 
             <p>
-              By default, each listing page shows only{" "}
-              <strong>7+ bed facilities with a confirmed memory-care signal</strong>.
-              The &ldquo;Show small care homes (≤6 beds)&rdquo; toggle on each page reveals
-              the smaller board-and-care segment for families who want it.
+              City lists show every publishable licensed home. Memory care is a
+              tag on the home&rsquo;s card, not a filter that hides the rest of the
+              list. The &ldquo;Show small care homes (≤6 beds)&rdquo; toggle on each page
+              reveals the smaller board-and-care segment for families who want it.
             </p>
           </Section>
 

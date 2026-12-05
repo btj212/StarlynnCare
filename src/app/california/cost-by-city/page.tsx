@@ -29,7 +29,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Are these medians from StarlynnCare’s database?",
-    a: "No — facility-specific pricing is negotiated privately. These bands synthesize Genworth regional benchmarks and operator-published starting rates typical for RCFE memory care cohorts.",
+    a: "No — facility-specific pricing is negotiated privately. These bands synthesize Genworth 2024 assisted living regional benchmarks (that survey has no memory-care category) and operator-published starting rates typical for RCFE memory care cohorts.",
   },
   {
     q: "How should I use this page with facility profiles?",
@@ -60,25 +60,25 @@ const CITY_BANDS: StatItem[] = [
     n: "$8,000–$13,000",
     unit: "/ mo",
     label: "San Francisco Bay Area core (Alameda, Contra Costa, San Mateo, Santa Clara counties)",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "$7,000–$11,000",
     unit: "/ mo",
     label: "Los Angeles & Orange counties — coastal premium zip codes trend higher",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "$6,500–$10,000",
     unit: "/ mo",
     label: "San Diego County",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
   {
     n: "$5,800–$8,500",
     unit: "/ mo",
     label: "Sacramento region · Central Valley anchors (e.g., Fresno, Modesto, Stockton)",
-    src: "Genworth 2024",
+    src: "Genworth 2024 assisted living",
   },
 ];
 
@@ -142,7 +142,7 @@ export default function CaliforniaCostByCityPage() {
             <StatBlock stats={CITY_BANDS} />
             <div className="mt-4">
               <DataFootnote
-                source="Genworth Cost of Care Survey + StarlynnCare editorial synthesis"
+                source="Genworth 2024 Cost of Care Survey (assisted living; no memory-care category) + StarlynnCare editorial synthesis"
                 refreshed={DATE_PUBLISHED}
                 note="Bands are planning estimates — verify with operators before contracting."
               />

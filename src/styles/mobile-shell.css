@@ -578,6 +578,9 @@ h3.m-fc-name { margin-top: 0; }
   transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 .m-cta-bar.show { transform: translateY(0); }
+@media (min-width: 768px) {
+  .m-cta-bar { display: none; }
+}
 .m-cta-input {
   flex: 1;
   height: 44px;

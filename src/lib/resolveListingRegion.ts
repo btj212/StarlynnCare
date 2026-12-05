@@ -13,6 +13,23 @@ export function displayCityName(name: string | null | undefined, slug?: string |
   return titleCaseCity(trimmed);
 }
 
+/** Title-case a stored street only when the regulator file is all capitals. */
+export function displayStreetAddress(street: string | null | undefined): string {
+  const trimmed = street?.trim() ?? "";
+  if (!trimmed) return "";
+  const letters = trimmed.replace(/[^A-Za-z]/g, "");
+  if (!letters || letters !== letters.toUpperCase()) return trimmed;
+  return trimmed
+    .toLowerCase()
+    .split(/(\s+|-)/)
+    .map((part) => {
+      if (!part || /^\s+$/.test(part) || part === "-") return part;
+      if (/^\d/.test(part)) return part;
+      return part.charAt(0).toUpperCase() + part.slice(1);
+    })
+    .join("");
+}
+
 function titleFromCitySlug(slug: string): string {
   return titleCaseCity(slug.replace(/-/g, " "));
 }

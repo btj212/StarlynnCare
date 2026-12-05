@@ -18,6 +18,8 @@ const SPECIFIC_VISIT_LABELS: Record<string, string> = {
   "follow-up": "Follow-up visit",
   follow_up: "Follow-up visit",
   monitoring: "Monitoring visit",
+  chow: "Change of ownership",
+  "change of ownership": "Change of ownership",
 };
 
 const PART_DISPLAY: Record<string, string> = {
@@ -34,6 +36,8 @@ const PART_DISPLAY: Record<string, string> = {
   survey: "Survey",
   health: "Health survey",
   "general inspection": "General inspection",
+  chow: "change of ownership",
+  "change of ownership": "change of ownership",
 };
 
 /** Plural noun for the non-complaint kind, used in the summary sentence. */
@@ -71,6 +75,14 @@ const ALSO_PHRASE: Record<string, { plural: string; singular: string }> = {
   "general inspection": {
     plural: "general inspections",
     singular: "a general inspection",
+  },
+  chow: {
+    plural: "changes of ownership",
+    singular: "a change of ownership",
+  },
+  "change of ownership": {
+    plural: "changes of ownership",
+    singular: "a change of ownership",
   },
 };
 
@@ -134,6 +146,7 @@ function kindKey(part: string): string {
     return "complaint";
   }
   if (key === "facility-reported incident") return "facility reported incident";
+  if (key === "chow" || key === "change of ownership") return "chow";
   return key;
 }
 
@@ -147,6 +160,7 @@ function displayFor(original: string, key: string): string {
   if (key === "health") return "Health survey";
   if (key === "survey") return "Survey";
   if (key === "general inspection") return "General inspection";
+  if (key === "chow") return "change of ownership";
   if (original !== original.toUpperCase()) return original;
   const known = PART_DISPLAY[key];
   if (known) return known;
@@ -252,7 +266,10 @@ export function lastInspectionKindNote(label: string | null | undefined, isCompl
 
 /** "Complaint and Compliance (Annual)" -> "a complaint and compliance (annual)". */
 export function withArticle(label: string): string {
-  const phrase = label.trim().toLowerCase();
+  const phrase = label
+    .trim()
+    .toLowerCase()
+    .replace(/\bchow\b/g, "change of ownership");
   if (!phrase) return "an inspection";
   const article = /^[aeiou]/.test(phrase) ? "an" : "a";
   return `${article} ${phrase}`;

@@ -13,7 +13,7 @@ import {
 } from "@/lib/seo/meta";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
 import { formatFacilityName } from "@/lib/facility/displayName";
-import { displayCityName } from "@/lib/resolveListingRegion";
+import { displayCityName, displayStreetAddress } from "@/lib/resolveListingRegion";
 import { licensedCity } from "@/lib/facility/licensedCity";
 import { dshsFormsUrl } from "@/lib/facility/complianceFlag";
 import { displayWaLicense, priorWaDshsFormsUrl, priorWaLicenseFromSlug } from "@/lib/facility/waPriorLicense";
@@ -43,6 +43,7 @@ import {
   citationRecordPhrase,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
+  snapshotSeverityForCopyFromSnapshot,
   visitAbsenceLabel,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
@@ -85,7 +86,7 @@ function formatAddr(facility: FacilityProfile["facility"]): {
   const { locality, neighborhood } = licensedCity(facility);
   const cityZip = [locality, facility.zip].filter(Boolean).join(`, ${stateCode} `);
   return {
-    line: [facility.street, cityZip].filter(Boolean).join(" · "),
+    line: [displayStreetAddress(facility.street), cityZip].filter(Boolean).join(" · "),
     neighborhood,
   };
 }
@@ -154,20 +155,22 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   // normalizes for facility size: a 120-bed and a 20-bed facility are
   // compared per bed against peers in the same bed band, so the multiple is
   // apples-to-apples rather than penalizing larger facilities for raw volume.
-  const sevMetric = snapshot?.metrics.severity ?? null;
   const noInspectionData = !hasAnyInspection(profile.totals.inspectionRows);
+  const supportedSeverity = snapshotSeverityForCopyFromSnapshot(snapshot, {
+    beds: facility.beds,
+    noInspectionData,
+    draft: Boolean(profile.draftCohorts),
+  });
   const peerPhrase = noInspectionData
     ? null
     : profile.draftCohorts
     ? profile.draftCohorts.peerSentence
-    : (snapshot?.peer_set.n ?? 0) >= 10
-      ? weightedCitationsPerBedPhrase({
-          value: sevMetric?.value,
-          peerMedian: sevMetric?.peer_median,
-          agencyShort: cfg.agencyShort,
-          windowMonths: cfg.inspectionWindowMonths,
-        })
-      : null;
+    : weightedCitationsPerBedPhrase({
+        value: supportedSeverity.value,
+        peerMedian: supportedSeverity.peerMedian,
+        agencyShort: cfg.agencyShort,
+        windowMonths: cfg.inspectionWindowMonths,
+      });
 
   // Most recent severe finding within 90 days. California uses Type A only.
   const recentSevere = regulatorPublishesSeverityScale(
@@ -449,9 +452,13 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
   const formsUrl = noReportsPosted
     ? dshsFormsUrl(facility.license_number, facility.wa_facility_type)
     : null;
-  const peersReady = !noInspectionData && (profile.snapshot?.peer_set.n ?? 0) >= 10 && !profile.draftCohorts;
-  const severityValue = peersReady ? profile.snapshot?.metrics.severity.value ?? null : null;
-  const severityPeerMedian = peersReady ? profile.snapshot?.metrics.severity.peer_median ?? null : null;
+  const heroSeverity = snapshotSeverityForCopyFromSnapshot(profile.snapshot, {
+    beds: facility.beds,
+    noInspectionData,
+    draft: Boolean(profile.draftCohorts),
+  });
+  const severityValue = heroSeverity.value;
+  const severityPeerMedian = heroSeverity.peerMedian;
   const draftPeerSentence = noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null;
   const heroPeerPhrase = weightedCitationsPerBedPhrase({
     value: severityValue,
@@ -485,7 +492,6 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         facilityName: displayName,
         stateName: state.name,
         stateCode: state.code,
-        grade: null,
         percentile: null,
         citationCount: profile.totals.deficiencies,
         inspectionCount: profile.totals.inspections,

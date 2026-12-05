@@ -98,7 +98,7 @@ assert.equal(
     care_category: "rcfe_general",
     license_type: "RESIDENTIAL CARE ELDERLY",
   }),
-  "RCF",
+  "RCFE",
 );
 
 const waAfh = siblingCardLicenseLabel({
@@ -191,6 +191,7 @@ const published: Array<[string, Parameters<typeof siblingCardLicenseLabel>[0]]> 
   ["Assisted Living Center", { stateCode: "AZ", license_type: "ALC" }],
   ["Assisted Living Home", { stateCode: "AZ", license_type: "ALH" }],
   ["RCFE", { stateCode: "CA", care_category: "rcfe_general", license_type: "RESIDENTIAL CARE ELDERLY" }],
+  ["RCFE", { stateCode: "CA", care_category: "rcfe_general", license_type: "RESIDENTIAL CARE FACILITY FOR THE ELDERLY" }],
   ["RCFE", { stateCode: "CA", care_category: "rcfe_general", license_type: "RCFE" }],
   ["RCFE", { stateCode: "CA", care_category: "ccrc", license_type: "RCFE-CONTINUING CARE RETIREMENT COMMUNITY" }],
   ["RCFE", { stateCode: "CA", license_type: "RCFE-CCRC" }],

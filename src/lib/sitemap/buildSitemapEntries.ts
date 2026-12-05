@@ -5,7 +5,6 @@ import { gateApplies, isIndexable, rowsForSitemap, type GateHome, type GateInspe
 import { regionsForState } from "@/lib/regions";
 import { COVERED_STATES, isHiddenPublicPath } from "@/lib/states";
 import { RESEARCH_INDEX } from "@/lib/content/research";
-import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 
 export type SitemapUrlRow = {
   loc: string;
@@ -99,41 +98,15 @@ ${body}
 }
 
 /**
- * Live pages with no inspection row stay reachable and linked. They are
- * not sitemap URLs. A home with any inspection row stays listed.
+ * Live indexable homes belong in the sitemap, including those with no
+ * inspection row. Leaving them out hid Washington and Arizona pages that
+ * city lists already linked.
  */
 export function withoutZeroInspectionHomes<T extends { id: string }>(
   rows: T[],
-  idsWithAnInspection: ReadonlySet<string>,
+  _idsWithAnInspection?: ReadonlySet<string>,
 ): T[] {
-  return rows.filter((row) => hasAnyInspection(idsWithAnInspection.has(row.id) ? 1 : 0));
-}
-
-async function facilityIdsWithAnInspection(
-  supabase: SupabaseClient,
-  ids: string[],
-): Promise<Set<string>> {
-  const found = new Set<string>();
-  for (let index = 0; index < ids.length; index += 80) {
-    const chunk = ids.slice(index, index + 80);
-    let lastId = "";
-    for (;;) {
-      let query = supabase
-        .from("inspections")
-        .select("id, facility_id")
-        .in("facility_id", chunk)
-        .order("id")
-        .limit(1000);
-      if (lastId) query = query.gt("id", lastId);
-      const { data, error } = await query;
-      if (error) throw new Error(`Failed to read inspection rows for the sitemap: ${error.message}`);
-      const page = (data ?? []) as Array<{ id: string; facility_id: string }>;
-      for (const row of page) found.add(row.facility_id);
-      if (page.length < 1000) break;
-      lastId = page[page.length - 1]?.id ?? lastId;
-    }
-  }
-  return found;
+  return rows;
 }
 
 /** Marketing + editorial URLs (no county/city hubs, no facility profiles). */
@@ -413,8 +386,7 @@ export async function collectFacilityEntriesForState(
   stateCode: string,
   stateSlug: string,
 ): Promise<SitemapUrlRow[]> {
-  // Every publishable profile is loaded. A home with zero inspection rows
-  // is then left out of the sitemap. The page stays linked from the city list.
+  // Every publishable profile is listed, including homes with no inspection.
   type FacilitySitemapRow = {
     id: string;
     city_slug: string;
@@ -451,14 +423,6 @@ export async function collectFacilityEntriesForState(
     const passing = await indexableFacilityIds(supabase, stateCode, stateSlug, facilities);
     indexed = rowsForSitemap(facilities, stateCode, (row) => passing.has(row.id));
   }
-  indexed = withoutZeroInspectionHomes(
-    indexed,
-    await facilityIdsWithAnInspection(
-      supabase,
-      indexed.map((row) => row.id),
-    ),
-  );
-
   const withFindings = await facilitiesWithRecentFindings(supabase, stateCode);
   const sorted = [...indexed].sort(
     (a, b) => a.city_slug.localeCompare(b.city_slug) || a.slug.localeCompare(b.slug),

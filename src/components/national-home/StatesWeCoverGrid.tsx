@@ -23,16 +23,16 @@ const STATE_REGULATORS: Record<string, string> = {
 };
 
 const STATE_DESCRIPTIONS: Record<string, string> = {
-  CA: "RCFE Memory Care · Annual unannounced inspections · CDSS public record",
-  OR: "Memory Care Endorsed ALFs & RCFs · Oregon DHS LTC portal",
+  CA: "RCFE & residential care · Annual unannounced inspections · CDSS public record",
+  OR: "Assisted living, residential care & adult foster homes · Oregon DHS LTC portal",
   WA: "Assisted living & adult family homes · DSHS ALF Reports portal",
-  MN: "ALF with Dementia Care license · MN Dept. of Health",
+  MN: "Assisted living (AL and ALDC) · MN Dept. of Health",
   TX: "Alzheimer-certified assisted living · HHSC LTCR records",
-  PA: "PCH & ALR Special Care designations · PA DHS OLTL portal",
+  PA: "Personal care homes, assisted living & nursing homes · PA DHS OLTL portal",
   AZ: "Directed Care ALH & ALC · ADHS BRFL · AZ Care Check inspections",
   UT: "Type I & II Assisted Living · DLBC · R432-270",
-  IL: "Public regulator data · IDPH",
-  MO: "ALF** & Alzheimer's SCU Disclosure · DHSS LTCR · 19 CSR 30",
+  IL: "Assisted living & shared housing · IDPH",
+  MO: "Assisted living and residential care · DHSS LTCR · 19 CSR 30",
   CO: "CDPHE assisted living · CMS nursing homes · no state memory-care roster",
 };
 

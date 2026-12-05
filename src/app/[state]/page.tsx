@@ -93,9 +93,9 @@ export async function generateMetadata({
   const fallbackByCode: Record<string, string> = {
     CA: `Inspection records and citation history for licensed care homes in ${state.name} — from primary CDSS data, updated weekly.`,
     TX: `HHSC-sourced inspection listings for Alzheimer-certified assisted living across Texas metro regions — scope and methodology on-site.`,
-    OR: `Oregon DHS inspection records for every Memory Care Endorsed ALF and RCF across Oregon — sourced from the DHS LTC Licensing portal.`,
+    OR: `Oregon DHS inspection records for licensed assisted living, residential care, and adult foster homes across Oregon — sourced from the DHS LTC Licensing portal.`,
     WA: `DSHS inspection and investigation records for Washington assisted living facilities and adult family homes that serve people with dementia — sourced from the DSHS ALF Reports portal. A Specialized Dementia Care contract is labeled when DSHS records it.`,
-    MN: `MDH inspection records for every licensed Assisted Living Facility with Dementia Care across Minnesota — sourced from the MN Department of Health.`,
+    MN: `MDH inspection records for licensed assisted living facilities across Minnesota, including ALDC when the state file has that license — sourced from the MN Department of Health.`,
     CO: `CDPHE assisted-living records and CMS nursing-home surveys for Colorado. The two care settings are not ranked together, and CDPHE does not publish a memory-care roster.`,
   };
   const desc = clipMetaDescription(

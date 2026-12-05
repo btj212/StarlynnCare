@@ -28,7 +28,7 @@ import {
 } from "../src/lib/seo/meta.ts";
 import { buildFacilityFaqPairs, buildLocalBusinessForFacility } from "../src/lib/seo/schema.ts";
 import type { Facility } from "../src/lib/types.ts";
-import { displayCityName } from "../src/lib/resolveListingRegion.ts";
+import { displayCityName, displayStreetAddress } from "../src/lib/resolveListingRegion.ts";
 import { facilityDisplayName } from "../src/lib/facility/aliases.ts";
 import { pickNearbyFacilities, type NearbyHome } from "../src/lib/facility/nearbyFacilities.ts";
 
@@ -322,7 +322,6 @@ const monthOnlySnippet = buildFacilitySnippet({
   facilityName: "Ciel Senior Living",
   stateName: "Washington",
   stateCode: "WA",
-  grade: null,
   percentile: null,
   citationCount: 2,
   lastInspectionDate: "2024-09-01",
@@ -336,6 +335,8 @@ assert.doesNotMatch(monthOnlySnippet, /Sep 2024/);
 assert.equal(displayCityName("PORTLAND", "portland"), "Portland");
 assert.equal(displayCityName("Tucson", "tucson"), "Tucson");
 assert.equal(displayCityName("ST. LOUIS", "st-louis"), "St. Louis");
+assert.equal(displayStreetAddress("123 MAIN ST"), "123 Main St");
+assert.equal(displayStreetAddress("412 N El Camino Real"), "412 N El Camino Real");
 
 assert.equal(
   faq.some((pair) => /Medicaid|Medi-Cal|secured memory-care/i.test(pair.q)),

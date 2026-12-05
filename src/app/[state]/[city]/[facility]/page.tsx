@@ -20,6 +20,7 @@ import { stateFromSlug } from "@/lib/states";
 
 import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
+import { snapshotSeverityForCopyFromSnapshot } from "@/lib/facility/pageCopy";
 import { draftPreviewEnabled } from "@/lib/facility/draftPreview";
 import { COHORT_MIGRATION_NOTE } from "@/lib/facility/peerCohort";
 import { dementiaAcceptanceTier } from "@/lib/facility/memoryCareBasis";
@@ -221,6 +222,11 @@ export async function generateFacilityMetadata(
     profile.totals.deficiencies === 0 &&
     !profile.latestVisit &&
     !profile.complianceFlag;
+  const metaSeverity = snapshotSeverityForCopyFromSnapshot(profile.snapshot, {
+    beds: facility.beds,
+    noInspectionData,
+    draft: Boolean(profile.draftCohorts),
+  });
   let desc = clipMetaDescription(
     noReportsPosted
       ? `${displayName} has no DSHS reports posted as of ${checkedOn}.`
@@ -250,16 +256,8 @@ export async function generateFacilityMetadata(
             waFacilityType: facility.wa_facility_type,
             moLevelOfCare: facility.mo_level_of_care,
           }),
-          severityValue: noInspectionData || profile.draftCohorts
-            ? null
-            : (profile.snapshot?.peer_set.n ?? 0) >= 10
-              ? profile.snapshot?.metrics.severity.value ?? null
-              : null,
-          severityPeerMedian: noInspectionData || profile.draftCohorts
-            ? null
-            : (profile.snapshot?.peer_set.n ?? 0) >= 10
-              ? profile.snapshot?.metrics.severity.peer_median ?? null
-              : null,
+          severityValue: metaSeverity.value,
+          severityPeerMedian: metaSeverity.peerMedian,
           peerSentence: noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null,
           windowMonths: profile.cfg.inspectionWindowMonths,
         }),

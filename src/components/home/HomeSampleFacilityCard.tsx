@@ -5,6 +5,14 @@ import { cardScoreLines } from "@/lib/facility/peerScore";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 import { stateFromCode } from "@/lib/states";
 
+function sampleCareLabel(category: string): string {
+  if (category.startsWith("rcfe")) return "RCFE";
+  if (category.startsWith("alf")) return "Assisted living";
+  if (category.startsWith("snf")) return "Nursing home";
+  if (category === "ccrc") return "CCRC";
+  return "Licensed home";
+}
+
 export function HomeSampleFacilityCard({ facility }: { facility: HomeSampleFacility }) {
   const stateInfo = stateFromCode(facility.state_code);
   const stateSlug = stateInfo?.slug ?? facility.state_code.toLowerCase();
@@ -39,7 +47,7 @@ export function HomeSampleFacilityCard({ facility }: { facility: HomeSampleFacil
               <span className="font-medium text-teal">LIC# {facility.license_number}</span>
             )}
             {facility.beds && <span>Capacity {facility.beds}</span>}
-            <span className="uppercase">{facility.care_category.replace(/_/g, " ")}</span>
+            <span>{sampleCareLabel(facility.care_category)}</span>
           </div>
         </div>
       </div>

@@ -140,7 +140,6 @@ const sunriseSnippet = buildFacilitySnippet({
   facilityName: "Sunrise at Yorba Linda",
   stateName: "California",
   stateCode: "CA",
-  grade: "A",
   percentile: 100,
   citationCount: sunrise.windowCitations,
   inspectionCount: sunrise.windowInspections,
@@ -159,7 +158,7 @@ const sunriseSnippet = buildFacilitySnippet({
 assert.match(sunriseSnippet, /0 citations in the last 3 years/);
 assert.match(sunriseSnippet, /Last citation Oct 18, 2022/);
 assert.match(sunriseSnippet, /last inspected July 24, 2026/);
-assert.match(sunriseSnippet, /Weighted citations per bed: 0\.00, against a similar-size peer median of 0\.30 \(CDSS, 36 months\)/);
+assert.doesNotMatch(sunriseSnippet, /Weighted citations per bed/);
 
 const sunriseAnswer = buildFacilityDirectAnswer({
   name: "Sunrise at Yorba Linda",
@@ -261,6 +260,8 @@ const sunriseDesc = buildFacilityDescription({
   severityPeerMedian: 0.3,
   windowMonths: 36,
 });
+assert.match(sunriseDesc, /0 citations in the last 3 years/);
+assert.doesNotMatch(sunriseDesc, /^Weighted citations per bed/);
 
 const sunriseFacts = renderToStaticMarkup(
   createElement(FacilityQuickFacts, {
@@ -474,7 +475,6 @@ const txSnippet = buildFacilitySnippet({
   facilityName: "Sample Home",
   stateName: "Texas",
   stateCode: "TX",
-  grade: null,
   percentile: null,
   citationCount: 0,
   inspectionCount: 0,

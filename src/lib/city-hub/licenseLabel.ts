@@ -15,6 +15,13 @@ function compactLicense(raw: string): string {
   const t = raw.trim();
   if (!t) return "";
   const upper = t.toUpperCase();
+  if (
+    upper.includes("RCFE") ||
+    upper === "RESIDENTIAL CARE ELDERLY" ||
+    (upper.includes("RESIDENTIAL CARE") && upper.includes("ELDERLY"))
+  ) {
+    return "RCFE";
+  }
   if (upper === "RCF" || upper.includes("RESIDENTIAL CARE")) return "RCF";
   if (upper === "ALF" || upper === "ALF**" || upper.startsWith("ALF")) {
     return upper.includes("**") ? "ALF**" : "ALF";
@@ -77,6 +84,7 @@ export function listLicenseLabel(input: {
   }
 
   const lt = compactLicense(input.license_type ?? "");
+  if (code === "CA" && lt === "RCF") return "RCFE";
   if (lt) return lt;
   return CATEGORY_SHORT[input.care_category] ?? "Care facility";
 }
@@ -219,16 +227,16 @@ export function listSectionDeck(stateSlug: string, size: "large" | "medium"): st
   const slug = stateSlug.toLowerCase();
   if (size === "large") {
     if (slug === "washington") return "Larger assisted living communities in this city.";
-    if (slug === "oregon") return "Larger Oregon homes with a Memory Care Endorsement.";
+    if (slug === "oregon") return "Larger Oregon licensed homes.";
     if (slug === "minnesota") return "Larger assisted living communities, including ALDC licenses.";
     if (slug === "missouri") return "Larger DHSS-licensed assisted living and residential care homes.";
     return "Community-style facilities (purpose-built buildings, common in regional chains).";
   }
-  if (slug === "colorado") return "Smaller assisted living residences with a memory-care program.";
+  if (slug === "colorado") return "Smaller assisted living residences.";
   if (slug === "arizona") return "Small to medium Directed Care homes authorized for memory care services.";
   if (slug === "washington") return "Small to medium assisted living and adult family homes.";
   if (slug === "oregon") {
-    return "Small to medium residential care and assisted living homes with a Memory Care Endorsement.";
+    return "Small to medium residential care, assisted living, and adult foster homes.";
   }
   if (slug === "minnesota") {
     return "Small to medium Minnesota assisted living homes. ALDC is the dementia-care license; AL is not.";
@@ -237,18 +245,12 @@ export function listSectionDeck(stateSlug: string, size: "large" | "medium"): st
     return "Small to medium DHSS-licensed assisted living (ALF) and residential care (RCF) homes.";
   }
   if (slug === "california") {
-    return "Small to medium freestanding RCFEs with a memory-care program.";
+    return "Small to medium licensed RCFEs.";
   }
   return "Small to medium licensed homes listed for this city.";
 }
 
-export function listSectionTitle(stateSlug: string, size: "large" | "medium"): string {
-  const slug = stateSlug.toLowerCase();
+export function listSectionTitle(_stateSlug: string, size: "large" | "medium"): string {
   const beds = size === "large" ? "50+ beds" : "7–49 beds";
-  if (slug === "washington") return `Listed homes · ${beds}`;
-  if (slug === "oregon") return `Memory care endorsed · ${beds}`;
-  if (slug === "minnesota") return `Assisted living · ${beds}`;
-  if (slug === "missouri") return `Assisted living and residential care · ${beds}`;
-  if (slug === "arizona") return `Directed Care · ${beds}`;
-  return `Memory care · ${beds}`;
+  return `Licensed homes · ${beds}`;
 }

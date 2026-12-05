@@ -233,7 +233,7 @@ function getStateStrings(stateCode: string): StateStrings {
     licenseA: `California has no separate memory care license. This page lists every publishable licensed home. A newly published California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on a home's record when CDSS has a dementia-care disclosure for that home. License type appears on every StarlynnCare profile.`,
     facilityVsNursingQ: `What's the difference between an RCFE and a nursing home?`,
     facilityVsNursingA: `RCFEs provide non-medical care: room, board, supervision, ADL help, medication assistance. Nursing homes (SNFs) provide medical care: licensed nurses on staff 24/7, medication administration (not just assistance), wound care, rehab. If your family member needs ongoing skilled nursing — feeding tubes, IV medications, complex wound care — an RCFE memory unit may not fit.`,
-    deficiencyLabel: "Type-A or Type-B deficiency from CDSS",
+    deficiencyLabel: "citation from CDSS",
     indexedNoun: "licensed homes",
     medicaidQ: (city) => `Does Medi-Cal cover memory care in ${city}?`,
     medicaidA: (city) =>
@@ -301,7 +301,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
             ? `How many ${cityName} homes have an MDH finding on file?`
             : stateCode === "MO"
               ? `How many ${cityName} facilities have a DHSS citation on file?`
-              : `How many ${cityName} facilities have a serious deficiency on file?`,
+              : `How many ${cityName} facilities have a citation on file?`,
       a:
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`

@@ -5,9 +5,11 @@
  *   - city/county hub page body (§ Cost section)
  *   - cityFaqs.getStateStrings (cost FAQ answer)
  *
- * Source: regional benchmarks from Genworth Cost of Care + operator surveys, refreshed
- * annually. These are PLANNING ESTIMATES — every facility profile shows the operator's
- * actual quote when known. Refresh dates appear on profiles via DataFootnote.
+ * Source: regional benchmarks from the Genworth/CareScout Cost of Care Survey
+ * (assisted living — that survey has no memory-care category) plus operator
+ * surveys, refreshed annually. These are PLANNING ESTIMATES — every facility
+ * profile shows the operator's actual quote when known. Refresh dates appear
+ * on profiles via DataFootnote.
  *
  * When adding a new state, add an entry here AND ensure cityFaqs.getStateStrings has
  * a matching state branch that uses these bands consistently.
@@ -32,56 +34,56 @@ const COST_BANDS: Record<string, StateCostBand> = {
     cityHigh: 9000,
     countyLow: 4500,
     countyHigh: 12000,
-    source: "Genworth 2024 + StarlynnCare operator survey",
+    source: "Genworth 2024 assisted living + StarlynnCare operator survey",
   },
   TX: {
     cityLow: 4500,
     cityHigh: 7500,
     countyLow: 4500,
     countyHigh: 8500,
-    source: "Genworth 2024 + Texas HHSC public rate data",
+    source: "Genworth 2024 assisted living + Texas HHSC public rate data",
   },
   OR: {
     cityLow: 4500,
     cityHigh: 8500,
     countyLow: 4000,
     countyHigh: 9000,
-    source: "Genworth 2024 + Oregon DHS rate guidance",
+    source: "Genworth 2024 assisted living + Oregon DHS rate guidance",
   },
   WA: {
     cityLow: 5500,
     cityHigh: 9500,
     countyLow: 5000,
     countyHigh: 10000,
-    source: "Genworth 2024 + Washington DSHS rate guidance",
+    source: "Genworth 2024 assisted living + Washington DSHS rate guidance",
   },
   MN: {
     cityLow: 4500,
     cityHigh: 8500,
     countyLow: 4500,
     countyHigh: 9000,
-    source: "Genworth 2024 + Minnesota DHS rate guidance",
+    source: "Genworth 2024 assisted living + Minnesota DHS rate guidance",
   },
   PA: {
     cityLow: 4500,
     cityHigh: 8000,
     countyLow: 4000,
     countyHigh: 8500,
-    source: "Genworth 2024 + PA DHS OLTL rate guidance",
+    source: "Genworth 2024 assisted living + PA DHS OLTL rate guidance",
   },
   IL: {
     cityLow: 4500,
     cityHigh: 8500,
     countyLow: 4000,
     countyHigh: 9000,
-    source: "Genworth 2024 + IDPH regional benchmarks",
+    source: "Genworth 2024 assisted living + IDPH regional benchmarks",
   },
   UT: {
     cityLow: 4000,
     cityHigh: 7500,
     countyLow: 3800,
     countyHigh: 8000,
-    source: "Genworth 2024 + Utah DLBC rate guidance",
+    source: "Genworth 2024 assisted living + Utah DLBC rate guidance",
   },
 };
 
@@ -90,7 +92,7 @@ const FALLBACK: StateCostBand = {
   cityHigh: 9000,
   countyLow: 4000,
   countyHigh: 10000,
-  source: "Genworth 2024 regional benchmark",
+  source: "Genworth 2024 assisted living regional benchmark",
 };
 
 export function getStateCostBand(stateCode: string): StateCostBand {

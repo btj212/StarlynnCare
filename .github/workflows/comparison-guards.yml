@@ -1,0 +1,33 @@
+# Comparison Guards: StarlynnCare
+#
+# Runs after every successful Vercel deployment (preview and production).
+# Fails when a live facility profile prints a per-bed figure with a blank bed
+# count, or a severity figure where the state records no severity.
+# See scripts/validate/comparison_guard_check.py for the rules.
+#
+# Repo secret VERCEL_AUTOMATION_BYPASS_SECRET is required when preview
+# deployments use Vercel Authentication. Without it the sitemap fetch gets
+# the protection page and this job reports "no profile URLs found".
+
+name: Comparison Guards
+
+on: deployment_status
+
+jobs:
+  guards:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Live comparison guards
+        run: python3 scripts/validate/comparison_guard_check.py --url "$TARGET_URL" --per-state 10
+        env:
+          TARGET_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+          VERCEL_AUTOMATION_BYPASS_SECRET: ${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}

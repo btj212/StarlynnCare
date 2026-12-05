@@ -37,6 +37,7 @@ import { medicaidFaqPair, securedUnitFaqPair } from "@/lib/facility/profileFacts
 import { visitKindLabel, withArticle } from "@/lib/facility/visitLabel";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { licensedCity } from "@/lib/facility/licensedCity";
+import { displayCityName, displayStreetAddress } from "@/lib/resolveListingRegion";
 import { citationRecordPhrase, facilityPageNoun, weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 
@@ -190,7 +191,6 @@ function facilityDescription(
       facilityName: facility.name,
       stateName,
       stateCode: facility.state_code,
-      grade: null,
       percentile: extras.percentile ?? null,
       citationCount: extras.citationCount ?? 0,
       inspectionCount: extras.inspectionCount,
@@ -383,7 +383,7 @@ export function buildLocalBusinessForFacility(
     ...licenseIdentifier,
     address: {
       "@type": "PostalAddress",
-      streetAddress: facility.street ?? undefined,
+      streetAddress: displayStreetAddress(facility.street) || undefined,
       addressLocality: licensedCity(facility).locality || facility.city || undefined,
       postalCode: facility.zip ?? undefined,
       addressRegion: state.name,
@@ -494,8 +494,8 @@ export type ItemListFacility = {
 };
 
 function itemListLocalBusiness(f: ItemListFacility): object {
-  const street = f.street?.trim() || undefined;
-  const locality = f.city?.trim() || undefined;
+  const street = displayStreetAddress(f.street) || undefined;
+  const locality = displayCityName(f.city) || undefined;
   const postal = f.postalCode?.trim() || undefined;
   const region = f.addressRegion?.trim() || undefined;
 
@@ -710,7 +710,7 @@ export function buildOrganizationSchema(): object {
     url: SITE_ORIGIN,
     logo: `${SITE_ORIGIN}/illustrations/logo-mark.png`,
     description:
-      "StarlynnCare publishes state inspection records and citations for licensed memory care facilities. Family reviews appear on a profile when we have them.",
+      "StarlynnCare publishes state inspection records and citations for licensed elder-care facilities. Family reviews appear on a profile when we have them.",
     foundingDate: "2025",
     founder: { "@id": `${SITE_ORIGIN}/about#person-blake-jones` },
     employee: [{ "@id": `${SITE_ORIGIN}#person-starlynn-starkey` }],
@@ -772,9 +772,9 @@ export function buildDatasetSchema(input: {
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: `Memory Care Inspection Records (${COVERED_STATES.length} States)`,
+    name: `Licensed Care Inspection Records (${COVERED_STATES.length} States)`,
     description:
-      `Deficiency findings, complaint outcomes, and quality context for licensed memory care facilities in ${stateNames.join(", ")}, derived from each state's license office and CMS Care Compare where a home has a federal identifier.`,
+      `Deficiency findings, complaint outcomes, and quality context for licensed elder-care facilities in ${stateNames.join(", ")}, derived from each state's license office and CMS Care Compare where a home has a federal identifier.`,
     url: input.pageUrl,
     creator: { "@type": "Organization", name: "StarlynnCare" },
     isAccessibleForFree: true,

@@ -86,7 +86,6 @@ const snippet = buildFacilitySnippet({
   facilityName: "Sakina Assisted Living Care LLC",
   stateName: "Arizona",
   stateCode: "AZ",
-  grade: "A",
   percentile: 90,
   citationCount: 0,
   inspectionCount: 0,
@@ -104,7 +103,7 @@ const kept = withoutZeroInspectionHomes(
   ],
   new Set(["has"]),
 );
-assert.deepEqual(kept.map((row) => row.id), ["has"]);
+assert.deepEqual(kept.map((row) => row.id), ["has", "none"]);
 
 // A window with no visit, and older visits on file, keeps the records sentence.
 const older = citationRecordPhrase({
@@ -160,7 +159,7 @@ const waSitemap = withoutZeroInspectionHomes(
 );
 assert.deepEqual(
   waSitemap.map((row) => row.id),
-  ["wa-visited"],
+  ["wa-afh", "wa-visited"],
 );
 
 // A real zero may say "0 inspections" or that the window is empty.

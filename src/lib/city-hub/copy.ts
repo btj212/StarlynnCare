@@ -30,19 +30,21 @@ function clipTitle(s: string): string {
  * is used only when it fits; every later candidate also uses that count.
  * Arizona, Washington, and Pennsylvania already led with the listed count.
  */
+function withIndefiniteArticle(noun: string): string {
+  const word = noun.trim();
+  if (!word) return word;
+  return /^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`;
+}
+
 function listedHomeTitles(
   name: string,
   code: string,
   n: number,
-  mc: number,
+  _mc: number,
   shorter: string[],
 ): string[] {
   const licensed = `${name}, ${code}: Inspection Records for ${pluralize(n, "Licensed Home", "Licensed Homes")}`;
-  const lead =
-    mc > 0
-      ? [`${name}, ${code}: Inspection Records for ${pluralize(n, "Home", "Homes")} (${mc} Memory Care)`, licensed]
-      : [licensed];
-  return [...lead, ...shorter];
+  return [licensed, ...shorter];
 }
 
 export function cityHubTitle(
@@ -276,7 +278,7 @@ export function cityDirectAnswer(input: {
         ? ` Only facilities with a DSHS Specialized Dementia Care contract can accept Medicaid for dementia care; ${cityHomes(glance.sdcCount, city)} on this page ${glance.sdcCount === 1 ? "has" : "have"} one.`
         : "";
     return {
-      q: `How do I check a ${city} dementia care community?`,
+      q: `How do I check ${withIndefiniteArticle(city)} dementia care community?`,
       a: `${regulatorAbbr} inspects every assisted living facility and adult family home. StarlynnCare lists ${pluralize(n, "licensed home")} in ${city}, ${large} of them larger assisted living communities, with every ${regulatorAbbr} inspection and citation on file.${sdc}`,
     };
   }
@@ -303,7 +305,7 @@ export function cityDirectAnswer(input: {
       ? ` Listed prices run ${listedPrice.low} to ${listedPrice.high} a month (middle half of ${pluralize(listedPrice.homes, "home")} with a listed price).`
       : "";
     return {
-      q: `How do I check a ${city} memory care facility's record?`,
+      q: `How do I check ${withIndefiniteArticle(city)} memory care facility's record?`,
       a: `A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on that home's own record.${
         glance.withCitation > 0
           ? ` Of the ${cityHomes(n, city)} on this page, ${glance.withCitation} have a citation on file.`
@@ -323,7 +325,7 @@ export function cityDirectAnswer(input: {
   if (st === "MN") {
     const aldc = glance.dementiaLicenseCount;
     return {
-      q: `How do I check a ${city} memory care home?`,
+      q: `How do I check ${withIndefiniteArticle(city)} memory care home?`,
       a: `In Minnesota, memory care needs an Assisted Living with Dementia Care license from the Minnesota Department of Health (Minn. Stat. ch. 144G).${aldc > 0 ? ` ${aldc} of the ${cityHomes(n, city)} on this page hold that license.` : ""}${
         glance.withCitation > 0 ? ` ${glance.withCitation} have an MDH finding on file.` : ""
       }${
@@ -344,7 +346,7 @@ export function cityDirectAnswer(input: {
       ? ` Over the last three years inspectors wrote ${pluralize(glance.citationsLast36, "citation")} at these homes, ${perHome} per home.`
       : "";
     return {
-      q: `How do I check a ${city} memory care home?`,
+      q: `How do I check ${withIndefiniteArticle(city)} memory care home?`,
       a: `In Missouri, memory care is provided in licensed assisted living and residential care facilities inspected by the Department of Health and Senior Services (DHSS).${
         glance.withCitation > 0
           ? ` ${glance.withCitation} of the ${cityHomes(n, city)} on this page have at least one DHSS citation on file.`
@@ -359,7 +361,7 @@ export function cityDirectAnswer(input: {
         ? `, ${glance.topCitedLast12Count} of them at one visit to ${glance.topCitedLast12Name}`
         : "";
     return {
-      q: `How do I check a ${city} memory care home?`,
+      q: `How do I check ${withIndefiniteArticle(city)} memory care home?`,
       a: `In Oregon, a home needs a Memory Care Endorsement from the Department of Human Services to offer memory care. Most are licensed residential care facilities (RCFs).${
         glance.withCitation > 0
           ? ` ${glance.withCitation === n && n > 0 ? `All ${n}` : `${glance.withCitation} of the ${n}`} homes on this page have at least one citation on file.`
@@ -402,7 +404,7 @@ export function cityFaqExtras(input: {
         a: `Arizona Long Term Care System (ALTCS) can fund residential care in a Directed Care ALH or ALC for eligible residents through contracted managed care organizations. Not every ${city} home accepts ALTCS, and bed availability changes. Ask the home about its contract status, and contact AHCCCS for eligibility.`,
       },
       {
-        q: `How do I check a ${city} home's inspection record?`,
+        q: `How do I check ${withIndefiniteArticle(city)} home's inspection record?`,
         a: `Every profile on this page links to AZ Care Check, the ADHS consumer portal. You can also search by name or license number at azcarecheck.azdhs.gov. StarlynnCare lists ${pluralize(glance.listedCount, "licensed home")} in ${city} with a public record${glance.withCitation > 0 ? `; ${glance.withCitation} have at least one citation on file` : ""}.`,
       },
     );
