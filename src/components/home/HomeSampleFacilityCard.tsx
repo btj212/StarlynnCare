@@ -1,7 +1,9 @@
 import Link from "next/link";
 import type { HomeSampleFacility } from "@/components/home/homeSampleFacilityTypes";
+import { formatFacilityName } from "@/lib/facility/displayName";
 import { peerMedianLines } from "@/lib/facility/pageCopy";
 import { cardScoreLines } from "@/lib/facility/peerScore";
+import { displayCityName } from "@/lib/resolveListingRegion";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 import { stateFromCode } from "@/lib/states";
 
@@ -28,6 +30,7 @@ export function HomeSampleFacilityCard({ facility }: { facility: HomeSampleFacil
       repeatsPeerMedian: facility.repeatsPeerMedian,
       frequencyValue: facility.frequencyValue,
       frequencyPeerMedian: facility.frequencyPeerMedian,
+      bedsKnown: facility.beds != null,
     }),
     percentiles: facility.peerFigureMissing ? [null] : [1],
   });
@@ -37,10 +40,10 @@ export function HomeSampleFacilityCard({ facility }: { facility: HomeSampleFacil
       <div className="grid grid-cols-1 items-start gap-4 border-b border-clearing-rule-3 p-4 sm:grid-cols-[1fr_auto] sm:p-[26px]">
         <div>
           <h3 className="m-0 mb-1 font-[family-name:var(--font-display)] text-[22px] leading-[1.05] tracking-[-0.005em] sm:text-[26px]">
-            {facility.name}
+            {formatFacilityName(facility.name)}
           </h3>
           <div className="text-[13.5px] text-ink-3">
-            {facility.city}, {facility.state_code}
+            {displayCityName(facility.city, facility.city_slug)}, {facility.state_code}
           </div>
           <div className="mt-2 flex flex-wrap gap-3 font-[family-name:var(--font-sans)] text-[12px] tracking-[0.02em] text-ink-3">
             {facility.license_number && (

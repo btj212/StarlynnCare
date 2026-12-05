@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-04 — Editing the unstable_cache snapshot callback flushed every cached profile
+
+**What went wrong:** Next 16.2.6 builds the `unstable_cache` key from `cb.toString()` plus the key parts (`node_modules/next/dist/server/web/spec-extension/unstable-cache.js`, the `fixedKey` line). PR #302 rewrote the arrow function inside `readSnapshotFromNextCache` to move the family cooldown into that callback. Every cached snapshot was orphaned. The next deploy made every profile hit the slow `facility_snapshot` RPC at once. In the 17 minutes after that deploy (02:57–03:15 UTC), Vercel logged 18 snapshot statement timeouts and `database cooldown served_stale=false`, each followed by `DYNAMIC_SERVER_USAGE` and HTTP 500.
+
+**What worked instead:** Do not edit the arrow function passed to `unstable_cache` in `readSnapshotFromNextCache`. Put load changes in `readSnapshotFromDatabase` or other named helpers. Precompute the full snapshot JSON in `facility_snapshot_store` so a cache miss is a primary-key read, not a live peer RPC.
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening, after PR #302. 15,922 snapshot statement timeouts since Sep 1.
+
+---
+
 ## 2026-12-04 — Family cooldown in front of unstable_cache turned cached profiles into HTTP 500
 
 **What went wrong:** One snapshot timeout opened a 45-second process-wide (later family) cooldown. `fetchFacilitySnapshot` checked that cooldown before `unstable_cache`. A data-cache hit never ran. The loader returned null, the ISR page called `connection()`, and a cold render returned HTTP 500 for 45+ seconds. Eight parallel requests did this on 44 of 193 profiles. One-at-a-time fetches did not. GPTBot, ClaudeBot, and PerplexityBot crawl in bursts.

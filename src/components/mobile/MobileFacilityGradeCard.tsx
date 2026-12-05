@@ -39,6 +39,7 @@ export function MobileFacilityGradeCard({ facility }: { facility: MobileGradeFac
       repeatsPeerMedian: facility.repeatsPeerMedian,
       frequencyValue: facility.frequencyValue,
       frequencyPeerMedian: facility.frequencyPeerMedian,
+      bedsKnown: facility.beds != null,
     }),
     percentiles: facility.peerFigureMissing ? [null] : [1],
   });

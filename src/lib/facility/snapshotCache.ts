@@ -25,6 +25,15 @@ async function readSnapshotFromDatabase(facilityId: string): Promise<SnapshotPay
   if (!supabase) {
     throw new Error("Supabase is not configured.");
   }
+  const { data: stored, error: storeError } = await supabase
+    .from("facility_snapshot_store")
+    .select("snapshot")
+    .eq("facility_id", facilityId)
+    .maybeSingle();
+  if (storeError) throw new Error(storeError.message);
+  if (stored?.snapshot != null) {
+    return stored.snapshot as SnapshotPayload;
+  }
   const { data, error } = await supabase.rpc("facility_snapshot", {
     p_facility_id: facilityId,
   });
@@ -40,6 +49,10 @@ async function readSnapshotFromDatabase(facilityId: string): Promise<SnapshotPay
  *
  * The family cooldown is checked inside this callback so a data-cache hit
  * still serves during a burst. Only a cache miss is skipped.
+ *
+ * Do not edit the arrow function passed to unstable_cache. Next 16.2.6
+ * keys the data cache from cb.toString(). Any edit empties every cached
+ * snapshot on the next deploy. Put changes in readSnapshotFromDatabase.
  */
 function readSnapshotFromNextCache(facilityId: string): Promise<SnapshotPayload> {
   return unstable_cache(

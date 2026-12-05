@@ -1058,6 +1058,8 @@ export type FacilityFaqInput = {
   peerSentence?: string | null;
   /** Inspection rows ever. Zero omits the comparison answer. */
   inspectionRows?: number | null;
+  /** False when the state does not publish bed counts. Peer copy then omits "similar-size". */
+  beds?: number | null;
   memoryCareLabel: string;
   /** When false, the page does not ask whether the home provides memory care. */
   memoryCareRecorded?: boolean;
@@ -1290,6 +1292,7 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
       peerMedian: input.severityPeerMedian,
       agencyShort: input.regulatorAbbr,
       windowMonths: input.peerWindowMonths,
+      bedsKnown: input.beds === undefined ? undefined : input.beds != null,
     });
   if (peer) {
     pairs.push({

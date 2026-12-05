@@ -23,6 +23,7 @@
     "test:wa-review": "tsx scripts/test_wa_report_review.ts",
     "test:snapshot-cache": "tsx --conditions=react-server scripts/test_snapshot_cache.ts",
     "test:comparison-guards": "tsx scripts/test_comparison_guards.ts",
+    "test:round2": "tsx scripts/test_round2_fixes.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {

@@ -251,7 +251,7 @@ export default async function MethodologyPage() {
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 font-medium text-ink align-top">UT</td>
-                    <td className="py-2.5 pr-4 align-top">Utah DHHS Division of Licensing and Background Checks (DLBC) — Type I &amp; II Assisted Living Facilities</td>
+                    <td className="py-2.5 pr-4 align-top">Utah DHHS Division of Licensing and Background Checks (DLBC) — Type I &amp; II assisted living and nursing care facilities</td>
                     <td className="py-2.5 align-top">DLBC public facility roster; R432-270 inspection records</td>
                   </tr>
                   <tr>
@@ -319,7 +319,7 @@ export default async function MethodologyPage() {
               <li><span className="font-medium text-ink">Oregon</span> — {publishedCount(coverageStats, "OR")?.toLocaleString() ?? "licensed"} published assisted living, residential care, and adult foster homes. A Memory Care Endorsement is labeled when DHS records it.</li>
               <li><span className="font-medium text-ink">Washington</span> — {publishedCount(coverageStats, "WA")?.toLocaleString() ?? "licensed"} published assisted living facilities and adult family homes. A Specialized Dementia Care contract is labeled when DSHS records it; it is not required for listing. Some listed homes have no inspection on file yet.</li>
               <li><span className="font-medium text-ink">Pennsylvania</span> — {publishedCount(coverageStats, "PA")?.toLocaleString() ?? "designated"} published personal care homes, assisted living residences, and nursing homes. Special Care is labeled when DHS records it.</li>
-              <li><span className="font-medium text-ink">Utah</span> — {publishedCount(coverageStats, "UT")?.toLocaleString() ?? "licensed"} published Type I and II assisted living facilities.</li>
+              <li><span className="font-medium text-ink">Utah</span> — {publishedCount(coverageStats, "UT")?.toLocaleString() ?? "licensed"} published Type I and II assisted living and nursing care facilities.</li>
               <li><span className="font-medium text-ink">Illinois</span> — {publishedCount(coverageStats, "IL")?.toLocaleString() ?? "published"} published homes. The Alzheimer&rsquo;s Special Care Program field is on the public LLCS lookup. Citations come from the IDPH visit file.</li>
               <li><span className="font-medium text-ink">Missouri</span> — {publishedCount(coverageStats, "MO")?.toLocaleString() ?? "published"} published assisted living and residential care homes, from the DHSS directory and FOIA records. An Alzheimer&rsquo;s special care disclosure is labeled when DHSS records it.</li>
               <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX") != null ? `${publishedCount(coverageStats, "TX")?.toLocaleString()} published homes.` : "Early coverage; ingest in progress."} Texas is in the database and off the public site.</li>

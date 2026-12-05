@@ -36,7 +36,7 @@ const STATE_DESCRIPTIONS: Record<string, string> = {
   WA: "DSHS · Assisted living & adult family homes",
   MN: "MDH · Assisted living (AL and ALDC)",
   TX: "HHSC · Alzheimer-certified assisted living",
-  UT: "DLBC · Type I & II Assisted Living · R432-270",
+  UT: "DLBC · Type I & II assisted living & nursing care facilities · R432-270",
   PA: "PA DHS OLTL · Personal care homes, assisted living & nursing homes",
   AZ: "ADHS BRFL · Directed Care ALH & ALC · AZ Care Check",
   IL: "IDPH · Assisted Living & Shared Housing",

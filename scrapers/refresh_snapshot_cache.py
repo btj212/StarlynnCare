@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """
-Refresh the facility_snapshot_cache columns on the facilities table.
+Refresh the facility snapshot cache.
 
-Reads the full facility_snapshot() RPC for every publishable facility and writes
-facilities.composite_percentile so discovery rails can avoid per-facility RPC
-calls. grade_letter is cleared: no live page prints a letter.
+Reads the full facility_snapshot() RPC for every publishable facility and
+writes:
+  - facilities.composite_percentile (discovery rails)
+  - facility_snapshot_store.snapshot (profile pages read this first)
+
+grade_letter is cleared: no live page prints a letter.
 
 Run after any ingest that changes inspection or deficiency data:
     python3 scrapers/refresh_snapshot_cache.py
-    python3 scrapers/refresh_snapshot_cache.py --state AZ
+    python3 scrapers/refresh_snapshot_cache.py --state UT
     python3 scrapers/refresh_snapshot_cache.py --dry-run
 
-The script is safe to re-run; it upserts in batches of 200 facilities.
+Time one state (UT) before a full pass. The script is safe to re-run;
+it upserts in batches of 200 facilities. One timed-out RPC skips that
+home and continues.
 """
 import argparse
 import os
@@ -20,6 +25,7 @@ from datetime import datetime, timezone
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Json
 
 
 DSN = os.environ.get("SUPABASE_DB_URL") or os.environ.get("DATABASE_URL")
@@ -41,6 +47,9 @@ def run(state_code: str | None, dry_run: bool) -> None:
             params.append(state_code.upper())
 
         with conn.cursor() as cur:
+            # The live RPC routinely exceeds the default 8s statement timeout.
+            # This job is the precompute; give each home 90 seconds.
+            cur.execute("SET statement_timeout = '90s'")
             cur.execute(f"SELECT id FROM facilities {where} ORDER BY id", params)
             rows = cur.fetchall()
 
@@ -57,10 +66,15 @@ def run(state_code: str | None, dry_run: bool) -> None:
             batch = ids[i : i + BATCH]
             with conn.cursor() as cur:
                 for fid in batch:
-                    cur.execute(
-                        "SELECT (facility_snapshot(%s)) AS snap",
-                        (fid,),
-                    )
+                    try:
+                        cur.execute(
+                            "SELECT (facility_snapshot(%s)) AS snap",
+                            (fid,),
+                        )
+                    except Exception as exc:  # noqa: BLE001 — one timeout must not abort the state
+                        print(f"  skip {fid}: {exc}", flush=True)
+                        skipped += 1
+                        continue
                     result = cur.fetchone()
                     snap = result["snap"] if result else None
 
@@ -87,6 +101,17 @@ def run(state_code: str | None, dry_run: bool) -> None:
                             """,
                             (composite_percentile, now, fid),
                         )
+                        if snap is not None:
+                            cur.execute(
+                                """
+                                INSERT INTO facility_snapshot_store (facility_id, snapshot, computed_at)
+                                VALUES (%s, %s, %s)
+                                ON CONFLICT (facility_id) DO UPDATE
+                                  SET snapshot = EXCLUDED.snapshot,
+                                      computed_at = EXCLUDED.computed_at
+                                """,
+                                (fid, Json(snap), now),
+                            )
                         updated += 1
 
             print(

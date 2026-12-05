@@ -98,11 +98,11 @@ export function FacilityCost({
         {!cost && memoryCare && (
           <>
             <p className={prose}>
-              No price for this home is listed in the directories we read. Typical memory care in {stateName} runs{" "}
+              No price for this home is listed in the directories we read. Typical assisted living in {stateName} runs{" "}
               <strong className="font-semibold">
                 {formatCurrency(state.cityLow)}&ndash;{formatCurrency(state.cityHigh)}
               </strong>{" "}
-              a month. That is a state estimate, not this home&apos;s rate.
+              a month. Memory care is usually priced higher. That is a state estimate, not this home&apos;s rate.
             </p>
             <DataFootnote source={`Regional estimate · ${state.source}`} note="Ask the home for a written quote" />
           </>

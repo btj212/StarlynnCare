@@ -6,6 +6,46 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-04 — Facility snapshots are stored at refresh time
+
+**Decided:** Profile pages read `facility_snapshot_store.snapshot` first (migration 0092) and call the live `facility_snapshot` RPC only when no row exists. `scrapers/refresh_snapshot_cache.py` upserts the full JSON after each RPC, and still writes `composite_percentile`. Nightly and post-ingest workflows run that script, by state. Peer medians stay fixed between refreshes. That matches the grading-plan rule that a band moves only when a home's record changes.
+
+**Rejected:** Computing `facility_snapshot()` on every Next data-cache miss. Editing the `unstable_cache` callback in `readSnapshotFromNextCache` to change load behavior — Next 16.2.6 keys that cache from `cb.toString()`, so any edit empties every cached snapshot on the next deploy.
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening. Vercel logs after PR #302: 18 snapshot timeouts and cooldowns in 17 minutes. Migrations 0009 / 0024 / 0030 already named this swap when p95 > 400ms.
+
+---
+
+## 2026-12-04 — City-hub memory-care group follows the card tag when a chip is passed
+
+**Decided:** `listedInMemoryCareGroup` uses the card chip for every state when the caller passes `careChip` as a string or `null`. A chip puts the home in the group, except Washington `CONFIRMED_ACCEPTS_CHIP` and `DEMENTIA_CREDENTIAL_CHIP`, which stay out. Arizona still requires `Directed Care`. Callers that omit `careChip` keep the row-flag rule (`serves_memory_care` / disclosure / Texas Alzheimer), which `scripts/test_mc_cohorts.ts` relies on. California 50+ / 7–49 section headings say "Memory care · …" again because those sections are the tagged group.
+
+**Rejected:** Two tests on the same city page: intro count and section split on row flags, card tag on `listCareChip` / recorded basis. That made Orange, CA print "4 with memory care" while 19 first-screen cards carried the tag, and put tagged Citrus Hills in "Other licensed".
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening (Orange, CA).
+
+---
+
+## 2026-12-04 — Search snippets use the window citation count, not the last-citation clause
+
+**Decided:** `buildFacilityDescription` calls `citationRecordPhrase` without `olderCitation` / `lastCitationDate`. The snippet is the window count ("9 citations in the last 3 years") plus last inspected. The profile body still uses the "Last citation <date>" clause from `citationRecordPhrase`.
+
+**Rejected:** Reusing the profile-body phrase in the meta description, which printed "; Last citation Nov 12, 2025, last inspected November 12, 2025" with a capital mid-sentence.
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening (Mission Viejo Care Cottages 2; Cedar Court, Adams, MN).
+
+---
+
+## 2026-12-04 — Headlines still say memory care until Blake picks
+
+**Decided:** Round 2 does not change the homepage H1 ("Find memory care you can trust") or the seven state-hub titles ("{State} Memory Care Inspection Reports"). Body copy already does not claim every listed home offers memory care. Whether the search wedge stays memory care or the site is now elder care is Blake's call; change the headlines together when that lands.
+
+**Rejected:** Silently retitling hubs and the homepage in this round.
+
+**Source:** Phase 1 round 2 fix list, item 10.
+
+---
+
 ## 2026-12-04 — A page with any unmeasured comparison layer prints no per-bed figure
 
 **Decided:** The per-bed severity figure stays off a facility page when `severity_measured === false` or `memory_care_severity_measured === false`, or when `facility.beds` is null. That covers the overall layer, the memory-care layer, the hero, the meta description, and JSON-LD. A Colorado assisted-living home can have a measured overall peer group and an unmeasured memory-care group on the same snapshot. Printing the overall figure next to "severity is not compared" on the memory-care group is the same unsupported number. Repeat share and Frequency stay. Missing flags still mean measured, which is the older snapshot rule.

@@ -170,6 +170,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
         peerMedian: supportedSeverity.peerMedian,
         agencyShort: cfg.agencyShort,
         windowMonths: cfg.inspectionWindowMonths,
+        bedsKnown: facility.beds != null,
       });
 
   // Most recent severe finding within 90 days. California uses Type A only.
@@ -465,6 +466,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
     peerMedian: severityPeerMedian,
     agencyShort: profile.cfg.agencyShort,
     windowMonths: profile.cfg.inspectionWindowMonths,
+    bedsKnown: facility.beds != null,
   });
   const citationArgs = {
     heldCount: profile.totals.allTimeDeficiencies,

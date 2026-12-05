@@ -260,6 +260,7 @@ export async function generateFacilityMetadata(
           severityPeerMedian: metaSeverity.peerMedian,
           peerSentence: noInspectionData ? null : profile.draftCohorts?.peerSentence ?? null,
           windowMonths: profile.cfg.inspectionWindowMonths,
+          bedsKnown: facility.beds != null,
         }),
   );
   if (profile.degraded) {

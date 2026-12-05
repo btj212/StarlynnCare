@@ -90,11 +90,16 @@ def fetch(url: str, timeout: int = 30) -> tuple[int, str]:
         return -1, ""
 
 
+# The profile database cooldown lasts 45 seconds (src/lib/cache/failureCooldown.ts).
+# A retry inside that window fails for the same reason, so wait it out once.
+RETRY_WAIT_SECONDS = 50
+
+
 def fetch_with_retry(url: str) -> tuple[int, str]:
     status, body = fetch(url)
     if status == 200:
         return status, body
-    time.sleep(3)
+    time.sleep(RETRY_WAIT_SECONDS)
     return fetch(url)
 
 
@@ -124,6 +129,15 @@ def sample_profile_paths(base_url: str, per_state: int, seed: int | None) -> lis
                 "set repo secret VERCEL_AUTOMATION_BYPASS_SECRET)"
             )
         check("sitemap index: HTTP 200", False, f"got {status}{hint}")
+        return []
+    # Vercel Authentication answers with a redirect to its login page, which
+    # ends in HTTP 200. Without this the job only says "no profile URLs found".
+    if "Login – Vercel" in index or "vercel.com/sso-api" in index:
+        check(
+            "sitemap index: not the Vercel login page",
+            False,
+            "preview is behind Vercel Authentication; set repo secret VERCEL_AUTOMATION_BYPASS_SECRET",
+        )
         return []
     rng = random.Random(seed)
     paths: list[str] = []
