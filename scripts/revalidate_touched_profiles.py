@@ -25,7 +25,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT / "scripts") not in sys.path:
     sys.path.insert(0, str(REPO_ROOT / "scripts"))
 
-from revalidate_profiles import post_profile_revalidation, profile_paths  # noqa: E402
+from revalidate_profiles import city_path, post_profile_revalidation, profile_paths  # noqa: E402
 
 DSN = os.environ.get("SUPABASE_DB_URL") or os.environ.get("DATABASE_URL")
 
@@ -69,13 +69,21 @@ def main() -> None:
 
     paths: list[str] = []
     ids: list[str] = []
+    cities: set[str] = set()
     for row in rows:
         home_paths = profile_paths(row["state_code"], row["city_slug"], row["slug"])
         if not home_paths:
             continue
         paths.extend(home_paths)
         ids.append(str(row["id"]))
-    print(f"{state_code}: {len(ids)} homes touched since {args.since}", flush=True)
+        hub = city_path(row["state_code"], row["city_slug"])
+        if hub:
+            cities.add(hub)
+    paths.extend(sorted(cities))
+    print(
+        f"{state_code}: {len(ids)} homes touched since {args.since}, {len(cities)} cities",
+        flush=True,
+    )
     post_profile_revalidation(paths, ids)
 
 

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-05 — City hubs stay a week, and visitors outside the US are blocked
+
+**Decided:** City hubs use `revalidate = 604800`. An ingest posts each touched home's city path to `POST /api/revalidate-profiles`, along with the profile and inspections paths. A failed `region_hub_stats` call logs and leaves that block off the page. It does not call `connection()`. The home list is already loaded, and a 500 was being requested again by crawlers. Sitemap routes stay `force-dynamic` so a deploy does not query every facility while it builds. Their `Cache-Control` is one day (`86400`), which is what the edge holds. Vercel functions stay in `iad1`. The project firewall denies requests whose country is not the US. It bypasses that deny for Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot, and for `POST /api/revalidate-profiles` and `/api/stripe/webhook`.
+
+**Rejected:** Caching a city page for six hours. Turning a stats timeout into a 500 so the page is not stored. Giving the sitemaps `revalidate = 86400`, which prerendered the full facility list into every deploy and failed a build that has no database. Blocking the named crawlers, which would close the site to search and to the LLM bots already named in `robots.ts`. Blocking Stripe webhooks or the rebuild route, which are called from outside the US.
+
+**Source:** Vercel usage for the cycle that opened November 27 2026. City-hub `region_hub_stats` timeouts were still in the production logs on the morning of December 5. Function regions in the earlier logs included Singapore, São Paulo, and Paris. Blake asked to stay open for LLMs and to block foreign traffic.
+
+---
+
 ## 2026-12-04 — A missing snapshot is a normal cached page
 
 **Decided:** This reverses the same-day "cold miss returns 500" decision for the missing-snapshot case only. `profileSkipsStoredPage` is true only when `profile.degraded` (the facility or inspection read failed). A home with no `facility_snapshot_store` row renders the record without the comparison block, and that page is stored. The same rule is on `/[facility]/inspections`. The request path does not call `facility_snapshot()`. A real read failure still throws, or calls `connection()`, and is not stored. Facility profile and inspections `revalidate` is 7 days (`604800`). Changed homes are rebuilt by `POST /api/revalidate-profiles` (secret `REVALIDATE_SECRET`), which also expires that home's snapshot data-cache tag immediately. The per-instance snapshot map no longer answers from a fresh hit, so that expiry is what the re-render reads. It still returns the last good snapshot when the read fails. The refresh job bumps `computed_at` on every successful recompute and posts only the homes whose snapshot JSON changed. Ingest posts homes it touched (`facilities.updated_at`, or a new inspection or deficiency row). The nightly job fails and emails the operator when coverage of publishable homes is under 99%, or any publishable `computed_at` is older than 48 hours. Vercel functions are pinned to `iad1`. Peer medians stay in the snapshot JSON; a medians table waits until the nightly fill does not finish.

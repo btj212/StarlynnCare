@@ -85,12 +85,13 @@ import { loadFacilityCosts } from "@/lib/cost/loadFacilityCosts";
 import { HubEligibility } from "@/components/hub/HubEligibility";
 import { HubDifferentiators, type RegionHubStats } from "@/components/editorial/HubDifferentiators";
 
-export const revalidate = 21600;
+export const revalidate = 604800;
 export const maxDuration = 60;
 // Empty generateStaticParams marks this segment ISR. Nothing is built ahead
 // of time. An unknown city is rendered on demand, and a healthy response is
-// stored for six hours. A failed read calls connection(), which throws
-// DynamicServerError. A cold page returns HTTP 500, not the 200 noindex notice.
+// stored for seven days. An ingest rebuilds the cities it touched. A failed
+// facility read calls connection(), which throws DynamicServerError. A cold
+// failure returns HTTP 500, not the 200 noindex notice.
 export const dynamicParams = true;
 export function generateStaticParams(): Array<{ state: string; city: string }> {
   return [];
@@ -403,8 +404,10 @@ export default async function RegionPage({ params }: PageProps) {
       })
       .limit(1);
     if (hubStatsError) {
+      // The home list is already loaded. Omitting this block keeps the page
+      // a normal cached response. connection() here was a 500, which crawlers
+      // then requested again.
       console.error(`[hub] region_hub_stats failed: ${hubStatsError.message}`);
-      await connection();
     } else {
       hubStats = (hubStatsRows as RegionHubStats[] | null)?.[0] ?? null;
     }

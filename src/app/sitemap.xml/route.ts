@@ -11,6 +11,8 @@ import {
   type SitemapIndexEntry,
 } from "@/lib/sitemap/buildSitemapEntries";
 
+// Stays dynamic so a deploy does not query every facility while it builds.
+// The edge holds the response for a day via Cache-Control below.
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
 
@@ -47,7 +49,7 @@ export async function GET() {
   return new NextResponse(xml, {
     headers: {
       "Content-Type": "application/xml",
-      "Cache-Control": "public, max-age=3600, s-maxage=3600",
+      "Cache-Control": "public, max-age=86400, s-maxage=86400",
     },
   });
 }
