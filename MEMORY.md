@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-05 — The firewall blocks seven countries, not the rest of the world
+
+**Decided:** This narrows the same-day worldwide deny. The live rule denies only the Netherlands, Singapore, Germany, France, Brazil, Pakistan, and Argentina. The crawler bypass is unchanged: Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot pass from any country, and so do `/api/revalidate-profiles` and `/api/stripe/webhook`. India, Bangladesh, Canada, the United Kingdom, the Philippines, and US territories stay open.
+
+**Rejected:** Leaving the deny as "country is not the US," which blocked families abroad and territories for a few search clicks a month. Blocking India, which is a real audience for this directory and a small share of the chart. Turning on Vercel's AI-bot ruleset, which would close the LLM crawlers. A bots-only rule, which misses scrapers that look like a normal browser.
+
+**Source:** Ahrefs geography Blake sent December 5 2026: Netherlands 1,996 (21.2%), Singapore 1,893 (20.1%), United States 1,594 (16.9%), Germany 903 (9.6%), France 310 (3.3%), Bangladesh 267 (2.8%), Pakistan 246 (2.6%), India 179 (1.9%), Argentina 161 (1.7%), Brazil 154 (1.6%). Google Search Console for November 5 through December 4 had 536 US clicks and, for those countries, Netherlands 0, Singapore 0, Germany 1, France 1, Brazil 1, Pakistan 0, Argentina 0, India 1, Bangladesh 4.
+
+---
+
 ## 2026-12-05 — City hubs stay a week, and visitors outside the US are blocked
 
 **Decided:** City hubs use `revalidate = 604800`. An ingest posts each touched home's city path to `POST /api/revalidate-profiles`, along with the profile and inspections paths. A failed `region_hub_stats` call logs and leaves that block off the page. It does not call `connection()`. The home list is already loaded, and a 500 was being requested again by crawlers. Sitemap routes stay `force-dynamic` so a deploy does not query every facility while it builds. Their `Cache-Control` is one day (`86400`), which is what the edge holds. Vercel functions stay in `iad1`. The project firewall denies requests whose country is not the US. It bypasses that deny for Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot, and for `POST /api/revalidate-profiles` and `/api/stripe/webhook`.
