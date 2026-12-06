@@ -1,4 +1,5 @@
 import { canonicalFor } from "@/lib/seo/canonical";
+import { EMAIL_PEER_COMPARISON_LINE } from "@/lib/email/formatInspectionRecord";
 import type { WatchWelcomeDigest } from "@/lib/watch/buildWatchWelcomeDigest";
 import type { TourEmailDigest } from "@/lib/email/buildTourEmailDigest";
 
@@ -140,7 +141,7 @@ export async function sendWatchWelcome({
         quietPeriodLine: "",
         recentEventsText: "",
         statsLine: "",
-        severityRankLine: "",
+        severityRankLine: EMAIL_PEER_COMPARISON_LINE,
         whatWeWatch:
           "• A new inspection visit, including one that adds no citation\n• New violations or regulatory actions for this facility\n• License or memory-care endorsement status changes",
         unsubscribeUrl,
@@ -174,7 +175,7 @@ export async function sendRecordsEmail({
   const unsubscribeUrl = canonicalFor(`/watch/unsubscribe/${unsubscribeToken}`);
   const vars: Record<string, string> = digest
     ? { ...digest, unsubscribeUrl }
-    : { facilityName: "", facilityUrl: "", recordSummary: "", recentEventsText: "", severityRankLine: "", quietPeriodLine: "", unsubscribeUrl };
+    : { facilityName: "", facilityUrl: "", recordSummary: "", recentEventsText: "", severityRankLine: EMAIL_PEER_COMPARISON_LINE, quietPeriodLine: "", unsubscribeUrl };
 
   return sendLoopsTransactional(to, transactionalId, vars);
 }

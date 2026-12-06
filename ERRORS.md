@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-06 — Preview comparison check reported sitemap HTTP 307
+
+**What went wrong:** Comparison Guards on a preview deployment failed with `sitemap index: HTTP 200 ← got 307` and then `no profile URLs found`. The deployment was ready. A request with no bypass header gets HTTP 302 to `vercel.com/sso-api`. The check also sent `x-vercel-set-bypass-cookie: true`. Vercel answers that with HTTP 307 so a browser can store the bypass cookie. `urllib` has no cookie jar, copies the cookie header onto the next request, and the same URL 307s until the redirect limit. The exception's status is 307, so the job never sees the sitemap. Production checks passed because www is a custom domain and does not use the bypass.
+
+**What worked instead:** Send only `x-vercel-protection-bypass` on every request, and open the URL with a cookie jar. Do not send `x-vercel-set-bypass-cookie` from this script.
+
+**Source:** Comparison Guards runs 47676437739 and 47676791784 on PR #307. `scripts/validate/comparison_guard_check.py`.
+
+---
+
 ## 2026-12-04 — Editing the unstable_cache snapshot callback flushed every cached profile
 
 **What went wrong:** Next 16.2.6 builds the `unstable_cache` key from `cb.toString()` plus the key parts (`node_modules/next/dist/server/web/spec-extension/unstable-cache.js`, the `fixedKey` line). PR #302 rewrote the arrow function inside `readSnapshotFromNextCache` to move the family cooldown into that callback. Every cached snapshot was orphaned. The next deploy made every profile hit the slow `facility_snapshot` RPC at once. In the 17 minutes after that deploy (02:57–03:15 UTC), Vercel logged 18 snapshot statement timeouts and `database cooldown served_stale=false`, each followed by `DYNAMIC_SERVER_USAGE` and HTTP 500.

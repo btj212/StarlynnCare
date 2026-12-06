@@ -65,7 +65,7 @@ export function FullHistoryWaitlist({
             {hiddenNote.tail}
           </p>
           <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[11px] text-teal tracking-wide">
-            Get the complete record, translated into plain language — emailed to you.
+            Get the inspection record we hold since 2021 — the state's notes, emailed to you.
           </p>
         </div>
 

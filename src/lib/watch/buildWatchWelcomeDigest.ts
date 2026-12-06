@@ -1,19 +1,9 @@
 import { canonicalFor } from "@/lib/seo/canonical";
-import { weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
-import { REGULATOR_ABBR } from "@/lib/seo/meta";
+import { EMAIL_PEER_COMPARISON_LINE } from "@/lib/email/formatInspectionRecord";
 import { getServiceClient } from "@/lib/supabase/server";
 import { formatFacilityName } from "@/lib/facility/displayName";
-
-const STATE_SLUG: Record<string, string> = {
-  CA: "california",
-  OR: "oregon",
-  WA: "washington",
-  MN: "minnesota",
-  TX: "texas",
-  UT: "utah",
-  IL: "illinois",
-  PA: "pennsylvania",
-};
+import { visitKindLabel, type VisitKindInput } from "@/lib/facility/visitLabel";
+import { stateFromCode } from "@/lib/states";
 
 export type WatchWelcomeDigest = {
   facilityName: string;
@@ -31,19 +21,11 @@ export type WatchWelcomeDigest = {
   unsubscribeUrl: string;
 };
 
-type SnapshotRow = {
-  metrics: {
-    severity: { value?: number | null; percentile?: number | null; peer_median?: number | null };
-    frequency: { percentile?: number | null };
-  };
-  grade: { composite_percentile: number } | null;
-  peer_set: { n: number };
-};
-
 type InspectionRow = {
   inspection_date: string;
-  inspection_type: string;
+  inspection_type: string | null;
   is_complaint: boolean | null;
+  raw_data: VisitKindInput["raw_data"];
 };
 
 function fmtDate(iso: string): string {
@@ -56,24 +38,11 @@ function fmtDate(iso: string): string {
 }
 
 function fmtInspectionLabel(insp: InspectionRow): string {
-  const type = insp.inspection_type?.trim() || "Inspection";
-  if (insp.is_complaint || type.toLowerCase().includes("complaint")) {
-    return "Complaint investigation";
-  }
-  if (type.toLowerCase() === "kitchen") return "Kitchen compliance visit";
-  return type;
-}
-
-export function severityRankLine(snapshot: SnapshotRow | null, stateCode: string): string {
-  if (!snapshot || (snapshot.peer_set?.n ?? 0) < 10) return "";
-  return (
-    weightedCitationsPerBedPhrase({
-      value: snapshot.metrics.severity.value,
-      peerMedian: snapshot.metrics.severity.peer_median,
-      agencyShort: REGULATOR_ABBR[stateCode] ?? "state",
-      windowMonths: 36,
-    }) ?? ""
-  );
+  return visitKindLabel({
+    is_complaint: insp.is_complaint === true,
+    inspection_type: insp.inspection_type,
+    raw_data: insp.raw_data,
+  });
 }
 
 function quietPeriodLine(lastDate: string | null): string {
@@ -98,8 +67,8 @@ function recentEventsText(inspections: InspectionRow[]): string {
 }
 
 /**
- * Builds the data payload for the Facility Watch welcome digest email.
- * Uses facility_snapshot RPC + recent inspections — same sources as the profile page.
+ * Short watch confirmation. Recent visit dates only.
+ * The peer comparison stays on the profile page, not in this email.
  */
 export async function buildWatchWelcomeDigest(
   facilityId: string,
@@ -118,12 +87,12 @@ export async function buildWatchWelcomeDigest(
     return null;
   }
 
-  const stateSlug = STATE_SLUG[facility.state_code] ?? facility.state_code.toLowerCase();
+  const stateSlug = stateFromCode(facility.state_code)?.slug ?? facility.state_code.toLowerCase();
   const facilityUrl = canonicalFor(`/${stateSlug}/${facility.city_slug}/${facility.slug}`);
 
   const { data: inspections, error: inspErr } = await supabase
     .from("inspections")
-    .select("inspection_date, inspection_type, is_complaint")
+    .select("inspection_date, inspection_type, is_complaint, raw_data")
     .eq("facility_id", facilityId)
     .order("inspection_date", { ascending: false })
     .limit(5);
@@ -134,11 +103,6 @@ export async function buildWatchWelcomeDigest(
 
   const inspRows = (inspections ?? []) as InspectionRow[];
   const last = inspRows[0] ?? null;
-
-  const { data: snapshotRaw } = await supabase.rpc("facility_snapshot", {
-    p_facility_id: facilityId,
-  });
-  const snapshot = (snapshotRaw ?? null) as SnapshotRow | null;
 
   const license = facility.license_number ?? "—";
   const cityState = `${facility.city}, ${facility.state_code}`;
@@ -160,7 +124,7 @@ export async function buildWatchWelcomeDigest(
     quietPeriodLine: quietPeriodLine(last?.inspection_date ?? null),
     recentEventsText: recentEventsText(inspRows),
     statsLine: `${cityState} · ${beds}`,
-    severityRankLine: severityRankLine(snapshot, facility.state_code),
+    severityRankLine: EMAIL_PEER_COMPARISON_LINE,
     whatWeWatch: [
       "• A new inspection visit, including one that adds no citation",
       "• New violations or regulatory actions for this facility",

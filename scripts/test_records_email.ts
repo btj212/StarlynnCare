@@ -1,0 +1,329 @@
+/**
+ * Why these checks exist:
+ * The records email used to list three dates and a per-bed comparison, and
+ * it said the citations had been translated. Families were promised the
+ * state file. The email quotes that file, labels a rule-only row as the
+ * rule, uses each state's own tag, and stops before Gmail clips the message.
+ * The comparison stays on the profile page.
+ *
+ * Run: npm run test:records-email
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import {
+  EMAIL_PEER_COMPARISON_LINE,
+  RECORDS_SINCE,
+  formatInspectionRecord,
+  type RecordFinding,
+  type RecordVisit,
+} from "../src/lib/email/formatInspectionRecord";
+import { getStateProfileConfig } from "../src/lib/states/profileConfig";
+
+const PROFILE = "https://www.starlynncare.com/california/anaheim/britta-care-5809";
+
+function visit(overrides: Partial<RecordVisit> & Pick<RecordVisit, "id" | "inspectionDate">): RecordVisit {
+  return {
+    inspectionType: "inspection",
+    isComplaint: false,
+    narrativeSummary: null,
+    sourceUrl: null,
+    raw: null,
+    ...overrides,
+  };
+}
+
+function finding(
+  overrides: Partial<RecordFinding> & Pick<RecordFinding, "id" | "inspectionId">,
+): RecordFinding {
+  return {
+    class: null,
+    code: null,
+    severity: null,
+    scopeSeverityCode: null,
+    immediateJeopardy: false,
+    description: null,
+    inspectorNarrative: null,
+    stateSeverityRaw: null,
+    isRepeat: false,
+    planOfCorrection: null,
+    civilMoneyPenalty: null,
+    status: null,
+    ...overrides,
+  };
+}
+
+assert.equal(RECORDS_SINCE, "2021-01-01");
+assert.equal(EMAIL_PEER_COMPARISON_LINE, "");
+
+const ca = formatInspectionRecord({
+  cfg: getStateProfileConfig("CA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 1,
+  alerts: true,
+  visits: [
+    visit({
+      id: "v-new",
+      inspectionDate: "2026-09-23",
+      inspectionType: "other",
+      sourceUrl: "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=306005809&inx=8",
+    }),
+    visit({
+      id: "v-cited",
+      inspectionDate: "2026-08-12",
+      inspectionType: "other",
+      sourceUrl: "https://example.test/report",
+    }),
+  ],
+  findings: [
+    finding({
+      id: "f-header",
+      inspectionId: "v-cited",
+      code: "F0000",
+      inspectorNarrative: "This survey header must not be emailed as a citation.",
+    }),
+    finding({
+      id: "f-a",
+      inspectionId: "v-cited",
+      class: "Type A",
+      code: "87204(b)",
+      isRepeat: true,
+      inspectorNarrative: "A resident who was not ambulatory was in bedroom 1. trarining typo stays.",
+      planOfCorrection: "The home said it would move the resident. This plan heading must not be added for California.",
+    }),
+  ],
+});
+
+assert.match(ca.recordSummary, /2 visits since January 1, 2021/);
+assert.match(ca.recordSummary, /1 of them has citations \(1 in all\)/);
+assert.match(ca.recordSummary, /None of these visits is marked as a complaint investigation/);
+assert.match(ca.recordSummary, /1 visit from before 2021 is on the profile/);
+assert.match(ca.recentEventsText, /September 23, 2026 — Other Visit/);
+assert.match(ca.recentEventsText, /No citations in the file we hold/);
+assert.match(ca.recentEventsText, /August 12, 2026 — Other Visit/);
+assert.match(ca.recentEventsText, /Type A · 22 CCR §87204\(b\) · Repeat/);
+assert.match(ca.recentEventsText, /Verbatim citation text/);
+assert.match(ca.recentEventsText, /trarining typo stays/);
+assert.equal(ca.recentEventsText.includes("survey header"), false);
+assert.equal(ca.recentEventsText.includes("The home's plan of correction"), false);
+assert.match(ca.recentEventsText, /signed up to hear when the state posts a new inspection/);
+assert.match(ca.recentEventsText, /They are not a translation/);
+assert.equal(ca.recentEventsText.includes("peer median"), false);
+assert.equal(ca.recentEventsText.includes("Weighted citations"), false);
+assert.equal(ca.recentEventsText.includes("translated"), false);
+assert.equal(ca.truncated, false);
+
+const quiet = formatInspectionRecord({
+  cfg: getStateProfileConfig("CA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [],
+  findings: [],
+});
+assert.match(quiet.recordSummary, /No inspections since January 1, 2021/);
+assert.equal(quiet.recentEventsText.includes("signed up"), false);
+
+const missouri = formatInspectionRecord({
+  cfg: getStateProfileConfig("MO"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "mo", inspectionDate: "2024-03-01", inspectionType: "inspection" })],
+  findings: [
+    finding({
+      id: "mo-f",
+      inspectionId: "mo",
+      class: "Class II",
+      code: "86.047",
+      description: "The cited rule text is long enough to stand as the regulation, not a scene from the building.",
+    }),
+  ],
+});
+assert.match(missouri.recentEventsText, /Class II/);
+assert.match(missouri.recentEventsText, /Regulation cited · 19 CSR §86\.047/);
+assert.match(missouri.recentEventsText, /not the inspector's specific finding/);
+assert.equal(missouri.recentEventsText.includes("Verbatim citation text"), false);
+
+const pdfOnly = formatInspectionRecord({
+  cfg: getStateProfileConfig("WA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "wa", inspectionDate: "2023-01-15", inspectionType: "inspection" })],
+  findings: [
+    finding({
+      id: "wa-f",
+      inspectionId: "wa",
+      stateSeverityRaw: "Type B",
+      description: "WA DSHS report: https://example.test/file.pdf",
+    }),
+  ],
+});
+assert.match(pdfOnly.recentEventsText, /Type B/);
+assert.match(pdfOnly.recentEventsText, /Only the regulator's PDF report is available/);
+assert.equal(pdfOnly.recentEventsText.includes("example.test/file.pdf"), false);
+
+const complaint = formatInspectionRecord({
+  cfg: getStateProfileConfig("AZ"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [
+    visit({
+      id: "az",
+      inspectionDate: "2025-05-02",
+      inspectionType: "Complaint;Compliance (Annual)",
+      isComplaint: true,
+      raw: { inspection_type_raw: "Complaint;Compliance (Annual)", outcome: "Substantiated" },
+      narrativeSummary: "x".repeat(40),
+    }),
+  ],
+  findings: [],
+});
+assert.match(complaint.recentEventsText, /Complaint and Compliance \(Annual\)/);
+assert.match(complaint.recentEventsText, /Outcome on file: Substantiated/);
+assert.match(complaint.recentEventsText, /Full citation details are on file with the state/);
+assert.equal(complaint.recentEventsText.includes("Plain-language summary"), false);
+assert.match(complaint.recordSummary, /1 of these visits is marked as a complaint investigation/);
+
+const summarized = formatInspectionRecord({
+  cfg: getStateProfileConfig("AZ"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [
+    visit({
+      id: "az2",
+      inspectionDate: "2025-06-01",
+      inspectionType: "inspection",
+      narrativeSummary: "A stored summary that is long enough to show, and that the email must not rename as a translation we wrote for the family.",
+    }),
+  ],
+  findings: [],
+});
+assert.match(summarized.recentEventsText, /Plain-language summary:/);
+assert.match(summarized.recentEventsText, /must not rename as a translation/);
+
+const pennsylvania = formatInspectionRecord({
+  cfg: getStateProfileConfig("PA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "pa", inspectionDate: "2024-11-01" })],
+  findings: [
+    finding({
+      id: "pa-f",
+      inspectionId: "pa",
+      code: "55 Pa Code § 2600.171",
+      status: "corrected",
+      civilMoneyPenalty: "250",
+      planOfCorrection: "The home wrote a plan that is long enough to include in the email.",
+    }),
+  ],
+});
+assert.match(pennsylvania.recentEventsText, /Marked corrected on the DHS report/);
+assert.match(pennsylvania.recentEventsText, /Fine: \$250/);
+assert.match(pennsylvania.recentEventsText, /The home's plan of correction:/);
+
+const illinois = formatInspectionRecord({
+  cfg: getStateProfileConfig("IL"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "il", inspectionDate: "2024-11-02" })],
+  findings: [
+    finding({
+      id: "il-f",
+      inspectionId: "il",
+      severity: 3,
+      code: "295.6010",
+      status: "open",
+      civilMoneyPenalty: 500,
+      description: "Illinois stores the cited rule here, and the open status is a backfill default that the email must not show.",
+    }),
+  ],
+});
+assert.match(illinois.recentEventsText, /Type 1/);
+assert.match(illinois.recentEventsText, /Regulation cited/);
+assert.match(illinois.recentEventsText, /Fine: \$500/);
+assert.equal(illinois.recentEventsText.includes("Not marked corrected"), false);
+
+const adultFamily = formatInspectionRecord({
+  cfg: getStateProfileConfig("WA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "afh", inspectionDate: "2024-01-01" })],
+  findings: [
+    finding({
+      id: "afh-f",
+      inspectionId: "afh",
+      code: "388-78A-2120",
+      stateSeverityRaw: "Type C",
+      inspectorNarrative: "An adult family home uses Washington's Type C label.",
+    }),
+  ],
+});
+const nursing = formatInspectionRecord({
+  cfg: getStateProfileConfig("WA", "NH"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "nh", inspectionDate: "2024-01-01" })],
+  findings: [
+    finding({
+      id: "nh-f",
+      inspectionId: "nh",
+      code: "F689",
+      scopeSeverityCode: "G",
+      stateSeverityRaw: "G",
+      inspectorNarrative: "A nursing home uses the CMS harm label for the same letter.",
+    }),
+  ],
+});
+assert.match(adultFamily.recentEventsText, /Type C · WAC §388-78A-2120/);
+assert.match(nursing.recentEventsText, /Harm \(G\)/);
+assert.equal(adultFamily.recentEventsText.includes("Harm (G)"), false);
+
+const huge = "N".repeat(2000);
+const capped = formatInspectionRecord({
+  cfg: getStateProfileConfig("CA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: true,
+  charCap: 800,
+  visits: [visit({ id: "big", inspectionDate: "2026-08-12", inspectionType: "other" })],
+  findings: [
+    finding({
+      id: "big-f",
+      inspectionId: "big",
+      class: "Type A",
+      code: "87309(a)",
+      inspectorNarrative: huge,
+    }),
+  ],
+});
+assert.equal(capped.truncated, true);
+assert.equal(capped.recentEventsText.includes(huge), false);
+assert.match(capped.recentEventsText, /This email stops here so the message can be delivered/);
+assert.match(capped.recentEventsText, new RegExp(PROFILE.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
+assert.match(capped.recentEventsText, /signed up to hear/);
+assert.ok(capped.recentEventsText.length <= 800);
+
+const recordsTemplate = readFileSync("src/lib/email/templates/records-email.mjml", "utf8");
+const welcomeTemplate = readFileSync("src/lib/email/templates/watch-welcome.mjml", "utf8");
+const welcomeDigest = readFileSync("src/lib/watch/buildWatchWelcomeDigest.ts", "utf8");
+const offer = readFileSync("src/lib/facility/offers.ts", "utf8");
+assert.equal(recordsTemplate.includes("How it compares"), false);
+assert.equal(recordsTemplate.includes("translated"), false);
+assert.equal(recordsTemplate.includes("Full Inspection Record"), false);
+assert.match(recordsTemplate, /What the state wrote/);
+assert.match(recordsTemplate, /Visits and citations/);
+assert.match(recordsTemplate, /recentEventsText/);
+assert.equal(welcomeTemplate.includes("How it compares"), false);
+assert.equal(welcomeTemplate.includes("severityRankLine"), false);
+assert.equal(welcomeDigest.includes("facility_snapshot"), false);
+assert.equal(welcomeDigest.includes("weightedCitationsPerBedPhrase"), false);
+assert.equal(offer.includes("translated and emailed"), false);
+
+console.log("records email checks passed");

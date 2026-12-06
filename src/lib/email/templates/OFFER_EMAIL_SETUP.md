@@ -84,16 +84,18 @@ Full setup notes: `LOOPS_WATCH_WELCOME_SETUP.md`. Zip: `watch-welcome-loops.zip`
 **Fires from:** `/api/watch` (`sendWatchWelcome`) when a visitor watches a facility.
 **Variables:** `facilityName`, `facilityUrl`, `cityState`, `licenseNumber`,
 `recordSummary`, `lastActivityDate`, `lastActivityType`, `quietPeriodLine`,
-`recentEventsText`, `statsLine`, `severityRankLine`, `whatWeWatch`, `unsubscribeUrl`.
+`recentEventsText`, `statsLine`, `whatWeWatch`, `unsubscribeUrl`.
+`severityRankLine` is still sent as an empty string. Do not put it back in the template.
 
 ## A2. Records delivery (`LOOPS_RECORDS_EMAIL_ID`) — ✅ live
 
 **Zip:** `records-email-loops.zip`
-**Subject:** `Your inspection record for {facilityName}`
+**Subject:** `What the state wrote for {facilityName}`
 **Fires from:** `/api/watch` (`sendRecordsEmail`) on the "get the full inspection record" offer.
 **Variables:** `facilityName`, `facilityUrl`, `cityState`, `licenseNumber`, `recordSummary`,
 `lastActivityDate`, `lastActivityType`, `quietPeriodLine`, `recentEventsText`,
-`statsLine`, `severityRankLine`, `unsubscribeUrl`.
+`statsLine`, `unsubscribeUrl`.
+`recentEventsText` is the state file since January 1, 2021: each visit, its citations, and the state's words. `severityRankLine` is sent empty and is not in the template.
 
 ## A3. Tour prep pack (`LOOPS_TOUR_EMAIL_ID`) — ✅ live
 

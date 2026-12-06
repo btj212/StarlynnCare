@@ -30,8 +30,8 @@ export const OFFERS: Offer[] = [
   {
     id: "records",
     eyebrow: "Full Inspection Record",
-    headline: "Get this facility's complete inspection record, in plain language.",
-    sub: "Every inspection since 2021 — citations, complaint outcomes, and findings — translated and emailed to you.",
+    headline: "Get this facility's complete inspection record.",
+    sub: "Every inspection since 2021 — citations, complaint outcomes, and what the state wrote — emailed to you.",
     ctaLabel: "Get the full record →",
     ctaLabelCompact: "Full record →",
     kind: "email",

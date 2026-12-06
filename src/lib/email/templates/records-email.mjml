@@ -20,10 +20,10 @@
     <mj-section background-color="#1F5C5A" padding="20px 28px">
       <mj-column>
         <mj-text css-class="mono" font-size="10px" letter-spacing="0.18em" text-transform="uppercase" color="rgba(255,255,255,0.75)">
-          Full Inspection Record
+          Since 2021
         </mj-text>
         <mj-text font-size="26px" line-height="1.25" color="#FFFFFF" padding-top="8px">
-          Your record for<br /><em>{DATA_VARIABLE:facilityName}</em>
+          What the state wrote<br />for <em>{DATA_VARIABLE:facilityName}</em>
         </mj-text>
       </mj-column>
     </mj-section>
@@ -33,7 +33,7 @@
       <mj-section padding="0">
         <mj-column>
           <mj-text padding-bottom="16px">
-            Here's the complete inspection record you requested. We've translated every citation into plain language so you can read it without a regulatory background.
+            This is the inspection record we hold for this home since January 1, 2021. The words below are the state's. A plan, when the report includes one, is what the home wrote at the time. It is not proof the state later accepted the plan unless the note says so.
           </mj-text>
           <mj-text padding-bottom="16px">
             {DATA_VARIABLE:recordSummary}
@@ -62,29 +62,10 @@
       <mj-section padding="24px 0 0 0">
         <mj-column>
           <mj-text css-class="mono label" padding-bottom="8px">
-            Inspection history
+            Visits and citations
           </mj-text>
           <mj-text css-class="mono preline" font-size="13px" line-height="1.65" color="#1A2620" padding-bottom="20px">
             {DATA_VARIABLE:recentEventsText}
-          </mj-text>
-
-          <mj-text css-class="mono label" padding-bottom="8px">
-            How it compares
-          </mj-text>
-          <mj-text font-size="15px" padding-bottom="24px">
-            {DATA_VARIABLE:severityRankLine}
-          </mj-text>
-        </mj-column>
-      </mj-section>
-
-      <!-- What we continue to watch -->
-      <mj-section background-color="#D6E4DF" padding="16px 18px">
-        <mj-column>
-          <mj-text css-class="mono label label-dark-teal" padding-bottom="10px">
-            We'll also notify you when
-          </mj-text>
-          <mj-text font-size="14px" line-height="1.6">
-            New citations, complaint investigations, or license changes are posted to the public record. You're now on the watch list for this facility.
           </mj-text>
         </mj-column>
       </mj-section>
@@ -105,7 +86,7 @@
             View full profile →
           </mj-button>
           <mj-text font-size="13px" color="#8A938C" padding-top="24px">
-            Sources: state licensing portals and public records.
+            Sources: state licensing portals and verified public records. StarlynnCare receives no referral commissions or paid placement from facilities.
           </mj-text>
         </mj-column>
       </mj-section>

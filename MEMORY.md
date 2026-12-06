@@ -6,6 +6,36 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-06 — The live Loops templates now match the new emails
+
+**Decided:** The published records template is titled "What the state wrote," with the notes under "Visits and citations." Its subject is `What the state wrote for {facilityName}`. The published watch welcome no longer has a comparison block. Its subject stays `You're watching {facilityName}`. Both keep the same Loops template ids the site already uses.
+
+**Rejected:** Sending the new notes through the old template, which still said the citations had been translated and still had an empty "How it compares" heading.
+
+**Source:** Published in Loops on December 6 2026, on the existing Records Delivery and watch-welcome transactional emails. The site still sends the old short body until pull request #307 is deployed.
+
+---
+
+## 2026-12-06 — The records email heading is "What the state wrote"
+
+**Decided:** The records email title is "What the state wrote for {facility name}." The eyebrow is "Since 2021." The label above the notes is "Visits and citations." The watch confirmation does not get a replacement for "How it compares." That block is gone. "Recent inspections" stays the label on the short date list.
+
+**Rejected:** Leaving "Full Inspection Record" and "How it compares" as the headings. "Full" overclaims a file that stops at 2021 and, on a very long record, stops again so the message can be delivered. A comparison heading with the sentence removed is an empty section.
+
+**Source:** Blake, December 6 2026, on the records-email pull request. The Loops subject has to be set to `What the state wrote for {facilityName}` when `records-email-loops.zip` is published. The zip does not set the subject.
+
+---
+
+## 2026-12-06 — Inspection-record emails quote the state file and skip the comparison
+
+**Decided:** The records email lists every visit since January 1, 2021, with that state's tag, the section, and the inspector's words. When the file only has the cited rule, the email says so. It does not include the weighted-citations-per-bed comparison. That sentence is off every product email. The profile page still shows the comparison when its guard passes. A record longer than 80,000 characters stops at a finding boundary and says the rest is on the profile. The email does not call the notes a translation. The offer on the profile says the same thing.
+
+**Rejected:** Leaving the three-date list and the peer ratio in the records email. Writing a plain-language rewrite of each citation. Sending the whole file when it would be clipped in Gmail. Calling `facility_snapshot` while building the email.
+
+**Source:** Blake, December 6 2026, after the Britta Care records email. The published Loops template still has to be replaced with `records-email.mjml` and `watch-welcome.mjml` before the live message drops the old heading.
+
+---
+
 ## 2026-12-05 — Bot protection challenges unknowns, and public pages skip the proxy
 
 **Decided:** This narrows the same-day country deny and removes the crawler user-agent bypass. Vercel Bot Protection is on, action challenge. AI crawlers and AI assistants stay allowed. Custom rules, in order: bypass only `/api/stripe/webhook`, `/api/revalidate-profiles`, and the header `x-starlynn-ci` (GitHub secret `FIREWALL_CI_TOKEN`); deny SemrushBot, MJ12bot, DotBot, DataForSeoBot, BLEXBot, PetalBot, Bytespider, YandexBot, and HeadlessChrome by name; challenge the Netherlands, Singapore, Germany, France, Brazil, Pakistan, Argentina, and Bangladesh; rate limit facility and inspections pages to 100 requests per IP per minute, excluding prefetch. `src/proxy.ts` matches only `/admin`, `/api/admin`, and `/sign-in`. A hidden state 404s from `src/app/[state]/layout.tsx`, and the Texas article files 404 from `src/app/texas/layout.tsx`. `robots.ts` allows the search and assistant agents and disallows the named low-value crawlers. AhrefsBot is left alone.

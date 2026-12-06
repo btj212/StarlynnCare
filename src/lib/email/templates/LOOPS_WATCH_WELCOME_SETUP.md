@@ -14,7 +14,9 @@ Our API (`src/lib/email/watch.ts`) sends these `dataVariables` keys — names mu
 
 `facilityName`, `facilityUrl`, `cityState`, `licenseNumber`, `recordSummary`,
 `lastActivityDate`, `lastActivityType`, `quietPeriodLine`, `recentEventsText`,
-`statsLine`, `severityRankLine`, `whatWeWatch`, `unsubscribeUrl`
+`statsLine`, `whatWeWatch`, `unsubscribeUrl`
+
+`severityRankLine` is still sent as an empty string so an older published template does not print a comparison. The current MJML does not show it.
 
 (`licenseNumber` is sent but not shown in the MJML body — safe to omit from template or add later.)
 
