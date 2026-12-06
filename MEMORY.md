@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-06 — The records email heading is "What the state wrote"
+
+**Decided:** The records email title is "What the state wrote for {facility name}." The eyebrow is "Since 2021." The label above the notes is "Visits and citations." The watch confirmation does not get a replacement for "How it compares." That block is gone. "Recent inspections" stays the label on the short date list.
+
+**Rejected:** Leaving "Full Inspection Record" and "How it compares" as the headings. "Full" overclaims a file that stops at 2021 and, on a very long record, stops again so the message can be delivered. A comparison heading with the sentence removed is an empty section.
+
+**Source:** Blake, December 6 2026, on the records-email pull request. The Loops subject has to be set to `What the state wrote for {facilityName}` when `records-email-loops.zip` is published. The zip does not set the subject.
+
+---
+
 ## 2026-12-06 — Inspection-record emails quote the state file and skip the comparison
 
 **Decided:** The records email lists every visit since January 1, 2021, with that state's tag, the section, and the inspector's words. When the file only has the cited rule, the email says so. It does not include the weighted-citations-per-bed comparison. That sentence is off every product email. The profile page still shows the comparison when its guard passes. A record longer than 80,000 characters stops at a finding boundary and says the rest is on the profile. The email does not call the notes a translation. The offer on the profile says the same thing.

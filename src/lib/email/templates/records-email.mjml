@@ -20,10 +20,10 @@
     <mj-section background-color="#1F5C5A" padding="20px 28px">
       <mj-column>
         <mj-text css-class="mono" font-size="10px" letter-spacing="0.18em" text-transform="uppercase" color="rgba(255,255,255,0.75)">
-          Full Inspection Record
+          Since 2021
         </mj-text>
         <mj-text font-size="26px" line-height="1.25" color="#FFFFFF" padding-top="8px">
-          Your record for<br /><em>{DATA_VARIABLE:facilityName}</em>
+          What the state wrote<br />for <em>{DATA_VARIABLE:facilityName}</em>
         </mj-text>
       </mj-column>
     </mj-section>
@@ -62,7 +62,7 @@
       <mj-section padding="24px 0 0 0">
         <mj-column>
           <mj-text css-class="mono label" padding-bottom="8px">
-            Inspection record
+            Visits and citations
           </mj-text>
           <mj-text css-class="mono preline" font-size="13px" line-height="1.65" color="#1A2620" padding-bottom="20px">
             {DATA_VARIABLE:recentEventsText}

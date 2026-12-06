@@ -316,6 +316,9 @@ const welcomeDigest = readFileSync("src/lib/watch/buildWatchWelcomeDigest.ts", "
 const offer = readFileSync("src/lib/facility/offers.ts", "utf8");
 assert.equal(recordsTemplate.includes("How it compares"), false);
 assert.equal(recordsTemplate.includes("translated"), false);
+assert.equal(recordsTemplate.includes("Full Inspection Record"), false);
+assert.match(recordsTemplate, /What the state wrote/);
+assert.match(recordsTemplate, /Visits and citations/);
 assert.match(recordsTemplate, /recentEventsText/);
 assert.equal(welcomeTemplate.includes("How it compares"), false);
 assert.equal(welcomeTemplate.includes("severityRankLine"), false);

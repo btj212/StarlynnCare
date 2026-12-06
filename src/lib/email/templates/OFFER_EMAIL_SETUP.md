@@ -90,7 +90,7 @@ Full setup notes: `LOOPS_WATCH_WELCOME_SETUP.md`. Zip: `watch-welcome-loops.zip`
 ## A2. Records delivery (`LOOPS_RECORDS_EMAIL_ID`) — ✅ live
 
 **Zip:** `records-email-loops.zip`
-**Subject:** `Your inspection record for {facilityName}`
+**Subject:** `What the state wrote for {facilityName}`
 **Fires from:** `/api/watch` (`sendRecordsEmail`) on the "get the full inspection record" offer.
 **Variables:** `facilityName`, `facilityUrl`, `cityState`, `licenseNumber`, `recordSummary`,
 `lastActivityDate`, `lastActivityType`, `quietPeriodLine`, `recentEventsText`,
