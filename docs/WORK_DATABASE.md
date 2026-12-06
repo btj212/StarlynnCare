@@ -4,7 +4,79 @@ Running log of shipped work, research, QA, deployments, and infrastructure. Upda
 
 **Status values:** `Shipped` · `In progress` · `Blocked` · `Research complete` · `QA passed` · `Deployed`
 
-**Last updated:** 2026-11-29
+**Last updated:** 2026-12-06
+
+---
+
+## Week of 2026-11-30 → 2026-12-06
+
+| Date | Description | Category | Status |
+|------|-------------|----------|--------|
+| 2026-12-06 | Sunday work-database automation — triggered 13:04 UTC; Nov 29 `schedule` **Weekly state source scan** GHA **46284685462** completed **failure** (~4h, 16:33–20:33 UTC) — **fifth** consecutive Sunday red after Nov 22 **45039897772** | Research | Research complete |
+| 2026-12-05 | **PR #305 merged** — cache city hubs one week; block non-US visitors (seven-country firewall); stop public pages running Clerk / crawler-name bypass | Infrastructure | Deployed |
+| 2026-12-05 | **PR #304 merged** — serve stale snapshot when fresh compute fails; rebuild only changed facility pages (incremental ISR path) | Development | Deployed |
+| 2026-12-05 | **PR #303 merged** — Phase 1 round 2: precomputed snapshots + live-audit copy fixes (reviewer rulings on ordering, equity, Colorado) | Development | Deployed |
+| 2026-12-05 | **PR #302 merged** — hide per-bed and layer comparisons when data unmeasured; **Comparison Guards** workflow on production deploy | QA | Deployed |
+| 2026-12-05 | Nightly **snapshot cache** GHA **47540610691** (`schedule`) — **failure** (first automated cache job after **#304**) | Infrastructure | Blocked |
+| 2026-12-04 | **PR #300 merged** — reversible 404 on Texas facility/hub pages until inspection record is thick enough | Development | Deployed |
+| 2026-12-04 | **PR #299 merged** — remove referral/independence and other unconfirmed public claims (reviewer-approved set) | Development | Deployed |
+| 2026-12-04 | **PR #298 / #297 / #296 merged** — state hub headlines count every publishable home; city hubs use full listed count; six-hour cache on healthy facility/inspection/city pages | Development | Deployed |
+| 2026-12-04 | **PR #295 merged** — remove public grade, percentile, and rank claims (facts-first positioning) | Development | Deployed |
+| 2026-12-04 | **PR #294 merged** — cache last good `facility_snapshot`; omit hub count when snapshot compute fails | Development | Deployed |
+| 2026-12-04 | **PR #293 merged** — treat missing facility type as not nursing home (peer groups) | Development | Shipped |
+| 2026-12-04 | **PR #292 merged** — fix publishable recompute crash on `LIKE` percents; add `--all-states` | Infrastructure | Shipped |
+| 2026-12-03 | **PR #291 merged** — review queue for 55 Washington deficiency letters | Research | In progress |
+| 2026-12-03 | **PR #290 merged** — OCR short Washington inspection PDFs; count clean letters with evidence | Infrastructure | Shipped |
+| 2026-12-03 | **PR #289 merged** — list every licensed home; memory care as separate comparison layer | Development | Deployed |
+| 2026-12-03 | **PR #287 merged** — document listing goal: every licensed home with inspection value (**MEMORY.md** / publish narrative) | Research | Shipped |
+| 2026-12-03 | **PR #286 merged** — explain on-page when a home has no peer comparison | Development | Shipped |
+| 2026-12-03 | **PR #285 / #284 merged** — fix “Show NaN older visits”; stop counting survey header rows as citations | QA | Shipped |
+| 2026-12-01 | **PR #283 merged** — show both regulator visit types when source names more than one | Development | Shipped |
+| 2026-11-30–12-06 | **Phase 1 facts-first sprint** — **twenty-one** `main` merges (**#283–#305**, no **#288**/**#301**) — second-highest weekly merge count after Nov 23–29 | Development | Deployed |
+| 2026-11-30–12-06 | **`validate.yml` on `main`** — **success** on every merge push (e.g. **47546108407** on **#305**) | QA | QA passed |
+| 2026-11-30–12-06 | **`Comparison Guards` on Vercel deploy** — mixed **failure**/**success** during Dec 5 PR stack; **success** after **#305** production deploy (**47555695304**) | QA | QA passed |
+| 2026-11-30–12-06 | **`Customer promise audit` schedule** — nightly **failure** Dec 1–4 (**47450579011** … **47491973175**) | QA | Blocked |
+| 2026-11-30–12-06 | **No probe PR merges** — stale stack **#276**, **#255**, **#243**, … still open; ingest freshness not advanced via Loop 7 merge path | Infrastructure | Blocked |
+| 2026-11-30–12-06 | Weekly work database — **#282** open (Nov 23–29); consolidates **#207**/**#218**/**#225**/**#235**; this run on `cursor/work-database-nov-30-dec-6` | Research | In progress |
+| 2026-11-30–12-06 | **PR #301 open** — decision follow-up email after records/tour request (Loops template + Sunday step; blocked on `LOOPS_DECISION_FOLLOWUP_ID`) | Deployment | In progress |
+| 2026-11-30–12-06 | **Facility Watch Premium** — operator QA still pending; **#301** extends promise ledger | QA | In progress |
+| 2026-11-30–12-06 | **Loops magnet templates** — 6 `LOOPS_MAGNET_*` env vars still needed (+ new decision-followup template per **#301**) | Deployment | Blocked |
+
+### Week patterns (2026-11-30 → 2026-12-06)
+
+**Dominant work types:** Development (~70%), QA (~12%), Infrastructure (~10%), Research (~5%), Deployment (~3%).
+
+**Themes:**
+1. **Loop 16 — Facts-first Phase 1 + performance (new)** — strip unverifiable claims (**#295**, **#299**) → guard comparison layers (**#302**, **#286**) → licensed-home listing breadth (**#289**, **#296–#298**, **#287**) → snapshot precompute + stale-OK read path (**#294**, **#303**, **#304**) → edge caching + geo gate (**#297**, **#305**). Manual: reviewer copy sign-off, WA letter queue (**#291**). Automatable: **Comparison Guards** on every production deploy (shipped); nightly snapshot cache job (red **47540610691**).
+2. **Texas reversible hide** — **#300** 404 until TULIP-backed record depth catches up (**#269** ingest from prior week); aligns YMYL with thin-state policy without deleting data.
+3. **Washington ingest depth** — **#290** OCR + **#291** human review queue for 55 letters; extends Nov WA sprint (**#256–#258**).
+4. **Loop 7 idle on merges** — zero probe merges while product sprint ships; regulator freshness decoupled again (contrast Nov 23–29 baseline-on-`main` path).
+5. **Loop 8 `schedule` still red** — Nov 29 **46284685462** **failure** (**fifth** Sunday); last green scan remains **45909464140** (Nov 26 `workflow_dispatch` after **#254**).
+6. **`validate.yml` green; promise audit +7 nights** — merge CI healthy; Supabase promises vs Loops drift unchanged; **#301** wires follow-up sender into audit ledger when merged.
+
+**Emerging loops / sub-patterns:**
+- **Loop 16** (documented above) — repeatable **audit → claim removal → snapshot ISR → deploy guards** for YMYL directory pages.
+- **Decision follow-up** (**#301**) — records/tour capture → Sunday scan step → Loops “Decision follow-up” template (MO/CO/TX walls preserved). Manual: create template + secret. Automatable: already gated to skip send when secret missing.
+- **Reinforced:** heavy product weeks can run **without** closing probe PR debt or Sunday **schedule** scans.
+
+**Resolved from prior week:**
+- Nov 29 **schedule** scan — completed **failure** (~4h; was TBD at Nov 29 automation).
+- Inspection-fidelity items **#277–#281** extended into on-page facts-first enforcement this week.
+
+**New blockers / escalations:**
+- **Nightly snapshot cache** **47540610691** — fix cron path after **#304** incremental rebuild.
+- **Comparison Guards** — tune false failures on preview deploys (several Dec 5 reds before green).
+- Open ingest/citation follow-ups **#259–#261**, **#273**, **#278–#279**, **#288** (no inspection records empty state).
+
+**Open / blocked (carried forward):**
+- Batch-close probe stack; adopt standing probe PR (**#239**).
+- Merge docs (**#207**/**#218**/**#225**/**#235**/**#282** superseded by this PR); merge **#239**/**#301** when ready.
+- Fix **schedule** weekly scan (**46284685462** + prior); **`Customer promise audit`**; Loops magnets + decision-followup template.
+- Migration `0047_hub_content.sql`; hidden AEO **#199–#200**; Facility Watch Premium QA; TMT **#208**; Layer 0 **`ee312af`**.
+
+### Month context (2026-11-06 → 2026-12-06)
+
+Early Nov ended the **`validate.yml` drought** and shipped state/AEO depth (**#198–#206**). Mid-Nov mixed **ingest freeze** with discovery graph work (**#214–#234**). Nov 23–29 delivered **record inspection-fidelity + operator-confirm** merges (**#236–#281**) and the first **green** matrix scan in five weeks (**#254** / **45909464140**). Nov 30–Dec 6 **pivoted to Phase 1**: families see **only source-backed facts**, full licensed-home counts, faster cached pages, and **TX hidden** until records justify publication — **without** resolving Sunday **schedule** failures or probe PR debt. Net learning: **YMYL hardening and ISR can ship at high cadence in parallel with red Loop 8 `schedule` and stale probes**; **Comparison Guards** adds a new deploy-time safety net beyond **Loop 4**. Progress vs Nov 29: **`main` merges −11** (thirty-two → twenty-one) but **higher** average blast radius per PR; promise audit **+4** failures; Sunday scan **+1** failure.
 
 ---
 
@@ -1543,7 +1615,7 @@ merge to main → Vercel production deploy → smoke_test.py → Ahrefs/Clarity 
 | L3 smoke tests | No | Partial | Chained in ingest workflow — green on recent runs |
 | External audit (Ahrefs/Clarity) | Yes | No | No new audit this week |
 
-**Last run:** Nov 23–29 — **`validate.yml` success** on **thirty-two** merges (**#236–#281**). **`Customer promise audit` failure** nightly Nov 23–27 (continues since Oct 26). **#268** adds report-only headline/indexability gate. **#239** notes production smoke false positives on `$undefined` in page source. Vercel auto-deploys on each merge. **Automation opportunity:** fix **Customer promise audit**; smoke check visible-text-only then drop `|| true` on weekly workflow; run **#268** gate in CI optionally.
+**Last run:** Nov 30–Dec 6 — **`validate.yml` success** on **twenty-one** merges (**#283–#305**). **`Comparison Guards`** on Vercel **deployment_status** — green on production after **#305** (**47555695304**). **`Customer promise audit` failure** nightly Dec 1–4 (continues since Oct 26). **#301** open — decision follow-up sender wired to audit ledger when merged. **#239** notes production smoke false positives on `$undefined` in page source. **Automation opportunity:** fix **Customer promise audit**; stabilize **Comparison Guards** on preview deploys; smoke visible-text-only then drop `|| true` on weekly workflow.
 
 ---
 
@@ -1560,7 +1632,7 @@ Ahrefs or Clarity audit → triage findings → fix → validate → deploy → 
 | Fix + PR | Yes | No | PR #41: A1–A6, B1–B8 |
 | Re-audit | Yes | No | |
 
-**Last run:** Nov 23–29 — **#236**/**#237** sitemap split + cited visits on city hubs; **#245**/**#246** city hub template; **#251** hub upgrades; **#252** Search Console near-miss CTR; **#266** small-home inclusion on city hubs; **#281** citation-window naming. **Automation opportunity:** scheduled sitemap diff after **#236**; **#268** headline gate before merge.
+**Last run:** Nov 30–Dec 6 — sitemap `lastmod` tied to profile/hub template release (**#303**); city/state headline counts match publishable universe (**#296–#298**); **#295** removes aggregate rank schema from public pages. **Automation opportunity:** scheduled sitemap diff; **#268** headline gate before merge.
 
 ---
 
@@ -1597,7 +1669,7 @@ probe_inspection_freshness.py → weekly-inspection-ingest.yml (per-state matrix
 | Baseline commit | No | Partial | Auto-commit on delta |
 | Pooler-aware parallelism | No | Yes | `max-parallel: 1` (sequential) |
 
-**Last run:** Nov 23–29 — **#254** fixes PA/UT/WA scan path → **45909464140** **success** (`workflow_dispatch`). Nov 22 **schedule** **45039897772** still **failure** (~7h57m). Baselines on **`main`** via **6e123df** (no probe PR merge). **#269** TX TULIP ingest; **#270**/**#274**/**#275** multi-state inspection fields. Nightly probes **#241–#243**, **#255**, **#276** open (MN pending). Stale **#217–#231** stack. **Automation opportunity:** single standing probe PR updated nightly (**#239**); auto-close when superseded by `main` baseline commit; skip PR on no-delta nights.
+**Last run:** Nov 30–Dec 6 — **no probe PR merges**; stale **#276**/**#255**/**#243** stack unchanged. **#292** publishable recompute `--all-states`; **#290** WA OCR ingest. Last baseline-on-`main` remains **6e123df** (Nov 23). **Automation opportunity:** single standing probe PR (**#239**); auto-close superseded nights; skip PR on no-delta.
 
 ---
 
@@ -1620,7 +1692,7 @@ weekly-inspection-ingest.yml → state_scan_runs ledger → dispatch_watch_alert
 | Legacy free facility watch | No | Yes | `alerts_eligible=true` rows still dispatch |
 | Paid Premium path | Yes | Partial | See Loop 13 — concierge fulfillment manual |
 
-**Last run:** Nov 23–29 — **45909464140** **success** after **#254** (first green scan since Oct **40270895803**). **schedule** **45039897772** (Nov 22) **failure** — **fourth** consecutive Sunday red. **`Customer promise audit` failure** through Nov 27. **#253** CA watch catches later-posted CDSS reports. **Automation opportunity:** align **schedule** conclusion with **workflow_dispatch** success criteria; fix promise audit; re-enable alert dispatch test after green scan.
+**Last run:** Nov 30–Dec 6 — Nov 29 **schedule** **46284685462** **failure** (~4h) — **fifth** consecutive Sunday red. Last green scan **45909464140** (Nov 26 `workflow_dispatch`). **`Customer promise audit` failure** through Dec 4. **#301** open — Sunday decision-follow-up after records/tour capture (secret-gated). **Automation opportunity:** fix **schedule** workflow conclusion; fix promise audit; merge **#301** after Loops template.
 
 ---
 
@@ -1639,7 +1711,7 @@ new state deploy → spot-check facility + hub pages → Ahrefs/sitemap audit
 | Update `db_invariants.py` allowed states | Yes | No | Fixed Jun 29 for MO; freshness list still stale |
 | PR + redeploy | Yes | Partial | PR #41 bundled launch + fixes |
 
-**Last run:** Nov 23–29 — **#256** WA display audit (licensed city, inspection dates, memory-care wording); **#277** source-aware stats; **#262–#264** dementia credential tiers. Missouri Jun 29 (PR #41) remains last full-state launch QA. **Automation opportunity:** post-state-audit checklist script; WA audit → **#257** refetch queue.
+**Last run:** Nov 30–Dec 6 — **Loop 16 / Phase 1 facts-first** (**#283–#305**): drop grades/ranks (**#295**), strip unconfirmed claims (**#299**), comparison guards (**#302**), TX reversible hide (**#300**), WA OCR + **#291** letter review queue. Missouri Jun 29 (PR #41) remains last full-state launch QA. **Automation opportunity:** **Comparison Guards** + nightly snapshot cache; WA queue → refetch batch.
 
 ---
 
@@ -1763,7 +1835,30 @@ draft article (published=false) → review UI → approve → public URL
 | Ship public guides + canonical SEO | Yes | Partial | **#206** publishes how-to guides |
 | Citation panel | Trigger | Partial | Blocked until articles public (**#202** note) |
 
-**Last run:** Nov 23–29 — **#277** YMYL gating on inspection stats; **#265–#267**/**#281** profile title/citation SEO. How-to-check depth from **#228**/**#229** now paired with honest empty states. Hidden **#199–#200** still awaiting approval. **Automation opportunity:** **#268** indexability gate on new hub copy; approve → citation panel.
+**Last run:** Nov 30–Dec 6 — **#287** documents licensed-home listing goal in **MEMORY.md**; facts-first copy on live pages supersedes draft-only AEO backlog for public claims. Hidden **#199–#200** still awaiting approval. **Automation opportunity:** **#268** indexability gate; approve → citation panel.
+
+---
+
+### Loop 16 — Facts-first Phase 1 + snapshot performance *(new Dec 2026)*
+
+```
+YMYL audit / reviewer rulings → remove or guard unverified claims (grades, ranks, referrals)
+  → licensed-home breadth + honest empty states → precompute facility_snapshot
+  → stale-OK read path + incremental rebuild → edge cache + geo policy → Comparison Guards on deploy
+```
+
+| Step | Manual? | Automated? | Notes |
+|------|---------|------------|-------|
+| Claim inventory + reviewer sign-off | Yes | Partial | **#299**, **#303** copy rulings |
+| Remove aggregate scores from UI/schema | Yes | No | **#295** |
+| Guard comparison layers when unmeasured | No | Yes | **#302** + **Comparison Guards** CI |
+| Reversible thin-state hide | Yes | No | **#300** TX until TULIP depth |
+| Snapshot store + precompute | No | Yes | **#303**, **#304** |
+| CDN/page cache TTL policy | Yes | Partial | **#297**, **#305** (city 7d, facility 6h) |
+| Nightly snapshot cache cron | No | Partial | **47540610691** **failure** Dec 5 — fix path |
+| Deploy-time regression guards | No | Yes | **Comparison Guards** on **deployment_status** |
+
+**Last run:** Nov 30–Dec 6 — **twenty-one** merges (**#283–#305**). Production **Comparison Guards** green after **#305**. **Automation opportunity:** fix nightly snapshot cache workflow; extend guards to preview deploys without noise.
 
 ---
 
@@ -1772,8 +1867,10 @@ draft article (published=false) → review UI → approve → public URL
 | Priority | Loop | Gap | Effort |
 |----------|------|-----|--------|
 | P0 | Loop 7 | Batch-close probe stack (**#217–#231**, **#241–#243**, **#255**, **#276**); adopt single standing probe PR per **#239** | Owner action |
-| P0 | Loop 8 | **Four** Sunday **schedule** failures (**45039897772** Nov 22 + prior); **45909464140** proves dispatch path works — fix **schedule** conclusion | Small |
-| P0 | Loop 8 | Fix **`Customer promise audit`** nightly failures (through **Nov 27**) — reconcile Supabase promises vs Loops | Small |
+| P0 | Loop 8 | **Five** Sunday **schedule** failures (**46284685462** Nov 29 + prior); **45909464140** proves dispatch path — fix **schedule** conclusion | Small |
+| P0 | Loop 8 | Fix **`Customer promise audit`** nightly failures (through **Dec 4**) — reconcile Supabase promises vs Loops | Small |
+| P0 | Loop 16 | Fix **Nightly snapshot cache** **47540610691** after **#304** incremental rebuild | Small |
+| P0 | Loop 8 | Merge **#301** — create Loops “Decision follow-up” + `LOOPS_DECISION_FOLLOWUP_ID` | Owner + Small |
 | P0 | Loop 13 | Operator QA — one controlled live $9 purchase → webhook → welcome → cancel/refund; first concierge fulfillment | Owner action |
 | P0 | Loop 3 | Apply migration 0047 in Supabase SQL editor | Owner action |
 | P0 | Loop 15 | Editorial approve hidden **#199–#200** articles → rerun citation panel | Owner action |
@@ -1796,8 +1893,9 @@ draft article (published=false) → review UI → approve → public URL
 | P2 | Loop 15 | Approve-triggered citation panel + sitemap ping | Medium |
 | P3 | Loop 5 | Scheduled sitemap/meta diff script | Medium |
 | — | Loop 4 | ~~Fix `validate.yml` 31/37~~ — **done Oct 26 #187** | — |
-| — | Loop 7 | ~~Nine-day `main` freeze~~ — **ended Nov 16** (**#214–#216**); **32-merge week Nov 23–29** | — |
-| — | Loop 8 | ~~Green weekly scan~~ — **45909464140** Nov 26 after **#254** (dispatch path) | — |
+| — | Loop 7 | ~~Nine-day `main` freeze~~ — **ended Nov 16** (**#214–#216**); **32-merge week Nov 23–29**; **zero probe merges Nov 30–Dec 6** | — |
+| — | Loop 8 | ~~Green weekly scan~~ — **45909464140** Nov 26 after **#254** (`workflow_dispatch` only; **schedule** still red) | — |
+| — | Loop 16 | ~~Phase 1 facts-first + ISR~~ — **shipped Dec 4–5** (**#283–#305**); cache cron red | — |
 
 ---
 
