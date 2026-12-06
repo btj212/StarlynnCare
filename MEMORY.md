@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-06 — The live Loops templates now match the new emails
+
+**Decided:** The published records template is titled "What the state wrote," with the notes under "Visits and citations." Its subject is `What the state wrote for {facilityName}`. The published watch welcome no longer has a comparison block. Its subject stays `You're watching {facilityName}`. Both keep the same Loops template ids the site already uses.
+
+**Rejected:** Sending the new notes through the old template, which still said the citations had been translated and still had an empty "How it compares" heading.
+
+**Source:** Published in Loops on December 6 2026, on the existing Records Delivery and watch-welcome transactional emails. The site still sends the old short body until pull request #307 is deployed.
+
+---
+
 ## 2026-12-06 — The records email heading is "What the state wrote"
 
 **Decided:** The records email title is "What the state wrote for {facility name}." The eyebrow is "Since 2021." The label above the notes is "Visits and citations." The watch confirmation does not get a replacement for "How it compares." That block is gone. "Recent inspections" stays the label on the short date list.
