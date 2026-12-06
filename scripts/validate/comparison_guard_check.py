@@ -71,21 +71,30 @@ BEDS_BLANK_RE = re.compile(
 
 def fetch(url: str, timeout: int = 30) -> tuple[int, str]:
     headers = {"User-Agent": USER_AGENT}
-    bypass = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET")
+    bypass = os.environ.get("VERCEL_AUTOMATION_BYPASS_SECRET", "").strip()
     if bypass:
+        # This header authorizes the request. Do not also send
+        # x-vercel-set-bypass-cookie: Vercel answers that with a 307 so a
+        # browser can store the bypass, and this client then reports the
+        # redirect instead of the sitemap.
         headers["x-vercel-protection-bypass"] = bypass
-        headers["x-vercel-set-bypass-cookie"] = "true"
-    cookie = os.environ.get("VERCEL_PROTECTION_COOKIE")
+    cookie = os.environ.get("VERCEL_PROTECTION_COOKIE", "").strip()
     if cookie:
         headers["Cookie"] = cookie
     ci_token = os.environ.get("FIREWALL_CI_TOKEN", "").strip()
     if ci_token:
         headers["x-starlynn-ci"] = ci_token
+    # A cookie jar covers a one-time Set-Cookie redirect. The bypass header
+    # is copied onto that follow-up request.
+    opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor())
     req = urllib.request.Request(url, headers=headers)
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with opener.open(req, timeout=timeout) as resp:
             body = resp.read().decode("utf-8", errors="replace")
-            if "Protected by Vercel Authentication" in body:
+            if (
+                "Protected by Vercel Authentication" in body
+                or "Login – Vercel" in body
+            ):
                 return 401, ""
             return resp.status, body
     except urllib.error.HTTPError as e:
