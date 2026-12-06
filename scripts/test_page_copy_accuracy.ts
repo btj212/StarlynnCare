@@ -36,7 +36,6 @@ import {
 import { buildFacilityFaqPairs, buildLocalBusinessForFacility } from "../src/lib/seo/schema";
 import { stateFromCode } from "../src/lib/states";
 import type { Facility } from "../src/lib/types";
-import { severityRankLine } from "../src/lib/watch/buildWatchWelcomeDigest";
 
 const TODAY = "2026-11-27";
 
@@ -332,27 +331,6 @@ const sunriseLd = buildLocalBusinessForFacility(caFacility, stateFromCode("CA")!
 }) as { description?: string; amenityFeature?: unknown };
 assert.match(sunriseLd.description ?? "", /Last citation Oct 18, 2022/);
 assert.equal(sunriseLd.amenityFeature, undefined);
-
-const sunriseEmail = severityRankLine(
-  {
-    metrics: { severity: { value: 0, peer_median: 0.3, percentile: 100 } },
-    grade: { composite_percentile: 100 },
-    peer_set: { n: 40 },
-  },
-  "CA",
-);
-assert.equal(sunriseEmail, sunrisePeer);
-assert.equal(
-  severityRankLine(
-    {
-      metrics: { severity: { value: 0, percentile: 100 } },
-      grade: { composite_percentile: 100 },
-      peer_set: { n: 40 },
-    },
-    "CA",
-  ),
-  "",
-);
 
 const sunriseTours = freshenTourQuestions(
   [
@@ -807,7 +785,7 @@ const rendered = [
   sunriseDesc,
   sunriseFacts,
   sunriseLd.description ?? "",
-  sunriseEmail,
+  sunrisePeer ?? "",
   sunriseFaq.map((pair) => `${pair.q} ${pair.a}`).join("\n"),
   sunriseTours.join("\n"),
   azCite,

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getServiceClient } from "@/lib/supabase/server";
+import { buildRecordsEmailDigest } from "@/lib/email/buildRecordsEmailDigest";
 import { sendWatchWelcome, sendRecordsEmail, sendTourEmail } from "@/lib/email/watch";
 import { buildWatchWelcomeDigest } from "@/lib/watch/buildWatchWelcomeDigest";
 import { buildTourEmailDigest } from "@/lib/email/buildTourEmailDigest";
@@ -204,14 +205,19 @@ export async function POST(req: NextRequest) {
 
   let sent = false;
   try {
-    const digest = await buildWatchWelcomeDigest(facilityId, data.unsubscribe_token);
-
     if (offerSource === "offer_records" || offerSource === "records_pull_interest") {
-      sent = await sendRecordsEmail({
-        to: normalizedEmail,
-        digest,
-        unsubscribeToken: data.unsubscribe_token,
-      });
+      const digest = await buildRecordsEmailDigest(
+        facilityId,
+        data.unsubscribe_token,
+        alertsEligible,
+      );
+      if (digest) {
+        sent = await sendRecordsEmail({
+          to: normalizedEmail,
+          digest,
+          unsubscribeToken: data.unsubscribe_token,
+        });
+      }
     } else if (offerSource === "offer_tour") {
       const tourDigest = await buildTourEmailDigest(facilityId, data.unsubscribe_token);
       if (tourDigest) {
@@ -225,7 +231,7 @@ export async function POST(req: NextRequest) {
           to: normalizedEmail,
           facilityName,
           unsubscribeToken: data.unsubscribe_token,
-          digest,
+          digest: await buildWatchWelcomeDigest(facilityId, data.unsubscribe_token),
         });
       }
     } else {
@@ -233,7 +239,7 @@ export async function POST(req: NextRequest) {
         to: normalizedEmail,
         facilityName,
         unsubscribeToken: data.unsubscribe_token,
-        digest,
+        digest: await buildWatchWelcomeDigest(facilityId, data.unsubscribe_token),
       });
     }
   } catch (emailErr) {

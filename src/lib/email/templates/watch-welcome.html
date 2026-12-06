@@ -10,8 +10,8 @@
   Merge variables (all strings):
     facilityName, facilityUrl, cityState, licenseNumber,
     recordSummary, lastActivityDate, lastActivityType,
-    quietPeriodLine, recentEventsText, statsLine, severityRankLine,
-    whatWeWatch, unsubscribeUrl
+    quietPeriodLine, recentEventsText, statsLine, whatWeWatch, unsubscribeUrl
+    severityRankLine is still sent as an empty string so an older published template does not print the comparison.
 
   Example subject: You're watching {facilityName}
   Preview text: Current inspection record + what we'll alert you on.
@@ -75,15 +75,7 @@
               <p style="margin:0 0 8px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#5A6660;">
                 Recent inspections
               </p>
-              <p style="margin:0 0 20px;font-family:'Courier New',monospace;font-size:13px;line-height:1.65;color:#1A2620;white-space:pre-line;">{recentEventsText}</p>
-
-              <!-- Peer rank -->
-              <p style="margin:0 0 8px;font-family:'Courier New',monospace;font-size:10px;letter-spacing:0.14em;text-transform:uppercase;color:#5A6660;">
-                How it compares
-              </p>
-              <p style="margin:0 0 24px;font-size:15px;line-height:1.5;color:#2E3A33;">
-                {severityRankLine}
-              </p>
+              <p style="margin:0 0 24px;font-family:'Courier New',monospace;font-size:13px;line-height:1.65;color:#1A2620;white-space:pre-line;">{recentEventsText}</p>
 
               <!-- What we watch -->
               <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-bottom:28px;background-color:#D6E4DF;">
