@@ -482,13 +482,19 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   source max=2026-11-03 unchanged; CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (need DB
 #   or manual; last full source refresh was Sunday GHA <24h ago). Automation env has no DATABASE_URL;
 #   workflow_dispatch blocked (HTTP 403) — no ingest triggered this run.
+# Sunday GHA 47674304757 (2026-12-06): OR +10173 max=2026-11-24; MN +43 max=2026-11-23; UT/IL/MO/TX +0;
+#   AZ/WA/PA ingest jobs timed out (full delta not confirmed).
+# Cron probe 2026-12-07T23:02 UTC: OR source max=2026-11-24 (0 rows after 11/24 — matches GHA
+#   47674304757); MN resolved max=2026-11-23 (0 rows after 11/23); MN insertDate max=2026-12-06
+#   (+3 events, all future resolvedDate — posting metadata only); WA/AZ/PA need GHA retry after
+#   Sunday timeouts; CA Mac-only; TX/MO/CO manual/FOIA; production API 429 from cloud (no CI token).
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 10),  # GHA 45039897772
+    "OR": date(2026, 11, 24),  # GHA 47674304757
     "WA": date(2026, 12, 1),  # known data-quality outlier in source
-    "MN": date(2026, 11, 3),  # GHA 45039897772
+    "MN": date(2026, 11, 23),  # GHA 47674304757
     "UT": date(2026, 10, 26),  # GHA 45039897772
     "IL": date(2026, 5, 6),
     "PA": date(2026, 11, 2),  # GHA 45039897772
@@ -497,7 +503,7 @@ LAST_INGEST_BASELINES: dict[str, date] = {
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 11, 21)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 6)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
