@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 import { REVIEW_COOKIE, reviewCookieMatches, reviewPasswordConfigured } from "@/lib/wa-review/password";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,9 @@ export default async function WaReviewGate({
         <p className="mx-auto max-w-lg text-[16px] leading-relaxed">
           This review is closed until WA_REVIEW_PASSWORD is set on the server.
         </p>
+        <p className="mx-auto mt-8 max-w-lg text-[12px] leading-relaxed text-ink-4">
+          {REPORT_DISCLAIMER}
+        </p>
       </main>
     );
   }
@@ -36,6 +40,9 @@ export default async function WaReviewGate({
       style={{ background: "var(--color-paper)", color: "var(--color-ink)" }}
     >
       {children}
+      <p className="mx-auto max-w-3xl px-6 pb-10 text-[12px] leading-relaxed text-ink-4">
+        {REPORT_DISCLAIMER}
+      </p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 
 export const metadata: Metadata = {
   title: "StarlynnCare — Coming Soon",
@@ -82,6 +83,9 @@ export default async function UnlockPage({ searchParams }: Props) {
           style={{ color: "var(--color-ink-4)" }}
         >
           California memory care · inspection data
+        </p>
+        <p className="mt-4 text-center text-[12px] leading-relaxed text-ink-4">
+          {REPORT_DISCLAIMER}
         </p>
       </div>
     </div>

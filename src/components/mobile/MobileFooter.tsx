@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 
 /** Compact inky footer for mobile shell (brief §3 `.m-foot`). */
 export function MobileFooter({ lastRefreshed }: { lastRefreshed: string | null }) {
@@ -25,6 +26,7 @@ export function MobileFooter({ lastRefreshed }: { lastRefreshed: string | null }
         <Link href="mailto:hello@starlynncare.com">Contact</Link>
         <Link href="/data">Data &amp; API</Link>
       </nav>
+      <p className="disclaimer">{REPORT_DISCLAIMER}</p>
       <div className="meta">
         © {year} StarlynnCare, PBC · Data refreshed {refresh} · CDSS · CMS Care Compare
       </div>

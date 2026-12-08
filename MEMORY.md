@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-08 — Every page and email carries the same short report disclaimer
+
+**Decided:** The footer sentence is "These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record." It lives in `src/lib/legal/reportDisclaimer.ts` and is rendered by the site footer, the mobile footer, and the pages that do not use those footers (sign-in, the preview gate, admin, and the Washington review tool). The same sentence is the last block of every MJML template.
+
+**Rejected:** A longer warranty paragraph in the footer. The terms already disclaim accuracy, and the methodology page already says the records are not medical or placement advice. Repeating that legal text on every page would bury the point.
+
+**Source:** Blake, December 8 2026. The existing footer line "Each listing uses state inspection records" stays. It is a source claim, not this disclaimer.
+
+---
+
 ## 2026-12-06 — The live Loops templates now match the new emails
 
 **Decided:** The published records template is titled "What the state wrote," with the notes under "Visits and citations." Its subject is `What the state wrote for {facilityName}`. The published watch welcome no longer has a comparison block. Its subject stays `You're watching {facilityName}`. Both keep the same Loops template ids the site already uses.
