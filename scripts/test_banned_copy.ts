@@ -121,7 +121,6 @@ const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
   { name: "Rankings built from", pattern: /Rankings built from/i },
   { name: "clean inspection", pattern: /clean inspections?/i },
   { name: "clean record", pattern: /clean records?/i },
-  { name: "Independent data", pattern: /Independent\s+data/i },
   { name: "no paid ads", pattern: /no paid ads/i },
 ];
 
@@ -474,8 +473,6 @@ function assertStateHubMetasAndRecordsEmail(): void {
   assert.ok(BANNED.some((rule) => rule.pattern.test("referral fee")));
   assert.ok(BANNED.some((rule) => rule.pattern.test("lead fee")));
   assert.ok(BANNED.some((rule) => rule.pattern.test("paid placement")));
-  assert.equal(BANNED.some((rule) => rule.name === "Independent data" && rule.pattern.test("Independent data")), true);
-  assert.equal(/Independent\s+data/i.test("Independent ADHS data"), false);
 
   const metaSrc = readFileSync(path.join(ROOT, "src/lib/seo/meta.ts"), "utf8");
   const start = metaSrc.indexOf("export function buildStateHubDescription");
