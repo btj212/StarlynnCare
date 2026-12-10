@@ -6,19 +6,19 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
-## 2026-12-10 — The three leftover Independent claims come off
+## 2026-12-10 — Keep "independent"; only the commission wording comes off
 
-**Decided:** The city facilities meta says "{regulator} inspection records." The mobile footer no longer says "Independent care facility publisher." The facility snippet says "Public-record review on StarlynnCare." `records-email-loops.zip` is rebuilt from `records-email.mjml`, disclaimer included, and a test fails if any `*-loops.zip` differs from its mjml.
+**Decided:** Blake said "why wouldn't we say independent? i think leave independent as is". The city facilities meta, the mobile footer, and the facility snippet keep the Independent wording that is on main. Arizona, Washington, Pennsylvania, and the default state-hub descriptions end with "Independent {regulator} data." Colorado never had that sentence. Only ", no commissions" stays removed. The records email source line stays "Sources: state licensing portals and verified public records." The refreshed date stays out of the meta.
 
-**Rejected:** Leaving those three sentences for another pass. Editing the tour and contract-ack zips. On this branch they already match their mjml and do not carry the commission sentence.
+**Rejected:** Taking "independent" off because a reviewer asked for it. Putting ", no commissions" or "refreshed {date}" back. The refreshed value is the newest facility row's updated_at, not a date on the state's record.
 
-**Source:** Review of pull request 313, December 10 2026.
+**Source:** Blake, December 10 2026.
 
 ---
 
 ## 2026-12-10 — State hub metas and the records email drop the commission line
 
-**Decided:** State-hub meta descriptions no longer say "Independent {regulator} data, no commissions." The records email source line is "Sources: state licensing portals and verified public records." Those metas do not append "refreshed {date}". `stats.lastRefreshed` is the newest publishable facility row's `updated_at`, not a date on the state's record. Home counts and "severe deficiencies" use `pluralize`, including 1. `records-email-loops.zip` and the live Loops template were not republished.
+**Decided:** State-hub meta descriptions no longer say ", no commissions." The records email source line is "Sources: state licensing portals and verified public records." Those metas do not append "refreshed {date}". `stats.lastRefreshed` is the newest publishable facility row's `updated_at`, not a date on the state's record. Home counts and "severe deficiencies" use `pluralize`, including 1. `records-email-loops.zip` and the live Loops template were not republished.
 
 **Rejected:** Treating `facilities.updated_at` as the state's data date. Editing the Loops zip in the same change. Removing other "Independent" lines that are a different sentence; those stay until there is a ruling.
 

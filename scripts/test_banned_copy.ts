@@ -122,12 +122,6 @@ const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
   { name: "clean inspection", pattern: /clean inspections?/i },
   { name: "clean record", pattern: /clean records?/i },
   { name: "Independent data", pattern: /Independent\s+data/i },
-  { name: "Independent regulator data", pattern: /Independent\s+[A-Za-z0-9.&-]+\s+data\b/i },
-  {
-    name: "Independent publisher or data claim",
-    pattern: /\bindependent\s+(\w+\s+)?(data|inspection records|public-record)\b/i,
-  },
-  { name: "independent care facility publisher", pattern: /independent care facility publisher/i },
   { name: "no paid ads", pattern: /no paid ads/i },
 ];
 
@@ -315,34 +309,7 @@ for (const [index, entry] of ALLOWLIST.entries()) {
   assert.ok(usedAllow.has(index), `allowlist entry is unused: ${entry.file} (${entry.why})`);
 }
 
-// "Independent" is banned when it claims the publisher or the data set.
-// Ordinary uses (verify, directories, living, a program name) stay allowed.
-const INDEPENDENT_CLAIM = /\bindependent\s+(\w+\s+)?(data|inspection records|public-record)\b/i;
-const INDEPENDENT_PUBLISHER = /independent care facility publisher/i;
-for (const phrase of [
-  "Independent data",
-  "Independent CDSS data",
-  "Independent inspection records",
-  "Independent public-record review on StarlynnCare.",
-  "independent care facility publisher",
-]) {
-  assert.ok(INDEPENDENT_CLAIM.test(phrase) || INDEPENDENT_PUBLISHER.test(phrase), phrase);
-}
-for (const phrase of [
-  "A family can independently verify the license.",
-  "two independent directories",
-  "independent living",
-  "Living Independently for Elders",
-  "incidents independent of facility quality",
-  "The two are independent.",
-]) {
-  assert.equal(INDEPENDENT_CLAIM.test(phrase), false, phrase);
-  assert.equal(INDEPENDENT_PUBLISHER.test(phrase), false, phrase);
-}
-const blankedRecords = renderedCopy("const s = `Independent ${reg} inspection records.`;", false);
-assert.match(blankedRecords, INDEPENDENT_CLAIM);
-assert.ok(BANNED.some((rule) => rule.pattern.source === INDEPENDENT_CLAIM.source));
-assert.ok(BANNED.some((rule) => rule.pattern.source === INDEPENDENT_PUBLISHER.source));
+assertStateHubMetasAndRecordsEmail();
 
 assert.deepEqual(hits, [], hits.join("\n"));
 
@@ -493,30 +460,31 @@ function assertRatingsPageHasNoCommissionClaim(): void {
 assertRatingsPageHasNoCommissionClaim();
 
 // A count of 1 has to read as one home and one deficiency. The commission
-// and "Independent data" clauses stay out of every state branch and the
-// records email. The hub date is a facility-row timestamp, so it stays out.
+// clause stays out of every state branch and the records email. The hub
+// date is a facility-row timestamp, so it stays out. "Independent {regulator} data." stays.
 function assertStateHubMetasAndRecordsEmail(): void {
   assert.equal(
     ALLOWLIST.some((entry) => entry.includes === "no commissions" || entry.why.includes("separate PR")),
     false,
   );
   const blanked = renderedCopy("const s = `Independent ${reg} data, no commissions`;", false);
-  assert.match(blanked, /Independent\s+data/);
   assert.match(blanked, /no commissions/);
-  assert.ok(BANNED.some((rule) => rule.pattern.test("Independent data")));
-  assert.ok(BANNED.some((rule) => rule.pattern.test("Independent ADHS data")));
   assert.ok(BANNED.some((rule) => rule.pattern.test("no commissions")));
   assert.ok(BANNED.some((rule) => rule.pattern.test("referral commissions")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("referral fee")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("lead fee")));
   assert.ok(BANNED.some((rule) => rule.pattern.test("paid placement")));
+  assert.equal(BANNED.some((rule) => rule.name === "Independent data" && rule.pattern.test("Independent data")), true);
+  assert.equal(/Independent\s+data/i.test("Independent ADHS data"), false);
 
   const metaSrc = readFileSync(path.join(ROOT, "src/lib/seo/meta.ts"), "utf8");
   const start = metaSrc.indexOf("export function buildStateHubDescription");
   const next = metaSrc.indexOf("\nexport function ", start + 10);
   const fn = metaSrc.slice(start, next === -1 ? metaSrc.length : next);
-  assert.equal(/no commissions|Independent|refreshed/i.test(fn), false, fn);
+  assert.equal(/no commissions|refreshed/i.test(fn), false, fn);
 
   const claim =
-    /no commissions|Independent\s+data|Independent\s+[A-Za-z0-9.&-]+\s+data\b|no referral commissions or paid placement|referral commissions|paid placement/i;
+    /no commissions|no referral commissions or paid placement|referral commissions|paid placement/i;
 
   function hub(code: string, name: string, homes: number, severe: number): string {
     const text = buildStateHubDescription({
@@ -541,27 +509,27 @@ function assertStateHubMetasAndRecordsEmail(): void {
 
   assert.equal(
     hub("AZ", "Arizona", 1, 1),
-    "1 Directed Care licensed home across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 1 severe deficiency in the last 24 months (ADHS).",
+    "1 Directed Care licensed home across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 1 severe deficiency in the last 24 months (ADHS). Independent ADHS data.",
   );
   assert.equal(
     hub("AZ", "Arizona", 2, 3),
-    "2 Directed Care licensed homes across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 3 severe deficiencies in the last 24 months (ADHS).",
+    "2 Directed Care licensed homes across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 3 severe deficiencies in the last 24 months (ADHS). Independent ADHS data.",
   );
   assert.equal(
     hub("WA", "Washington", 1, 1),
-    "1 Washington assisted living and adult family home that serves people with dementia. 1 severe deficiency in the last 24 months (DSHS).",
+    "1 Washington assisted living and adult family home that serves people with dementia. 1 severe deficiency in the last 24 months (DSHS). Independent DSHS data.",
   );
   assert.equal(
     hub("WA", "Washington", 4, 2),
-    "4 Washington assisted living and adult family homes that serve people with dementia. 2 severe deficiencies in the last 24 months (DSHS).",
+    "4 Washington assisted living and adult family homes that serve people with dementia. 2 severe deficiencies in the last 24 months (DSHS). Independent DSHS data.",
   );
   assert.equal(
     hub("PA", "Pennsylvania", 1, 9),
-    "Pennsylvania personal care home license search and inspection records. 1 licensed PCH and ALR home on file. Official lookup is the DHS provider directory; we publish the inspection record.",
+    "Pennsylvania personal care home license search and inspection records. 1 licensed PCH and ALR home on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
   );
   assert.equal(
     hub("PA", "Pennsylvania", 8, 0),
-    "Pennsylvania personal care home license search and inspection records. 8 licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record.",
+    "Pennsylvania personal care home license search and inspection records. 8 licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
   );
   assert.equal(
     hub("CO", "Colorado", 1, 1),
@@ -577,8 +545,8 @@ function assertStateHubMetasAndRecordsEmail(): void {
     const reg = REGULATOR_ABBR[state.code] ?? "state";
     const one = hub(state.code, state.name, 1, 1);
     const many = hub(state.code, state.name, 5, 0);
-    assert.equal(one, `1 licensed care home across ${state.name}. 1 severe deficiency in the last 24 months (${reg}).`);
-    assert.equal(many, `5 licensed care homes across ${state.name}. 0 severe deficiencies in the last 24 months (${reg}).`);
+    assert.equal(one, `1 licensed care home across ${state.name}. 1 severe deficiency in the last 24 months (${reg}). Independent ${reg} data.`);
+    assert.equal(many, `5 licensed care homes across ${state.name}. 0 severe deficiencies in the last 24 months (${reg}). Independent ${reg} data.`);
     assert.equal(/0 citations|no citations/i.test(`${one} ${many}`), false, state.code);
   }
 
@@ -601,8 +569,6 @@ function assertStateHubMetasAndRecordsEmail(): void {
   );
   assert.equal(claim.test(records), false);
 }
-
-assertStateHubMetasAndRecordsEmail();
 
 assertPennHighlandsHtml()
   .then(() => assertFacilitySizeHtml())

@@ -12,7 +12,7 @@ export function MobileFooter({ lastRefreshed }: { lastRefreshed: string | null }
         Starlynn<span style={{ color: "#C6DAD3" }}>Care</span>
       </div>
       <p className="stmt">
-        We read licensed care homes against the
+        Independent care facility publisher. We read licensed care homes against the
         state&apos;s own public inspection record.
       </p>
       <nav className="links" aria-label="Footer links">

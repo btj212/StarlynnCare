@@ -400,20 +400,21 @@ export function buildStateHubDescription(input: {
   const { stateCode, stateName, regulatorAbbr, facilityCount, severeCount } = input;
   if (facilityCount <= 0) return null;
   const severe = `${pluralize(severeCount, "severe deficiency", "severe deficiencies")} in the last 24 months (${regulatorAbbr}).`;
+  const independent = ` Independent ${regulatorAbbr} data.`;
   if (stateCode === "CO") {
     return `${pluralize(facilityCount, "licensed home")} across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`;
   }
   if (stateCode === "AZ") {
-    return `${pluralize(facilityCount, "Directed Care licensed home")} across ${stateName} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severe}`;
+    return `${pluralize(facilityCount, "Directed Care licensed home")} across ${stateName} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severe}${independent}`;
   }
   if (stateCode === "WA") {
     const verb = facilityCount === 1 ? "serves" : "serve";
-    return `${pluralize(facilityCount, "Washington assisted living and adult family home")} that ${verb} people with dementia. ${severe}`;
+    return `${pluralize(facilityCount, "Washington assisted living and adult family home")} that ${verb} people with dementia. ${severe}${independent}`;
   }
   if (stateCode === "PA") {
-    return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.`;
+    return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
   }
-  return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${severe}`;
+  return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${severe}${independent}`;
 }
 
 /**
@@ -649,7 +650,7 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
     return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.`;
   }
 
-  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}. Public-record review on StarlynnCare.`;
+  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}. Independent public-record review on StarlynnCare.`;
 }
 
 function wordCount(text: string): number {

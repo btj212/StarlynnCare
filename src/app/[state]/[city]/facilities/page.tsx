@@ -89,7 +89,7 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const noun = careSettingCopy(region.state.code).hubNoun;
   const titledNoun = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`;
   const desc = clipMetaDescription(
-    `Browse ${noun} in ${region.name}, ${region.state.name}. Search by name and filter by size. ${reg} inspection records.`,
+    `Browse ${noun} in ${region.name}, ${region.state.name}. Search by name and filter by size. Independent ${reg} inspection records.`,
   );
   const title = `${titledNoun} in ${region.name}, ${region.state.code}`;
 
