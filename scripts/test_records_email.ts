@@ -9,7 +9,7 @@
  * Run: npm run test:records-email
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import {
   EMAIL_PEER_COMPARISON_LINE,
   RECORDS_SINCE,
@@ -325,5 +325,16 @@ assert.equal(welcomeTemplate.includes("severityRankLine"), false);
 assert.equal(welcomeDigest.includes("facility_snapshot"), false);
 assert.equal(welcomeDigest.includes("weightedCitationsPerBedPhrase"), false);
 assert.equal(offer.includes("translated and emailed"), false);
+
+// Every sent template carries the same footer line. A family who only
+// opens the email still sees that the report was assembled automatically
+// and that the state record is the source to check.
+const disclaimer =
+  "These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record.";
+for (const file of readdirSync("src/lib/email/templates")) {
+  if (!file.endsWith(".mjml")) continue;
+  const body = readFileSync(`src/lib/email/templates/${file}`, "utf8");
+  assert.ok(body.includes(disclaimer), `${file} is missing the report disclaimer`);
+}
 
 console.log("records email checks passed");

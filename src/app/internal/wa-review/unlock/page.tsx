@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { unlockReview } from "@/app/internal/wa-review/actions";
 import { reviewPasswordConfigured } from "@/lib/wa-review/password";
@@ -24,13 +25,16 @@ export default async function WaReviewUnlockPage({ searchParams }: Props) {
         <p className="mx-auto max-w-lg text-[16px] leading-relaxed">
           This review is closed until WA_REVIEW_PASSWORD is set on the server.
         </p>
+        <p className="mx-auto mt-8 max-w-lg text-[12px] leading-relaxed text-ink-4">
+          {REPORT_DISCLAIMER}
+        </p>
       </main>
     );
   }
 
   return (
     <main
-      className="flex min-h-screen items-center justify-center px-6"
+      className="flex min-h-screen flex-col items-center justify-center gap-8 px-6"
       style={{ background: "var(--color-paper)" }}
     >
       <form
@@ -72,6 +76,9 @@ export default async function WaReviewUnlockPage({ searchParams }: Props) {
           Continue
         </button>
       </form>
+      <p className="max-w-[42ch] text-center text-[12px] leading-relaxed text-ink-4">
+        {REPORT_DISCLAIMER}
+      </p>
     </main>
   );
 }

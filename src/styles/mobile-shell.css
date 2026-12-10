@@ -553,6 +553,13 @@ h3.m-fc-name { margin-top: 0; }
   margin-bottom: 18px;
 }
 .m-foot .links a { color: var(--paper); text-decoration: none; padding: 4px 0; opacity: 0.85; }
+.m-foot .disclaimer {
+  margin: 0 0 14px;
+  max-width: 68ch;
+  font-size: 12px;
+  line-height: 1.5;
+  color: #B7C2BE;
+}
 .m-foot .meta {
   font-family: var(--font-mono), ui-monospace, monospace;
   font-size: 9.5px; color: rgba(255,255,255,0.4);

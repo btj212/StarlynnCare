@@ -12,7 +12,17 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Rejected:** Treating `facilities.updated_at` as the state's data date. Editing the Loops zip in the same change. Removing other "Independent" lines that are a different sentence; those stay until there is a ruling.
 
-**Source:** Copy pass on the state hub and records email, December 10 2026. Open pull request 310 also edits `records-email.mjml` and the zip, adding a disclaimer after the footer. This change does not touch that section.
+**Source:** Copy pass on the state hub and records email, December 10 2026. Pull request 310 merged while this branch was open. Its disclaimer stays at the end of the records email. This change does not rewrite that sentence.
+
+---
+
+## 2026-12-08 — Every page and email carries the same short report disclaimer
+
+**Decided:** The footer sentence is "These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record." It lives in `src/lib/legal/reportDisclaimer.ts` and is rendered by the site footer, the mobile footer, and the pages that do not use those footers (sign-in, the preview gate, admin, and the Washington review tool). The same sentence is the last block of every MJML template.
+
+**Rejected:** A longer warranty paragraph in the footer. The terms already disclaim accuracy, and the methodology page already says the records are not medical or placement advice. Repeating that legal text on every page would bury the point.
+
+**Source:** Blake, December 8 2026. The existing footer line "Each listing uses state inspection records" stays. It is a source claim, not this disclaimer.
 
 ---
 
