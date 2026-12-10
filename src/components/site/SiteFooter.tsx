@@ -53,7 +53,7 @@ export async function SiteFooter() {
               </span>
             </div>
             <p className="mb-3 max-w-[36ch] text-[13.5px] leading-relaxed text-[#9DB6AF]">
-              A publisher of state inspection records. {footerCareHomesSentence(COVERED_STATES.map((s) => s.name))}
+              An independent civic-data publisher. {footerCareHomesSentence(COVERED_STATES.map((s) => s.name))}
             </p>
             <p
               id="no-paid-placement"

@@ -160,7 +160,7 @@ export async function buildLlmsFullTxtBody(
 
 ## About StarlynnCare
 
-StarlynnCare publishes state inspection records and citations for licensed dementia care facilities ${isHiddenState("TX") ? "across California, Oregon, Washington, and Minnesota." : "across five U.S. states: California, Oregon, Washington, Minnesota, and Texas."} Family reviews appear on a profile when we have them.
+StarlynnCare is an independent memory care directory that publishes state inspection records and citations for licensed dementia care facilities ${isHiddenState("TX") ? "across California, Oregon, Washington, and Minnesota." : "across five U.S. states: California, Oregon, Washington, Minnesota, and Texas."} Family reviews appear on a profile when we have them.
 
 **Governance:** ${GOVERNANCE_24_WORDS}
 

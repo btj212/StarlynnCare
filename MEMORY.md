@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-10 — Bring back the independent wording that describes StarlynnCare
+
+**Decided:** Blake picked "Bring back the independent wording that describes StarlynnCare, like the footer, terms page and Editorial Independence labels." The footer says "An independent civic-data publisher." Terms say "an independent editorial publisher." The home description says "Public regulator data, independent family resource." The methodology, mobile trust bar, and governance bar use the Editorial Independence label again. The full llms file says StarlynnCare is "an independent memory care directory." The organization schema adds "Independent of operators." The state facilities metas for Arizona, Washington, and the default states end with "Independent {regulator} data."
+
+**Rejected:** Bringing back commission, paid-placement, lead-fee, referral-fee, reader-membership, "funded by," or "verified" claims. Changing "Each listing uses state inspection records." Restoring the deleted stat bar, the city-intro "independent signal" lines, or the "for independent verification" FAQ lines.
+
+**Source:** Blake, December 10 2026.
+
+---
+
 ## 2026-12-10 — Keep "independent"; only the commission wording comes off
 
 **Decided:** Blake said "why wouldn't we say independent? i think leave independent as is". The city facilities meta, the mobile footer, and the facility snippet keep the Independent wording that is on main. Arizona, Washington, Pennsylvania, and the default state-hub descriptions end with "Independent {regulator} data." Colorado never had that sentence. Only ", no commissions" stays removed. The records email source line stays "Sources: state licensing portals and verified public records." The refreshed date stays out of the meta.

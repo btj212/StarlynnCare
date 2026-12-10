@@ -11,7 +11,7 @@ import { buildBreadcrumbList, buildItemListSchema, buildStateHubCollectionPage, 
 import { stateFromSlug } from "@/lib/states";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { FacilityListClient, type ListFacility } from "@/components/facility/FacilityListClient";
-import { clipMetaDescription } from "@/lib/seo/meta";
+import { clipMetaDescription, REGULATOR_ABBR } from "@/lib/seo/meta";
 import type { CareCategory } from "@/lib/types";
 import { contentAliasFields } from "@/lib/facility/aliases";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
@@ -41,6 +41,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   if (!state) return { title: "State not found | StarlynnCare" };
 
   const canonical = canonicalFor(`/${state.slug}/facilities`);
+  const reg = REGULATOR_ABBR[state.code] ?? "state";
   const title =
     state.code === "AZ"
       ? `All Directed Care homes in ${state.name} | StarlynnCare`
@@ -49,10 +50,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         : `All licensed care homes in ${state.name} | StarlynnCare`;
   const desc = clipMetaDescription(
     state.code === "AZ"
-      ? `Browse Directed Care licensed homes in ${state.name}. Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816).`
+      ? `Browse Directed Care licensed homes in ${state.name}. Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). Independent ${reg} data.`
       : state.code === "WA"
-        ? `Browse Washington assisted living and adult family homes that serve people with dementia.`
-        : `Browse licensed care homes in ${state.name} — searchable and filtered by size, citation history, and care type.`,
+        ? `Browse Washington assisted living and adult family homes that serve people with dementia. Independent ${reg} data.`
+        : `Browse licensed care homes in ${state.name} — searchable and filtered by size, citation history, and care type. Independent ${reg} data.`,
   );
 
   const browse = await loadStateFacilitiesBrowse(state.code);
