@@ -30,6 +30,7 @@ TEMPLATES = {
 <Button href="{data.areaUrl}" align="left">Review the public records</Button>
 <Divider />
 <Paragraph fontSize="12" textColor="#69756f">We send updates only after every configured source completes successfully. <Link href="{data.unsubscribeUrl}">Stop watching this area</Link>.</Paragraph>
+<Paragraph fontSize="11" textColor="#8A938C">These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record.</Paragraph>
 """.strip(),
     },
     "State Watch · Facility update": {
@@ -47,6 +48,7 @@ TEMPLATES = {
 <Button href="{data.facilityUrl}" align="left">Review this facility</Button>
 <Divider />
 <Paragraph fontSize="12" textColor="#69756f">This alert reflects a completed regulator-source scan. <Link href="{data.unsubscribeUrl}">Stop watching this facility</Link>.</Paragraph>
+<Paragraph fontSize="11" textColor="#8A938C">These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record.</Paragraph>
 """.strip(),
     },
 }

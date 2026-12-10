@@ -35,5 +35,12 @@
         </mj-column>
       </mj-section>
     </mj-wrapper>
+      <mj-section padding="0 28px 28px">
+      <mj-column>
+        <mj-text font-size="11px" line-height="1.5" color="#8A938C" font-family="Georgia, 'Times New Roman', serif">
+          These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record.
+        </mj-text>
+      </mj-column>
+    </mj-section>
   </mj-body>
 </mjml>

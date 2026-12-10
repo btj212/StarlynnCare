@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
 import { COVERED_STATES, footerCareHomesSentence } from "@/lib/states";
 
@@ -113,7 +114,10 @@ export async function SiteFooter() {
           </div>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/10 pt-6 text-[13.5px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
+        <p className="mb-6 max-w-[68ch] border-t border-white/10 pt-6 text-[12px] leading-relaxed text-[#B7C2BE]">
+          {REPORT_DISCLAIMER}
+        </p>
+        <div className="flex flex-col gap-2 text-[13.5px] sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-3">
           <span>© {year} StarlynnCare, PBC · A California Public Benefit Corporation</span>
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/terms" className="transition-colors hover:text-white">Terms of Use</Link>

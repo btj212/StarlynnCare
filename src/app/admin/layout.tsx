@@ -1,6 +1,7 @@
 import { ClerkProvider, UserButton } from "@clerk/nextjs";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 
 // Audit L5 — belt-and-suspenders: middleware redirects unauthenticated
 // users, and robots.txt disallows /admin, but emit a noindex header in
@@ -79,6 +80,9 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         </div>
       </header>
       <main className="mx-auto max-w-5xl px-6 py-10">{children}</main>
+      <p className="mx-auto max-w-5xl px-6 pb-8 text-[12px] leading-relaxed text-ink-4">
+        {REPORT_DISCLAIMER}
+      </p>
     </div>
     </ClerkProvider>
   );
