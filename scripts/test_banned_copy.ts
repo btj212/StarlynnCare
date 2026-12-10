@@ -123,6 +123,11 @@ const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
   { name: "clean record", pattern: /clean records?/i },
   { name: "Independent data", pattern: /Independent\s+data/i },
   { name: "Independent regulator data", pattern: /Independent\s+[A-Za-z0-9.&-]+\s+data\b/i },
+  {
+    name: "Independent publisher or data claim",
+    pattern: /\bindependent\s+(\w+\s+)?(data|inspection records|public-record)\b/i,
+  },
+  { name: "independent care facility publisher", pattern: /independent care facility publisher/i },
   { name: "no paid ads", pattern: /no paid ads/i },
 ];
 
@@ -309,6 +314,35 @@ for (const [index, entry] of ALLOWLIST.entries()) {
   assert.ok(entry.why.trim().length > 0, `allowlist entry ${index} needs a one-line reason`);
   assert.ok(usedAllow.has(index), `allowlist entry is unused: ${entry.file} (${entry.why})`);
 }
+
+// "Independent" is banned when it claims the publisher or the data set.
+// Ordinary uses (verify, directories, living, a program name) stay allowed.
+const INDEPENDENT_CLAIM = /\bindependent\s+(\w+\s+)?(data|inspection records|public-record)\b/i;
+const INDEPENDENT_PUBLISHER = /independent care facility publisher/i;
+for (const phrase of [
+  "Independent data",
+  "Independent CDSS data",
+  "Independent inspection records",
+  "Independent public-record review on StarlynnCare.",
+  "independent care facility publisher",
+]) {
+  assert.ok(INDEPENDENT_CLAIM.test(phrase) || INDEPENDENT_PUBLISHER.test(phrase), phrase);
+}
+for (const phrase of [
+  "A family can independently verify the license.",
+  "two independent directories",
+  "independent living",
+  "Living Independently for Elders",
+  "incidents independent of facility quality",
+  "The two are independent.",
+]) {
+  assert.equal(INDEPENDENT_CLAIM.test(phrase), false, phrase);
+  assert.equal(INDEPENDENT_PUBLISHER.test(phrase), false, phrase);
+}
+const blankedRecords = renderedCopy("const s = `Independent ${reg} inspection records.`;", false);
+assert.match(blankedRecords, INDEPENDENT_CLAIM);
+assert.ok(BANNED.some((rule) => rule.pattern.source === INDEPENDENT_CLAIM.source));
+assert.ok(BANNED.some((rule) => rule.pattern.source === INDEPENDENT_PUBLISHER.source));
 
 assert.deepEqual(hits, [], hits.join("\n"));
 

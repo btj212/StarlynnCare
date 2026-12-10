@@ -649,7 +649,7 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
     return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.`;
   }
 
-  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}. Independent public-record review on StarlynnCare.`;
+  return `${citeFrag}${inspFrag ? ` · ${inspFrag}` : ""}. Public-record review on StarlynnCare.`;
 }
 
 function wordCount(text: string): number {
