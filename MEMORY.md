@@ -6,6 +6,76 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-08 — Every page and email carries the same short report disclaimer
+
+**Decided:** The footer sentence is "These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record." It lives in `src/lib/legal/reportDisclaimer.ts` and is rendered by the site footer, the mobile footer, and the pages that do not use those footers (sign-in, the preview gate, admin, and the Washington review tool). The same sentence is the last block of every MJML template.
+
+**Rejected:** A longer warranty paragraph in the footer. The terms already disclaim accuracy, and the methodology page already says the records are not medical or placement advice. Repeating that legal text on every page would bury the point.
+
+**Source:** Blake, December 8 2026. The existing footer line "Each listing uses state inspection records" stays. It is a source claim, not this disclaimer.
+
+---
+
+## 2026-12-06 — The live Loops templates now match the new emails
+
+**Decided:** The published records template is titled "What the state wrote," with the notes under "Visits and citations." Its subject is `What the state wrote for {facilityName}`. The published watch welcome no longer has a comparison block. Its subject stays `You're watching {facilityName}`. Both keep the same Loops template ids the site already uses.
+
+**Rejected:** Sending the new notes through the old template, which still said the citations had been translated and still had an empty "How it compares" heading.
+
+**Source:** Published in Loops on December 6 2026, on the existing Records Delivery and watch-welcome transactional emails. The site still sends the old short body until pull request #307 is deployed.
+
+---
+
+## 2026-12-06 — The records email heading is "What the state wrote"
+
+**Decided:** The records email title is "What the state wrote for {facility name}." The eyebrow is "Since 2021." The label above the notes is "Visits and citations." The watch confirmation does not get a replacement for "How it compares." That block is gone. "Recent inspections" stays the label on the short date list.
+
+**Rejected:** Leaving "Full Inspection Record" and "How it compares" as the headings. "Full" overclaims a file that stops at 2021 and, on a very long record, stops again so the message can be delivered. A comparison heading with the sentence removed is an empty section.
+
+**Source:** Blake, December 6 2026, on the records-email pull request. The Loops subject has to be set to `What the state wrote for {facilityName}` when `records-email-loops.zip` is published. The zip does not set the subject.
+
+---
+
+## 2026-12-06 — Inspection-record emails quote the state file and skip the comparison
+
+**Decided:** The records email lists every visit since January 1, 2021, with that state's tag, the section, and the inspector's words. When the file only has the cited rule, the email says so. It does not include the weighted-citations-per-bed comparison. That sentence is off every product email. The profile page still shows the comparison when its guard passes. A record longer than 80,000 characters stops at a finding boundary and says the rest is on the profile. The email does not call the notes a translation. The offer on the profile says the same thing.
+
+**Rejected:** Leaving the three-date list and the peer ratio in the records email. Writing a plain-language rewrite of each citation. Sending the whole file when it would be clipped in Gmail. Calling `facility_snapshot` while building the email.
+
+**Source:** Blake, December 6 2026, after the Britta Care records email. The published Loops template still has to be replaced with `records-email.mjml` and `watch-welcome.mjml` before the live message drops the old heading.
+
+---
+
+## 2026-12-05 — Bot protection challenges unknowns, and public pages skip the proxy
+
+**Decided:** This narrows the same-day country deny and removes the crawler user-agent bypass. Vercel Bot Protection is on, action challenge. AI crawlers and AI assistants stay allowed. Custom rules, in order: bypass only `/api/stripe/webhook`, `/api/revalidate-profiles`, and the header `x-starlynn-ci` (GitHub secret `FIREWALL_CI_TOKEN`); deny SemrushBot, MJ12bot, DotBot, DataForSeoBot, BLEXBot, PetalBot, Bytespider, YandexBot, and HeadlessChrome by name; challenge the Netherlands, Singapore, Germany, France, Brazil, Pakistan, Argentina, and Bangladesh; rate limit facility and inspections pages to 100 requests per IP per minute, excluding prefetch. `src/proxy.ts` matches only `/admin`, `/api/admin`, and `/sign-in`. A hidden state 404s from `src/app/[state]/layout.tsx`, and the Texas article files 404 from `src/app/texas/layout.tsx`. `robots.ts` allows the search and assistant agents and disallows the named low-value crawlers. AhrefsBot is left alone.
+
+**Rejected:** A user-agent allow list for Googlebot and the LLM crawlers. Anyone in a blocked country could send that name and skip the geo rule, and Vercel already checks real crawlers by IP. Denying those countries, which blocks families and VPN users while US-hosted scrapers pass. Leaving Clerk's proxy on every public page, including a CDN hit. Turning AI bots to deny. Blocking AhrefsBot.
+
+**Source:** Blake, December 5 2026, after the Ahrefs country chart. Google Search Console for November 5 through December 4 still showed almost no readers in those countries. `SITE_UNLOCK_PASSWORD` is not set on the Vercel project, so the preview password gate has no password to enforce. The gate code remains and runs on the paths the proxy matches.
+
+---
+
+## 2026-12-05 — The firewall blocks seven countries, not the rest of the world
+
+**Decided:** This narrows the same-day worldwide deny. The live rule denies only the Netherlands, Singapore, Germany, France, Brazil, Pakistan, and Argentina. The crawler bypass is unchanged: Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot pass from any country, and so do `/api/revalidate-profiles` and `/api/stripe/webhook`. India, Bangladesh, Canada, the United Kingdom, the Philippines, and US territories stay open.
+
+**Rejected:** Leaving the deny as "country is not the US," which blocked families abroad and territories for a few search clicks a month. Blocking India, which is a real audience for this directory and a small share of the chart. Turning on Vercel's AI-bot ruleset, which would close the LLM crawlers. A bots-only rule, which misses scrapers that look like a normal browser.
+
+**Source:** Ahrefs geography Blake sent December 5 2026: Netherlands 1,996 (21.2%), Singapore 1,893 (20.1%), United States 1,594 (16.9%), Germany 903 (9.6%), France 310 (3.3%), Bangladesh 267 (2.8%), Pakistan 246 (2.6%), India 179 (1.9%), Argentina 161 (1.7%), Brazil 154 (1.6%). Google Search Console for November 5 through December 4 had 536 US clicks and, for those countries, Netherlands 0, Singapore 0, Germany 1, France 1, Brazil 1, Pakistan 0, Argentina 0, India 1, Bangladesh 4.
+
+---
+
+## 2026-12-05 — City hubs stay a week, and visitors outside the US are blocked
+
+**Decided:** City hubs use `revalidate = 604800`. An ingest posts each touched home's city path to `POST /api/revalidate-profiles`, along with the profile and inspections paths. A failed `region_hub_stats` call logs and leaves that block off the page. It does not call `connection()`. The home list is already loaded, and a 500 was being requested again by crawlers. Sitemap routes stay `force-dynamic` so a deploy does not query every facility while it builds. Their `Cache-Control` is one day (`86400`), which is what the edge holds. Vercel functions stay in `iad1`. The project firewall denies requests whose country is not the US. It bypasses that deny for Googlebot, Google-Extended, Google-InspectionTool, Bingbot, GPTBot, ChatGPT-User, OAI-SearchBot, ClaudeBot, Claude-User, anthropic-ai, PerplexityBot, Perplexity-User, and CCBot, and for `POST /api/revalidate-profiles` and `/api/stripe/webhook`.
+
+**Rejected:** Caching a city page for six hours. Turning a stats timeout into a 500 so the page is not stored. Giving the sitemaps `revalidate = 86400`, which prerendered the full facility list into every deploy and failed a build that has no database. Blocking the named crawlers, which would close the site to search and to the LLM bots already named in `robots.ts`. Blocking Stripe webhooks or the rebuild route, which are called from outside the US.
+
+**Source:** Vercel usage for the cycle that opened November 27 2026. City-hub `region_hub_stats` timeouts were still in the production logs on the morning of December 5. Function regions in the earlier logs included Singapore, São Paulo, and Paris. Blake asked to stay open for LLMs and to block foreign traffic.
+
+---
+
 ## 2026-12-04 — The records and tour follow-up sends; Missouri, Colorado, and paid watch stay as they were
 
 **Decided:** A records or tour-pack request already opens a follow-up row. `scripts/send_decision_followups.py` sends that one note on the Sunday scan, after the data check, once `LOOPS_DECISION_FOLLOWUP_ID` is set. The note says how to read the public page. It is not a score. Missouri and Colorado notes say we will not email a later inspection. Texas notes are not sent. Ned is not a recipient. The $9 Facility Watch block stays off the page. Articles still wait for the review screen. Illinois summaries still quote the rule the file actually contains. The monthly digest still prints a draft and still refuses to send, because Sunday already emails each new inspection.
@@ -13,6 +83,78 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 **Rejected:** Turning on the Missouri or Colorado inspection checkbox without a live inspection feed. Inventing Illinois inspector narratives. Republishing a monthly copy of the Sunday alert. Putting the $9 block back after it produced no signups. Approving articles that have not passed review.
 
 **Source:** Owner ask, December 4 2026, to wire the signup follow-up. This narrows the October line that said no customer template is sent for a due follow-up. The October hold on monthly updates, the decision-course campaign beyond this one note, and Missouri and Colorado watches still stands. No database write from this change.
+
+---
+
+## 2026-12-04 — A missing snapshot is a normal cached page
+
+**Decided:** This reverses the same-day "cold miss returns 500" decision for the missing-snapshot case only. `profileSkipsStoredPage` is true only when `profile.degraded` (the facility or inspection read failed). A home with no `facility_snapshot_store` row renders the record without the comparison block, and that page is stored. The same rule is on `/[facility]/inspections`. The request path does not call `facility_snapshot()`. A real read failure still throws, or calls `connection()`, and is not stored. Facility profile and inspections `revalidate` is 7 days (`604800`). Changed homes are rebuilt by `POST /api/revalidate-profiles` (secret `REVALIDATE_SECRET`), which also expires that home's snapshot data-cache tag immediately. The per-instance snapshot map no longer answers from a fresh hit, so that expiry is what the re-render reads. It still returns the last good snapshot when the read fails. The refresh job bumps `computed_at` on every successful recompute and posts only the homes whose snapshot JSON changed. Ingest posts homes it touched (`facilities.updated_at`, or a new inspection or deficiency row). The nightly job fails and emails the operator when coverage of publishable homes is under 99%, or any publishable `computed_at` is older than 48 hours. Vercel functions are pinned to `iad1`. Peer medians stay in the snapshot JSON; a medians table waits until the nightly fill does not finish.
+
+**Rejected:** Removing the live RPC while still treating a missing snapshot as `connection()` — that 500s every home not yet in the store. Caching a null snapshot in `unstable_cache` for 24 hours, which would rebuild a 7-day page with no comparison after the row exists. Leaving functions in whichever region handled the request (logs showed iad1, sfo1, sin1, gru1, cle1, and cdg1) while Supabase is us-east-1.
+
+**This also overrides** the same-day note that said not to edit the `unstable_cache` arrow. That arrow was edited once so a missing row is not cached and does not open the 45-second cooldown. Next 16.2.6 keys the data cache from the arrow's source, so this deploy drops cached snapshots. The read is a primary key, so that flush is not a stampede of live RPCs. Do not edit the arrow again for a drive-by change. The "snapshots are stored at refresh time" note still holds, except the request path no longer falls back to the RPC.
+
+**Source:** Amendments to the snapshot plan, verified Dec 4 2026, 10:30 PM PT. Idle `facility_snapshot` timings that evening: Utah 46 ms, Pennsylvania nursing 63 ms, Oregon adult foster home 0.4 s, California 6-bed 0.9 s.
+
+---
+
+## 2026-12-04 — Facility snapshots are stored at refresh time
+
+**Decided:** Profile pages read `facility_snapshot_store.snapshot` first (migration 0092) and call the live `facility_snapshot` RPC only when no row exists. `scrapers/refresh_snapshot_cache.py` upserts the full JSON after each RPC, and still writes `composite_percentile`. Nightly and post-ingest workflows run that script, by state. Peer medians stay fixed between refreshes. That matches the grading-plan rule that a band moves only when a home's record changes.
+
+**Rejected:** Computing `facility_snapshot()` on every Next data-cache miss. Editing the `unstable_cache` callback in `readSnapshotFromNextCache` to change load behavior — Next 16.2.6 keys that cache from `cb.toString()`, so any edit empties every cached snapshot on the next deploy.
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening. Vercel logs after PR #302: 18 snapshot timeouts and cooldowns in 17 minutes. Migrations 0009 / 0024 / 0030 already named this swap when p95 > 400ms.
+
+---
+
+## 2026-12-04 — City-hub memory-care group follows the card tag when a chip is passed
+
+**Decided:** `listedInMemoryCareGroup` uses the card chip for every state when the caller passes `careChip` as a string or `null`. A chip puts the home in the group, except Washington `CONFIRMED_ACCEPTS_CHIP` and `DEMENTIA_CREDENTIAL_CHIP`, which stay out. Arizona still requires `Directed Care`. Callers that omit `careChip` keep the row-flag rule (`serves_memory_care` / disclosure / Texas Alzheimer), which `scripts/test_mc_cohorts.ts` relies on. California 50+ / 7–49 section headings say "Memory care · …" again because those sections are the tagged group.
+
+**Rejected:** Two tests on the same city page: intro count and section split on row flags, card tag on `listCareChip` / recorded basis. That made Orange, CA print "4 with memory care" while 19 first-screen cards carried the tag, and put tagged Citrus Hills in "Other licensed".
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening (Orange, CA).
+
+---
+
+## 2026-12-04 — Search snippets use the window citation count, not the last-citation clause
+
+**Decided:** `buildFacilityDescription` calls `citationRecordPhrase` without `olderCitation` / `lastCitationDate`. The snippet is the window count ("9 citations in the last 3 years") plus last inspected. The profile body still uses the "Last citation <date>" clause from `citationRecordPhrase`.
+
+**Rejected:** Reusing the profile-body phrase in the meta description, which printed "; Last citation Nov 12, 2025, last inspected November 12, 2025" with a capital mid-sentence.
+
+**Source:** Phase 1 round 2 live spot check, Dec 4 2026 evening (Mission Viejo Care Cottages 2; Cedar Court, Adams, MN).
+
+---
+
+## 2026-12-04 — Headlines still say memory care until Blake picks
+
+**Decided:** Round 2 does not change the homepage H1 ("Find memory care you can trust") or the seven state-hub titles ("{State} Memory Care Inspection Reports"). Body copy already does not claim every listed home offers memory care. Whether the search wedge stays memory care or the site is now elder care is Blake's call; change the headlines together when that lands.
+
+**Rejected:** Silently retitling hubs and the homepage in this round.
+
+**Source:** Phase 1 round 2 fix list, item 10.
+
+---
+
+## 2026-12-04 — A page with any unmeasured comparison layer prints no per-bed figure
+
+**Decided:** The per-bed severity figure stays off a facility page when `severity_measured === false` or `memory_care_severity_measured === false`, or when `facility.beds` is null. That covers the overall layer, the memory-care layer, the hero, the meta description, and JSON-LD. A Colorado assisted-living home can have a measured overall peer group and an unmeasured memory-care group on the same snapshot. Printing the overall figure next to "severity is not compared" on the memory-care group is the same unsupported number. Repeat share and Frequency stay. Missing flags still mean measured, which is the older snapshot rule.
+
+**Rejected:** Showing the overall per-bed figure when the memory-care layer on the same page is unmeasured. Editing migration 0091 to null `sev_raw` for null beds.
+
+**Source:** Live comparison-guard check on the Phase 1 preview, Dec 4 2026 (Brookdale Skyline ALR, Grace Pointe Greeley). Phase 1 fix list P0.1–2. No database write.
+
+---
+
+## 2026-12-04 — Snapshot cooldown sits inside the Next data cache; a cold ISR 500 stays
+
+**Decided:** The 45-second family cooldown for facility-profile reads stays. It is checked inside the `unstable_cache` callback for `facility_snapshot`, not before it. A Next data-cache hit still serves during a burst. A cache miss during the cooldown throws `database cooldown` and is not stored. Facility and city routes remain ISR-only (`revalidate = 21600`, empty `generateStaticParams`). A failed read still calls `connection()`, so a cold page with nothing cached returns HTTP 500. That is the later same-day decision ("Dynamic facility and city routes are ISR only"). It overrides the earlier same-day rejection of "Throwing so a first visit with no snapshot returns 500".
+
+**Rejected:** Dropping the family-level cooldown. Checking cooldown before `unstable_cache`, which skipped the shared 24-hour snapshot and turned a burst of crawler traffic into 500s on pages that already had a cached snapshot. Serving a 200 noindex notice on a cold ISR miss.
+
+**Source:** Live audit Dec 4 2026 (8 parallel requests, 44 of 193 profiles 500; Vercel `database cooldown served_stale=false` and `DYNAMIC_SERVER_USAGE`). Phase 1 fix list. No database write.
 
 ---
 
