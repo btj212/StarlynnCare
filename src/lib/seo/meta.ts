@@ -385,6 +385,38 @@ export function buildStateHubTitle(stateName: string, regulatorAbbr: string, sta
 }
 
 /**
+ * State-hub meta description when the state has at least one listed home.
+ * Returns null at a zero count so the page can use its static fallback.
+ * No "refreshed" date: the hub's lastRefreshed value is the newest facility
+ * row's updated_at, not a date on the state's record.
+ */
+export function buildStateHubDescription(input: {
+  stateCode: string;
+  stateName: string;
+  regulatorAbbr: string;
+  facilityCount: number;
+  severeCount: number;
+}): string | null {
+  const { stateCode, stateName, regulatorAbbr, facilityCount, severeCount } = input;
+  if (facilityCount <= 0) return null;
+  const severe = `${pluralize(severeCount, "severe deficiency", "severe deficiencies")} in the last 24 months (${regulatorAbbr}).`;
+  if (stateCode === "CO") {
+    return `${pluralize(facilityCount, "licensed home")} across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`;
+  }
+  if (stateCode === "AZ") {
+    return `${pluralize(facilityCount, "Directed Care licensed home")} across ${stateName} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severe}`;
+  }
+  if (stateCode === "WA") {
+    const verb = facilityCount === 1 ? "serves" : "serve";
+    return `${pluralize(facilityCount, "Washington assisted living and adult family home")} that ${verb} people with dementia. ${severe}`;
+  }
+  if (stateCode === "PA") {
+    return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.`;
+  }
+  return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${severe}`;
+}
+
+/**
  * Title of a home's full-report page. Must not look like the profile title
  * (name + city + citation hook) so name queries stay on the profile.
  */

@@ -17,6 +17,8 @@ import { prerender } from "react-dom/static";
 import PennHighlandsPage from "../src/app/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy/page";
 import FacilitySizePage from "../src/app/pennsylvania/insights/bigger-not-safer/page";
 import { fileURLToPath } from "node:url";
+import { buildStateHubDescription, clipMetaDescription, REGULATOR_ABBR } from "../src/lib/seo/meta";
+import { STATES } from "../src/lib/states";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
@@ -54,6 +56,11 @@ const ALLOWLIST: { file: string; includes: string; why: string }[] = [
     includes: "not ranked together",
     why: "Says Colorado assisted living and nursing homes are not ranked together, so the two settings are not compared as one list.",
   },
+  {
+    file: "src/lib/seo/meta.ts",
+    includes: "not ranked together",
+    why: "Says Colorado assisted living and nursing homes are not ranked together, so the two settings are not compared as one list.",
+  },
   // Deslop guides quote the wording they tell a writer to cut.
   {
     file: "src/lib/content/howToCheckDeslop.ts",
@@ -64,11 +71,6 @@ const ALLOWLIST: { file: string; includes: string; why: string }[] = [
     file: "src/lib/content/designationDeslop.ts",
     includes: "best",
     why: "The before-and-cut lines are wording the guide tells writers to remove, not a claim on a facility page.",
-  },
-  {
-    file: "src/app/[state]/page.tsx",
-    includes: "no commissions",
-    why: "State hub metas, handled in a separate PR",
   },
   {
     file: "src/lib/content/howToCheckDeslop.ts",
@@ -120,6 +122,7 @@ const BANNED: { name: string; pattern: RegExp; qualify?: boolean }[] = [
   { name: "clean inspection", pattern: /clean inspections?/i },
   { name: "clean record", pattern: /clean records?/i },
   { name: "Independent data", pattern: /Independent\s+data/i },
+  { name: "Independent regulator data", pattern: /Independent\s+[A-Za-z0-9.&-]+\s+data\b/i },
   { name: "no paid ads", pattern: /no paid ads/i },
 ];
 
@@ -454,6 +457,118 @@ function assertRatingsPageHasNoCommissionClaim(): void {
 }
 
 assertRatingsPageHasNoCommissionClaim();
+
+// A count of 1 has to read as one home and one deficiency. The commission
+// and "Independent data" clauses stay out of every state branch and the
+// records email. The hub date is a facility-row timestamp, so it stays out.
+function assertStateHubMetasAndRecordsEmail(): void {
+  assert.equal(
+    ALLOWLIST.some((entry) => entry.includes === "no commissions" || entry.why.includes("separate PR")),
+    false,
+  );
+  const blanked = renderedCopy("const s = `Independent ${reg} data, no commissions`;", false);
+  assert.match(blanked, /Independent\s+data/);
+  assert.match(blanked, /no commissions/);
+  assert.ok(BANNED.some((rule) => rule.pattern.test("Independent data")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("Independent ADHS data")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("no commissions")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("referral commissions")));
+  assert.ok(BANNED.some((rule) => rule.pattern.test("paid placement")));
+
+  const metaSrc = readFileSync(path.join(ROOT, "src/lib/seo/meta.ts"), "utf8");
+  const start = metaSrc.indexOf("export function buildStateHubDescription");
+  const next = metaSrc.indexOf("\nexport function ", start + 10);
+  const fn = metaSrc.slice(start, next === -1 ? metaSrc.length : next);
+  assert.equal(/no commissions|Independent|refreshed/i.test(fn), false, fn);
+
+  const claim =
+    /no commissions|Independent\s+data|Independent\s+[A-Za-z0-9.&-]+\s+data\b|no referral commissions or paid placement|referral commissions|paid placement/i;
+
+  function hub(code: string, name: string, homes: number, severe: number): string {
+    const text = buildStateHubDescription({
+      stateCode: code,
+      stateName: name,
+      regulatorAbbr: REGULATOR_ABBR[code] ?? "state",
+      facilityCount: homes,
+      severeCount: severe,
+    });
+    assert.ok(text, `${code} ${homes}/${severe}`);
+    assert.equal(/\s{2,}/.test(text), false, text);
+    assert.equal(/,\s*\./.test(text), false, text);
+    assert.equal(/,\s*$/.test(text), false, text);
+    assert.equal(claim.test(text), false, text);
+    assert.equal(/refreshed/i.test(text), false, text);
+    const clipped = clipMetaDescription(text);
+    assert.equal(claim.test(clipped), false, clipped);
+    assert.equal(/refreshed/i.test(clipped), false, clipped);
+    assert.equal(/\s{2,}/.test(clipped), false, clipped);
+    return text;
+  }
+
+  assert.equal(
+    hub("AZ", "Arizona", 1, 1),
+    "1 Directed Care licensed home across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 1 severe deficiency in the last 24 months (ADHS).",
+  );
+  assert.equal(
+    hub("AZ", "Arizona", 2, 3),
+    "2 Directed Care licensed homes across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 3 severe deficiencies in the last 24 months (ADHS).",
+  );
+  assert.equal(
+    hub("WA", "Washington", 1, 1),
+    "1 Washington assisted living and adult family home that serves people with dementia. 1 severe deficiency in the last 24 months (DSHS).",
+  );
+  assert.equal(
+    hub("WA", "Washington", 4, 2),
+    "4 Washington assisted living and adult family homes that serve people with dementia. 2 severe deficiencies in the last 24 months (DSHS).",
+  );
+  assert.equal(
+    hub("PA", "Pennsylvania", 1, 9),
+    "Pennsylvania personal care home license search and inspection records. 1 licensed PCH and ALR home on file. Official lookup is the DHS provider directory; we publish the inspection record.",
+  );
+  assert.equal(
+    hub("PA", "Pennsylvania", 8, 0),
+    "Pennsylvania personal care home license search and inspection records. 8 licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record.",
+  );
+  assert.equal(
+    hub("CO", "Colorado", 1, 1),
+    "1 licensed home across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.",
+  );
+  assert.equal(
+    hub("CO", "Colorado", 6, 0),
+    "6 licensed homes across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.",
+  );
+
+  for (const state of STATES) {
+    if (state.code === "AZ" || state.code === "WA" || state.code === "PA" || state.code === "CO") continue;
+    const reg = REGULATOR_ABBR[state.code] ?? "state";
+    const one = hub(state.code, state.name, 1, 1);
+    const many = hub(state.code, state.name, 5, 0);
+    assert.equal(one, `1 licensed care home across ${state.name}. 1 severe deficiency in the last 24 months (${reg}).`);
+    assert.equal(many, `5 licensed care homes across ${state.name}. 0 severe deficiencies in the last 24 months (${reg}).`);
+    assert.equal(/0 citations|no citations/i.test(`${one} ${many}`), false, state.code);
+  }
+
+  assert.equal(
+    buildStateHubDescription({
+      stateCode: "TX",
+      stateName: "Texas",
+      regulatorAbbr: "HHSC",
+      facilityCount: 0,
+      severeCount: 0,
+    }),
+    null,
+  );
+
+  const records = readFileSync(path.join(ROOT, "src/lib/email/templates/records-email.mjml"), "utf8");
+  assert.match(records, /Sources: state licensing portals and verified public records\./);
+  assert.equal(
+    records.includes("StarlynnCare receives no referral commissions or paid placement from facilities."),
+    false,
+  );
+  assert.equal(claim.test(records), false);
+}
+
+assertStateHubMetasAndRecordsEmail();
 
 assertPennHighlandsHtml()
   .then(() => assertFacilitySizeHtml())

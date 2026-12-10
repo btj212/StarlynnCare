@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-10 — State hub metas and the records email drop the commission line
+
+**Decided:** State-hub meta descriptions no longer say "Independent {regulator} data, no commissions." The records email source line is "Sources: state licensing portals and verified public records." Those metas do not append "refreshed {date}". `stats.lastRefreshed` is the newest publishable facility row's `updated_at`, not a date on the state's record. Home counts and "severe deficiencies" use `pluralize`, including 1. `records-email-loops.zip` and the live Loops template were not republished.
+
+**Rejected:** Treating `facilities.updated_at` as the state's data date. Editing the Loops zip in the same change. Removing other "Independent" lines that are a different sentence; those stay until there is a ruling.
+
+**Source:** Copy pass on the state hub and records email, December 10 2026. Open pull request 310 also edits `records-email.mjml` and the zip, adding a disclaimer after the footer. This change does not touch that section.
+
+---
+
 ## 2026-12-06 — The live Loops templates now match the new emails
 
 **Decided:** The published records template is titled "What the state wrote," with the notes under "Visits and citations." Its subject is `What the state wrote for {facilityName}`. The published watch welcome no longer has a comparison block. Its subject stays `You're watching {facilityName}`. Both keep the same Loops template ids the site already uses.

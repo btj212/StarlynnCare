@@ -11,7 +11,7 @@ import { stateFromSlug } from "@/lib/states";
 import { regionsForState, type Region } from "@/lib/regions";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
-import { REGULATOR_ABBR, buildStateHubTitle, clipMetaDescription } from "@/lib/seo/meta";
+import { REGULATOR_ABBR, buildStateHubDescription, buildStateHubTitle, clipMetaDescription } from "@/lib/seo/meta";
 import {
   buildBreadcrumbList,
   buildFaqSchemaFromPairs,
@@ -68,27 +68,16 @@ export async function generateMetadata({
   const canonical = canonicalFor(`/${state.slug}`);
   const reg = REGULATOR_ABBR[state.code] ?? "state";
 
-  // Data-driven snippet — pull live stats (facility count, severe deficiency count,
-  // refresh date) from the same loader the page render uses. Falls back to the
-  // legacy templated copy when Supabase isn't configured or the loader returns 0.
+  // Same loader as the page. A zero count uses the static fallback below.
   const hub = await loadStateHubData(state.code);
   if (hub.fetchError) await connection();
-  const facilityCount = hub.stats.facilities;
-  const severeCount = hub.stats.severeCitations;
-  const refreshed = hub.stats.lastRefreshed;
-
-  const dataDriven =
-    facilityCount > 0
-      ? state.code === "CO"
-        ? `${facilityCount} licensed homes across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`
-        : state.code === "AZ"
-        ? `${facilityCount} Directed Care licensed homes across ${state.name} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
-        : state.code === "WA"
-        ? `${facilityCount} Washington assisted living and adult family homes that serve people with dementia. ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
-        : state.code === "PA"
-        ? `Pennsylvania personal care home license search and inspection records. ${facilityCount} licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
-        : `${facilityCount} licensed care homes across ${state.name}. ${severeCount} severe deficiencies in the last 24 months (${reg}). Independent ${reg} data, no commissions${refreshed ? `, refreshed ${refreshed}` : ""}.`
-      : null;
+  const dataDriven = buildStateHubDescription({
+    stateCode: state.code,
+    stateName: state.name,
+    regulatorAbbr: reg,
+    facilityCount: hub.stats.facilities,
+    severeCount: hub.stats.severeCitations,
+  });
 
   const fallbackByCode: Record<string, string> = {
     CA: `Inspection records and citation history for licensed care homes in ${state.name} — from primary CDSS data, updated weekly.`,
