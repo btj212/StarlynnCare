@@ -9,6 +9,7 @@
  * Run: npm run test:records-email
  */
 import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
 import { readdirSync, readFileSync } from "node:fs";
 import {
   EMAIL_PEER_COMPARISON_LINE,
@@ -336,5 +337,34 @@ for (const file of readdirSync("src/lib/email/templates")) {
   const body = readFileSync(`src/lib/email/templates/${file}`, "utf8");
   assert.ok(body.includes(disclaimer), `${file} is missing the report disclaimer`);
 }
+
+// The Loops upload is the zip, not the mjml. A drift is how the commission
+// sentence stayed in the records package after the mjml had already dropped it.
+const zipDiffs = execFileSync(
+  "python3",
+  [
+    "-c",
+    [
+      "import pathlib, sys, zipfile",
+      "root = pathlib.Path('src/lib/email/templates')",
+      "bad = []",
+      "for zpath in sorted(root.glob('*-loops.zip')):",
+      "    mjml = root / zpath.name.replace('-loops.zip', '.mjml')",
+      "    with zipfile.ZipFile(zpath) as zf:",
+      "        names = zf.namelist()",
+      "        if names != ['index.mjml']:",
+      "            bad.append(f'{zpath.name}: entries {names}')",
+      "            continue",
+      "        packed = zf.read('index.mjml')",
+      "    if packed != mjml.read_bytes():",
+      "        bad.append(f'{zpath.name} index.mjml differs from {mjml.name}')",
+      "if bad:",
+      "    print('\\n'.join(bad))",
+      "    sys.exit(1)",
+    ].join("\n"),
+  ],
+  { encoding: "utf8" },
+);
+assert.equal(zipDiffs, "");
 
 console.log("records email checks passed");

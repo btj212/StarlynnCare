@@ -710,7 +710,7 @@ export function buildOrganizationSchema(): object {
     url: SITE_ORIGIN,
     logo: `${SITE_ORIGIN}/illustrations/logo-mark.png`,
     description:
-      "StarlynnCare publishes state inspection records and citations for licensed elder-care facilities. Family reviews appear on a profile when we have them.",
+      "StarlynnCare publishes state inspection records and citations for licensed elder-care facilities. Independent of operators. Family reviews appear on a profile when we have them.",
     foundingDate: "2025",
     founder: { "@id": `${SITE_ORIGIN}/about#person-blake-jones` },
     employee: [{ "@id": `${SITE_ORIGIN}#person-starlynn-starkey` }],

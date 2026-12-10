@@ -6,6 +6,36 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-10 — Bring back the independent wording that describes StarlynnCare
+
+**Decided:** Blake picked "Bring back the independent wording that describes StarlynnCare, like the footer, terms page and Editorial Independence labels." The footer says "An independent civic-data publisher." Terms say "an independent editorial publisher." The home description says "Public regulator data, independent family resource." The methodology, mobile trust bar, and governance bar use the Editorial Independence label again. The full llms file says StarlynnCare is "an independent memory care directory." The organization schema adds "Independent of operators." The state facilities metas for Arizona, Washington, and the default states end with "Independent {regulator} data."
+
+**Rejected:** Bringing back commission, paid-placement, lead-fee, referral-fee, reader-membership, "funded by," or "verified" claims. Changing "Each listing uses state inspection records." Restoring the deleted stat bar, the city-intro "independent signal" lines, or the "for independent verification" FAQ lines.
+
+**Source:** Blake, December 10 2026.
+
+---
+
+## 2026-12-10 — Keep "independent"; only the commission wording comes off
+
+**Decided:** Blake said "why wouldn't we say independent? i think leave independent as is". The city facilities meta, the mobile footer, and the facility snippet keep the Independent wording that is on main. Arizona, Washington, Pennsylvania, and the default state-hub descriptions end with "Independent {regulator} data." Colorado never had that sentence. Only ", no commissions" stays removed. The records email source line stays "Sources: state licensing portals and verified public records." The refreshed date stays out of the meta.
+
+**Rejected:** Taking "independent" off because a reviewer asked for it. Putting ", no commissions" or "refreshed {date}" back. The refreshed value is the newest facility row's updated_at, not a date on the state's record.
+
+**Source:** Blake, December 10 2026.
+
+---
+
+## 2026-12-10 — State hub metas and the records email drop the commission line
+
+**Decided:** State-hub meta descriptions no longer say ", no commissions." The records email source line is "Sources: state licensing portals and verified public records." Those metas do not append "refreshed {date}". `stats.lastRefreshed` is the newest publishable facility row's `updated_at`, not a date on the state's record. Home counts and "severe deficiencies" use `pluralize`, including 1. `records-email-loops.zip` and the live Loops template were not republished.
+
+**Rejected:** Treating `facilities.updated_at` as the state's data date. Editing the Loops zip in the same change. Removing other "Independent" lines that are a different sentence; those stay until there is a ruling.
+
+**Source:** Copy pass on the state hub and records email, December 10 2026. Pull request 310 merged while this branch was open. Its disclaimer stays at the end of the records email. This change does not rewrite that sentence.
+
+---
+
 ## 2026-12-08 — Every page and email carries the same short report disclaimer
 
 **Decided:** The footer sentence is "These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record." It lives in `src/lib/legal/reportDisclaimer.ts` and is rendered by the site footer, the mobile footer, and the pages that do not use those footers (sign-in, the preview gate, admin, and the Washington review tool). The same sentence is the last block of every MJML template.
