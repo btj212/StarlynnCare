@@ -491,6 +491,12 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   INCORPORAT; +6 on 12/09 still pending vs LAST_MN_INSERT_BASELINE 12/09); CA Mac ca-watch; TX
 #   TULIP manual; WA/UT/IL/PA/AZ need DATABASE_URL full scrape (AZ/WA/PA Sunday jobs timed out
 #   2026-12-06; MO FOIA; CO HFQ). Ingest blocked (no DATABASE_URL; workflow_dispatch HTTP 403).
+# Cron probe 2026-12-11T23:00 UTC: OR source max=2026-11-24 (0 rows after 11/24 — unchanged);
+#   MN resolved max=2026-11-30 (same 5 complaints as 12/10 probe; insert 12/08); MN insertDate
+#   max=2026-12-10 (unchanged — MAPLE CARE HOMES, MORNING GLORY HOMES INCORPORAT posting-delay
+#   surveys); CA Mac ca-watch; TX TULIP manual; WA/UT/IL/PA/AZ need DATABASE_URL (AZ/WA/PA GHA
+#   jobs timed out 2026-12-06 — delta unconfirmed); MO FOIA; CO HFQ/manual. MN only pending at
+#   probe layer. Ingest blocked (no DATABASE_URL; workflow_dispatch HTTP 403).
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
