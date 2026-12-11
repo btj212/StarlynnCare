@@ -2093,4 +2093,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** `src/lib/content/cityFaqs.ts`, `src/lib/city-hub/careSetting.ts`, `src/lib/facility/pageCopy.ts`, `src/lib/facility/peerCohort.ts`.
 
+## 2026-12-04 — The records and tour follow-up sends; Missouri, Colorado, and paid watch stay as they were
+
+**Decided:** A records or tour-pack request already opens a follow-up row. `scripts/send_decision_followups.py` sends that one note on the Sunday scan, after the data check, once `LOOPS_DECISION_FOLLOWUP_ID` is set. The note says how to read the public page. It is not a score. Missouri and Colorado notes say we will not email a later inspection. Texas notes are not sent. Ned is not a recipient. The $9 Facility Watch block stays off the page. Articles still wait for the review screen. Illinois summaries still quote the rule the file actually contains. The monthly digest still prints a draft and still refuses to send, because Sunday already emails each new inspection.
+
+**Rejected:** Turning on the Missouri or Colorado inspection checkbox without a live inspection feed. Inventing Illinois inspector narratives. Republishing a monthly copy of the Sunday alert. Putting the $9 block back after it produced no signups. Approving articles that have not passed review.
+
+**Source:** Owner ask, December 4 2026, to wire the signup follow-up. This narrows the October line that said no customer template is sent for a due follow-up. The October hold on monthly updates, the decision-course campaign beyond this one note, and Missouri and Colorado watches still stands. No database write from this change.
+
+---
+
 <!-- New session summaries go above this line -->

@@ -84,7 +84,7 @@ def audit(conn: Any, now: datetime) -> dict[str, int]:
               'pending',
               jsonb_build_object(
                 'instruction',
-                'Follow-up is due. No customer template is sent by this job.'
+                'Follow-up is due. scripts/send_decision_followups.py sends the records or tour note.'
               )
             from public.customer_commitments c
             where c.follow_up_due_at is not null

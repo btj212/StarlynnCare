@@ -51,6 +51,23 @@ TEMPLATES = {
 <Paragraph fontSize="11" textColor="#8A938C">These reports are compiled and summarized automatically. They can contain errors, and we can make mistakes. Please read the full state record.</Paragraph>
 """.strip(),
     },
+    "Decision follow-up": {
+        "env": "LOOPS_DECISION_FOLLOWUP_ID",
+        "subject": "{data.summary}",
+        "preview": "The public record is not a rating.",
+        "lmx": """
+<Style backgroundColor="#f4f0e8" bodyColor="#ffffff" bodyXPadding="28" bodyYPadding="28" bodyFontFamily="Lora" bodyFontCategory="serif" buttonBodyColor="#276f68" buttonTextColor="#ffffff" buttonBorderRadius="0" />
+<Paragraph fontSize="12" textColor="#5e6b64">STARLYNNCARE</Paragraph>
+<H1>{data.facilityName}</H1>
+<Paragraph fontSize="18" lineHeight="150">{data.summary}</Paragraph>
+<Section blockColor="#f8f6f0" paddingTop="18" paddingBottom="18">
+  <Paragraph lineHeight="160">{data.details}</Paragraph>
+</Section>
+<Button href="{data.facilityUrl}" align="left">Open the public record</Button>
+<Divider />
+<Paragraph fontSize="12" textColor="#69756f">This note is not a score. <Link href="{data.unsubscribeUrl}">Email preferences</Link>.</Paragraph>
+""".strip(),
+    },
 }
 
 
