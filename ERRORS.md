@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-11 — Oregon Event ID match hid a second inspection type
+
+**What went wrong:** The first idempotent loader treated an Event ID as one visit. Fifty-four May 17 Event IDs are two `inspection_type` values on the same home and date. Matching the id alone would refuse to reload a type after that row was removed. It also skipped every keyed row that shared a facility, date, and type with any of the 836 June–November rows whose `complaint_id` is blank, so a real second visit that day would be dropped.
+
+**What worked instead:** Require `inspection_type` on the Event ID match, for both the preloaded index and rows inserted earlier in the file. A keyed row skips a blank `complaint_id` only when `total_deficiency_count` is equal, including both null. A blank incoming Event ID still matches on facility, date, and type alone.
+
+**Source:** Review of draft pull request 315, December 11 2026.
+
+---
+
 ## 2026-12-06 — Oregon inspection ingest inserted 10,109 duplicate visits
 
 **What went wrong:** `scrapers/or_inspections_ingest.py` inserted every CSV row with `complaint_id` null and no `source_event_id`. The May 17 rows already stored the Event ID in `complaint_id`. The unkeyed unique index includes `coalesce(complaint_id, '')`, so null did not conflict with the Event ID. About 800 June–November rows are unkeyed (`complaint_id` null, `source_event_id` null). A later keyed row on the same facility, date, and type misses those too. There was no `ON CONFLICT`, so a repeat did not raise and inserted another copy. Deleting the duplicates before changing the loader would just insert them again on the next weekly run.

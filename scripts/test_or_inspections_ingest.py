@@ -75,6 +75,7 @@ def _stored(
     source_agency: str | None = "OR-ODHS",
     source_event_id: str | None = None,
     facility_id: str = FACILITY_ID,
+    total_deficiency_count: int | None = None,
 ) -> dict[str, Any]:
     return {
         "facility_id": facility_id,
@@ -84,9 +85,21 @@ def _stored(
         "source_agency": source_agency,
         "source_event_id": source_event_id,
         "is_complaint": False,
-        "total_deficiency_count": None,
+        "total_deficiency_count": total_deficiency_count,
         "source_url": None,
     }
+
+
+def _identity(row: dict[str, Any]) -> tuple[Any, ...]:
+    return (
+        row["facility_id"],
+        row["complaint_id"],
+        row["source_agency"],
+        row["source_event_id"],
+        row["inspection_date"],
+        row["inspection_type"],
+        row["total_deficiency_count"],
+    )
 
 
 class _Cursor:
@@ -117,17 +130,7 @@ class _Cursor:
             state_code = params[0]
             self._rows = []
             if state_code == "OR":
-                self._rows = [
-                    (
-                        row["facility_id"],
-                        row["complaint_id"],
-                        row["source_agency"],
-                        row["source_event_id"],
-                        row["inspection_date"],
-                        row["inspection_type"],
-                    )
-                    for row in self.db.inspections
-                ]
+                self._rows = [_identity(row) for row in self.db.inspections]
             self.rowcount = len(self._rows)
             return
         if "from facilities" in text and "external_id, id" in text:
@@ -144,13 +147,7 @@ class _Cursor:
         if "from inspections" in text and text.startswith("select"):
             facility_id = params["facility_id"]
             self._rows = [
-                (
-                    row["complaint_id"],
-                    row["source_agency"],
-                    row["source_event_id"],
-                    row["inspection_date"],
-                    row["inspection_type"],
-                )
+                _identity(row)[1:]
                 for row in self.db.inspections
                 if row["facility_id"] == facility_id
             ]
@@ -306,7 +303,11 @@ class OregonInspectionIngestTests(unittest.TestCase):
         self.assertEqual(len(db.inspections), 1)
 
     def test_blank_event_id_skips_keyed_row_on_same_visit(self) -> None:
-        """A CSV row with no Event ID must not sit beside the May 17 row for that visit."""
+        """A CSV row with no Event ID matches the visit by facility, date, and type.
+
+        The deficiency count is not part of that match. A blank id must not
+        create a second row beside a keyed May 17 visit, even when the counts differ.
+        """
         db = _Db(inspections=[_stored(complaint_id="EV-100")])
         result = self._ingest([_csv_row(**{"Event ID": ""})], db)
 
@@ -324,10 +325,10 @@ class OregonInspectionIngestTests(unittest.TestCase):
         self.assertIsNone(db.inspections[-1]["complaint_id"])
         self.assertEqual(db.inspections[-1]["inspection_date"], date(2026, 6, 2))
 
-    def test_keyed_csv_skips_june_unkeyed_row(self) -> None:
-        """June–November rows have a null complaint_id. A later Event ID for that visit is not new."""
-        db = _Db(inspections=[_stored(complaint_id=None)])
-        result = self._ingest([_csv_row(**{"Event ID": "EV-200"})], db)
+    def test_keyed_csv_skips_june_unkeyed_row_when_deficiency_count_matches(self) -> None:
+        """A blank complaint_id blocks a keyed row only when the deficiency count is the same."""
+        db = _Db(inspections=[_stored(complaint_id=None, total_deficiency_count=1)])
+        result = self._ingest([_csv_row(**{"Event ID": "EV-200", "Deficiencies cited": "1"})], db)
 
         self.assertEqual(result.inserted, 0)
         self.assertEqual(result.skipped_existing, 1)
@@ -385,6 +386,26 @@ class OregonInspectionIngestTests(unittest.TestCase):
         self.assertEqual(result.inserted, 0)
         self.assertEqual(result.skipped_existing, 1)
 
+    def test_source_event_id_with_a_different_type_is_inserted(self) -> None:
+        """source_event_id follows the same type rule as complaint_id."""
+        db = _Db(
+            inspections=[
+                _stored(
+                    complaint_id="OTHER",
+                    source_event_id="EV-500",
+                    inspection_type="complaint",
+                )
+            ]
+        )
+        result = self._ingest(
+            [_csv_row(**{"Event ID": "EV-500", "Inspection type(s)": "Kitchen"})],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 1)
+        self.assertEqual(result.skipped_existing, 0)
+        self.assertEqual(db.inspections[-1]["inspection_type"], "Kitchen")
+
     def test_dry_run_performs_no_db_writes(self) -> None:
         """Dry run is for reading the file. It must not open or write the database."""
         db = _Db()
@@ -405,9 +426,82 @@ class OregonInspectionIngestTests(unittest.TestCase):
         self.assertEqual(db.insert_attempts, 0)
         self.assertFalse(db.committed)
 
+    def test_same_event_id_with_a_different_type_is_inserted(self) -> None:
+        """One Event ID can be two types. A removed type must be able to load again."""
+        db = _Db(
+            inspections=[
+                _stored(complaint_id="EV-100", inspection_type="complaint", total_deficiency_count=2)
+            ]
+        )
+        result = self._ingest(
+            [_csv_row(**{"Event ID": "EV-100", "Inspection type(s)": "Kitchen", "Deficiencies cited": "2"})],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 1)
+        self.assertEqual(result.skipped_existing, 0)
+        inserted = db.inspections[-1]
+        self.assertEqual(inserted["inspection_type"], "Kitchen")
+        self.assertEqual(inserted["complaint_id"], "EV-100")
+
+    def test_same_event_id_different_types_in_one_file_both_insert(self) -> None:
+        """Rows already seen in this file keep the type with the Event ID."""
+        db = _Db()
+        result = self._ingest(
+            [
+                _csv_row(**{"Event ID": "EV-100", "Inspection type(s)": "Complaint"}),
+                _csv_row(**{"Event ID": "EV-100", "Inspection type(s)": "Kitchen"}),
+            ],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 2)
+        self.assertEqual(result.skipped_existing, 0)
+        self.assertEqual(
+            {row["inspection_type"] for row in db.inspections},
+            {"complaint", "Kitchen"},
+        )
+
+    def test_keyed_row_skips_blank_complaint_when_deficiency_count_matches(self) -> None:
+        """A June–November row with no complaint id is the same visit when the count matches."""
+        db = _Db(inspections=[_stored(complaint_id=None, total_deficiency_count=4)])
+        result = self._ingest(
+            [_csv_row(**{"Event ID": "EV-200", "Deficiencies cited": "4"})],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 0)
+        self.assertEqual(result.skipped_existing, 1)
+        self.assertEqual(len(db.inspections), 1)
+
+    def test_keyed_row_inserts_when_blank_complaint_count_differs(self) -> None:
+        """A different deficiency count is a different same-day visit, not a duplicate of the blank row."""
+        db = _Db(inspections=[_stored(complaint_id=None, total_deficiency_count=4)])
+        result = self._ingest(
+            [_csv_row(**{"Event ID": "EV-200", "Deficiencies cited": "1"})],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 1)
+        self.assertEqual(result.skipped_existing, 0)
+        inserted = db.inspections[-1]
+        self.assertEqual(inserted["complaint_id"], "EV-200")
+        self.assertEqual(inserted["total_deficiency_count"], 1)
+
+    def test_both_missing_deficiency_counts_still_skip_a_blank_complaint(self) -> None:
+        """None matches None. A missing count is not a different visit."""
+        db = _Db(inspections=[_stored(complaint_id=None, total_deficiency_count=None)])
+        result = self._ingest(
+            [_csv_row(**{"Event ID": "EV-200", "Deficiencies cited": ""})],
+            db,
+        )
+
+        self.assertEqual(result.inserted, 0)
+        self.assertEqual(result.skipped_existing, 1)
+
     def test_helper_queries_when_no_rows_were_preloaded(self) -> None:
         """The helper still answers from the cursor when the caller did not preload."""
-        db = _Db(inspections=[_stored(complaint_id="EV-100")])
+        db = _Db(inspections=[_stored(complaint_id="EV-100", total_deficiency_count=1)])
         cur = db.cursor()
 
         self.assertTrue(
@@ -417,6 +511,7 @@ class OregonInspectionIngestTests(unittest.TestCase):
                 date(2026, 8, 1),
                 "standard",
                 "EV-100",
+                1,
             )
         )
         self.assertFalse(
@@ -424,8 +519,9 @@ class OregonInspectionIngestTests(unittest.TestCase):
                 cur,
                 FACILITY_ID,
                 date(2026, 8, 1),
-                "standard",
-                "EV-999",
+                "Kitchen",
+                "EV-100",
+                1,
             )
         )
 

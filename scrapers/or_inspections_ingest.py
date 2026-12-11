@@ -18,8 +18,9 @@ Inspection type(s) field values observed:
 
 Re-runs skip a visit that is already stored. The CSV "Event ID" is written to
 inspections.complaint_id and source_event_id is left null, matching the
-2026-05-17 rows (source_agency 'OR-ODHS'). A second insert of the same visit
-is a skip, not a duplicate. ON CONFLICT DO NOTHING is the database backstop.
+2026-05-17 rows (source_agency 'OR-ODHS'). The same Event ID with a different
+inspection type is a different row. A blank complaint_id blocks a keyed row
+only when the deficiency count matches. ON CONFLICT DO NOTHING is the backstop.
 
 Usage:
   python3 scrapers/or_inspections_ingest.py --input data/or_inspections.csv
@@ -121,18 +122,28 @@ def _as_date(value: Any) -> Any:
 # missing Event ID and a legacy blank complaint_id are both visible to tests
 # without a live database. facility_id is the only filter: a tighter WHERE
 # could hide a row the rules still need to see.
+# complaint_id, source_agency, source_event_id, inspection_date,
+# inspection_type, total_deficiency_count
 _INSPECTION_IDENTITY_SQL = """
-SELECT complaint_id, source_agency, source_event_id, inspection_date, inspection_type
+SELECT complaint_id, source_agency, source_event_id, inspection_date,
+       inspection_type, total_deficiency_count
 FROM inspections
 WHERE facility_id = %(facility_id)s
 """
 
+VisitIdentity = tuple[Any, Any, Any, Any, Any, Any]
+
+
+def _same_type(stored_type: Any, inspection_type: str) -> bool:
+    return str(stored_type or "").strip() == inspection_type.strip()
+
 
 def stored_visit_matches(
-    row: tuple[Any, Any, Any, Any, Any],
+    row: VisitIdentity,
     inspection_date: date,
     inspection_type: str,
     event_id: str | None,
+    total_deficiency_count: int | None,
     source_agency: str = SOURCE_AGENCY,
 ) -> bool:
     """Return True when a stored inspections row is the same visit as this CSV row.
@@ -140,24 +151,28 @@ def stored_visit_matches(
     The facility_id filter is applied by the query that produced `row`.
 
     A non-empty Event ID matches a stored complaint_id, or a stored
-    (source_agency, source_event_id) pair, even when the date or type differs.
-    That is the May 17 shape: complaint_id holds the Event ID and
-    source_event_id is null.
+    (source_agency, source_event_id) pair, only when inspection_type also
+    matches. One Event ID can be two types on the same day (complaint and
+    Kitchen). Removing one type must not block that type from loading again.
+    The date may differ: the May 17 shape still stores the Event ID on
+    complaint_id and leaves source_event_id null.
 
-    The same facility, date, and type also matches when the agency is this
-    agency or blank, and either the CSV Event ID is blank or the stored
-    complaint_id is blank. The blank stored id is the June–November shape.
-    A blank incoming id must not create a second row beside either shape.
+    A CSV row with no Event ID matches any stored row for this facility,
+    date, and type under this agency or a blank agency. The deficiency count
+    is not consulted, so a blank id cannot sit beside a keyed or unkeyed row.
 
-    Two non-empty Event IDs are different visits. They stay two rows even
-    when the facility, date, and type are the same.
+    A keyed CSV row matches a stored row whose complaint_id is blank only
+    when the facility, date, type, and total_deficiency_count all match.
+    None equals None. A different count is a different visit. Two non-empty
+    Event IDs stay two rows even on the same day and type.
     """
-    complaint_id, row_agency, source_event_id, row_date, row_type = row
+    complaint_id, row_agency, source_event_id, row_date, row_type, stored_count = row
     incoming_event = _text_or_none(event_id)
     stored_complaint = _text_or_none(complaint_id)
     stored_event = _text_or_none(source_event_id)
+    same_type = _same_type(row_type, inspection_type)
 
-    if incoming_event:
+    if incoming_event and same_type:
         if stored_complaint == incoming_event:
             return True
         if (row_agency or "").strip() == source_agency and stored_event == incoming_event:
@@ -168,11 +183,13 @@ def stored_visit_matches(
         return False
     if _as_date(row_date) != inspection_date:
         return False
-    if str(row_type or "").strip() != inspection_type.strip():
+    if not same_type:
         return False
     if incoming_event is None:
         return True
-    return stored_complaint is None
+    if stored_complaint is None:
+        return stored_count == total_deficiency_count
+    return False
 
 
 def inspection_already_exists(
@@ -181,13 +198,15 @@ def inspection_already_exists(
     inspection_date: date,
     inspection_type: str,
     event_id: str | None,
+    total_deficiency_count: int | None,
     source_agency: str = SOURCE_AGENCY,
-    known_rows: list[tuple[Any, Any, Any, Any, Any]] | None = None,
+    known_rows: list[VisitIdentity] | None = None,
 ) -> bool:
     """True when this visit is already stored for the facility.
 
     `known_rows` is the identity of visits already loaded for this facility,
-    including rows inserted earlier in this run. When it is omitted, the
+    including rows inserted earlier in this run. Each row carries
+    inspection_type and total_deficiency_count. When the list is omitted, the
     helper reads `inspections` for `facility_id`.
     """
     if known_rows is None:
@@ -199,6 +218,7 @@ def inspection_already_exists(
             inspection_date,
             inspection_type,
             event_id,
+            total_deficiency_count,
             source_agency,
         ):
             return True
@@ -222,21 +242,19 @@ def _load_facilities(cur: Any) -> dict[str, Any]:
     }
 
 
-def _load_inspection_index(
-    cur: Any,
-) -> dict[Any, list[tuple[Any, Any, Any, Any, Any]]]:
+def _load_inspection_index(cur: Any) -> dict[Any, list[VisitIdentity]]:
     """One read of stored Oregon visit identities, keyed by facility."""
     cur.execute(
         """
         SELECT i.facility_id, i.complaint_id, i.source_agency, i.source_event_id,
-               i.inspection_date, i.inspection_type
+               i.inspection_date, i.inspection_type, i.total_deficiency_count
         FROM inspections i
         JOIN facilities f ON f.id = i.facility_id
         WHERE f.state_code = %s
         """,
         (STATE_CODE,),
     )
-    index: dict[Any, list[tuple[Any, Any, Any, Any, Any]]] = {}
+    index: dict[Any, list[VisitIdentity]] = {}
     for (
         facility_id,
         complaint_id,
@@ -244,9 +262,17 @@ def _load_inspection_index(
         source_event_id,
         inspection_date,
         inspection_type,
+        total_deficiency_count,
     ) in cur.fetchall():
         index.setdefault(facility_id, []).append(
-            (complaint_id, source_agency, source_event_id, inspection_date, inspection_type)
+            (
+                complaint_id,
+                source_agency,
+                source_event_id,
+                inspection_date,
+                inspection_type,
+                total_deficiency_count,
+            )
         )
     return index
 
@@ -357,6 +383,7 @@ def ingest(
                             inspection_date,
                             insp_type,
                             event_id,
+                            def_count,
                             SOURCE_AGENCY,
                             known,
                         ):
@@ -384,10 +411,18 @@ def ingest(
                             result.skipped_existing += 1
                         cur.execute("RELEASE SAVEPOINT sp_insp")
                         if inserted_row:
-                            # The next CSV line has to see this visit. A repeated
-                            # (provider, date, type, event) row is then a skip.
+                            # The next CSV line has to see this visit, including its
+                            # type and deficiency count. A repeated line is a skip.
+                            # A second type for the same Event ID is not.
                             known.append(
-                                (event_id, SOURCE_AGENCY, None, inspection_date, insp_type)
+                                (
+                                    event_id,
+                                    SOURCE_AGENCY,
+                                    None,
+                                    inspection_date,
+                                    insp_type,
+                                    def_count,
+                                )
                             )
                             result.inserted += 1
                     except Exception as exc:
