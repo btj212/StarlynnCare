@@ -16,6 +16,11 @@ Inspection type(s) field values observed:
   "Monitoring", "Standard", "Complaint", "Initial", "Annual", "Revisit", etc.
   These are mapped to is_complaint / is_relicensure / is_followup.
 
+Re-runs skip a visit that is already stored. The CSV "Event ID" is written to
+inspections.complaint_id and source_event_id is left null, matching the
+2026-05-17 rows (source_agency 'OR-ODHS'). A second insert of the same visit
+is a skip, not a duplicate. ON CONFLICT DO NOTHING is the database backstop.
+
 Usage:
   python3 scrapers/or_inspections_ingest.py --input data/or_inspections.csv
   python3 scrapers/or_inspections_ingest.py --input data/or_inspections.csv --dry-run
@@ -27,28 +32,31 @@ from __future__ import annotations
 import argparse
 import csv
 import os
-import re
 import sys
-from datetime import date
+from dataclasses import dataclass
+from datetime import date, datetime
 from pathlib import Path
 from typing import Any
 
-import psycopg
-from dotenv import load_dotenv
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
 STATE_CODE = "OR"
+SOURCE_AGENCY = "OR-ODHS"
+SOURCE_URL = "https://ltclicensing.oregon.gov/Inspections"
 
 
 def load_env() -> None:
     for name in (".env.local", ".env"):
         p = REPO_ROOT / name
         if p.is_file():
+            from dotenv import load_dotenv
+
             load_dotenv(p)
             return
 
 
-def get_conn() -> psycopg.Connection:
+def get_conn() -> Any:
+    import psycopg
+
     url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
     if not url:
         raise RuntimeError("DATABASE_URL / POSTGRES_URL not set")
@@ -59,7 +67,6 @@ def parse_date(raw: str) -> date | None:
     raw = raw.strip()
     if not raw:
         return None
-    from datetime import datetime
     for fmt in ("%m/%d/%Y", "%Y-%m-%d", "%m-%d-%Y"):
         try:
             return datetime.strptime(raw, fmt).date()
@@ -97,21 +104,194 @@ def parse_deficiency_count(raw: str) -> int | None:
         return None
 
 
+def _text_or_none(value: Any) -> str | None:
+    if value is None:
+        return None
+    text = str(value).strip()
+    return text or None
+
+
+def _as_date(value: Any) -> Any:
+    if isinstance(value, datetime):
+        return value.date()
+    return value
+
+
+# Identity columns for one facility. The skip decision is made in Python so a
+# missing Event ID and a legacy blank complaint_id are both visible to tests
+# without a live database. facility_id is the only filter: a tighter WHERE
+# could hide a row the rules still need to see.
+_INSPECTION_IDENTITY_SQL = """
+SELECT complaint_id, source_agency, source_event_id, inspection_date, inspection_type
+FROM inspections
+WHERE facility_id = %(facility_id)s
+"""
+
+
+def stored_visit_matches(
+    row: tuple[Any, Any, Any, Any, Any],
+    inspection_date: date,
+    inspection_type: str,
+    event_id: str | None,
+    source_agency: str = SOURCE_AGENCY,
+) -> bool:
+    """Return True when a stored inspections row is the same visit as this CSV row.
+
+    The facility_id filter is applied by the query that produced `row`.
+
+    A non-empty Event ID matches a stored complaint_id, or a stored
+    (source_agency, source_event_id) pair, even when the date or type differs.
+    That is the May 17 shape: complaint_id holds the Event ID and
+    source_event_id is null.
+
+    The same facility, date, and type also matches when the agency is this
+    agency or blank, and either the CSV Event ID is blank or the stored
+    complaint_id is blank. The blank stored id is the June–November shape.
+    A blank incoming id must not create a second row beside either shape.
+
+    Two non-empty Event IDs are different visits. They stay two rows even
+    when the facility, date, and type are the same.
+    """
+    complaint_id, row_agency, source_event_id, row_date, row_type = row
+    incoming_event = _text_or_none(event_id)
+    stored_complaint = _text_or_none(complaint_id)
+    stored_event = _text_or_none(source_event_id)
+
+    if incoming_event:
+        if stored_complaint == incoming_event:
+            return True
+        if (row_agency or "").strip() == source_agency and stored_event == incoming_event:
+            return True
+
+    agency_key = (row_agency or "").strip()
+    if agency_key not in (source_agency, ""):
+        return False
+    if _as_date(row_date) != inspection_date:
+        return False
+    if str(row_type or "").strip() != inspection_type.strip():
+        return False
+    if incoming_event is None:
+        return True
+    return stored_complaint is None
+
+
+def inspection_already_exists(
+    cur: Any,
+    facility_id: Any,
+    inspection_date: date,
+    inspection_type: str,
+    event_id: str | None,
+    source_agency: str = SOURCE_AGENCY,
+    known_rows: list[tuple[Any, Any, Any, Any, Any]] | None = None,
+) -> bool:
+    """True when this visit is already stored for the facility.
+
+    `known_rows` is the identity of visits already loaded for this facility,
+    including rows inserted earlier in this run. When it is omitted, the
+    helper reads `inspections` for `facility_id`.
+    """
+    if known_rows is None:
+        cur.execute(_INSPECTION_IDENTITY_SQL, {"facility_id": facility_id})
+        known_rows = list(cur.fetchall())
+    for row in known_rows:
+        if stored_visit_matches(
+            row,
+            inspection_date,
+            inspection_type,
+            event_id,
+            source_agency,
+        ):
+            return True
+    return False
+
+
+def _load_facilities(cur: Any) -> dict[str, Any]:
+    """One read of Oregon provider ids. A query per CSV row made these loads take hours."""
+    cur.execute(
+        """
+        SELECT external_id, id
+        FROM facilities
+        WHERE state_code = %s AND external_id IS NOT NULL
+        """,
+        (STATE_CODE,),
+    )
+    return {
+        external_id: facility_id
+        for external_id, facility_id in cur.fetchall()
+        if external_id
+    }
+
+
+def _load_inspection_index(
+    cur: Any,
+) -> dict[Any, list[tuple[Any, Any, Any, Any, Any]]]:
+    """One read of stored Oregon visit identities, keyed by facility."""
+    cur.execute(
+        """
+        SELECT i.facility_id, i.complaint_id, i.source_agency, i.source_event_id,
+               i.inspection_date, i.inspection_type
+        FROM inspections i
+        JOIN facilities f ON f.id = i.facility_id
+        WHERE f.state_code = %s
+        """,
+        (STATE_CODE,),
+    )
+    index: dict[Any, list[tuple[Any, Any, Any, Any, Any]]] = {}
+    for (
+        facility_id,
+        complaint_id,
+        source_agency,
+        source_event_id,
+        inspection_date,
+        inspection_type,
+    ) in cur.fetchall():
+        index.setdefault(facility_id, []).append(
+            (complaint_id, source_agency, source_event_id, inspection_date, inspection_type)
+        )
+    return index
+
+
 INSP_INSERT_SQL = """
 INSERT INTO inspections (
     facility_id, inspection_date,
     inspection_type, is_complaint,
+    complaint_id,
     total_deficiency_count, source_url, source_agency
 )
 VALUES (
     %(facility_id)s, %(inspection_date)s,
     %(inspection_type)s, %(is_complaint)s,
+    %(complaint_id)s,
     %(total_deficiency_count)s, %(source_url)s, %(source_agency)s
 )
+ON CONFLICT DO NOTHING
 """
 
 
-def ingest(input_path: Path, dry_run: bool, limit: int | None) -> None:
+@dataclass
+class IngestResult:
+    inserted: int = 0
+    skipped_existing: int = 0
+    skipped_invalid_or_unmatched: int = 0
+    errors: int = 0
+
+
+def _print_result(result: IngestResult) -> None:
+    print(
+        "  Inspections: "
+        f"inserted={result.inserted} "
+        f"skipped_existing={result.skipped_existing} "
+        f"skipped_invalid_or_unmatched={result.skipped_invalid_or_unmatched} "
+        f"errors={result.errors}"
+    )
+
+
+def ingest(
+    input_path: Path,
+    dry_run: bool,
+    limit: int | None,
+    conn: Any | None = None,
+) -> IngestResult:
     with open(input_path, newline="", encoding="utf-8-sig") as f:
         reader = csv.DictReader(f)
         all_rows = list(reader)
@@ -120,52 +300,69 @@ def ingest(input_path: Path, dry_run: bool, limit: int | None) -> None:
         all_rows = all_rows[:limit]
 
     print(f"  Loaded {len(all_rows)} rows from {input_path.name}")
+    result = IngestResult()
 
     if dry_run:
         for row in all_rows[:5]:
-            pid   = row.get("Provider ID", "")
-            dt    = row.get("Date", "")
-            typ   = row.get("Inspection type(s)", "")
-            defs  = row.get("Deficiencies cited", "")
-            eid   = row.get("Event ID", "")
+            pid = row.get("Provider ID", "")
+            dt = row.get("Date", "")
+            typ = row.get("Inspection type(s)", "")
+            defs = row.get("Deficiencies cited", "")
+            eid = row.get("Event ID", "")
             print(f"    pid={pid:12s}  date={dt}  eid={eid:10s}  type={typ:20s}  defs={defs}")
         print("  ... (dry-run, no DB writes)")
-        return
+        _print_result(result)
+        return result
 
-    conn = get_conn()
-    ok = err = skip = 0
+    own_conn = conn is None
+    if own_conn:
+        conn = get_conn()
 
     with conn:
+        with conn.cursor() as cur:
+            fac_map = _load_facilities(cur)
+            inspection_index = _load_inspection_index(cur)
+
         for row in all_rows:
-            external_id = row.get("Provider ID", "").strip()
+            external_id = (row.get("Provider ID") or "").strip()
             if not external_id:
-                skip += 1
+                result.skipped_invalid_or_unmatched += 1
                 continue
 
-            inspection_date = parse_date(row.get("Date", ""))
+            inspection_date = parse_date(row.get("Date") or "")
             if not inspection_date:
-                skip += 1
+                result.skipped_invalid_or_unmatched += 1
                 continue
 
-            types_raw = row.get("Inspection type(s)", "")
-            def_count = parse_deficiency_count(row.get("Deficiencies cited", ""))
+            event_id = (row.get("Event ID") or "").strip() or None
+            types_raw = row.get("Inspection type(s)") or ""
+            def_count = parse_deficiency_count(row.get("Deficiencies cited") or "")
             is_complaint, insp_type = parse_inspection_types(types_raw)
 
             try:
                 with conn.cursor() as cur:
-                    # Savepoint: lets us rollback only this row on failure
+                    # Savepoint: lets us rollback only this row on failure.
                     cur.execute("SAVEPOINT sp_insp")
                     try:
-                        cur.execute(
-                            "SELECT id FROM facilities WHERE state_code = 'OR' AND external_id = %s LIMIT 1",
-                            (external_id,),
-                        )
-                        fac_row = cur.fetchone()
-                        if not fac_row:
+                        facility_id = fac_map.get(external_id)
+                        if not facility_id:
                             cur.execute("RELEASE SAVEPOINT sp_insp")
-                            skip += 1
+                            result.skipped_invalid_or_unmatched += 1
                             continue
-                        facility_id = fac_row[0]
+
+                        known = inspection_index.setdefault(facility_id, [])
+                        if inspection_already_exists(
+                            cur,
+                            facility_id,
+                            inspection_date,
+                            insp_type,
+                            event_id,
+                            SOURCE_AGENCY,
+                            known,
+                        ):
+                            cur.execute("RELEASE SAVEPOINT sp_insp")
+                            result.skipped_existing += 1
+                            continue
 
                         cur.execute(
                             INSP_INSERT_SQL,
@@ -174,31 +371,42 @@ def ingest(input_path: Path, dry_run: bool, limit: int | None) -> None:
                                 "inspection_date": inspection_date,
                                 "inspection_type": insp_type,
                                 "is_complaint": is_complaint,
+                                "complaint_id": event_id,
                                 "total_deficiency_count": def_count,
-                                "source_url": "https://ltclicensing.oregon.gov/Inspections",
-                                "source_agency": "OR-ODHS",
+                                "source_url": SOURCE_URL,
+                                "source_agency": SOURCE_AGENCY,
                             },
                         )
+                        # A conflict inserts nothing. Count it as already stored
+                        # so a race or a repeated key cannot look like a new visit.
+                        inserted_row = cur.rowcount != 0
+                        if not inserted_row:
+                            result.skipped_existing += 1
                         cur.execute("RELEASE SAVEPOINT sp_insp")
-                        ok += 1
+                        if inserted_row:
+                            # The next CSV line has to see this visit. A repeated
+                            # (provider, date, type, event) row is then a skip.
+                            known.append(
+                                (event_id, SOURCE_AGENCY, None, inspection_date, insp_type)
+                            )
+                            result.inserted += 1
                     except Exception as exc:
                         cur.execute("ROLLBACK TO SAVEPOINT sp_insp")
                         cur.execute("RELEASE SAVEPOINT sp_insp")
                         print(f"  WARN: {external_id} {inspection_date} — {exc}", file=sys.stderr)
-                        err += 1
+                        result.errors += 1
             except Exception as exc_outer:
                 print(f"  WARN outer: {external_id} — {exc_outer}", file=sys.stderr)
-                err += 1
+                result.errors += 1
 
         conn.commit()
 
-    print(
-        f"  Inspections: {ok} upserted, {skip} skipped (no facility match or no date), {err} errors"
-    )
+    _print_result(result)
     print(
         "  NOTE: No PDF URLs in Inspections CSV. or_pdf_inventory will be seeded "
         "separately when facility detail-page scraping is added."
     )
+    return result
 
 
 def main() -> None:

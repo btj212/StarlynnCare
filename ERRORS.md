@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-06 — Oregon inspection ingest inserted 10,109 duplicate visits
+
+**What went wrong:** `scrapers/or_inspections_ingest.py` inserted every CSV row with `complaint_id` null and no `source_event_id`. The May 17 rows already stored the Event ID in `complaint_id`. The unkeyed unique index includes `coalesce(complaint_id, '')`, so null did not conflict with the Event ID. About 800 June–November rows are unkeyed (`complaint_id` null, `source_event_id` null). A later keyed row on the same facility, date, and type misses those too. There was no `ON CONFLICT`, so a repeat did not raise and inserted another copy. Deleting the duplicates before changing the loader would just insert them again on the next weekly run.
+
+**What worked instead:** Skip when the facility already has that Event ID on `complaint_id` or on `(OR-ODHS, source_event_id)`. Also skip when the facility, date, and type already exist and the incoming Event ID is blank or the stored complaint id is blank. Write the Event ID to `complaint_id`. `ON CONFLICT DO NOTHING` plus `rowcount == 0` counts a race as a skip. Do not delete the duplicate rows until this loader is the one the weekly job runs.
+
+**Source:** Full `or_inspections.csv` load on 2026-12-06. 10,173 rows inserted, 10,109 duplicating the 2026-05-17 Oregon inspections.
+
+---
+
 ## 2026-12-06 — Preview comparison check reported sitemap HTTP 307
 
 **What went wrong:** Comparison Guards on a preview deployment failed with `sitemap index: HTTP 200 ← got 307` and then `no profile URLs found`. The deployment was ready. A request with no bypass header gets HTTP 302 to `vercel.com/sso-api`. The check also sent `x-vercel-set-bypass-cookie: true`. Vercel answers that with HTTP 307 so a browser can store the bypass cookie. `urllib` has no cookie jar, copies the cookie header onto the next request, and the same URL 307s until the redirect limit. The exception's status is 307, so the job never sees the sitemap. Production checks passed because www is a custom domain and does not use the bypass.

@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-11 — Oregon inspection re-runs skip visits already stored
+
+**Decided:** `scrapers/or_inspections_ingest.py` writes the CSV Event ID to `inspections.complaint_id` and leaves `source_event_id` null. That is the 2026-05-17 shape (`source_agency = 'OR-ODHS'`). Before insert, skip the row when that facility already has the Event ID on `complaint_id` or on `(source_agency, source_event_id)`. Also skip when the same facility, date, and type already exists for `OR-ODHS` or a blank agency, and either the incoming Event ID is blank or the stored `complaint_id` is blank. Two same-day visits with different non-empty Event IDs are both kept. The insert uses `ON CONFLICT DO NOTHING`, and a conflict counts as skipped. `or_ltc_to_bundle.py` still exits immediately and does not write inspections.
+
+**Rejected:** Setting `source_event_id` (a third row shape; the May rows match on `complaint_id`). A new unique index or migration. Deleting the 2026-12-06 duplicate rows in this change. Collapsing two different Event IDs that share a date and type.
+
+**Source:** The 2026-12-06 full-file run inserted 10,173 Oregon rows, 10,109 of them copies of the 2026-05-17 load. The insert wrote `complaint_id` null, and the unkeyed unique index treats that as a different key from `complaint_id = Event ID`.
+
+---
+
 ## 2026-12-10 — Bring back the independent wording that describes StarlynnCare
 
 **Decided:** Blake picked "Bring back the independent wording that describes StarlynnCare, like the footer, terms page and Editorial Independence labels." The footer says "An independent civic-data publisher." Terms say "an independent editorial publisher." The home description says "Public regulator data, independent family resource." The methodology, mobile trust bar, and governance bar use the Editorial Independence label again. The full llms file says StarlynnCare is "an independent memory care directory." The organization schema adds "Independent of operators." The state facilities metas for Arizona, Washington, and the default states end with "Independent {regulator} data."
