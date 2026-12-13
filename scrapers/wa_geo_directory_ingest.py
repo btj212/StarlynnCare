@@ -373,8 +373,8 @@ def upsert_facility_from_geo(
                     geo_archived_at = %s,
                     -- False clears a stale stamp. None keeps the stored value.
                     wa_dementia_specialty = CASE
-                        WHEN %s IS NULL THEN wa_dementia_specialty
-                        ELSE %s
+                        WHEN %s::boolean IS NULL THEN wa_dementia_specialty
+                        ELSE %s::boolean
                     END,
                     updated_at = now()
                 WHERE state_code = 'WA' AND license_number = %s

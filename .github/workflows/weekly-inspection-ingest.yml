@@ -65,20 +65,24 @@ jobs:
             ingest_timeout_minutes: 8
             snapshot_timeout_minutes: 30
           - state: AZ
-            timeout_minutes: 150
-            ingest_timeout_minutes: 45
+            # Ingest ran 39 min on Nov 22 and timed out at 45 on Nov 29 and Dec 6.
+            timeout_minutes: 200
+            ingest_timeout_minutes: 100
             snapshot_timeout_minutes: 90
           - state: MO
             timeout_minutes: 55
             ingest_timeout_minutes: 8
             snapshot_timeout_minutes: 40
           - state: PA
-            timeout_minutes: 180
-            ingest_timeout_minutes: 70
+            # Timed out at 70 min on Nov 22 and Dec 6.
+            timeout_minutes: 260
+            ingest_timeout_minutes: 160
             snapshot_timeout_minutes: 90
           - state: WA
-            timeout_minutes: 240
-            ingest_timeout_minutes: 130
+            # Timed out at 130 min on Nov 29 and Dec 6; the Nov 22 job ran 5h38m.
+            # 355 is just under GitHub's six-hour job limit.
+            timeout_minutes: 355
+            ingest_timeout_minutes: 250
             snapshot_timeout_minutes: 90
     steps:
       - name: Decide whether this state runs
