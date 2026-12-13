@@ -49,4 +49,8 @@ assert.match(readFileSync("src/components/facility/offer/FacilityOfferProvider.t
 assert.match(readFileSync("src/components/facility/profile/FacilitySubNav.tsx", "utf8"), /href: "#full-record", label: "Inspection history"/);
 assert.match(readFileSync("src/app/[state]/[city]/[facility]/inspections/page.tsx", "utf8"), /label="Inspection history"/);
 
+for (const f of ["src/components/facility/profile/FacilityRecord.tsx", "src/components/facility/profile/FacilityFullInspections.tsx"]) {
+  assert.doesNotMatch(readFileSync(f, "utf8"), /full record page/, `${f}: the link to the reports page is "inspection history"`);
+}
+
 console.log(`test_offer_label_test: ok (email share ${(email / n).toFixed(3)})`);
