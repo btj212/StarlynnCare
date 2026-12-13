@@ -482,22 +482,31 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   source max=2026-11-03 unchanged; CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (need DB
 #   or manual; last full source refresh was Sunday GHA <24h ago). Automation env has no DATABASE_URL;
 #   workflow_dispatch blocked (HTTP 403) — no ingest triggered this run.
+# Run 49160669865 (2026-12-13 workflow_dispatch OR,IL,UT,TX,AZ,MO,PA,WA): OR +144 inspections,
+#   max=2026-11-24 unchanged, 92 material facility changes; MN job skipped (state filter omitted MN);
+#   AZ/UT/IL/TX/MO matrix refresh; PA/WA still running at probe time.
+# Cron probe 2026-12-13T23:01 UTC: OR source max=2026-11-24, 0 rows after 11/24 (current per GHA
+#   49160669865); MN resolved max=2026-11-30, 5 complaint visits after ingested max 2026-11-23
+#   (ARDEN HOMES LLC, AZALEA HOMES LLC ×2, BRIGHT SIDE COMMUNITY LIVING L, BETHESDA NORTH POINTE;
+#   insert 12/08); MN insertDate max=2026-12-12 (+5 posting-delay surveys 12/12); all other states
+#   no new downloadable delta at probe layer (CA Mac ca-watch; TX TULIP manual; WA/UT/IL/PA/AZ need
+#   full GHA scrape — refresh in flight on GHA 49160669865; MO FOIA; CO HFQ/manual).
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 10),  # GHA 45039897772
+    "OR": date(2026, 11, 24),  # GHA 49160669865
     "WA": date(2026, 12, 1),  # known data-quality outlier in source
-    "MN": date(2026, 11, 3),  # GHA 45039897772
-    "UT": date(2026, 10, 26),  # GHA 45039897772
+    "MN": date(2026, 11, 23),  # pending 5 complaints through 11/30 (GHA 47674304757 through 11/23)
+    "UT": date(2026, 10, 26),  # GHA 45039897772; refreshed GHA 49160669865
     "IL": date(2026, 5, 6),
-    "PA": date(2026, 11, 2),  # GHA 45039897772
-    "AZ": date(2026, 11, 19),  # GHA 45039897772
+    "PA": date(2026, 11, 2),  # GHA 45039897772; refreshed GHA 49160669865
+    "AZ": date(2026, 11, 19),  # GHA 45039897772; refreshed GHA 49160669865
     "MO": date(2026, 6, 11),  # FOIA Excel; no live regulator feed
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 11, 21)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 12)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
