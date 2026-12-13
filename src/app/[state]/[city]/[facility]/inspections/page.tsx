@@ -15,7 +15,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { RelatedFacilities } from "@/components/facility/RelatedFacilities";
 import {
   InspectionFullText,
-  inspectionFacts,
+  hasPrintableFindings,
 } from "@/components/facility/profile/inspectionBlocks";
 import { loadFacilityProfile, type FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
@@ -49,12 +49,6 @@ type PageProps = {
 
 function isProfile(result: Awaited<ReturnType<typeof loadFacilityProfile>>): result is FacilityProfile {
   return typeof result === "object" && result !== null && "facility" in result;
-}
-
-function hasPrintableFindings(profile: FacilityProfile): boolean {
-  return profile.inspections.some((insp) =>
-    inspectionFacts(insp, profile.deficienciesByInspection.get(insp.id) ?? []).hasFullCitationBody,
-  );
 }
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {

@@ -99,7 +99,7 @@ assert.match(ca.recordSummary, /1 of them has citations \(1 in all\)/);
 assert.match(ca.recordSummary, /None of these visits is marked as a complaint investigation/);
 assert.match(ca.recordSummary, /1 visit from before 2021 is on the profile/);
 assert.match(ca.recentEventsText, /September 23, 2026 — Other Visit/);
-assert.match(ca.recentEventsText, /No citations in the file we hold/);
+assert.match(ca.recentEventsText, /No citations in the records we hold/);
 assert.match(ca.recentEventsText, /August 12, 2026 — Other Visit/);
 assert.match(ca.recentEventsText, /Type A · 22 CCR §87204\(b\) · Repeat/);
 assert.match(ca.recentEventsText, /Verbatim citation text/);

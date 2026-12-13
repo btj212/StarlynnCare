@@ -67,6 +67,7 @@ function page(inspectionRows: number): string {
         createElement(FacilitySubNav, { profile: profile(inspectionRows) }),
         createElement(FacilityNextSteps, {
           inspectionRows,
+          linksToReports: true,
           inspectionsHref: "/arizona/chandler/example-home/inspections",
           cityHref: "/arizona/chandler",
           cityName: "Chandler",
