@@ -34,6 +34,7 @@ import {
   dementiaAcceptanceTier,
 } from "@/lib/facility/memoryCareBasis";
 import { medicaidFaqPair, securedUnitFaqPair } from "@/lib/facility/profileFacts";
+import { caAlwFaqPair } from "@/lib/facility/caAlw";
 import { visitKindLabel, withArticle } from "@/lib/facility/visitLabel";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 import { licensedCity } from "@/lib/facility/licensedCity";
@@ -1081,6 +1082,8 @@ export type FacilityFaqInput = {
   dementiaCredentialAnswer?: string | null;
   /** Oregon DHS roster flag. Null omits the Medicaid question. */
   orAcceptsMedicaid?: boolean | null;
+  /** DHCS Assisted Living Waiver list date for a CA home. Null omits the question. */
+  caAlwListedAsOf?: string | null;
   mcDesignationType?: string | null;
   secureBeds?: number | null;
   waMemoryCareCertified?: boolean | null;
@@ -1265,11 +1268,12 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
     });
   }
 
-  const medicaid = medicaidFaqPair({
-    name,
-    stateCode: input.stateCode,
-    orAcceptsMedicaid: input.orAcceptsMedicaid,
-  });
+  const medicaid =
+    medicaidFaqPair({
+      name,
+      stateCode: input.stateCode,
+      orAcceptsMedicaid: input.orAcceptsMedicaid,
+    }) ?? caAlwFaqPair({ name, stateCode: input.stateCode, listedAsOf: input.caAlwListedAsOf });
   if (medicaid) pairs.push(medicaid);
 
   const secured = securedUnitFaqPair({

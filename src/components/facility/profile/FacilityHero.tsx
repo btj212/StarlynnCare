@@ -55,6 +55,12 @@ import { FacilityPhotoGrid } from "./FacilityPhotoGrid";
 import { formatLicenseStatus } from "@/lib/facility/licenseStatus";
 import { OfferTriggerButton } from "@/components/facility/offer/FacilityOfferProvider";
 import { FacilityShareButton } from "./FacilityShareButton";
+import {
+  CA_ALW_BADGE_LABEL,
+  CA_ALW_SOURCE_URL,
+  caAlwBadgeTitle,
+  caAlwListed,
+} from "@/lib/facility/caAlw";
 import { evidenceLabelText } from "@/lib/quality/gate";
 import { EvidenceLabel } from "./EvidenceLabel";
 import { InspectionSummary } from "./InspectionSummary";
@@ -704,6 +710,18 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                 <span className="fp-tag rounded-full border border-teal/35 bg-teal-soft px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-teal-deep">
                   Memory care program confirmed
                 </span>
+              )}
+              {caAlwListed(facility.state_code, facility.ca_alw_listed_as_of) && (
+                <a
+                  href={CA_ALW_SOURCE_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  title={caAlwBadgeTitle(facility.ca_alw_listed_as_of)}
+                  className="fp-tag rounded-full border border-teal/35 bg-teal-soft px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-teal-deep transition-colors hover:border-teal"
+                >
+                  {CA_ALW_BADGE_LABEL}
+                  <span className="sr-only"> ({caAlwBadgeTitle(facility.ca_alw_listed_as_of)})</span>
+                </a>
               )}
               {isMc && facility.state_code !== "CO" && facility.state_code !== "AZ" && facility.state_code !== "WA" && profile.memoryCareBasis.kind === "memory-care" && (
                 <span className="fp-tag rounded-full bg-clearing-chip px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-teal">

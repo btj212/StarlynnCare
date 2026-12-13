@@ -2135,4 +2135,28 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** PR #319; `src/app/[state]/[city]/[facility]/inspections/page.tsx`; `src/components/facility/profile/inspectionBlocks.tsx`; `scripts/test_reports_page_offer.ts`.
 
+---
+
+## 2026-12-13 — California homes on DHCS's Assisted Living Waiver list get a badge
+
+**Decided:** `scrapers/ca_alw_ingest.py` loads DHCS's ALW participating-facility list (ArcGIS layer `ALW_Assisted_Living_Facilities`, 1,224 rows, last edited 2026-03-03) into `ca_alw_facilities`, and `match_ca_alw()` matches each row to at most one California facility.
+- A row is keyed by provider number, address and ZIP, because the number is the operator's: 84 numbers cover 261 rows.
+- An address match publishes only when the names agree: the same name key, the same letters without spaces, two shared distinctive words, or one shared word where one name's words all appear in the other.
+- An address match whose names disagree is `address_name_mismatch`. Ambiguous and unmatched rows are never shown.
+- `--publish` sets `facilities.ca_alw_listed_as_of`. The profile then shows "Medi-Cal Assisted Living Waiver", linked to the DHCS list, and a FAQ answer of yes with the list date.
+- An unmatched home says nothing, never "no".
+
+**Why:** The Medi-Cal page ranks 25 to 40 for "medi-cal assisted living facilities" and "assisted living facilities that accept medi-cal", and nothing named the homes. Blake approved loading the list on 2026-12-13.
+
+**Rejected:**
+- Matching on address alone. The first load matched "GRACIOUS CARE HOME 2" to the current licensee at that address, "Care Phoebe", which is a different operator.
+- One shared word ("SILVER OAKS" against "Menlo Oaks").
+- Keying by the DHCS number.
+
+**First match (2026-12-13):** 692 address+name rows, 87 picked as the only publishable home at the address, and 21 matched by name and city. That's about 798 homes, about 522 of them publishable. Not shown: 64 ambiguous, 23 with disagreeing names, and 333 with no match (mostly adult residential facilities and homes not in our data).
+
+**Follow-up:** a list of waiver homes on California hubs, linked from the Medi-Cal page.
+
+**Source:** migrations 0093 to 0096, `scrapers/ca_alw_ingest.py`, `.github/workflows/ca-alw-ingest.yml`, `src/lib/facility/caAlw.ts`, PR #320.
+
 <!-- New session summaries go above this line -->
