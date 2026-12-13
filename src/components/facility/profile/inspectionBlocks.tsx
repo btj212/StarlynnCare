@@ -1,6 +1,9 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
+import { visitKindLabel } from "@/lib/facility/visitLabel";
+import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
+import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import type { Deficiency } from "@/lib/types";
 
 // A stored plain-language summary is shown even when the source file has no
@@ -270,6 +273,58 @@ export function SubstantiatedNote() {
         Substantiated — the state found a violation and issued a citation. Full citation details are on file with the state.
       </p>
     </div>
+  );
+}
+
+/**
+ * A visit's heading on the full-report page. Clarity showed visitors tapping
+ * this heading more than anything else that is not a link (32 of 144 dead
+ * clicks on reports pages, 2026-11-13 to 2026-12-12). When the state
+ * publishes a report for the visit, the heading opens it.
+ */
+export function VisitHeading({
+  insp,
+  findingCount,
+  stateCode,
+  cfg,
+}: {
+  insp: InspectionRow;
+  findingCount: number;
+  stateCode: string;
+  cfg: FacilityProfile["cfg"];
+}) {
+  const parts = (
+    <>
+      <span className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-2">
+        {formatInspectionListDate(insp.inspection_date, insp.datePrecision)}
+      </span>
+      <span className="font-[family-name:var(--font-display)] text-[22px] leading-[1.2] text-ink">
+        {visitKindLabel(insp)}
+      </span>
+      <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
+        {findingCount === 0
+          ? visitAbsenceLabel(stateCode)
+          : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
+      </span>
+    </>
+  );
+  if (!insp.source_url) {
+    return <h2 className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">{parts}</h2>;
+  }
+  return (
+    <h2 className="mb-4">
+      <a
+        href={insp.source_url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="group flex flex-wrap items-baseline gap-x-4 gap-y-1 decoration-ink-3 underline-offset-4 hover:underline"
+      >
+        {parts}
+        <span className="sr-only">
+          (opens the official {agencyLabelForInspection(insp, cfg).short} report)
+        </span>
+      </a>
+    </h2>
   );
 }
 
