@@ -2159,4 +2159,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** migrations 0093 to 0096, `scrapers/ca_alw_ingest.py`, `.github/workflows/ca-alw-ingest.yml`, `src/lib/facility/caAlw.ts`, PR #320.
 
+## 2026-12-13 : Waiver homes listed on the Medi-Cal page and California hubs
+
+**Decided:** `/library/medi-cal-and-memory-care#waiver-homes` lists every publishable California home with `ca_alw_listed_as_of` set (`loadCaAlwHomes`), grouped by the county regions in `src/lib/regions.ts` so each group's count matches that county hub. A city with no county region keeps its city hub name (San Francisco) or falls under "Other California cities"; no county is guessed. California county and city hubs show the count of waiver homes in their rows and up to 10 (`caAlwHubHomes`, `CA_ALW_HUB_LIMIT`), linking to the full list. Every list carries `CA_ALW_PAYS_NOTE` (care services, not room and board; openings limited) and a DataFootnote with the DHCS list date. A hub with no matched homes shows nothing, never zero.
+
+**Why:** the Medi-Cal page sits around position 18 for "medi-cal assisted living facilities" and "california assisted living waiver" (about 1,765 impressions in 28 days), and those searches want names.
+
+**Rejected:** grouping by the DHCS `county` column. `ca_alw_facilities` has RLS with no policies, so the public client can't read it, and hub-region grouping keeps counts consistent with the hubs.
+
+**Source:** `src/lib/facility/loadCaAlwHomes.ts`, `src/lib/facility/caAlw.ts`, `src/app/library/medi-cal-and-memory-care/page.tsx`, `src/app/[state]/[city]/page.tsx`, `scripts/test_ca_alw.ts`.
+
 <!-- New session summaries go above this line -->

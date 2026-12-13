@@ -20,7 +20,7 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
  * metadata summary. One select serves both callers.
  */
 export const HUB_FACILITY_SELECT =
-  "id, name, city, street, zip, city_slug, slug, beds, care_category, photo_url, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, capacity_tier, content, license_type, wa_dementia_care_contract, wa_earc_sdc_contracted, wa_memory_care_certified, wa_dementia_specialty, wa_facility_type, wa_contract_types, mc_program_confirmed, mc_program_source_url, mc_program_quote, mc_review_notes, wa_county, historical_city_slugs, az_mc_subclass, az_license_level, az_memory_care_endorsed, mce_endorsed, mc_designation_type, memory_care_disclosure_source, mn_dementia_care_licensed, il_dementia_program_flag, mo_alzheimer_scu, mo_level_of_care, ca_cdss_client_served, secure_beds, updated_at, created_at";
+  "id, name, city, street, zip, city_slug, slug, beds, care_category, photo_url, serves_memory_care, memory_care_disclosure_filed, tx_alzheimer_certified, capacity_tier, content, license_type, wa_dementia_care_contract, wa_earc_sdc_contracted, wa_memory_care_certified, wa_dementia_specialty, wa_facility_type, wa_contract_types, mc_program_confirmed, mc_program_source_url, mc_program_quote, mc_review_notes, wa_county, historical_city_slugs, az_mc_subclass, az_license_level, az_memory_care_endorsed, mce_endorsed, mc_designation_type, memory_care_disclosure_source, mn_dementia_care_licensed, il_dementia_program_flag, mo_alzheimer_scu, mo_level_of_care, ca_cdss_client_served, ca_alw_listed_as_of, secure_beds, updated_at, created_at";
 
 export type HubFacilityRow = {
   id: string;
@@ -58,6 +58,8 @@ export type HubFacilityRow = {
   mc_designation_type: string | null;
   memory_care_disclosure_source: string | null;
   ca_cdss_client_served?: string[] | null;
+  /** DHCS Assisted Living Waiver list date; set only for a matched CA home. */
+  ca_alw_listed_as_of?: string | null;
   mn_dementia_care_licensed: boolean | null;
   il_dementia_program_flag: boolean | null;
   mo_alzheimer_scu: boolean | null;

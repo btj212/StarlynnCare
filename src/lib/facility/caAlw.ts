@@ -13,6 +13,20 @@ export const CA_ALW_SOURCE_URL =
 
 export const CA_ALW_BADGE_LABEL = "Medi-Cal Assisted Living Waiver";
 
+/** The Medi-Cal page section that lists every matched waiver home, by county. */
+export const CA_ALW_LIST_HREF = "/library/medi-cal-and-memory-care#waiver-homes";
+
+/**
+ * What the waiver pays and how scarce openings are. Every place that names a
+ * waiver home says this, so a family does not read "on the list" as "Medi-Cal
+ * covers the whole bill" or "a bed is waiting".
+ */
+export const CA_ALW_PAYS_NOTE =
+  "The waiver pays for care services, not room and board, and waiver openings are limited, so confirm with the home.";
+
+/** Hubs show at most this many waiver homes and link to the full list. */
+export const CA_ALW_HUB_LIMIT = 10;
+
 /** "March 3, 2026" from "2026-03-03"; null for a missing or bad date. */
 export function caAlwListedOn(value: string | null | undefined): string | null {
   if (!value) return null;
@@ -46,6 +60,22 @@ export function caAlwFaqPair(input: {
   const on = caAlwListedOn(input.listedAsOf);
   return {
     q: `Does ${input.name} take Medi-Cal through the Assisted Living Waiver?`,
-    a: `Yes. The California Department of Health Care Services lists ${input.name} as an Assisted Living Waiver facility (list dated ${on}). The waiver pays for care services, not room and board, and waiver openings are limited, so confirm with the home.`,
+    a: `Yes. The California Department of Health Care Services lists ${input.name} as an Assisted Living Waiver facility (list dated ${on}). ${CA_ALW_PAYS_NOTE}`,
   };
+}
+
+/**
+ * The waiver homes among a hub's rows: California homes with a list date,
+ * A to Z. `shown` is capped at CA_ALW_HUB_LIMIT; `count` is all of them.
+ */
+export function caAlwHubHomes<T extends { name: string; ca_alw_listed_as_of?: string | null }>(
+  stateCode: string,
+  rows: readonly T[],
+): { count: number; shown: T[]; listedAsOf: string | null } {
+  const listed = rows
+    .filter((row) => caAlwListed(stateCode, row.ca_alw_listed_as_of))
+    .sort((a, b) => a.name.localeCompare(b.name));
+  const listedAsOf =
+    listed.map((row) => row.ca_alw_listed_as_of as string).sort().at(-1) ?? null;
+  return { count: listed.length, shown: listed.slice(0, CA_ALW_HUB_LIMIT), listedAsOf };
 }

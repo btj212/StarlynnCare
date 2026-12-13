@@ -6,6 +6,7 @@ import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { SectionHead } from "@/components/editorial/SectionHead";
+import { CA_ALW_LIST_HREF, CA_ALW_PAYS_NOTE, caAlwHubHomes, caAlwListedOn } from "@/lib/facility/caAlw";
 import { StatBlock, type StatItem } from "@/components/editorial/StatBlock";
 import { DataFootnote } from "@/components/editorial/DataFootnote";
 import { UpdatedStamp } from "@/components/editorial/UpdatedStamp";
@@ -429,6 +430,12 @@ export default async function RegionPage({ params }: PageProps) {
       azLicenseLevel: f.az_license_level,
     });
   const memoryCareHomes = listedHomes.filter(homeInMemoryCare);
+  // DHCS Assisted Living Waiver homes among this hub's published rows (CA only).
+  const alwHub =
+    source.status === "ready" && !fetchError
+      ? caAlwHubHomes(region.state.code, source.facilitiesPageOrder)
+      : null;
+  const alwHubOn = caAlwListedOn(alwHub?.listedAsOf);
   const otherLicensedHomes = listedHomes.filter((f) => !homeInMemoryCare(f));
   const memoryCareCount = memoryCareHomes.length;
   const smallSectionCount = listedHomes.filter(
@@ -1219,6 +1226,47 @@ export default async function RegionPage({ params }: PageProps) {
               initialShowSmall={hubRank.onlySmallHomes}
               smallHomesSection
               citationCountsUnavailable={citationReadsFailed}
+            />
+          </div>
+        )}
+
+        {/* ── Medi-Cal Assisted Living Waiver homes (CA): count, up to 10, link to the full list ── */}
+        {alwHub && alwHub.count > 0 && alwHubOn && (
+          <div id="waiver-homes" className="mx-auto max-w-[1280px] px-4 pb-14 sm:px-6 md:px-[60px]">
+            <p className="mb-2 font-[family-name:var(--font-sans)] text-[12px] font-semibold uppercase tracking-[0.1em] text-ink-4">
+              Medi-Cal Assisted Living Waiver · {region.name} · DHCS
+            </p>
+            <p className="mb-4 max-w-[72ch] text-[15px] leading-relaxed text-ink-2">
+              {alwHub.count} {alwHub.count === 1 ? "home" : "homes"} in {region.name}{" "}
+              {alwHub.count === 1 ? "is" : "are"} on DHCS&apos;s Assisted Living Waiver list.{" "}
+              {CA_ALW_PAYS_NOTE}
+            </p>
+            <ul className="space-y-2">
+              {alwHub.shown.map((f) => (
+                <li
+                  key={f.id}
+                  className="flex items-center gap-3 rounded-[14px] border border-clearing-rule-2 bg-clearing-card px-3 py-2.5 text-[14px] shadow-[var(--shadow-card)]"
+                >
+                  <Link
+                    href={`/${region.state.slug}/${f.city_slug}/${f.slug}`}
+                    className="truncate text-ink underline underline-offset-2 hover:text-teal"
+                  >
+                    {f.name}
+                  </Link>
+                  {f.city ? (
+                    <span className="shrink-0 font-[family-name:var(--font-sans)] text-[12px] text-ink-4">{f.city}</span>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+            <Link
+              href={CA_ALW_LIST_HREF}
+              className="mt-4 inline-block text-[14px] font-semibold text-teal underline underline-offset-4"
+            >
+              See every California waiver home, by county
+            </Link>
+            <DataFootnote
+              source={`DHCS Assisted Living Waiver participating facilities, list dated ${alwHubOn} · matched by name and address`}
             />
           </div>
         )}
