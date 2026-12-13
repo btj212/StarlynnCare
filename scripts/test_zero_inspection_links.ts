@@ -90,14 +90,14 @@ function absentAndPresent(name: string, pattern: RegExp): void {
 
 absentAndPresent("View inspection record", /View inspection record/);
 absentAndPresent("Full citation reports", /Full citation reports/);
-absentAndPresent("hero and sticky Get the full record buttons", /Get the full record/);
-assert.equal(empty.split("Get the full record").length - 1, 0);
-assert.equal(inspected.split("Get the full record").length - 1, 2);
+absentAndPresent("hero and sticky Get the full record buttons", /(?:Get|Email me) the full record/);
+assert.equal(empty.split(/(?:Get|Email me) the full record/).length - 1, 0);
+assert.equal(inspected.split(/(?:Get|Email me) the full record/).length - 1, 2);
 absentAndPresent("sticky Get the full record bar", /aria-label="Facility offer"/);
 absentAndPresent("top-nav Peer comparison", /href="#peer"/);
 absentAndPresent("top-nav Record", /href="#record"/);
 absentAndPresent("top-nav Full record", /href="#full-record"/);
-absentAndPresent("top-nav Full record button", /Full record →/);
+absentAndPresent("top-nav Full record button", /Full record →|Email me the record →/);
 
 assert.match(empty, /Compare homes in Chandler/);
 assert.match(inspected, /Compare homes in Chandler/);

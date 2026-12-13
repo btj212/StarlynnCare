@@ -24,7 +24,42 @@ export type Offer = {
   href?: string;
   /** journeyStage sent to /api/watch for email offers */
   journeyStage: string;
+  /** Records button label test arm (see offerLabelArm). */
+  labelArm?: OfferLabelArm;
 };
+
+/**
+ * Records button label test, started 2026-12-13.
+ *
+ * Clarity (30 days to 2026-12-12): 163 sessions clicked the records offer and
+ * 36 finished the email form. Recordings showed visitors closing the form
+ * within seconds and then reading the free record on the page, which reads as
+ * "I expected the record now, not by email". "email" says what happens before
+ * the click; "control" keeps the label as it was.
+ *
+ * Assignment is by facility, so a page always renders the same label (no
+ * flicker, ISR-safe) and a signup's arm can be recomputed from facility_id.
+ * Read it with Clarity custom tag offerLabel, plus facility_watchers rows
+ * (source offer_records) mapped through offerLabelArm(facility_id).
+ */
+export type OfferLabelArm = "control" | "email";
+
+export const OFFER_LABEL_TEST_START = "2026-12-13";
+
+const EMAIL_ARM_LABELS = {
+  ctaLabel: "Email me the full record →",
+  ctaLabelCompact: "Email me the record →",
+} as const;
+
+/** FNV-1a over the facility id; even = control, odd = email. */
+export function offerLabelArm(facilityId: string): OfferLabelArm {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < facilityId.length; i++) {
+    h ^= facilityId.charCodeAt(i);
+    h = Math.imul(h, 0x01000193) >>> 0;
+  }
+  return h % 2 === 0 ? "control" : "email";
+}
 
 export const OFFERS: Offer[] = [
   {
@@ -60,12 +95,16 @@ export const OFFERS: Offer[] = [
   },
 ];
 
-/** Every facility page offers the full inspection record. */
+/** Every facility page offers the full inspection record; the label depends on the test arm. */
 export function assignOffer(
-  _facilityId: string,
+  facilityId: string,
   _stateCode?: string | null,
 ): Offer {
-  return getOfferById("records");
+  const records = getOfferById("records");
+  const labelArm = offerLabelArm(facilityId);
+  return labelArm === "email"
+    ? { ...records, ...EMAIL_ARM_LABELS, labelArm }
+    : { ...records, labelArm };
 }
 
 export function getOfferById(id: OfferId): Offer {

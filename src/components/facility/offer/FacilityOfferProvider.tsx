@@ -12,6 +12,7 @@ import { useRouter } from "next/navigation";
 import type { Offer } from "@/lib/facility/offers";
 import {
   setOfferVariant,
+  setOfferLabelArm,
   emitOfferImpression,
   emitOfferClick,
   emitOfferConvert,
@@ -246,8 +247,9 @@ export function FacilityOfferProvider({
 
   useEffect(() => {
     setOfferVariant(offer.id);
+    if (offer.labelArm) setOfferLabelArm(offer.labelArm);
     emitOfferImpression(offer.id);
-  }, [offer.id]);
+  }, [offer.id, offer.labelArm]);
 
   const openModal = useCallback(() => {
     if (offer.kind !== "email") return;

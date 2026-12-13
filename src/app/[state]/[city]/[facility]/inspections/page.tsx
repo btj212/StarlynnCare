@@ -222,7 +222,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
           ) : (
             <>
               <SectionHead
-                label="Full record"
+                label="Inspection history"
                 title={
                   <>
                     {inspections.length} {inspections.length === 1 ? "visit" : "visits"}, <em>most recent first.</em>

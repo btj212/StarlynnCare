@@ -23,7 +23,7 @@ export function FacilitySubNav({ profile }: { profile: FacilityProfile }) {
     { href: "#rules", label: "Rules", show: rulesCards.length > 0 },
     { href: "#tour", label: "Tour", show: tourQuestions.length >= 3 },
     { href: "#faq", label: "Questions", show: faqPairs.length > 0 },
-    { href: "#full-record", label: "Full record", show: !hideMissingRecord },
+    { href: "#full-record", label: "Inspection history", show: !hideMissingRecord },
   ].filter((a) => a.show);
 
   // Mobile chip order leads with the hard facts (peer rank, record) and pushes

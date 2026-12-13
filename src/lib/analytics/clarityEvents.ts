@@ -38,6 +38,11 @@ export function setOfferVariant(variant: string) {
   c("set", "offerVariant", variant);
 }
 
+/** Tag the session with the records button label arm ("control" or "email"). */
+export function setOfferLabelArm(arm: string) {
+  c("set", "offerLabel", arm);
+}
+
 /**
  * Fire when the offer CTA first becomes visible in the DOM.
  * Call once on mount from FacilityOfferProvider.
