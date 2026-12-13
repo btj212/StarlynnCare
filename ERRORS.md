@@ -16,6 +16,8 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 **Source:** Vercel deployments dpl_YJFFanP2XJCeavV8se899GkK2AMb and dpl_Fh4KNcEoncFGLv84mbWh8Ja3nsD9, December 13 2026.
 
+**Update (same day):** The preview build of #326 failed the same way on JetBrains Mono (dpl_63QJt4kEfYR45rUCKM1z22AATZSL). It is now self-hosted the same way (`src/app/fonts/jetbrains-mono-latin-wght.woff2`, OFL beside it), and `FacilitySnapshot.tsx` uses `var(--font-mono)` instead of the literal family name. Instrument Serif is the last font still loaded from Google; if it fails, self-host it the same way.
+
 ---
 
 ## 2026-12-11 — Oregon Event ID match hid a second inspection type

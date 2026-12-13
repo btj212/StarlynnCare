@@ -88,7 +88,7 @@ function FacilityMap({ profile }: { profile: FacilityProfile }) {
         <path d="M 280 0 Q 260 120 280 260 T 320 460" fill="none" stroke="#A89D7E" strokeWidth="1.5" />
         <rect x="170" y="190" width="60" height="40" fill="#D9CFB8" stroke="#A89D7E" strokeWidth="0.5" />
         {facility.city && (
-          <text x="14" y="80" fontFamily="JetBrains Mono, monospace" fontSize="10" fill="#5A6660" letterSpacing="0.06em">
+          <text x="14" y="80" style={{ fontFamily: "var(--font-mono), monospace" }} fontSize="10" fill="#5A6660" letterSpacing="0.06em">
             {facility.city.toUpperCase()}
           </text>
         )}

@@ -29,6 +29,7 @@
     "test:reports-link": "tsx scripts/test_reports_link.ts",
     "test:reports-offer": "tsx scripts/test_reports_page_offer.ts",
     "test:ca-alw": "tsx scripts/test_ca_alw.ts",
+    "test:legacy-profile": "tsx scripts/test_legacy_profile_path.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {

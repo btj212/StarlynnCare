@@ -306,7 +306,6 @@ export default async function MediCalMemoryCarePage() {
                 {[
                   { name: "Los Angeles", href: "/california/los-angeles" },
                   { name: "San Diego", href: "/california/san-diego" },
-                  { name: "San Jose", href: "/california/san-jose" },
                   { name: "San Francisco", href: "/california/san-francisco" },
                   { name: "Sacramento", href: "/california/sacramento" },
                   { name: "Oakland", href: "/california/oakland" },

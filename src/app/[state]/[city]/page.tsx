@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
+import { legacyProfilePath } from "@/lib/facility/legacyProfilePath";
 import { connection } from "next/server";
 import { SiteNav } from "@/components/site/SiteNav";
 import { SiteFooter } from "@/components/site/SiteFooter";
@@ -199,6 +200,11 @@ export default async function RegionPage({ params }: PageProps) {
   const source = await loadCityHubSource(stateSlug, regionSlug);
   if (source.status === "not_found") {
     if (source.degraded) await connection();
+    // An old /{state}/{facility-slug} profile URL: send it to the current profile.
+    if (!source.degraded) {
+      const legacy = await legacyProfilePath(supabase, stateSlug, regionSlug);
+      if (legacy) permanentRedirect(legacy);
+    }
     notFound();
   }
   if (source.status === "ready" && source.degraded && !source.servedStale) await connection();

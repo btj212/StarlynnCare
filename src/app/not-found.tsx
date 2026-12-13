@@ -14,7 +14,6 @@ export const metadata: Metadata = {
 const TOP_CITIES = [
   { name: "Los Angeles", href: "/california/los-angeles" },
   { name: "Sacramento", href: "/california/sacramento" },
-  { name: "San Jose", href: "/california/san-jose" },
   { name: "Portland", href: "/oregon/portland" },
   { name: "Seattle", href: "/washington/seattle" },
 ];
