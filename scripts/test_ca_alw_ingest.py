@@ -56,8 +56,8 @@ class ToRecord(unittest.TestCase):
         self.assertGreaterEqual(ingest.MIN_ROWS, 800)
         self.assertEqual(
             set(ingest.PUBLISHED_METHODS),
-            {"address", "address_name", "address_publishable", "name_city"},
-            "ambiguous and unmatched rows never publish",
+            {"address_name", "address_publishable", "name_city"},
+            "an address match whose names disagree, ambiguous rows and unmatched rows never publish",
         )
 
 

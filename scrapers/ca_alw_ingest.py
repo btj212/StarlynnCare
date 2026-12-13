@@ -7,9 +7,9 @@ DHCS publishes the list as open data: the ArcGIS layer "ALW Assisted Living
 Facilities" (also on CHHS Open Data). Each row carries a 10-digit provider
 number (the operator's, shared by its homes), a name, an address and a
 capacity, not a CDSS license number. The
-database function match_ca_alw() (migration 0093) matches a row to one
-California facility by street address and ZIP, then by name and city, and
-leaves ambiguous rows unmatched.
+database function match_ca_alw() (migrations 0093 to 0096) matches a row to
+one California facility by street address and ZIP when the names agree, then
+by name and city, and leaves ambiguous or disagreeing rows unpublished.
 
 Modes:
     python3 scrapers/ca_alw_ingest.py --dry-run   # fetch, load, match, roll back
@@ -47,7 +47,9 @@ SOURCE_URL = (
     "assisted-living-waiver-program-participating-facilities/"
 )
 PAGE = 1000
-PUBLISHED_METHODS = ("address", "address_name", "address_publishable", "name_city")
+# Names must agree for an address match to publish (migrations 0095, 0096):
+# a home that changed operators keeps its address but not its waiver status.
+PUBLISHED_METHODS = ("address_name", "address_publishable", "name_city")
 # DHCS lists about 1,200 homes. Far fewer means the feed broke, not that
 # homes left the waiver, so the load stops rather than clearing badges.
 MIN_ROWS = 800
