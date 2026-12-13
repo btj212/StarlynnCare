@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-13 — Production builds failed on next/font/google's Inter Tight
+
+**What went wrong:** The production build of #320 failed with 28 `Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'` errors, one per Inter Tight `@font-face`, each saying `next/font/google queries have exactly one entry`. A redeploy without cache failed the same way. The preview build of the same code had passed hours earlier, and the sandbox's copy of Google's CSS looked normal, so the response Vercel's builders got from Google had changed. Instrument Serif and JetBrains Mono still built. Redeploying is not a fix.
+
+**What worked instead:** Self-host Inter Tight with `next/font/local`: the same latin variable file Google serves, in `src/app/fonts/`, with its OFL. The family becomes `interTight`, which is fine because only the `--font-sans` variable is used. Do not do this for JetBrains Mono without changing the literal `fontFamily="JetBrains Mono"` in `FacilitySnapshot.tsx`. If either Google font fails the same way, self-host it the same way.
+
+**Source:** Vercel deployments dpl_YJFFanP2XJCeavV8se899GkK2AMb and dpl_Fh4KNcEoncFGLv84mbWh8Ja3nsD9, December 13 2026.
+
+---
+
 ## 2026-12-11 — Oregon Event ID match hid a second inspection type
 
 **What went wrong:** The first idempotent loader treated an Event ID as one visit. Fifty-four May 17 Event IDs are two `inspection_type` values on the same home and date. Matching the id alone would refuse to reload a type after that row was removed. It also skipped every keyed row that shared a facility, date, and type with any of the 836 June–November rows whose `complaint_id` is blank, so a real second visit that day would be dropped.
