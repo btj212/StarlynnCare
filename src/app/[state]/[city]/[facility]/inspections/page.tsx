@@ -15,11 +15,14 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { RelatedFacilities } from "@/components/facility/RelatedFacilities";
 import {
   InspectionFullText,
+  VisitHeading,
   hasPrintableFindings,
 } from "@/components/facility/profile/inspectionBlocks";
+import { FacilityOfferProvider } from "@/components/facility/offer/FacilityOfferProvider";
+import { FacilityOfferBar } from "@/components/facility/FacilityOfferBar";
+import { FacilityRecordOfferButton } from "@/components/facility/profile/FacilityHero";
+import { assignOffer } from "@/lib/facility/offers";
 import { loadFacilityProfile, type FacilityProfile } from "@/lib/facility/loadFacilityProfile";
-import { visitKindLabel } from "@/lib/facility/visitLabel";
-import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { facilityDisplayName } from "@/lib/facility/aliases";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { displayCityName } from "@/lib/resolveListingRegion";
@@ -31,7 +34,6 @@ import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
-import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 
 export const revalidate = 604800;
 export const maxDuration = 60;
@@ -128,6 +130,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
   const city = displayCityName(facility.city, facility.city_slug) || state.name;
   const profileHref = `/${state.slug}/${facility.city_slug}/${facility.slug}`;
   const pageUrl = canonicalFor(`${profileHref}/inspections`);
+  const offer = assignOffer(facility.id, facility.state_code);
 
   const jsonLd = [
     buildBreadcrumbList([
@@ -154,6 +157,14 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
         ctaLabel={`Browse ${state.name} facilities`}
         stateNavHref={`/${state.slug}`}
       />
+      {/* Same records offer as the profile. Reports pages get most search
+          clicks, and before this only visitors who reached the profile saw it. */}
+      <FacilityOfferProvider
+        offer={offer}
+        facilityId={facility.id}
+        facilityName={facility.name}
+        stateCode={facility.state_code}
+      >
       <main className="bg-paper">
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
           <div className="mx-auto max-w-[1280px] px-4 py-12 sm:px-6 md:px-[60px]">
@@ -193,6 +204,11 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                 </>
               )}
             </p>
+            {profile.degraded ? null : (
+              <div className="mt-6">
+                <FacilityRecordOfferButton inspectionRows={profile.totals.inspectionRows} />
+              </div>
+            )}
           </div>
         </div>
 
@@ -222,19 +238,12 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                       id={`inspection-${insp.id}`}
                       className="scroll-mt-28 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7"
                     >
-                      <h2 className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                        <span className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-2">
-                          {formatInspectionListDate(insp.inspection_date, insp.datePrecision)}
-                        </span>
-                        <span className="font-[family-name:var(--font-display)] text-[22px] leading-[1.2] text-ink">
-                          {visitKindLabel(insp)}
-                        </span>
-                        <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                          {defs.length === 0
-                            ? visitAbsenceLabel(profile.facility.state_code)
-                            : `${defs.length} ${defs.length === 1 ? "finding" : "findings"}`}
-                        </span>
-                      </h2>
+                      <VisitHeading
+                        insp={insp}
+                        findingCount={defs.length}
+                        stateCode={profile.facility.state_code}
+                        cfg={cfg}
+                      />
                       <InspectionFullText insp={insp} defs={defs} cfg={cfg} />
                     </section>
                   );
@@ -248,19 +257,12 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                         id={`inspection-${insp.id}`}
                         className="scroll-mt-28 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7"
                       >
-                        <h2 className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-                          <span className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-2">
-                            {formatInspectionListDate(insp.inspection_date, insp.datePrecision)}
-                          </span>
-                          <span className="font-[family-name:var(--font-display)] text-[22px] leading-[1.2] text-ink">
-                            {visitKindLabel(insp)}
-                          </span>
-                          <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
-                            {defs.length === 0
-                              ? visitAbsenceLabel(profile.facility.state_code)
-                              : `${defs.length} ${defs.length === 1 ? "finding" : "findings"}`}
-                          </span>
-                        </h2>
+                        <VisitHeading
+                          insp={insp}
+                          findingCount={defs.length}
+                          stateCode={profile.facility.state_code}
+                          cfg={cfg}
+                        />
                         <InspectionFullText insp={insp} defs={defs} cfg={cfg} />
                       </section>
                     );
@@ -310,7 +312,11 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
             stateSlug={state.slug}
           />
         </div>
+        {profile.degraded ? null : (
+          <FacilityOfferBar inspectionRows={profile.totals.inspectionRows} />
+        )}
       </main>
+      </FacilityOfferProvider>
       <SiteFooter />
     </>
   );

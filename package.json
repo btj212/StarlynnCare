@@ -27,6 +27,7 @@
     "test:round2": "tsx scripts/test_round2_fixes.ts",
     "test:robots": "tsx scripts/test_robots.ts",
     "test:reports-link": "tsx scripts/test_reports_link.ts",
+    "test:reports-offer": "tsx scripts/test_reports_page_offer.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {
