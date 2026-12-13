@@ -2175,7 +2175,7 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Why:** Clarity, 30 days to 2026-12-12: 1,383 offer views, 163 clicks, 36 signups. Clicked-then-finished: phone/reports 38%, phone/profile 23%, desktop 14%. Recordings showed the form closed within seconds while the visitor kept reading the free record, and a "Full record" anchor sat next to the "Full record →" button.
 
-**Reading it:** primary metric signups per offer impression; about 2,500 impressions per arm needed to tell 2.6% from 4%. Scheduled reads: interim 2027-01-10, decision 2027-02-07. Do not change the offer labels, headline or form before the decision read.
+**Reading it:** primary metric signups per offer impression; about 2,500 impressions per arm needed to tell 2.6% from 4%. Scheduled reads: interim 2027-01-10, decision 2027-02-07. Do not change the offer labels, headline or form before the decision read. Exception, same day (Blake): the form is larger on desktop (`md:` sizes in `FacilityOfferProvider.tsx`) in both arms, so the test stays balanced; compare arms, not before and after.
 
 **Source:** PR #327; `src/lib/facility/offers.ts`; `scripts/test_offer_label_test.ts`.
 
