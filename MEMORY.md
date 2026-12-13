@@ -2121,4 +2121,18 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Method:** The examples table was read in the browser, not exported. Bed and citation facts were matched by state and slug, with citations from `deficiencies` minus header and excluded codes, inspection date in the last 3 years, and nursing homes defined as in `isNursingHome`. The "indexed" examples list is the 1,000 most recently crawled and is mostly Oregon and Minnesota, so it was not used as the baseline.
 
+---
+
+## 2026-12-13 — Reports pages carry the records offer; visit headings open the state report
+
+**Decided:** `/inspections` wraps the page in `FacilityOfferProvider` with the profile's `assignOffer`, and shows `FacilityRecordOfferButton` under the intro and `FacilityOfferBar` on mobile. Both are skipped when the profile is `degraded`. `VisitHeading` links each visit heading to `source_url` when the state publishes one, and stays plain text otherwise.
+
+**Why:** In Search Console (28 days to 2026-12-12), reports pages earned 463 of 781 clicks at a 7.7% click rate. In Clarity (30 days), 979 sessions started on a reports page, only 14% reached the offer, and those converted at 12.8% against 2.8% site-wide. The reports-page heatmap showed 144 dead clicks on 637 views, with the visit heading the top target at 32.
+
+**Measuring:** `offer_impression` fires when the provider mounts, so it now counts every reports-page view. Compare `offer_convert` per session for entry URL containing `/inspections`; the baseline is 17 of 979 (1.7%). A scheduled read-only check runs 2026-12-27.
+
+**Open (Blake):** DHCS publishes the Assisted Living Waiver participating-facility list as open data: 1,224 facilities, ArcGIS layer `ALW_Assisted_Living_Facilities`, last edited 2026-03-03. Its `Number` field is a 10-digit provider ID, not the CDSS license, so a match needs name and address. The Medi-Cal page already explains the waiver. The unmet demand is which homes take it ("medi-cal assisted living facilities", "assisted living facilities that accept medi-cal"). Loading the list needs a migration, production writes, and the new-data parity audit, so it waits for Blake's OK.
+
+**Source:** PR #319; `src/app/[state]/[city]/[facility]/inspections/page.tsx`; `src/components/facility/profile/inspectionBlocks.tsx`; `scripts/test_reports_page_offer.ts`.
+
 <!-- New session summaries go above this line -->
