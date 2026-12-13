@@ -13,11 +13,16 @@ import { LibraryCta } from "@/components/editorial/LibraryCta";
 import { AlwEmailCapture } from "@/components/editorial/AlwEmailCapture";
 import { LibraryOfferCta } from "@/components/library/LibraryOfferCta";
 import { GuideAnswer } from "@/components/editorial/GuideAnswer";
+import { CA_ALW_PAYS_NOTE, CA_ALW_SOURCE_URL, caAlwListedOn } from "@/lib/facility/caAlw";
+import { loadCaAlwHomes, type CaAlwHomesResult } from "@/lib/facility/loadCaAlwHomes";
+import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import {
   buildArticleSchema,
   buildBreadcrumbList,
   buildFaqSchemaFromPairs,
 } from "@/lib/seo/schema";
+
+export const revalidate = 3600;
 
 const PAGE_PATH = "/library/medi-cal-and-memory-care";
 const canonicalUrl = canonicalFor(PAGE_PATH);
@@ -28,7 +33,7 @@ const TITLE = "Does Medi-Cal Pay for Memory Care? Assisted Living Waiver";
 const DESC =
   "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay services in participating counties; SSI covers room and board. How DHCS ALW works.";
 const DATE_PUBLISHED = "2026-05-25";
-const DATE_UPDATED = "2026-11-26";
+const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
   "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
 
@@ -97,7 +102,25 @@ function Prose({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function MediCalMemoryCarePage() {
+/**
+ * FAQ answer naming how many published homes are on the DHCS list. Null when
+ * the list could not be read or matched nothing, so the page never says zero.
+ */
+function waiverHomesFaq(alw: CaAlwHomesResult | null): { q: string; a: string } | null {
+  const on = caAlwListedOn(alw?.listedAsOf);
+  if (!alw || alw.total === 0 || !on) return null;
+  return {
+    q: "Which assisted living facilities in California accept Medi-Cal?",
+    a: `Through the Assisted Living Waiver, DHCS publishes a list of participating homes. ${alw.total.toLocaleString("en-US")} homes with StarlynnCare profiles are on that list (dated ${on}), and this page lists them by county. ${CA_ALW_PAYS_NOTE}`,
+  };
+}
+
+export default async function MediCalMemoryCarePage() {
+  const supabase = tryPublicSupabaseClient();
+  const alw = supabase ? await loadCaAlwHomes(supabase) : null;
+  const alwOn = caAlwListedOn(alw?.listedAsOf);
+  const alwFaq = waiverHomesFaq(alw);
+  const faqPairs = alwFaq ? [...FAQ_PAIRS, alwFaq] : FAQ_PAIRS;
   const jsonLd = [
     buildArticleSchema({
       headline: ARTICLE_HEADLINE,
@@ -110,7 +133,7 @@ export default function MediCalMemoryCarePage() {
       { name: "Home", url: canonicalFor("/") },
       { name: "Medi-Cal & memory care", url: canonicalUrl },
     ]),
-    buildFaqSchemaFromPairs(FAQ_PAIRS, canonicalUrl),
+    buildFaqSchemaFromPairs(faqPairs, canonicalUrl),
   ];
 
   return (
@@ -141,6 +164,7 @@ export default function MediCalMemoryCarePage() {
               jumps={[
                 { href: "#what-medi-cal-covers", label: "What it covers" },
                 { href: "#alw-plain-language", label: "How ALW works" },
+                { href: "#waiver-homes", label: "Waiver homes" },
                 { href: "#faq", label: "FAQ" },
               ]}
               action={{
@@ -346,6 +370,88 @@ export default function MediCalMemoryCarePage() {
             </p>
           </Prose>
 
+          <H2 id="waiver-homes">California homes on the Assisted Living Waiver list</H2>
+          {alw && alw.total > 0 && alwOn ? (
+            <>
+              <Prose>
+                <p>
+                  DHCS publishes the list of homes that take the Assisted Living Waiver.{" "}
+                  {alw.total.toLocaleString("en-US")} of them have StarlynnCare profiles, listed here by county from the
+                  DHCS list dated {alwOn}. {CA_ALW_PAYS_NOTE}
+                </p>
+                <p>
+                  A home that isn&apos;t here may still take the waiver. We only list homes we could match to the DHCS list
+                  by name and address, so check the{" "}
+                  <a
+                    href={CA_ALW_SOURCE_URL}
+                    className="text-teal underline underline-offset-4"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                  >
+                    DHCS participating-facility list
+                  </a>{" "}
+                  for any home you are considering.
+                </p>
+              </Prose>
+              <div className="mt-6 space-y-3">
+                {alw.groups.map((group) => (
+                  <details key={group.name} className="rounded-lg border border-paper-rule bg-paper-2 px-5 py-4">
+                    <summary className="cursor-pointer select-none font-[family-name:var(--font-display)] text-[20px] leading-[1.2] text-ink">
+                      {group.name}
+                      <span className="ml-3 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] text-ink-3">
+                        {group.homes.length} {group.homes.length === 1 ? "home" : "homes"}
+                      </span>
+                    </summary>
+                    <ul className="mt-4 gap-x-8 sm:columns-2">
+                      {group.homes.map((home) => (
+                        <li key={home.id} className="mb-2 break-inside-avoid text-[15px] leading-snug">
+                          <Link
+                            href={`/california/${home.city_slug}/${home.slug}`}
+                            className="text-ink underline underline-offset-2 hover:text-teal"
+                          >
+                            {home.name}
+                          </Link>
+                          {home.city ? (
+                            <span className="ml-2 font-[family-name:var(--font-mono)] text-[11px] text-ink-4">
+                              {home.city}
+                            </span>
+                          ) : null}
+                        </li>
+                      ))}
+                    </ul>
+                    {group.hubHref ? (
+                      <Link
+                        href={group.hubHref}
+                        className="mt-3 inline-block text-[13px] text-teal underline underline-offset-4"
+                      >
+                        All homes in {group.name} →
+                      </Link>
+                    ) : null}
+                  </details>
+                ))}
+              </div>
+              <DataFootnote
+                source={`DHCS Assisted Living Waiver participating facilities, list dated ${alwOn} · matched to StarlynnCare profiles by name and address`}
+                note="Unmatched and ambiguous DHCS entries are not shown"
+              />
+            </>
+          ) : (
+            <Prose>
+              <p>
+                DHCS publishes the list of homes that take the Assisted Living Waiver. Check the{" "}
+                <a
+                  href={CA_ALW_SOURCE_URL}
+                  className="text-teal underline underline-offset-4"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                >
+                  DHCS participating-facility list
+                </a>{" "}
+                for any home you are considering. {CA_ALW_PAYS_NOTE}
+              </p>
+            </Prose>
+          )}
+
           <H2 id="when-alw-fits">When ALW is the right path, and when it isn&apos;t</H2>
           <Prose>
             <p>
@@ -441,8 +547,12 @@ export default function MediCalMemoryCarePage() {
           <H2 id="starlynncare-records">How StarlynnCare uses these public records</H2>
           <Prose>
             <p>
-              The participating-facility list for ALW is published by DHCS. StarlynnCare does not yet mark individual
-              facilities as ALW participants, so confirm a home on the{" "}
+              The participating-facility list for ALW is published by DHCS. A California profile shows a Medi-Cal
+              Assisted Living Waiver badge when the home matches that list by name and address, and the homes are listed{" "}
+              <a href="#waiver-homes" className="text-teal underline underline-offset-4">
+                above by county
+              </a>
+              . Confirm a home on the{" "}
               <a
                 href="https://www.dhcs.ca.gov/services/ltc/Pages/AssistedLivingWaiver.aspx"
                 className="text-teal underline underline-offset-4"
@@ -466,7 +576,7 @@ export default function MediCalMemoryCarePage() {
               Frequently asked
             </p>
             <dl className="space-y-6">
-              {FAQ_PAIRS.map((f) => (
+              {faqPairs.map((f) => (
                 <div key={f.q}>
                   <dt className="font-semibold text-ink">{f.q}</dt>
                   <dd className="mt-2 text-[15px] leading-relaxed text-ink-2">{f.a}</dd>

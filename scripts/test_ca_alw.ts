@@ -15,12 +15,16 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
+  CA_ALW_HUB_LIMIT,
+  CA_ALW_PAYS_NOTE,
   CA_ALW_SOURCE_URL,
   caAlwBadgeTitle,
+  caAlwHubHomes,
   caAlwFaqPair,
   caAlwListed,
   caAlwListedOn,
 } from "../src/lib/facility/caAlw.ts";
+import { CA_ALW_OTHER_GROUP, groupCaAlwHomes, type CaAlwHome } from "../src/lib/facility/loadCaAlwHomes.ts";
 import { buildFacilityFaqPairs, type FacilityFaqInput } from "../src/lib/seo/schema.ts";
 
 assert.equal(caAlwListedOn("2026-03-03"), "March 3, 2026");
@@ -69,5 +73,63 @@ assert.match(hero, /href=\{CA_ALW_SOURCE_URL\}/);
 const loader = readFileSync("src/lib/facility/loadFacilityProfile.ts", "utf8");
 assert.match(loader, /or_accepts_medicaid, ca_alw_listed_as_of,/);
 assert.match(loader, /caAlwListedAsOf: facility\.ca_alw_listed_as_of/);
+
+// Lists of waiver homes (Medi-Cal page and hubs). Families searching "medi-cal
+// assisted living facilities" want names. Every list must say what the waiver
+// does not pay and that openings are limited, and must never guess a county.
+assert.match(CA_ALW_PAYS_NOTE, /not room and board/);
+assert.match(CA_ALW_PAYS_NOTE, /openings are limited/);
+
+const row = (name: string, citySlug: string, listed: string | null = "2026-03-03") => ({
+  id: name,
+  name,
+  city: null,
+  slug: name.toLowerCase().replace(/ /g, "-"),
+  city_slug: citySlug,
+  ca_alw_listed_as_of: listed,
+});
+const hubRows = [
+  ...Array.from({ length: 12 }, (_, i) => row(`Home ${String.fromCharCode(76 - i)}`, "anaheim")),
+  row("Unlisted Home", "anaheim", null),
+];
+const hub = caAlwHubHomes("CA", hubRows);
+assert.equal(hub.count, 12, "the hub counts every listed home, not just the ones shown");
+assert.equal(hub.shown.length, CA_ALW_HUB_LIMIT, "a hub shows at most 10");
+assert.equal(hub.shown[0].name, "Home A", "A to Z");
+assert.ok(!hub.shown.some((h) => h.name === "Unlisted Home"), "an unmatched home is never listed");
+assert.equal(hub.listedAsOf, "2026-03-03");
+assert.equal(caAlwHubHomes("OR", hubRows).count, 0, "no waiver list outside California");
+
+const grouped = groupCaAlwHomes([
+  row("Zeta", "anaheim"),
+  row("Alpha", "fullerton"),
+  row("Bay Home", "san-francisco"),
+  row("Nowhere Home", "not-a-mapped-city"),
+] as CaAlwHome[]);
+assert.equal(grouped.total, 4);
+assert.deepEqual(
+  grouped.groups.map((g) => [g.name, g.homes.map((h) => h.name)]),
+  [
+    ["Orange County", ["Alpha", "Zeta"]],
+    ["San Francisco", ["Bay Home"]],
+    [CA_ALW_OTHER_GROUP, ["Nowhere Home"]],
+  ],
+  "grouped by county hub, a city hub where no county exists, and never a guessed county",
+);
+assert.equal(grouped.groups[0].hubHref, "/california/orange-county");
+assert.equal(grouped.groups[2].hubHref, null);
+
+// The Medi-Cal page reads only published, matched homes; hubs read the same column.
+const loaderAlw = readFileSync("src/lib/facility/loadCaAlwHomes.ts", "utf8");
+assert.match(loaderAlw, /\.eq\("publishable", true\)/);
+assert.match(loaderAlw, /\.not\("ca_alw_listed_as_of", "is", null\)/);
+const medi = readFileSync("src/app/library/medi-cal-and-memory-care/page.tsx", "utf8");
+assert.match(medi, /id="waiver-homes"/);
+assert.match(medi, /<DataFootnote\s+source=\{`DHCS Assisted Living Waiver participating facilities, list dated \$\{alwOn\}/);
+assert.doesNotMatch(medi, /does not yet mark individual/, "stale copy removed");
+const hubPage = readFileSync("src/app/[state]/[city]/page.tsx", "utf8");
+assert.match(hubPage, /caAlwHubHomes\(region\.state\.code, source\.facilitiesPageOrder\)/);
+assert.match(hubPage, /href=\{CA_ALW_LIST_HREF\}/);
+assert.match(readFileSync("src/lib/city-hub/loadCityHubSource.ts", "utf8"), /ca_alw_listed_as_of, secure_beds/);
 
 console.log("test_ca_alw: ok");
