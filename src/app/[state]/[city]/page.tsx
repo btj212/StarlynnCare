@@ -69,7 +69,7 @@ import type { CareCategory } from "@/lib/types";
 import { summarizeCityHubSource } from "@/lib/regionsHubCount";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
 import { homesForCityHubGrid, homesForCityIndex, rankHubFacilities } from "@/lib/facility/hubPreview";
-import { contentAliasFields } from "@/lib/facility/aliases";
+import { contentAliasFields, facilityDisplayName } from "@/lib/facility/aliases";
 import { CityHomeIndex } from "@/components/facility/CityHomeIndex";
 import {
   RecentInspectionReports,
@@ -431,9 +431,11 @@ export default async function RegionPage({ params }: PageProps) {
     });
   const memoryCareHomes = listedHomes.filter(homeInMemoryCare);
   // DHCS Assisted Living Waiver homes among this hub's published rows (CA only).
+  const hubDisplayName = (f: { name: string; content: unknown }) =>
+    facilityDisplayName({ name: f.name, ...contentAliasFields(f.content) });
   const alwHub =
     source.status === "ready" && !fetchError
-      ? caAlwHubHomes(region.state.code, source.facilitiesPageOrder)
+      ? caAlwHubHomes(region.state.code, source.facilitiesPageOrder, hubDisplayName)
       : null;
   const alwHubOn = caAlwListedOn(alwHub?.listedAsOf);
   const otherLicensedHomes = listedHomes.filter((f) => !homeInMemoryCare(f));
@@ -1251,7 +1253,7 @@ export default async function RegionPage({ params }: PageProps) {
                     href={`/${region.state.slug}/${f.city_slug}/${f.slug}`}
                     className="truncate text-ink underline underline-offset-2 hover:text-teal"
                   >
-                    {f.name}
+                    {hubDisplayName(f)}
                   </Link>
                   {f.city ? (
                     <span className="shrink-0 font-[family-name:var(--font-sans)] text-[12px] text-ink-4">{f.city}</span>

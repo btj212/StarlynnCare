@@ -24,7 +24,7 @@ import {
   caAlwListed,
   caAlwListedOn,
 } from "../src/lib/facility/caAlw.ts";
-import { CA_ALW_OTHER_GROUP, groupCaAlwHomes, type CaAlwHome } from "../src/lib/facility/loadCaAlwHomes.ts";
+import { CA_ALW_OTHER_GROUP, caAlwHomeDisplayName, groupCaAlwHomes, type CaAlwHome } from "../src/lib/facility/loadCaAlwHomes.ts";
 import { buildFacilityFaqPairs, type FacilityFaqInput } from "../src/lib/seo/schema.ts";
 
 assert.equal(caAlwListedOn("2026-03-03"), "March 3, 2026");
@@ -119,6 +119,22 @@ assert.deepEqual(
 assert.equal(grouped.groups[0].hubHref, "/california/orange-county");
 assert.equal(grouped.groups[2].hubHref, null);
 
+// Lists show the same name as the profile (facilityDisplayName), never the raw
+// license string: 107 of the 522 homes differed only in formatting ("Llc",
+// "Iii", "..., the"), and a sourced marketing name must win on lists too.
+assert.equal(caAlwHomeDisplayName(row("Ivy Cottages Iii", "anaheim") as CaAlwHome), "Ivy Cottages III");
+assert.equal(
+  caAlwHomeDisplayName({ ...(row("Legal Name Llc", "anaheim") as CaAlwHome), marketing_name: "Sunny Oaks" }),
+  "Sunny Oaks",
+);
+const sortedByDisplay = groupCaAlwHomes([
+  row("Oars at Greenback Lane, the", "anaheim"),
+  row("Pacific Breeze", "anaheim"),
+] as CaAlwHome[]).groups[0].homes.map(caAlwHomeDisplayName);
+assert.deepEqual(sortedByDisplay, ["Pacific Breeze", "The Oars at Greenback Lane"], "A to Z by the name shown");
+assert.match(readFileSync("src/app/library/medi-cal-and-memory-care/page.tsx", "utf8"), /\{caAlwHomeDisplayName\(home\)\}/);
+assert.match(readFileSync("src/app/[state]/[city]/page.tsx", "utf8"), /\{hubDisplayName\(f\)\}/);
+
 // The Medi-Cal page reads only published, matched homes; hubs read the same column.
 const loaderAlw = readFileSync("src/lib/facility/loadCaAlwHomes.ts", "utf8");
 assert.match(loaderAlw, /\.eq\("publishable", true\)/);
@@ -128,7 +144,7 @@ assert.match(medi, /id="waiver-homes"/);
 assert.match(medi, /<DataFootnote\s+source=\{`DHCS Assisted Living Waiver participating facilities, list dated \$\{alwOn\}/);
 assert.doesNotMatch(medi, /does not yet mark individual/, "stale copy removed");
 const hubPage = readFileSync("src/app/[state]/[city]/page.tsx", "utf8");
-assert.match(hubPage, /caAlwHubHomes\(region\.state\.code, source\.facilitiesPageOrder\)/);
+assert.match(hubPage, /caAlwHubHomes\(region\.state\.code, source\.facilitiesPageOrder, hubDisplayName\)/);
 assert.match(hubPage, /href=\{CA_ALW_LIST_HREF\}/);
 assert.match(readFileSync("src/lib/city-hub/loadCityHubSource.ts", "utf8"), /ca_alw_listed_as_of, secure_beds/);
 

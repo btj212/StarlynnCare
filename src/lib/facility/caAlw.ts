@@ -71,10 +71,12 @@ export function caAlwFaqPair(input: {
 export function caAlwHubHomes<T extends { name: string; ca_alw_listed_as_of?: string | null }>(
   stateCode: string,
   rows: readonly T[],
+  /** Sort by the name the page shows (the profile's display name). */
+  displayName: (row: T) => string = (row) => row.name,
 ): { count: number; shown: T[]; listedAsOf: string | null } {
   const listed = rows
     .filter((row) => caAlwListed(stateCode, row.ca_alw_listed_as_of))
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => displayName(a).localeCompare(displayName(b)));
   const listedAsOf =
     listed.map((row) => row.ca_alw_listed_as_of as string).sort().at(-1) ?? null;
   return { count: listed.length, shown: listed.slice(0, CA_ALW_HUB_LIMIT), listedAsOf };
