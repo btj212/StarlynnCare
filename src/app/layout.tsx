@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Instrument_Serif, Inter_Tight, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { ShortlistProvider } from "@/lib/shortlist/context";
 import { ShortlistBar } from "@/components/shortlist/ShortlistBar";
 import "./globals.css";
@@ -13,9 +14,12 @@ const instrumentSerif = Instrument_Serif({
   display: "optional",
 });
 
-const interTight = Inter_Tight({
-  subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
+// Self-hosted: Vercel production builds failed on next/font/google's Inter
+// Tight download (Dec 13, 2026). Same latin variable file Google serves; OFL in
+// ./fonts/InterTight-OFL.txt.
+const interTight = localFont({
+  src: "./fonts/inter-tight-latin-wght.woff2",
+  weight: "400 700",
   variable: "--font-sans",
   display: "swap",
 });
