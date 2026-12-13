@@ -252,7 +252,7 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
   const report = visit.sourceUrl?.trim() ? `Report: ${visit.sourceUrl.trim()}` : "";
 
   if (findings.length === 0) {
-    const lines = [header, ...extras, "No citations in the file we hold."];
+    const lines = [header, ...extras, "No citations in the records we hold."];
     if (report) lines.push(report);
     return [{ text: lines.join("\n"), visitId: visit.id, findingCount: 0 }];
   }
