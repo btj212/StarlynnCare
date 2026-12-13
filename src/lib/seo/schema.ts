@@ -224,6 +224,7 @@ function facilityDescription(
     stateCode: facility.state_code,
     basisRecorded: nursingHome ? false : memoryCare?.recorded === true,
     nursingHome,
+    licenseType: facility.license_type,
   });
   const label = noun.charAt(0).toUpperCase() + noun.slice(1);
   return `${label} profile for ${facility.name} in ${location}, with state inspection context from StarlynnCare.`;

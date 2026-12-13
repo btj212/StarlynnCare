@@ -41,10 +41,12 @@ import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import {
   citationRecordPhrase,
+  emptyWindowSummary,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
   snapshotSeverityForCopyFromSnapshot,
   visitAbsenceLabel,
+  nonTexasRecordsHeld,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
@@ -147,8 +149,20 @@ export function lastVisitFindingSuffix(
   return ` · ${absence.charAt(0).toLowerCase()}${absence.slice(1)}`;
 }
 
+function recordsHeldFor(profile: FacilityProfile) {
+  if (!profile.gateInspections) return undefined;
+  return nonTexasRecordsHeld({
+    stateCode: profile.facility.state_code,
+    windowInspectionCount: profile.totals.inspections,
+    windowComplaintCount: profile.facility.state_code === "WA" ? profile.windowComplaints : 0,
+    hiddenOlderCount: profile.hiddenOlderCount ?? 0,
+    lightDates: profile.gateInspections.map((row) => row.date),
+  });
+}
+
 function VerdictCard({ profile }: { profile: FacilityProfile }) {
   const { facility, totals, photoUrls, photoSources, snapshot, deficienciesByInspection, inspections, cfg } = profile;
+  const recordsHeld = recordsHeldFor(profile);
   const hasGrid = photoUrls.length >= 4;
   const suggestSubject = encodeURIComponent(`Photo submission: ${facility.name}`);
   const suggestBody = encodeURIComponent(
@@ -224,6 +238,12 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
     }
     if (texasRecentResultsUnpublished(facility.state_code, totals.inspections, totals.deficiencies)) {
       return `${beds} ${licType}. ${TEXAS_RECENT_RESULTS}`;
+    }
+    if (recordsHeld === "older") {
+      const when = profile.latestInspection
+        ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
+        : null;
+      return `${beds} ${licType}. ${emptyWindowSummary(when)}`;
     }
     if (facility.state_code === "TX" && totals.deficiencies === 0) {
       return `${beds} ${licType}. HHSC has not published a citation count for this home in the last 3 years.`;
@@ -304,7 +324,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
         )}
 
         {/* Severity callout — per-bed weighted citations vs. size-matched peers */}
-        {peerPhrase ? (
+        {peerPhrase && recordsHeld !== "older" ? (
           <div className="hidden md:block mt-4 border-t border-white/15 pt-3.5">
             <div className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.16em] text-gold/70 mb-0.5">
               Citation severity vs. similar-size peers
@@ -480,6 +500,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
     windowMonths: profile.cfg.inspectionWindowMonths,
     bedsKnown: facility.beds != null,
   });
+  const recordsHeld = recordsHeldFor(profile);
   const citationArgs = {
     heldCount: profile.totals.allTimeDeficiencies,
     olderCitation: profile.totals.olderCitation,
@@ -497,6 +518,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
         licenseNumber: facility.license_number,
         stateCode: facility.state_code,
         ...citationArgs,
+        recordsHeld,
       });
   const snippet = noReportsPosted
     ? `${displayName} has no DSHS reports posted as of ${checkedOn}.`
@@ -558,8 +580,10 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             : facilityPageNoun({
                 stateCode: state.code,
                 basisRecorded: profile.memoryCareBasis.recorded,
+                licenseType: facility.license_type,
               }),
         ...citationArgs,
+        recordsHeld,
       });
 
   return (
@@ -614,6 +638,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   : null
               }
               combinedNote={profile.combinedVisitNote}
+              recordsHeld={recordsHeld}
             />
             {profile.waMcSignals ? <WaMcSignalBadges signals={profile.waMcSignals} /> : null}
             {profile.orMcSignals ? <OrMcSignalBadges signals={profile.orMcSignals} /> : null}
@@ -723,7 +748,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   <span className="sr-only"> ({caAlwBadgeTitle(facility.ca_alw_listed_as_of)})</span>
                 </a>
               )}
-              {isMc && facility.state_code !== "CO" && facility.state_code !== "AZ" && facility.state_code !== "WA" && profile.memoryCareBasis.kind === "memory-care" && (
+              {isMc && facility.state_code !== "CO" && facility.state_code !== "AZ" && facility.state_code !== "WA" && facility.state_code !== "UT" && profile.memoryCareBasis.kind === "memory-care" && (
                 <span className="fp-tag rounded-full bg-clearing-chip px-3 py-[5px] font-[family-name:var(--font-sans)] text-[12px] font-semibold text-teal">
                   Dementia-trained staff
                 </span>

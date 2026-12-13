@@ -4,8 +4,11 @@ import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
   citationRecordPhrase,
+  emptyWindowSummary,
   facilityPageNoun,
   NO_INSPECTION_DATA_AVAILABLE,
+  OLDER_INSPECTIONS_HELD,
+  type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
 import {
   texasRecentResultsSentence,
@@ -461,6 +464,8 @@ export function buildFacilityRecordSentence(input: {
   earliestInspectionDate?: string | null;
   /** Inspection rows ever. Zero is an empty file, not a clean record. */
   inspectionRows?: number | null;
+  /** Non-Texas. "older" names an empty window whose visits are all older. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
   if (
@@ -468,6 +473,10 @@ export function buildFacilityRecordSentence(input: {
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     return texasRecentResultsSentence(texasRegulatorRecordUrl());
+  }
+  if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    const line = emptyWindowSummary(input.lastInspected);
+    return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
   }
   if (input.inspectionCount < 1) {
     return input.licenseNumber
@@ -516,6 +525,10 @@ export function buildFacilityDescription(f: {
   earliestInspectionDate?: string | null;
   basisRecorded?: boolean;
   nursingHome?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
+  /** Non-Texas. When "older", an empty window is not "no inspection in the records we hold". */
+  recordsHeld?: InspectionRecordsHeld | null;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
   windowMonths?: number | null;
@@ -534,10 +547,16 @@ export function buildFacilityDescription(f: {
       : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
-  const citations =
-    inspectionCount < 1 &&
-    !(f.stateCode && texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount))
-      ? `no ${f.agency} inspection is in the records we hold`
+  const unpublishedTexas =
+    f.stateCode != null &&
+    texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
+  // Every visit we hold is older than the window: say so, and name the last
+  // visit once, instead of "no inspection is in the records we hold".
+  const olderOnly = f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas;
+  const citations = olderOnly
+    ? emptyWindowSummary(f.lastInspected).replace(/\.$/, "")
+    : inspectionCount < 1 && !unpublishedTexas
+      ? `No ${f.agency} inspection is in the records we hold`
       : citationRecordPhrase({
           stateCode: f.stateCode,
           regulatorAbbr: f.agency,
@@ -549,7 +568,7 @@ export function buildFacilityDescription(f: {
           // next to "last inspected".
           earliestInspectionDate: f.earliestInspectionDate,
         });
-  const inspPart = f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
+  const inspPart = !olderOnly && f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare.`;
   const reviewCta =
     (f.reviewCount ?? 0) > 0
@@ -559,11 +578,12 @@ export function buildFacilityDescription(f: {
     stateCode: f.stateCode ?? "",
     basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
     nursingHome: f.nursingHome,
+    licenseType: f.licenseType,
   });
 
   // Lead with the record, not the comparison. The peer figure stays on the page.
-  const inspected = f.lastInspected ? `, last inspected ${f.lastInspected}` : "";
-  const agencyBit = f.lastInspected ? ` (${f.agency})` : "";
+  const inspected = !olderOnly && f.lastInspected ? `, last inspected ${f.lastInspected}` : "";
+  const agencyBit = !olderOnly && f.lastInspected ? ` (${f.agency})` : "";
   const recordLead = `${citations}${inspected}${agencyBit}.`;
   const full = `${recordLead} ${ctaSuffix}`;
   if (full.length >= MIN_DESC) return full;
@@ -676,14 +696,18 @@ export function buildFacilityDirectAnswer(input: {
   facilityNoun?: string;
   /** When set and not Directed Care, the Arizona sentence does not use that license level. */
   azLicenseLevel?: string | null;
-  /** When set, "licensed memory care home" is used only if this is true. */
+  /** When set, a memory-care license noun is used only if this is true. */
   basisRecorded?: boolean;
+  /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
+  licenseType?: string | null;
   heldCount?: number | null;
   olderCitation?: boolean;
   lastCitationDate?: string | null;
   earliestInspectionDate?: string | null;
   /** Inspection rows ever. Zero replaces the window-empty sentence. */
   inspectionRows?: number | null;
+  /** Non-Texas. "older" replaces "on file yet" when every visit is older than the window. */
+  recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionCount < 1 && !input.licenseNumber && input.inspectionRows !== 0) return null;
 
@@ -704,6 +728,8 @@ export function buildFacilityDirectAnswer(input: {
     texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
   ) {
     record = texasRecentResultsSentence(texasRegulatorRecordUrl());
+  } else if (input.recordsHeld === "older" && input.inspectionCount < 1) {
+    record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
   } else if (input.stateCode === "TX" && input.citationCount === 0) {
@@ -739,6 +765,7 @@ export function buildFacilityDirectAnswer(input: {
       : facilityPageNoun({
           stateCode: input.stateCode ?? "",
           basisRecorded: input.basisRecorded,
+          licenseType: input.licenseType,
         }));
 
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
