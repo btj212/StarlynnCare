@@ -28,6 +28,7 @@
     "test:robots": "tsx scripts/test_robots.ts",
     "test:reports-link": "tsx scripts/test_reports_link.ts",
     "test:reports-offer": "tsx scripts/test_reports_page_offer.ts",
+    "test:ca-alw": "tsx scripts/test_ca_alw.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {

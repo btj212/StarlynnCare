@@ -1,0 +1,54 @@
+# Loads DHCS's Assisted Living Waiver participating-facility list and matches
+# it to California homes (scrapers/ca_alw_ingest.py, migration 0093).
+#
+# - Pull request that changes the ingest: load and match only. Badges are
+#   untouched, so the match can be reviewed in ca_alw_facilities first.
+# - Merge to main, the monthly run, or a manual run: also publish badges
+#   (facilities.ca_alw_listed_as_of) and revalidate the changed profiles.
+name: CA ALW ingest
+
+on:
+  pull_request:
+    paths:
+      - scrapers/ca_alw_ingest.py
+      - .github/workflows/ca-alw-ingest.yml
+  push:
+    branches: [main]
+    paths:
+      - scrapers/ca_alw_ingest.py
+  schedule:
+    - cron: "17 10 3 * *"
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish badges and revalidate profiles"
+        type: boolean
+        default: true
+
+concurrency:
+  group: ca-alw-ingest
+  cancel-in-progress: false
+
+jobs:
+  ingest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -r scrapers/requirements.txt
+      - name: Load and match
+        if: github.event_name == 'pull_request' || (github.event_name == 'workflow_dispatch' && !inputs.publish)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 scrapers/ca_alw_ingest.py
+      - name: Load, match and publish
+        if: github.event_name == 'push' || github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.publish)
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
+        run: python3 scrapers/ca_alw_ingest.py --publish

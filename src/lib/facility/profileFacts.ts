@@ -3,7 +3,8 @@ import { waToldUsAcceptsDementia, type MemoryCareBasisInput } from "@/lib/facili
 /**
  * Medicaid / Medi-Cal FAQ sources. A state is listed only when a facilities
  * column literally records whether the home accepts that program. A null
- * value omits the question. There is no California Medi-Cal column and no
+ * value omits the question. California's column records DHCS's Assisted
+ * Living Waiver list and only ever answers yes (see caAlw.ts). There is no
  * Washington DSHS accepts-Medicaid column. A contract name that mentions
  * Medicaid is not that flag.
  */
@@ -11,10 +12,12 @@ export const MEDICAID_FAQ_COLUMNS: ReadonlyArray<{
   state: string;
   column: string;
   program: "Medi-Cal" | "Medicaid";
-}> = [{ state: "OR", column: "or_accepts_medicaid", program: "Medicaid" }];
+}> = [
+  { state: "OR", column: "or_accepts_medicaid", program: "Medicaid" },
+  { state: "CA", column: "ca_alw_listed_as_of", program: "Medi-Cal" },
+];
 
 export const MEDICAID_FAQ_OMITTED_STATES = [
-  "CA",
   "WA",
   "AZ",
   "PA",
