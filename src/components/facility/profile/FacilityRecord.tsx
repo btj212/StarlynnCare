@@ -485,7 +485,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
                 href={`/${profile.state.slug}/${profile.facility.city_slug}/${profile.facility.slug}/inspections`}
                 className="border-b border-rust pb-px text-rust"
               >
-                {profile.olderWindowVisits} older visits in the last 3 years are on the full record page
+                {profile.olderWindowVisits} older visits in the last 3 years are on the inspection history page
               </a>
             </p>
           ) : null}

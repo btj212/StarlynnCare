@@ -73,8 +73,8 @@ function button(inspectionRows: number | null): string {
     ),
   );
 }
-assert.match(button(4), /Get the full record/);
-assert.doesNotMatch(button(0), /Get the full record/);
+assert.match(button(4), /(?:Get|Email me) the full record/);
+assert.doesNotMatch(button(0), /(?:Get|Email me) the full record/);
 
 // The reports page uses the profile's offer, not a new one, and skips it when the record read failed.
 const page = readFileSync("src/app/[state]/[city]/[facility]/inspections/page.tsx", "utf8");
