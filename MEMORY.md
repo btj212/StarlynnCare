@@ -2093,4 +2093,18 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** `src/lib/content/cityFaqs.ts`, `src/lib/city-hub/careSetting.ts`, `src/lib/facility/pageCopy.ts`, `src/lib/facility/peerCohort.ts`.
 
+---
+
+## 2026-12-12 — Crawlers skip `_rsc` files; the hero links to reports only when that page is indexable
+
+**Decided:** `robots.ts` disallows `/*?_rsc=` and `/*&_rsc=` in every group that allows crawling (the 11 AI agents and `*`). A crawler named in its own group ignores `*`, so any new agent group needs the same lines; `npm run test:robots` fails otherwise. The hero's "Full citation reports" link shows only when `linksToFullReports(profile)` is true: a loaded visit has printable findings (`hasPrintableFindings`, the same test `/inspections` uses for noindex), `olderWindowVisits > 0`, or the profile is `degraded`. Per-visit "Read the full report" links and the older-visits link were already gated the same way.
+
+**Why:** Search Console Crawl stats (90 days to 2026-12-12): 159K Googlebot requests, 78% "Other file type", which is `?_rsc=` prefetch payloads, and 14% HTML. Indexing showed 3,371 crawled-not-indexed and 1,253 discovered-not-indexed. The hero linked every inspected home to `/inspections`, including homes whose reports page is noindex.
+
+**Rejected:** Turning off `next/link` prefetch (it speeds up real visits; robots handles crawlers). Canonicalizing `/inspections` onto the profile (rejected 2026-11; those pages earn clicks). Allowing KeenableBot or AzureAI-SearchBot past Bot Protection: a 2026-12-12 check of challenged traffic found them as the only bot-format agents being challenged (about 650 and 45 a day). Keenable publishes IPs, but its index mostly serves developer agents; AzureAI-SearchBot has no published operator or IPs. ChatGPT, Claude, Perplexity, Google and Bing agents were not being challenged.
+
+**Check:** About 2026-12-26, Crawl stats should show "Other file type" well under 78% and HTML well over 14%.
+
+**Source:** `src/app/robots.ts`, `src/components/facility/profile/inspectionBlocks.tsx`, `src/components/facility/profile/FacilityHero.tsx`, `src/app/[state]/[city]/[facility]/inspections/page.tsx`, `scripts/test_robots.ts`, `scripts/test_reports_link.ts`.
+
 <!-- New session summaries go above this line -->

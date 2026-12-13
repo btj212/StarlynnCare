@@ -1,6 +1,26 @@
 import type { MetadataRoute } from "next";
 
-const DISALLOWED = ["/admin", "/admin/", "/internal", "/internal/", "/api/", "/unlock", "/sign-in", "/preferences", "/unsubscribe"];
+/**
+ * React Server Component data files that next/link prefetches. They were 78%
+ * of Googlebot's requests (Search Console Crawl stats, 2026-12) and are never
+ * indexed. The page HTML already carries its own payload, so rendering does
+ * not need them. Next.js adds `_rsc` after any existing query string, hence
+ * both forms.
+ */
+const RSC_PAYLOAD_RULES = ["/*?_rsc=", "/*&_rsc="];
+
+const DISALLOWED = [
+  "/admin",
+  "/admin/",
+  "/internal",
+  "/internal/",
+  "/api/",
+  "/unlock",
+  "/sign-in",
+  "/preferences",
+  "/unsubscribe",
+  ...RSC_PAYLOAD_RULES,
+];
 
 /**
  * These agents may read the facility JSON. `/api/facilities/` is the longer

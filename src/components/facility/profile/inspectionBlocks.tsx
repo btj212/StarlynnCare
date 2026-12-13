@@ -210,6 +210,32 @@ export function inspectionFacts(insp: InspectionRow, defs: DeficiencyRow[]) {
   };
 }
 
+/**
+ * At least one loaded visit has words the full-report page prints. Without
+ * one, `/inspections` is noindex. The profile and that page both call this.
+ */
+export function hasPrintableFindings(
+  profile: Pick<FacilityProfile, "inspections" | "deficienciesByInspection">,
+): boolean {
+  return profile.inspections.some(
+    (insp) => inspectionFacts(insp, profile.deficienciesByInspection.get(insp.id) ?? []).hasFullCitationBody,
+  );
+}
+
+/**
+ * Whether the profile hero links to `/inspections`. A link to a noindex page
+ * spends Google's crawl on it, so the link shows only when that page has
+ * printable findings or holds visits the profile does not show. The profile
+ * loads the newest 25 window visits and `/inspections` loads them all, so
+ * with no older window visits both see the same rows. When the profile's
+ * record read failed, the link stays: that page may still load the record.
+ */
+export function linksToFullReports(
+  profile: Pick<FacilityProfile, "inspections" | "deficienciesByInspection" | "olderWindowVisits" | "degraded">,
+): boolean {
+  return profile.degraded || profile.olderWindowVisits > 0 || hasPrintableFindings(profile);
+}
+
 export function InspectionMetaRow({
   inspector,
   duration,

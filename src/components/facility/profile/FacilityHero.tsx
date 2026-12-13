@@ -60,6 +60,7 @@ import { EvidenceLabel } from "./EvidenceLabel";
 import { InspectionSummary } from "./InspectionSummary";
 import { lastInspectionKindNote } from "@/lib/facility/visitLabel";
 import { ClosedSuccessorLink } from "./PreviousFacilityInspections";
+import { linksToFullReports } from "./inspectionBlocks";
 
 const SHORT_CATEGORY_LABEL: Record<CareCategory, string> = {
   rcfe_memory_care: "RCFE · Memory Care",
@@ -364,14 +365,19 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
 const recordLinkClass =
   "font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4";
 
-/** Next-step links under the hero. A known empty file has no record to open. */
+/**
+ * Next-step links under the hero. A known empty file has no record to open.
+ * "Full citation reports" also needs `linksToReports` (see `linksToFullReports`).
+ */
 export function FacilityNextSteps({
   inspectionRows,
+  linksToReports,
   inspectionsHref,
   cityHref,
   cityName,
 }: {
   inspectionRows: number | null;
+  linksToReports: boolean;
   inspectionsHref: string;
   cityHref: string;
   cityName: string;
@@ -384,7 +390,7 @@ export function FacilityNextSteps({
           View inspection record
         </a>
       )}
-      {hideMissingRecord ? null : (
+      {hideMissingRecord || !linksToReports ? null : (
         <Link href={inspectionsHref} className={recordLinkClass}>
           Full citation reports
         </Link>
@@ -630,6 +636,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
             <FacilityNextSteps
               inspectionRows={profile.totals.inspectionRows}
+              linksToReports={linksToFullReports(profile)}
               inspectionsHref={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
               cityHref={`/${state.slug}/${facility.city_slug}`}
               cityName={cityName}
