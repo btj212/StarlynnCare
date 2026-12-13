@@ -2107,4 +2107,18 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** `src/app/robots.ts`, `src/components/facility/profile/inspectionBlocks.tsx`, `src/components/facility/profile/FacilityHero.tsx`, `src/app/[state]/[city]/[facility]/inspections/page.tsx`, `scripts/test_robots.ts`, `scripts/test_reports_link.ts`.
 
+---
+
+## 2026-12-12 — Declined profiles are not the small citation-free homes
+
+**Finding:** Search Console's "Crawled - currently not indexed" examples (1,000 newest of 3,371; report updated 2026-12-06) held 740 profiles, 131 hubs, 43 reports pages and 86 `_next` asset or favicon URLs. A seeded random 300 of the 738 distinct profiles, matched to the database, compared with all 11,823 publishable homes in AZ, CA, MN, MO, OR, PA, UT, WA:
+- Not small or clean: 37% had 10 or fewer beds (all homes: 60%), and 14% had no countable citation in 3 years (all homes: 25%). The same held within each state: CA 55% vs 78% small, OR 53% vs 65%, MN 14% vs 50%; AZ 19% vs 28% citation-free, OR 16% vs 26%.
+- Stale crawls: 646 of the 1,000 were last crawled in September or October, before the 2026-11-17 redesign and the sitemap `lastmod` fix. This repeats the 2026-11-22 sample.
+- State mix: Missouri is 4% of homes but 23% of the sample, Arizona 16% vs 29%, and Utah 1.5% vs 8%.
+- Recrawled in December and still declined: all 18 Utah profiles were nursing homes (45% of Utah's listings), along with 3 of 3 in Pennsylvania.
+
+**Decided:** Do not rewrite small-home or citation-free copy to fix indexing. The levers are more crawl (the `_rsc` robots block) and Google returning to the pages it last saw before 2026-11-17. Whether nursing homes stay listed in Utah and Pennsylvania is Blake's call.
+
+**Method:** The examples table was read in the browser, not exported. Bed and citation facts were matched by state and slug, with citations from `deficiencies` minus header and excluded codes, inspection date in the last 3 years, and nursing homes defined as in `isNursingHome`. The "indexed" examples list is the 1,000 most recently crawled and is mostly Oregon and Minnesota, so it was not used as the baseline.
+
 <!-- New session summaries go above this line -->
