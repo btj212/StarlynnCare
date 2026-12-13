@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { facilityDisplayName } from "@/lib/facility/aliases";
 import { parentCountyForCity, regionFromSlug } from "@/lib/regions";
 
 /**
@@ -23,7 +24,18 @@ export type CaAlwHome = {
   slug: string;
   city_slug: string;
   ca_alw_listed_as_of: string;
+  marketing_name?: string | null;
+  content_marketing_name?: string | null;
 };
+
+/** The name the profile shows: sourced marketing name, else the formatted license name. */
+export function caAlwHomeDisplayName(home: CaAlwHome): string {
+  return facilityDisplayName({
+    name: home.name,
+    marketing_name: home.marketing_name,
+    content: { marketing_name: home.content_marketing_name ?? null },
+  });
+}
 
 export type CaAlwGroup = {
   name: string;
@@ -46,7 +58,7 @@ export async function loadCaAlwHomes(supabase: SupabaseClient): Promise<CaAlwHom
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from("facilities")
-      .select("id, name, city, slug, city_slug, ca_alw_listed_as_of")
+      .select("id, name, city, slug, city_slug, ca_alw_listed_as_of, marketing_name, content_marketing_name:content->>marketing_name")
       .eq("state_code", "CA")
       .eq("publishable", true)
       .not("ca_alw_listed_as_of", "is", null)
@@ -79,7 +91,7 @@ export function groupCaAlwHomes(homes: readonly CaAlwHome[]): CaAlwHomesResult {
     groups.set(name, group);
   }
   for (const group of groups.values()) {
-    group.homes.sort((a, b) => a.name.localeCompare(b.name));
+    group.homes.sort((a, b) => caAlwHomeDisplayName(a).localeCompare(caAlwHomeDisplayName(b)));
   }
   const sorted = [...groups.values()].sort((a, b) => {
     if (a.name === CA_ALW_OTHER_GROUP) return 1;

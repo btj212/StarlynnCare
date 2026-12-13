@@ -14,7 +14,7 @@ import { AlwEmailCapture } from "@/components/editorial/AlwEmailCapture";
 import { LibraryOfferCta } from "@/components/library/LibraryOfferCta";
 import { GuideAnswer } from "@/components/editorial/GuideAnswer";
 import { CA_ALW_PAYS_NOTE, CA_ALW_SOURCE_URL, caAlwListedOn } from "@/lib/facility/caAlw";
-import { loadCaAlwHomes, type CaAlwHomesResult } from "@/lib/facility/loadCaAlwHomes";
+import { caAlwHomeDisplayName, loadCaAlwHomes, type CaAlwHomesResult } from "@/lib/facility/loadCaAlwHomes";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import {
   buildArticleSchema,
@@ -409,7 +409,7 @@ export default async function MediCalMemoryCarePage() {
                             href={`/california/${home.city_slug}/${home.slug}`}
                             className="text-ink underline underline-offset-2 hover:text-teal"
                           >
-                            {home.name}
+                            {caAlwHomeDisplayName(home)}
                           </Link>
                           {home.city ? (
                             <span className="ml-2 font-[family-name:var(--font-mono)] text-[11px] text-ink-4">
