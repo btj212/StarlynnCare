@@ -2169,4 +2169,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** `src/lib/facility/loadCaAlwHomes.ts`, `src/lib/facility/caAlw.ts`, `src/app/library/medi-cal-and-memory-care/page.tsx`, `src/app/[state]/[city]/page.tsx`, `scripts/test_ca_alw.ts`.
 
+## 2026-12-13: Records offer label A/B test; "full record" means only the emailed record
+
+**Decided:** The in-page anchor and the reports-page section label say "Inspection history", and links to the reports page say "inspection history page". "Full record" only ever names the emailed record. A label test runs on the records offer: `offerLabelArm(facility_id)` (FNV-1a, by facility) shows "Email me the full record →" to half of facilities and keeps "Get the full record →" on the rest. The offer, form and copy are otherwise the same. Clarity tag `offerLabel`; signups map back with `scripts/offer_label_split.ts`.
+
+**Why:** Clarity, 30 days to 2026-12-12: 1,383 offer views, 163 clicks, 36 signups. Clicked-then-finished: phone/reports 38%, phone/profile 23%, desktop 14%. Recordings showed the form closed within seconds while the visitor kept reading the free record, and a "Full record" anchor sat next to the "Full record →" button.
+
+**Reading it:** primary metric signups per offer impression; about 2,500 impressions per arm needed to tell 2.6% from 4%. Scheduled reads: interim 2027-01-10, decision 2027-02-07. Do not change the offer labels, headline or form before the decision read.
+
+**Source:** PR #327; `src/lib/facility/offers.ts`; `scripts/test_offer_label_test.ts`.
+
 <!-- New session summaries go above this line -->
