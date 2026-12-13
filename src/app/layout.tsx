@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Script from "next/script";
-import { Instrument_Serif, JetBrains_Mono } from "next/font/google";
+import { Instrument_Serif } from "next/font/google";
 import localFont from "next/font/local";
 import { ShortlistProvider } from "@/lib/shortlist/context";
 import { ShortlistBar } from "@/components/shortlist/ShortlistBar";
@@ -24,9 +24,12 @@ const interTight = localFont({
   display: "swap",
 });
 
-const jetbrainsMono = JetBrains_Mono({
-  subsets: ["latin"],
-  weight: ["400", "500"],
+// Self-hosted for the same reason (preview build of #326 failed on
+// next/font/google's JetBrains Mono, Dec 13, 2026). Same latin variable file
+// Google serves; OFL in ./fonts/JetBrainsMono-OFL.txt.
+const jetbrainsMono = localFont({
+  src: "./fonts/jetbrains-mono-latin-wght.woff2",
+  weight: "400 500",
   variable: "--font-mono",
   display: "swap",
 });
