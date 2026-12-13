@@ -1,0 +1,33 @@
+# Send State Watch emails for one scan that already finished.
+# For a hand-started weekly scan that ran without its alert box checked.
+# Sends only when the scan's status allows it (dispatch_watch_alerts.py checks).
+name: Send alerts for a finished scan
+
+on:
+  workflow_dispatch:
+    inputs:
+      scan_run_id:
+        description: "state_scan_runs.id of the finished scan"
+        required: true
+        type: string
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Python dependencies
+        run: pip install -r scrapers/requirements.txt
+      - name: Dispatch area and facility watch alerts
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LOOPS_API_KEY: ${{ secrets.LOOPS_API_KEY }}
+          LOOPS_AREA_WATCH_CHANGE_ID: ${{ secrets.LOOPS_AREA_WATCH_CHANGE_ID }}
+          LOOPS_WATCH_CHANGE_ID: ${{ secrets.LOOPS_WATCH_CHANGE_ID }}
+          NEXT_PUBLIC_SITE_URL: https://www.starlynncare.com
+          SCAN_RUN_ID: ${{ inputs.scan_run_id }}
+        run: python3 scripts/dispatch_watch_alerts.py --scan-run-id "$SCAN_RUN_ID"
