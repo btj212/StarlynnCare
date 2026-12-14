@@ -47,6 +47,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 BASE_URL = "https://ltclicensing.oregon.gov"
 DETAILS_URL = f"{BASE_URL}/Inspections/Details"
 REQUEST_DELAY = 1.2
+SELECTION_DELAY = 2.0
 RESEARCH_UA = "StarlynnCare-Research/1.0 (blake@starlynncare.com)"
 
 TEXT_COLUMNS = ("description", "inspector_narrative", "plan_of_correction")
@@ -200,7 +201,7 @@ def fetch_detail_html(
 
     A non-200 status, an empty body, or a body without the citation accordion
     is a failure. The page is not parsed and nothing is stored.
-    Selection modes stop the run on the first HTTP 429 or 503.
+    Selection modes stop the run on the first HTTP 429, 403, or 503.
     """
     params = {"eventID": event_id, "parentController": "Providers"}
     try:
@@ -209,7 +210,7 @@ def fetch_detail_html(
         print(f"    HTTP error for {event_id}: {exc}", file=sys.stderr)
         return None
     status = getattr(resp, "status_code", 0)
-    if stop_on_throttle and status in (429, 503):
+    if stop_on_throttle and status in (429, 403, 503):
         print(f"    HTTP {status} for {event_id}; stopping", file=sys.stderr)
         raise ThrottleStop(status)
     if status != 200:
@@ -652,6 +653,13 @@ def main(argv: list[str] | None = None) -> None:
 
         totals = NarrativeCounts()
         ok = empty = fail = 0
+        consecutive_failures = 0
+
+        def pace() -> float:
+            if selection:
+                return SELECTION_DELAY
+            return REQUEST_DELAY + random.random() * 0.3
+
         for insp_id, event_id, insp_date, insp_type, fac_name, _ext_id in inspections:
             print(f"\n→ {str(fac_name)[:50]} | {event_id} | {insp_date} | {insp_type}")
             try:
@@ -659,19 +667,28 @@ def main(argv: list[str] | None = None) -> None:
                     session, str(event_id), stop_on_throttle=selection
                 )
             except ThrottleStop as exc:
-                print(f"stopped: {exc}", file=sys.stderr)
+                print(f"stopped: {exc}; done {ok}", file=sys.stderr)
                 fail += 1
-                break
+                raise SystemExit(1)
             if not html:
                 fail += 1
-                time.sleep(REQUEST_DELAY + random.random() * 0.3)
+                if selection:
+                    consecutive_failures += 1
+                    if consecutive_failures >= 3:
+                        print(
+                            f"stopped: three consecutive failures; done {ok}",
+                            file=sys.stderr,
+                        )
+                        raise SystemExit(1)
+                time.sleep(pace())
                 continue
+            consecutive_failures = 0
 
             citations = parse_citations(html)
             print(f"  Found {len(citations)} citations")
             if not citations:
                 empty += 1
-                time.sleep(REQUEST_DELAY + random.random() * 0.3)
+                time.sleep(pace())
                 continue
 
             try:
@@ -689,7 +706,7 @@ def main(argv: list[str] | None = None) -> None:
                 print(f"  DB error: {exc}", file=sys.stderr)
                 fail += 1
 
-            time.sleep(REQUEST_DELAY + random.random() * 0.3)
+            time.sleep(pace())
 
         print_counts(totals)
         if args.diff_file:

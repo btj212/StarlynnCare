@@ -48,11 +48,19 @@ ARCHIVE_PATH_RE = re.compile(
 )
 SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 RULE_CODE_RE = re.compile(r"\d{3}-\d{3}-\d{4}(?:\([^)]*\))*")
-# Absolute box directories. The slash must start the path (not a later segment),
-# so "x/workspace/y" stays allowed and "/workspace" does not. Case-insensitive,
-# and the directory name does not need a trailing slash. "~" is rejected anywhere.
-_BOX_DIR_RE = re.compile(
-    r"(?<![A-Za-z0-9._-])/(?:workspace|users|root|home|tmp|cursor|etc|var)(?![A-Za-z0-9._-])",
+MIN_PORTAL_DATE = date(1990, 1, 1)
+# Immediate stop. 429 and 503 are the portal throttle statuses; 403 is the same.
+IMMEDIATE_HTTP_STOP = (429, 403, 503)
+# Live CHECK or_violations_raw_data_no_box_paths / or_regulatory_actions_raw_data_no_box_paths.
+# pg_get_constraintdef uses !~* (case-insensitive). Inside that SQL literal, \\\\+
+# is the regex \\+ : one or more literal backslashes, which is how jsonb::text
+# renders a single backslash. Both loaders use this one pattern.
+RAW_DATA_BOX_RE = re.compile(
+    r"(^|[^A-Za-z0-9])(/|%2F)(workspace|users|root|home|tmp|cursor|etc|var|opt|mnt|srv|usr|private|volumes|proc|dev)([^A-Za-z0-9._-]|%2F|$)"
+    r"|~"
+    r"|[Ff][Ii][Ll][Ee]:/"
+    r"|(^|[^A-Za-z0-9])[A-Za-z]:(\\+|%5[Cc])"
+    r"|(^|[^A-Za-z0-9])[A-Za-z]:/(Users|Windows|Program|Documents)",
     re.IGNORECASE,
 )
 
@@ -145,6 +153,12 @@ class RunSummary:
     dry_run: bool = True
     stopped: str | None = None
     messages: list[str] = field(default_factory=list)
+    skip_reasons: dict[str, int] = field(default_factory=dict)
+
+    def skip(self, reason: str, detail: str) -> None:
+        """Count a row that was not written, by a short reason name."""
+        self.skipped_rows.append(f"{reason} {detail}")
+        self.skip_reasons[reason] = self.skip_reasons.get(reason, 0) + 1
 
     def print(self) -> None:
         parsed = sum(n for _, n in self.parsed_per_page)
@@ -162,10 +176,13 @@ class RunSummary:
         )
         for line in self.skipped_rows:
             print(f"    skip {line}")
+        if self.skip_reasons:
+            parts = ", ".join(
+                f"{reason}={count}" for reason, count in sorted(self.skip_reasons.items())
+            )
+            print(f"  skip reasons: {parts}")
         for line in self.messages:
             print(f"    note {line}")
-        if self.stopped:
-            print(f"  stopped: {self.stopped}", file=sys.stderr)
 
 
 @dataclass
@@ -262,27 +279,48 @@ def none_if_blank(value: str | None) -> str | None:
     return text or None
 
 
-def raw_data_text_is_clean(text: str) -> bool:
-    """Backstop scan. Reject box paths, encodings, tildes, file: and drive letters.
+def jsonb_text(payload: object) -> str:
+    """JSON text in the shape Postgres checks with raw_data::text.
 
-    Case-insensitive. A directory name does not need a trailing slash.
-    A tilde anywhere in the string fails. Relative values such as
-    details/violations/50M300/a.html and x/workspace/y pass.
+    Spaces after ',' and ':' match jsonb text. ensure_ascii=False keeps
+    characters as themselves. A backslash in a value is doubled, which is
+    what the live CHECK's \\\\+ alternative is written to see.
     """
-    if "~" in text:
-        return False
-    lowered = text.lower()
-    if "%2f" in lowered or "file:" in lowered:
-        return False
-    if re.search(r"[a-z]:\\", lowered) or re.search(r"[a-z]:/", lowered):
-        return False
-    if _BOX_DIR_RE.search(text):
-        return False
-    return True
+    return json.dumps(payload, ensure_ascii=False, separators=(", ", ": "))
+
+
+def raw_data_text_is_clean(text: str) -> bool:
+    """True when text would pass the live raw_data box-path CHECK.
+
+    The pattern is RAW_DATA_BOX_RE, the Python port of the !~* expression.
+    A plain URL, "profile:", and "letter:/x" pass. "~" anywhere fails.
+    "/dev", "/usr", "/opt", "/mnt", "/srv", "/proc", "/private", and
+    "/volumes" fail, as do "file:/" and a drive path such as "C:\\Users".
+    """
+    return RAW_DATA_BOX_RE.search(text) is None
 
 
 def raw_data_is_clean(payload: object) -> bool:
-    return raw_data_text_is_clean(json.dumps(payload, ensure_ascii=False))
+    return raw_data_text_is_clean(jsonb_text(payload))
+
+
+def date_is_sane(value: date | None) -> bool:
+    """None is allowed. A real date must be on or after 1990-01-01."""
+    if value is None:
+        return True
+    return value >= MIN_PORTAL_DATE
+
+
+def level_is_sane(level: int | None) -> bool:
+    """None is allowed. A parsed level must be 0 through 5."""
+    if level is None:
+        return True
+    return 0 <= level <= 5
+
+
+def source_is_complete(sha: str, nbytes: int) -> bool:
+    """detail_loaded requires a 64-hex sha256 and a positive byte count."""
+    return re.fullmatch(r"[0-9a-f]{64}", sha) is not None and nbytes > 0
 
 
 def safe_name(value: str, fallback_sha256: str) -> str:
@@ -341,6 +379,69 @@ def write_archive(archive_dir: Path, rel: str, content: bytes) -> None:
         raise ValueError("archive path escapes directory")
     dest.parent.mkdir(parents=True, exist_ok=True)
     dest.write_bytes(content)
+
+
+def _rollback_connection(conn: object) -> None:
+    rollback = getattr(conn, "rollback", None)
+    if not callable(rollback):
+        return
+    try:
+        rollback()
+    except Exception:
+        return
+
+
+def _unlink_archive(archive_dir: Path, path: Path) -> None:
+    """Remove one archive file written for a row that did not commit."""
+    root = archive_dir.resolve()
+    try:
+        target = path.resolve()
+    except OSError:
+        return
+    if target != root and root not in target.parents:
+        return
+    if target.is_file():
+        target.unlink()
+
+
+def write_committed_row(
+    conn: object,
+    sql: str,
+    params: dict[str, object],
+    archive: tuple[Path, str, bytes] | None = None,
+) -> None:
+    """Write one row and commit it.
+
+    The archive file is written only for this row. If the statement or the
+    commit fails, that file is removed and earlier committed rows stay.
+    """
+    archive_dir: Path | None = None
+    archived: Path | None = None
+    committed = False
+    try:
+        if archive is not None:
+            archive_dir, rel, content = archive
+            write_archive(archive_dir, rel, content)
+            archived = (archive_dir.resolve() / rel).resolve()
+        with conn.cursor() as cur:  # type: ignore[attr-defined]
+            cur.execute("SAVEPOINT sp_row")
+            try:
+                cur.execute(sql, params)
+                cur.execute("RELEASE SAVEPOINT sp_row")
+            except Exception:
+                try:
+                    cur.execute("ROLLBACK TO SAVEPOINT sp_row")
+                except Exception:
+                    _rollback_connection(conn)
+                raise
+        conn.commit()  # type: ignore[attr-defined]
+        committed = True
+    except Exception:
+        _rollback_connection(conn)
+        raise
+    finally:
+        if not committed and archived is not None and archive_dir is not None:
+            _unlink_archive(archive_dir, archived)
 
 
 def as_text(body: bytes | str) -> str:
@@ -553,7 +654,7 @@ def fetch_portal(
 ) -> tuple[int, bytes]:
     """GET one URL. Connection errors wait 10s and retry once. HTTP statuses do not retry.
 
-    The first HTTP 429 or 503 raises RunStopped and does not issue another request.
+    The first HTTP 429, 403, or 503 raises RunStopped and does not issue another request.
     """
     if state.started:
         _between_requests(sleep_s)
@@ -565,7 +666,7 @@ def fetch_portal(
         status, body, err = _get_once(session, url)
         if err is not None:
             return 0, b""
-    if status in (429, 503):
+    if status in IMMEDIATE_HTTP_STOP:
         raise RunStopped(f"HTTP {status}")
     return int(status or 0), body or b""
 
@@ -702,6 +803,9 @@ def ingest_violation_list(
                     f"unparseable date report={row.report_number} raw={row.raw_date}"
                 )
                 continue
+            if not date_is_sane(row.violation_date):
+                summary.skip("date_before_1990", f"report={row.report_number}")
+                continue
             if not row.provider_id or row.provider_id not in facilities:
                 summary.skipped_provider += 1
                 continue
@@ -721,7 +825,7 @@ def ingest_violation_list(
                 VIOLATION_RAW_KEYS,
             )
             if not raw_data_is_clean(raw):
-                _note_reject(summary, f"raw_data rejected {row.report_number}")
+                summary.skip("raw_data_rejected", f"report={row.report_number}")
                 continue
             params = {
                 "facility_id": facilities[row.provider_id],
@@ -735,14 +839,20 @@ def ingest_violation_list(
                 "source_url": source,
                 "raw_data": json.dumps(raw, ensure_ascii=False),
             }
+            if not write:
+                summary.loaded += 1
+                continue
+            try:
+                write_committed_row(conn, LIST_UPSERT_SQL, params)
+            except Exception as exc:
+                summary.skip(
+                    "database_error",
+                    f"report={row.report_number} {type(exc).__name__}",
+                )
+                continue
             summary.loaded += 1
-            if write:
-                with conn.cursor() as cur:  # type: ignore[attr-defined]
-                    cur.execute(LIST_UPSERT_SQL, params)
         if limit is not None and seen >= limit:
             break
-    if write:
-        conn.commit()  # type: ignore[attr-defined]
     summary.print()
     return summary
 
@@ -777,72 +887,104 @@ def ingest_violation_details(
     stored = rows if rows is not None else select_violation_list_only(conn)
     provider_filter = set(providers) if providers else None
     issued = 0
-    for row in stored:
-        if limit is not None and issued >= limit:
-            break
-        if provider_filter is not None and row.provider_external_id not in provider_filter:
-            continue
-        issued += 1
-        url = detail_url("Violations", row.report_number)
-        status, body = fetch(url)
-        if not violation_details_ok(status, body):
-            _note_reject(summary, f"details rejected {row.report_number}")
-            continue
-        detail = parse_violation_details(body)
-        if not portal_texts_equal(detail.report_number, row.report_number):
-            _note_reject(summary, f"report number mismatch {row.report_number}")
-            continue
-        if both_differ(row.allegation, detail.allegation):
-            _note_reject(summary, f"allegation mismatch {row.report_number}")
-            continue
-        if both_differ(row.violation_type, detail.violation_type):
-            _note_reject(summary, f"type mismatch {row.report_number}")
-            continue
-        if detail.violation_date is None or not detail.violation_type:
-            _note_reject(summary, f"details missing date or type {row.report_number}")
-            continue
-        sha, nbytes = digest(body)
-        rel = relative_archive_path(
-            "violations", row.provider_external_id, row.report_number, sha
-        )
-        if not valid_archive_path(rel):
-            _note_reject(summary, f"archive path rejected {row.report_number}")
-            continue
-        if not raw_data_is_clean(detail.raw):
-            _note_reject(summary, f"raw_data rejected {row.report_number}")
-            continue
-        if detail.findings is None:
-            summary.blank_findings += 1
-            summary.messages.append(
-                f"{row.report_number}: findings blank; stored as detail_loaded"
+    failures = 0
+    try:
+        for row in stored:
+            if limit is not None and issued >= limit:
+                break
+            if provider_filter is not None and row.provider_external_id not in provider_filter:
+                continue
+            issued += 1
+            url = detail_url("Violations", row.report_number)
+            status, body = fetch(url)
+            if not violation_details_ok(status, body):
+                failures += 1
+                _note_reject(summary, f"details rejected {row.report_number}")
+                if failures >= 3:
+                    raise RunStopped("three consecutive failures")
+                continue
+            failures = 0
+            detail = parse_violation_details(body)
+            if not portal_texts_equal(detail.report_number, row.report_number):
+                _note_reject(summary, f"report number mismatch {row.report_number}")
+                continue
+            if both_differ(row.allegation, detail.allegation):
+                _note_reject(summary, f"allegation mismatch {row.report_number}")
+                continue
+            if both_differ(row.violation_type, detail.violation_type):
+                _note_reject(summary, f"type mismatch {row.report_number}")
+                continue
+            if detail.violation_date is None or not detail.violation_type:
+                _note_reject(summary, f"details missing date or type {row.report_number}")
+                continue
+            if not date_is_sane(detail.violation_date):
+                summary.skip("date_before_1990", f"report={row.report_number}")
+                continue
+            if not level_is_sane(detail.level):
+                summary.skip(
+                    "level_out_of_range",
+                    f"report={row.report_number} level={detail.level}",
+                )
+                continue
+            sha, nbytes = digest(body)
+            rel = relative_archive_path(
+                "violations", row.provider_external_id, row.report_number, sha
             )
-        params = {
-            "facility_id": row.facility_id,
-            "report_number": row.report_number,
-            "violation_date": detail.violation_date,
-            "violation_type": detail.violation_type,
-            "level": detail.level,
-            "level_text": detail.level_text,
-            "allegation": detail.allegation,
-            "result": detail.result,
-            "rules_violated": detail.rules_violated,
-            "findings": detail.findings,
-            "rule_codes": detail.rule_codes,
-            "source_url": url,
-            "source_sha256": sha,
-            "source_bytes": nbytes,
-            "source_archive_path": rel,
-            "raw_data": json.dumps(detail.raw, ensure_ascii=False),
-        }
-        summary.loaded += 1
-        if write:
+            if not valid_archive_path(rel):
+                _note_reject(summary, f"archive path rejected {row.report_number}")
+                continue
+            if not raw_data_is_clean(detail.raw):
+                summary.skip("raw_data_rejected", f"report={row.report_number}")
+                continue
+            if not source_is_complete(sha, nbytes):
+                summary.skip("source_incomplete", f"report={row.report_number}")
+                continue
+            if detail.findings is None:
+                summary.blank_findings += 1
+                summary.messages.append(
+                    f"{row.report_number}: findings blank; stored as detail_loaded"
+                )
+            params = {
+                "facility_id": row.facility_id,
+                "report_number": row.report_number,
+                "violation_date": detail.violation_date,
+                "violation_type": detail.violation_type,
+                "level": detail.level,
+                "level_text": detail.level_text,
+                "allegation": detail.allegation,
+                "result": detail.result,
+                "rules_violated": detail.rules_violated,
+                "findings": detail.findings,
+                "rule_codes": detail.rule_codes,
+                "source_url": url,
+                "source_sha256": sha,
+                "source_bytes": nbytes,
+                "source_archive_path": rel,
+                "raw_data": jsonb_text(detail.raw),
+            }
+            if not write:
+                summary.loaded += 1
+                continue
             if archive_dir is None:
                 raise RuntimeError("detail --write requires --archive-dir")
-            write_archive(archive_dir, rel, body)
-            with conn.cursor() as cur:  # type: ignore[attr-defined]
-                cur.execute(DETAIL_UPDATE_SQL, params)
-    if write:
-        conn.commit()  # type: ignore[attr-defined]
+            try:
+                write_committed_row(
+                    conn,
+                    DETAIL_UPDATE_SQL,
+                    params,
+                    archive=(archive_dir, rel, body),
+                )
+            except Exception as exc:
+                summary.skip(
+                    "database_error",
+                    f"report={row.report_number} {type(exc).__name__}",
+                )
+                continue
+            summary.loaded += 1
+    except RunStopped as exc:
+        summary.stopped = f"{exc}; done {summary.loaded}"
+        summary.print()
+        raise RunStopped(summary.stopped) from exc
     summary.print()
     return summary
 

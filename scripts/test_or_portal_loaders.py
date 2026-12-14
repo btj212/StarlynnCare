@@ -16,6 +16,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import urllib.parse
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import date
 from pathlib import Path
@@ -1697,7 +1698,9 @@ class PortalLoaderTests(unittest.TestCase):
         with patch("scrapers.or_inspection_narratives.get_conn", return_value=db), patch(
             "scrapers.or_inspection_narratives.make_http_session", side_effect=fake_http
         ), patch("scrapers.or_inspection_narratives.time.sleep"):
-            narratives.main(["--attached-only", "--dry-run"])
+            with self.assertRaises(SystemExit) as ctx:
+                narratives.main(["--attached-only", "--dry-run"])
+        self.assertEqual(ctx.exception.code, 1)
         self.assertEqual(recorded[0]["retry_total"], 0)
         self.assertEqual(recorded[0]["user_agent"], narratives.RESEARCH_UA)
         session = fake_http  # kwargs already recorded; the session is inside the call
@@ -1718,7 +1721,9 @@ class PortalLoaderTests(unittest.TestCase):
         with patch("scrapers.or_inspection_narratives.get_conn", return_value=db), patch(
             "scrapers.or_inspection_narratives.make_http_session", side_effect=capturing
         ), patch("scrapers.or_inspection_narratives.time.sleep"):
-            narratives.main(["--attached-only", "--write"])
+            with self.assertRaises(SystemExit) as ctx:
+                narratives.main(["--attached-only", "--write"])
+        self.assertEqual(ctx.exception.code, 1)
         self.assertEqual(len(holder["session"].calls), 1)
 
         bare_called = {"http": 0, "default": 0}
@@ -1771,6 +1776,432 @@ class PortalLoaderTests(unittest.TestCase):
                 self.assertNotIn("code IS NULL", sql)
                 if params:
                     self.assertNotIn("null-row", params)
+
+    def _seed_violations(self, count: int) -> PortalDB:
+        db = PortalDB()
+        for index in range(count):
+            report = f"CALMS - {index:08d}"
+            db.violations[(FACILITY, report)] = {
+                "facility_id": FACILITY,
+                "provider_external_id": "50M300",
+                "report_number": report,
+                "violation_type": "Licensing Violation",
+                "allegation": "Failed to make facility or resident records accessible",
+                "detail_status": "list_only",
+            }
+        return db
+
+    def _seed_actions(self, count: int) -> PortalDB:
+        db = PortalDB()
+        for index in range(count):
+            reference = f"CALMS - {index:08d}"
+            db.actions[(FACILITY, reference)] = {
+                "facility_id": FACILITY,
+                "provider_external_id": "50M300",
+                "reference_number": reference,
+                "sanction_number": "RCFCD26-00707",
+                "allegation": "Failed to staff as indicated by ABST",
+                "action_type": "License Condition",
+                "detail_status": "list_only",
+            }
+        return db
+
+    def _run_detail(
+        self,
+        module: str,
+        main: Any,
+        session: Any,
+        db: PortalDB,
+        extra: list[str],
+    ) -> tuple[int, str]:
+        err = io.StringIO()
+        with patch(f"{module}.load_env"), patch(f"{module}.get_conn", return_value=db), patch(
+            f"{module}.build_loader_session", return_value=session
+        ), patch("scrapers.or_violations_ingest._sleep"), patch(
+            "scrapers.or_violations_ingest._between_requests"
+        ), redirect_stderr(err):
+            with self.assertRaises(SystemExit) as ctx:
+                main(["--live", "--mode", "detail", *extra])
+        return int(ctx.exception.code), err.getvalue()
+
+    def test_47_detail_mode_stops_on_fetch_failures(self) -> None:
+        """F1: detail mode stops after 3 failed fetches, and on the first 429."""
+
+        class StatusSession:
+            def __init__(self, statuses: list[int], body: bytes) -> None:
+                self.statuses = list(statuses)
+                self.body = body
+                self.calls: list[str] = []
+
+            def get(self, url: str, timeout: int = 60) -> _Resp:
+                self.calls.append(url)
+                status = self.statuses.pop(0)
+                if status == 200:
+                    return _Resp(200, self.body)
+                return _Resp(status, b"no")
+
+        cases = (
+            ("scrapers.or_violations_ingest", violations.main, _read("violations_detail.html"), self._seed_violations),
+            ("scrapers.or_regulatory_actions_load", actions.main, _read("actions_detail.html"), self._seed_actions),
+        )
+        for module, main, body, seed in cases:
+            session = StatusSession([500] * 10, body)
+            code, err = self._run_detail(module, main, session, seed(20), [])
+            self.assertEqual(code, 1, module)
+            self.assertEqual(len(session.calls), 3, module)
+            self.assertIn("three consecutive failures", err)
+            self.assertIn("done 0", err)
+
+            session = StatusSession([500, 500, 200, 500, 500, 500, 500], body)
+            code, err = self._run_detail(module, main, session, seed(20), [])
+            self.assertEqual(code, 1, module)
+            self.assertEqual(len(session.calls), 6, module)
+            self.assertIn("done 0", err)
+
+            session = StatusSession([429, 200], body)
+            code, err = self._run_detail(module, main, session, seed(5), [])
+            self.assertEqual(code, 1, module)
+            self.assertEqual(len(session.calls), 1, module)
+            self.assertIn("HTTP 429", err)
+
+    def test_48_commit_keeps_rows_written_before_a_stop(self) -> None:
+        """F2: five good detail pages then a 429 leave five committed rows and five files."""
+
+        class MatchingSession:
+            def __init__(self, builder: Any) -> None:
+                self.builder = builder
+                self.calls: list[str] = []
+
+            def get(self, url: str, timeout: int = 60) -> _Resp:
+                self.calls.append(url)
+                if len(self.calls) > 5:
+                    return _Resp(429, b"slow")
+                number = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["incidentNumber"][0]
+                return _Resp(200, self.builder(number))
+
+        def viol_page(report: str) -> bytes:
+            return (
+                '<div id="forAppModalBody"><dl>'
+                "<dt>Date</dt><dd>5/21/2026</dd>"
+                f"<dt>Report number</dt><dd>{report}</dd>"
+                "<dt>Type</dt><dd>Licensing Violation</dd>"
+                "<dt>Level</dt><dd>2 - Minor harm or potential for moderate harm</dd>"
+                "<dt>Allegation</dt><dd>Failed to make facility or resident records accessible</dd>"
+                "<dt>Findings</dt><dd>A finding.</dd>"
+                "</dl></div>"
+            ).encode()
+
+        def action_page(reference: str) -> bytes:
+            return (
+                '<div id="forAppModalBody"><dl>'
+                "<dt>Effective date</dt><dd>11/19/2024</dd>"
+                "<dt>End date</dt><dd>1/7/2025</dd>"
+                f"<dt>Reference number</dt><dd>{reference}</dd>"
+                "<dt>Allegation</dt><dd>Failed to staff as indicated by ABST</dd>"
+                "<dt>Description</dt><dd>A description.</dd>"
+                "<dt>Findings</dt><dd>A finding.</dd>"
+                "<dt>Sanction</dt><dd>RCFCD26-00707</dd>"
+                "</dl></div>"
+            ).encode()
+
+        runs = (
+            ("scrapers.or_violations_ingest", violations.main, self._seed_violations(8), viol_page, "or_violations"),
+            (
+                "scrapers.or_regulatory_actions_load",
+                actions.main,
+                self._seed_actions(8),
+                action_page,
+                "or_regulatory_actions",
+            ),
+        )
+        for module, main, db, builder, table in runs:
+            session = MatchingSession(builder)
+            with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+                code, err = self._run_detail(
+                    module, main, session, db, ["--write", "--archive-dir", tmp]
+                )
+                files = [path for path in Path(tmp).rglob("*.html") if path.is_file()]
+            self.assertEqual(code, 1, module)
+            self.assertEqual(len(session.calls), 6, module)
+            self.assertEqual(db.commits, 5, module)
+            self.assertEqual(len(files), 5, module)
+            self.assertIn("done 5", err)
+            updates = [sql for sql, _params in db.statements if sql.lower().startswith(f"update {table}")]
+            self.assertEqual(len(updates), 5, module)
+
+    def test_49_raw_data_check_matches_live_constraint(self) -> None:
+        """F3: the Python port follows the live !~* CHECK, including URLs it allows."""
+        # Expected allow/reject is read off the live expression, not off the helper.
+        samples = (
+            ("https://www.oregon.gov/odhs/providers", True),
+            ("profile:", True),
+            ("letter:/x", True),
+            ("details/violations/50M300/a.html", True),
+            ("x/workspace/y", True),
+            ("workspace/y", True),
+            ("staff saw /dev/null", False),
+            ("see /usr/bin", False),
+            ("mount /opt", False),
+            ("see /mnt/data", False),
+            ("see /srv", False),
+            ("see /proc/self", False),
+            ("see /private/tmp", False),
+            ("see /volumes/data", False),
+            ("~", False),
+            ("x~/y", False),
+            ("a~b", False),
+            ("C:\\Users", False),
+            ("file:/x", False),
+            ("FILE:/X", False),
+            ("/WORKSPACE/x", False),
+            ("/users", False),
+            ("see /tmp", False),
+            ("(/workspace)", False),
+        )
+        for sample, allowed in samples:
+            payload = {"Findings": sample}
+            rendered = violations.jsonb_text(payload)
+            self.assertIs(violations.raw_data_text_is_clean(rendered), allowed, sample)
+            self.assertIs(violations.raw_data_is_clean(payload), allowed, sample)
+            self.assertIs(actions.raw_data_is_clean(payload), allowed, sample)
+            self.assertIs(violations.RAW_DATA_BOX_RE is actions.raw_data_is_clean.__globals__["RAW_DATA_BOX_RE"], True)
+
+        db = self._seed_violations(1)
+        report = "CALMS - 00000000"
+        findings = "See https://www.oregon.gov/odhs and the profile: note."
+        page = (
+            '<div id="forAppModalBody"><dl>'
+            "<dt>Date</dt><dd>5/21/2026</dd>"
+            f"<dt>Report number</dt><dd>{report}</dd>"
+            "<dt>Type</dt><dd>Licensing Violation</dd>"
+            "<dt>Level</dt><dd>2 - Minor harm or potential for moderate harm</dd>"
+            "<dt>Allegation</dt><dd>Failed to make facility or resident records accessible</dd>"
+            f"<dt>Findings</dt><dd>{findings}</dd>"
+            "</dl></div>"
+        ).encode()
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            summary = violations.ingest_violation_details(
+                db, lambda _url: (200, page), write=True, archive_dir=Path(tmp)
+            )
+        self.assertEqual(summary.loaded, 1)
+        self.assertEqual(summary.skip_reasons, {})
+        assert db.last_params is not None
+        self.assertIn("https://www.oregon.gov/odhs", db.last_params["raw_data"])
+        self.assertIn("profile:", db.last_params["raw_data"])
+
+    def test_50_date_level_and_database_error_skip_one_row(self) -> None:
+        """F3: a bad date, a bad level, or one database error does not drop the other rows."""
+        db = PortalDB()
+        page = _list_page(
+            [_viol_row("50M300", "CALMS - 00000077", "An allegation", when="1/1/1900")]
+        )
+        summary = violations.ingest_violation_list(db, [("old.html", page)], write=True)
+        self.assertEqual(summary.loaded, 0)
+        self.assertEqual(_writes(db), [])
+        self.assertEqual(summary.skip_reasons.get("date_before_1990"), 1)
+
+        action_page = (
+            '<span class="inline-block text-muted mb-1">1 records found</span>'
+            "<div>Page 1 of 1</div><table><tbody>"
+            '<tr class="cursor-pointer clickable-row-modal " '
+            'data-href="/RegulatoryActions/Details?incidentNumber=CALMS%20-%2000000077&amp;parentController=RegulatoryActions">'
+            "<td>50M300</td><td>Example</td><td>RCF</td><td>RCFCD26-00707</td>"
+            "<td>An allegation</td><td>License Condition</td><td>1/1/1900</td><td></td>"
+            '<td class="sr-only"><button>Details</button></td></tr>'
+            "</tbody></table>"
+        ).encode()
+        adb = PortalDB()
+        action_summary = actions.ingest_action_list(adb, [("old.html", action_page)], write=True)
+        self.assertEqual(action_summary.loaded, 0)
+        self.assertEqual(action_summary.skip_reasons.get("date_before_1990"), 1)
+        self.assertEqual(_writes(adb), [])
+
+        level_db = self._seed_violations(1)
+        report = "CALMS - 00000000"
+        level_page = (
+            '<div id="forAppModalBody"><dl>'
+            "<dt>Date</dt><dd>5/21/2026</dd>"
+            f"<dt>Report number</dt><dd>{report}</dd>"
+            "<dt>Type</dt><dd>Licensing Violation</dd>"
+            "<dt>Level</dt><dd>2 - Minor harm or potential for moderate harm</dd>"
+            "<dt>Allegation</dt><dd>Failed to make facility or resident records accessible</dd>"
+            "<dt>Findings</dt><dd>staff saw /dev/null</dd>"
+            "</dl></div>"
+        ).encode()
+        # /dev is rejected in code before a write. A separate page checks level.
+        with tempfile.TemporaryDirectory(dir="/tmp") as dev_dir:
+            dev_summary = violations.ingest_violation_details(
+                level_db,
+                lambda _url: (200, level_page),
+                write=True,
+                archive_dir=Path(dev_dir),
+            )
+        self.assertEqual(dev_summary.loaded, 0)
+        self.assertEqual(dev_summary.skip_reasons.get("raw_data_rejected"), 1)
+        self.assertEqual(_writes(level_db), [])
+
+        level_only = (
+            '<div id="forAppModalBody"><dl>'
+            "<dt>Date</dt><dd>5/21/2026</dd>"
+            f"<dt>Report number</dt><dd>{report}</dd>"
+            "<dt>Type</dt><dd>Licensing Violation</dd>"
+            "<dt>Level</dt><dd>10 - x</dd>"
+            "<dt>Allegation</dt><dd>Failed to make facility or resident records accessible</dd>"
+            "<dt>Findings</dt><dd>A finding.</dd>"
+            "</dl></div>"
+        ).encode()
+        level_db2 = self._seed_violations(1)
+        with tempfile.TemporaryDirectory(dir="/tmp") as level_dir:
+            level_summary = violations.ingest_violation_details(
+                level_db2,
+                lambda _url: (200, level_only),
+                write=True,
+                archive_dir=Path(level_dir),
+            )
+        self.assertEqual(level_summary.loaded, 0)
+        self.assertEqual(level_summary.skip_reasons.get("level_out_of_range"), 1)
+        self.assertEqual(_writes(level_db2), [])
+
+        class BoomCursor(_Cursor):
+            def execute(self, sql: str, params: Any = None) -> None:
+                norm = " ".join(sql.split()).lower()
+                if norm.startswith("update or_violations"):
+                    self.db.updates += 1
+                    if self.db.updates == 2:
+                        raise RuntimeError("check failed")
+                super().execute(sql, params)
+
+        class BoomDB(PortalDB):
+            def __init__(self) -> None:
+                super().__init__()
+                self.updates = 0
+
+            def cursor(self) -> BoomCursor:
+                return BoomCursor(self)
+
+        boom = BoomDB()
+        for index in range(3):
+            number = f"CALMS - {index:08d}"
+            boom.violations[(FACILITY, number)] = {
+                "facility_id": FACILITY,
+                "provider_external_id": "50M300",
+                "report_number": number,
+                "violation_type": "Licensing Violation",
+                "allegation": "Failed to make facility or resident records accessible",
+                "detail_status": "list_only",
+            }
+
+        class PageSession:
+            def __init__(self) -> None:
+                self.calls: list[str] = []
+
+            def get(self, url: str, timeout: int = 60) -> _Resp:
+                self.calls.append(url)
+                number = urllib.parse.parse_qs(urllib.parse.urlparse(url).query)["incidentNumber"][0]
+                body = (
+                    '<div id="forAppModalBody"><dl>'
+                    "<dt>Date</dt><dd>5/21/2026</dd>"
+                    f"<dt>Report number</dt><dd>{number}</dd>"
+                    "<dt>Type</dt><dd>Licensing Violation</dd>"
+                    "<dt>Level</dt><dd>2 - Minor harm or potential for moderate harm</dd>"
+                    "<dt>Allegation</dt><dd>Failed to make facility or resident records accessible</dd>"
+                    "<dt>Findings</dt><dd>A finding.</dd>"
+                    "</dl></div>"
+                ).encode()
+                return _Resp(200, body)
+
+        session = PageSession()
+        with tempfile.TemporaryDirectory(dir="/tmp") as tmp:
+            with patch("scrapers.or_violations_ingest.load_env"), patch(
+                "scrapers.or_violations_ingest.get_conn", return_value=boom
+            ), patch(
+                "scrapers.or_violations_ingest.build_loader_session", return_value=session
+            ), patch("scrapers.or_violations_ingest._sleep"), patch(
+                "scrapers.or_violations_ingest._between_requests"
+            ):
+                violations.main(["--live", "--mode", "detail", "--write", "--archive-dir", tmp])
+            names = {path.name for path in Path(tmp).rglob("*.html")}
+        self.assertEqual(len(session.calls), 3)
+        self.assertEqual(boom.commits, 2)
+        self.assertEqual(boom.violations[(FACILITY, "CALMS - 00000000")]["detail_status"], "detail_loaded")
+        self.assertEqual(boom.violations[(FACILITY, "CALMS - 00000001")]["detail_status"], "list_only")
+        self.assertEqual(boom.violations[(FACILITY, "CALMS - 00000002")]["detail_status"], "detail_loaded")
+        self.assertIn("CALMS_-_00000000.html", names)
+        self.assertNotIn("CALMS_-_00000001.html", names)
+        self.assertIn("CALMS_-_00000002.html", names)
+
+    def test_51_selection_mode_stops_and_waits(self) -> None:
+        """F4: selection modes wait 2.0s and stop after 3 failures or the first 403."""
+        db = NarrativeDB()
+        db.inspections = [
+            (f"insp-{index}", f"evt-{index}", date(2026, 1, 1), "complaint", "Home", "50M300")
+            for index in range(6)
+        ]
+        session = _SeqSession([_Resp(500, b"no") for _ in range(6)])
+        sleeps: list[float] = []
+        err = io.StringIO()
+        with patch("scrapers.or_inspection_narratives.get_conn", return_value=db), patch(
+            "scrapers.or_inspection_narratives.make_http_session", return_value=session
+        ), patch("scrapers.or_inspection_narratives.time.sleep", side_effect=sleeps.append), redirect_stderr(err):
+            with self.assertRaises(SystemExit) as ctx:
+                narratives.main(["--attached-only", "--dry-run"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertEqual(len(session.calls), 3)
+        self.assertEqual(sleeps, [2.0, 2.0])
+        self.assertIn("three consecutive failures", err.getvalue())
+        self.assertIn("done 0", err.getvalue())
+
+        reset = NarrativeDB()
+        reset.inspections = list(db.inspections)
+        reset_session = _SeqSession(
+            [
+                _Resp(500, b"no"),
+                _Resp(500, b"no"),
+                _Resp(200, _simple_citation()),
+                _Resp(500, b"no"),
+                _Resp(500, b"no"),
+                _Resp(500, b"no"),
+                _Resp(200, _simple_citation()),
+            ]
+        )
+        with patch("scrapers.or_inspection_narratives.get_conn", return_value=reset), patch(
+            "scrapers.or_inspection_narratives.make_http_session", return_value=reset_session
+        ), patch("scrapers.or_inspection_narratives.time.sleep"):
+            with self.assertRaises(SystemExit):
+                narratives.main(["--capped-only", "--dry-run"])
+        self.assertEqual(len(reset_session.calls), 6)
+
+        denied = NarrativeDB()
+        denied.inspections = list(db.inspections)
+        denied_session = _SeqSession([_Resp(403, b"no"), _Resp(200, _simple_citation())])
+        with patch("scrapers.or_inspection_narratives.get_conn", return_value=denied), patch(
+            "scrapers.or_inspection_narratives.make_http_session", return_value=denied_session
+        ), patch("scrapers.or_inspection_narratives.time.sleep"):
+            with self.assertRaises(SystemExit) as ctx:
+                narratives.main(["--inspection-ids-file", self._ids(denied), "--dry-run"])
+        self.assertEqual(ctx.exception.code, 1)
+        self.assertEqual(len(denied_session.calls), 1)
+
+        bare = NarrativeDB()
+        bare.inspections = list(db.inspections[:4])
+        bare_session = _SeqSession([_Resp(500, b"no") for _ in range(4)])
+        bare_sleeps: list[float] = []
+        with patch("scrapers.or_inspection_narratives.get_conn", return_value=bare), patch(
+            "scrapers.or_inspection_narratives.make_session", return_value=bare_session
+        ), patch("scrapers.or_inspection_narratives.random.random", return_value=0.0), patch(
+            "scrapers.or_inspection_narratives.time.sleep", side_effect=bare_sleeps.append
+        ):
+            narratives.main([])
+        self.assertEqual(len(bare_session.calls), 4)
+        self.assertEqual(bare_sleeps, [1.2, 1.2, 1.2, 1.2])
+
+    def _ids(self, db: NarrativeDB) -> str:
+        handle = tempfile.NamedTemporaryFile("w", delete=False, encoding="utf-8")
+        handle.write("\n".join(str(row[0]) for row in db.inspections))
+        handle.write("\n")
+        handle.close()
+        self.addCleanup(lambda path=handle.name: Path(path).unlink(missing_ok=True))
+        return handle.name
 
 
 if __name__ == "__main__":

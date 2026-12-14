@@ -10,7 +10,6 @@ Default is a dry run. A database write happens only with --write.
 from __future__ import annotations
 
 import argparse
-import json
 import sys
 from dataclasses import dataclass
 from datetime import date
@@ -43,12 +42,15 @@ from scrapers.or_violations_ingest import (
     parse_page_of,
     parse_records_found,
     portal_texts_equal,
+    date_is_sane,
+    jsonb_text,
     raw_data_is_clean,
     read_pages_dir,
+    source_is_complete,
     relative_archive_path,
+    write_committed_row,
     rule_codes_in,
     valid_archive_path,
-    write_archive,
 )
 
 UA = "StarlynnCare-Research/1.0 (blake@starlynncare.com)"
@@ -265,6 +267,9 @@ def ingest_action_list(
                     f"unparseable effective date reference={row.reference_number} raw={row.raw_effective}"
                 )
                 continue
+            if not date_is_sane(row.effective_date):
+                summary.skip("date_before_1990", f"reference={row.reference_number}")
+                continue
             if not row.provider_id or row.provider_id not in facilities:
                 summary.skipped_provider += 1
                 continue
@@ -284,7 +289,7 @@ def ingest_action_list(
                 ACTION_RAW_KEYS,
             )
             if not raw_data_is_clean(raw):
-                _note_reject(summary, f"raw_data rejected {row.reference_number}")
+                summary.skip("raw_data_rejected", f"reference={row.reference_number}")
                 continue
             params = {
                 "facility_id": facilities[row.provider_id],
@@ -298,16 +303,22 @@ def ingest_action_list(
                 "rule_codes": [],
                 "list_source_url": source,
                 "source_url": source,
-                "raw_data": json.dumps(raw, ensure_ascii=False),
+                "raw_data": jsonb_text(raw),
             }
+            if not write:
+                summary.loaded += 1
+                continue
+            try:
+                write_committed_row(conn, LIST_UPSERT_SQL, params)
+            except Exception as exc:
+                summary.skip(
+                    "database_error",
+                    f"reference={row.reference_number} {type(exc).__name__}",
+                )
+                continue
             summary.loaded += 1
-            if write:
-                with conn.cursor() as cur:  # type: ignore[attr-defined]
-                    cur.execute(LIST_UPSERT_SQL, params)
         if limit is not None and seen >= limit:
             break
-    if write:
-        conn.commit()  # type: ignore[attr-defined]
     summary.print()
     return summary
 
@@ -343,64 +354,90 @@ def ingest_action_details(
     stored = rows if rows is not None else select_action_list_only(conn)
     provider_filter = set(providers) if providers else None
     issued = 0
-    for row in stored:
-        if limit is not None and issued >= limit:
-            break
-        if provider_filter is not None and row.provider_external_id not in provider_filter:
-            continue
-        issued += 1
-        url = detail_url("RegulatoryActions", row.reference_number)
-        status, body = fetch(url)
-        if not action_details_ok(status, body):
-            _note_reject(summary, f"details rejected {row.reference_number}")
-            continue
-        detail = parse_action_details(body)
-        if not portal_texts_equal(detail.reference_number, row.reference_number):
-            _note_reject(summary, f"reference mismatch {row.reference_number}")
-            continue
-        if not portal_texts_equal(detail.sanction_number, row.sanction_number):
-            _note_reject(summary, f"sanction mismatch {row.reference_number}")
-            continue
-        if detail.effective_date is None:
-            _note_reject(summary, f"details missing effective date {row.reference_number}")
-            continue
-        sha, nbytes = digest(body)
-        rel = relative_archive_path(
-            "actions", row.provider_external_id, row.reference_number, sha
-        )
-        if not valid_archive_path(rel):
-            _note_reject(summary, f"archive path rejected {row.reference_number}")
-            continue
-        if not raw_data_is_clean(detail.raw):
-            _note_reject(summary, f"raw_data rejected {row.reference_number}")
-            continue
-        params = {
-            "facility_id": row.facility_id,
-            "reference_number": row.reference_number,
-            "sanction_number": detail.sanction_number,
-            "action_type": row.action_type,
-            "allegation": detail.allegation,
-            "effective_date": detail.effective_date,
-            "end_date": detail.end_date,
-            "description": detail.description,
-            "rules_violated": detail.rules_violated,
-            "findings": detail.findings,
-            "rule_codes": detail.rule_codes,
-            "source_url": url,
-            "source_sha256": sha,
-            "source_bytes": nbytes,
-            "source_archive_path": rel,
-            "raw_data": json.dumps(detail.raw, ensure_ascii=False),
-        }
-        summary.loaded += 1
-        if write:
+    failures = 0
+    try:
+        for row in stored:
+            if limit is not None and issued >= limit:
+                break
+            if provider_filter is not None and row.provider_external_id not in provider_filter:
+                continue
+            issued += 1
+            url = detail_url("RegulatoryActions", row.reference_number)
+            status, body = fetch(url)
+            if not action_details_ok(status, body):
+                failures += 1
+                _note_reject(summary, f"details rejected {row.reference_number}")
+                if failures >= 3:
+                    raise RunStopped("three consecutive failures")
+                continue
+            failures = 0
+            detail = parse_action_details(body)
+            if not portal_texts_equal(detail.reference_number, row.reference_number):
+                _note_reject(summary, f"reference mismatch {row.reference_number}")
+                continue
+            if not portal_texts_equal(detail.sanction_number, row.sanction_number):
+                _note_reject(summary, f"sanction mismatch {row.reference_number}")
+                continue
+            if detail.effective_date is None:
+                _note_reject(summary, f"details missing effective date {row.reference_number}")
+                continue
+            if not date_is_sane(detail.effective_date):
+                summary.skip("date_before_1990", f"reference={row.reference_number}")
+                continue
+            sha, nbytes = digest(body)
+            rel = relative_archive_path(
+                "actions", row.provider_external_id, row.reference_number, sha
+            )
+            if not valid_archive_path(rel):
+                _note_reject(summary, f"archive path rejected {row.reference_number}")
+                continue
+            if not raw_data_is_clean(detail.raw):
+                summary.skip("raw_data_rejected", f"reference={row.reference_number}")
+                continue
+            if not source_is_complete(sha, nbytes):
+                summary.skip("source_incomplete", f"reference={row.reference_number}")
+                continue
+            params = {
+                "facility_id": row.facility_id,
+                "reference_number": row.reference_number,
+                "sanction_number": detail.sanction_number,
+                "action_type": row.action_type,
+                "allegation": detail.allegation,
+                "effective_date": detail.effective_date,
+                "end_date": detail.end_date,
+                "description": detail.description,
+                "rules_violated": detail.rules_violated,
+                "findings": detail.findings,
+                "rule_codes": detail.rule_codes,
+                "source_url": url,
+                "source_sha256": sha,
+                "source_bytes": nbytes,
+                "source_archive_path": rel,
+                "raw_data": jsonb_text(detail.raw),
+            }
+            if not write:
+                summary.loaded += 1
+                continue
             if archive_dir is None:
                 raise RuntimeError("detail --write requires --archive-dir")
-            write_archive(archive_dir, rel, body)
-            with conn.cursor() as cur:  # type: ignore[attr-defined]
-                cur.execute(DETAIL_UPDATE_SQL, params)
-    if write:
-        conn.commit()  # type: ignore[attr-defined]
+            try:
+                write_committed_row(
+                    conn,
+                    DETAIL_UPDATE_SQL,
+                    params,
+                    archive=(archive_dir, rel, body),
+                )
+            except Exception as exc:
+                summary.skip(
+                    "database_error",
+                    f"reference={row.reference_number} {type(exc).__name__}",
+                )
+                continue
+            summary.loaded += 1
+    except RunStopped as exc:
+        summary.stopped = f"{exc}; done {summary.loaded}"
+        summary.print()
+        raise RunStopped(summary.stopped) from exc
     summary.print()
     return summary
 
