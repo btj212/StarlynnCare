@@ -81,7 +81,7 @@ export function MobileHomeView({
       <div className="m-illo" aria-hidden style={{ pointerEvents: "none" }}>
         <Image
           src="/illustrations/hallway-family-staff-conversation.png"
-          alt="Illustrated family walking together — the only people imagery on StarlynnCare until verified family photography ships"
+          alt="Illustrated family walking together"
           width={1200}
           height={900}
           className="h-full w-full object-cover"

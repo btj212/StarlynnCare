@@ -31,7 +31,7 @@ const ARTICLE_HEADLINE =
   "Does Medi-Cal pay for memory care in California?";
 const TITLE = "Does Medi-Cal Cover Memory Care? ALW by County";
 const DESC =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay the services portion in participating counties. Residents pay room and board, often from SSI/SSP.";
+  "Medi-Cal doesn't pay RCFE room and board. In participating counties, ALW can pay the services portion. Residents pay room and board, often from SSI/SSP.";
 const DATE_PUBLISHED = "2026-05-25";
 const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
@@ -52,7 +52,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What is share of cost?",
-    a: "The amount a Medi-Cal recipient is responsible for paying each month before Medi-Cal coverage activates. It applies when household income exceeds the program's maintenance need standard. The figure is recalculated monthly.",
+    a: "The amount a Medi-Cal recipient is responsible for paying each month before Medi-Cal coverage activates. It applies when household income exceeds the program's maintenance need standard. The figure is recalculated monthly. To use the Assisted Living Waiver, you need full-scope Medi-Cal with no share of cost (DHCS).",
   },
   {
     q: "Can I be on Medi-Cal and pay privately while I wait for ALW?",
@@ -525,8 +525,7 @@ export default async function MediCalMemoryCarePage() {
               each month before Medi-Cal begins paying. It applies when household income exceeds the program&apos;s maintenance
               need standard, which for an individual is several hundred dollars per month. The SOC must be incurred (paid or
               owed for medical or care services) before the Medi-Cal coverage activates that month. The math is recalculated
-              each month. For families with a working spouse or pension income, SOC is often the deciding variable in whether
-              ALW is workable.
+              each month. To use the Assisted Living Waiver, you need full-scope Medi-Cal with no share of cost (DHCS).
             </p>
             <p>
               <strong className="font-medium text-ink">Room and board</strong> is the housing-and-meals portion of an RCFE bill.
@@ -554,8 +553,8 @@ export default async function MediCalMemoryCarePage() {
           <Prose>
             <p>Three different conversations carry the weight of this process. The questions are different in each.</p>
             <p>
-              <strong className="font-medium text-ink">With your county Medi-Cal eligibility worker:</strong> What is my
-              expected share of cost given the household income? Do I qualify under A&amp;D FPL? What documentation is needed
+              <strong className="font-medium text-ink">With your county Medi-Cal eligibility worker:</strong> Would the
+              household&apos;s income leave a share of cost? (ALW requires none.) Do I qualify under A&amp;D FPL? What documentation is needed
               for the long-term care application, and what triggers the asset look-back? Can I be enrolled in Medi-Cal while I
               wait for an ALW slot?
             </p>
