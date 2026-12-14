@@ -324,6 +324,8 @@ class NarrativeCursor:
                 for row in self.db.defs
                 if row["inspection_id"] == inspection_id and row["code"] == code
             ]
+            if "order by created_at" in low:
+                matched.sort(key=lambda row: (str(row.get("created_at") or ""), str(row["id"])))
             self._rows = [
                 (
                     row["id"],
@@ -1441,14 +1443,17 @@ class PortalLoaderTests(unittest.TestCase):
             self.assertFalse(banned.intersection(strings))
 
     def test_38d_decoded_comparison(self) -> None:
-        self.assertEqual(violations.norm_text("&#x27;"), violations.norm_text("&#39;"))
-        self.assertEqual(violations.norm_text("&apos;"), violations.norm_text("'"))
-        self.assertEqual(violations.norm_text("  resident&#x27;s  "), "resident's")
+        # The parser decodes an entity once. Comparison does not decode again.
+        self.assertEqual(violations.norm_text("&amp;"), "&amp;")
+        self.assertEqual(violations.norm_text("  resident's  "), "resident's")
         self.assertTrue(
             violations.portal_texts_equal(
                 "Failed to treat resident's pain",
-                "Failed to treat resident&#x27;s pain",
+                "Failed to treat resident's pain",
             )
+        )
+        self.assertFalse(
+            violations.portal_texts_equal("a &amp; b", "a & b")
         )
         page = _list_page(
             [_viol_row("50M300", "CALMS - 00112065", "Failed to treat resident&#x27;s pain")]
@@ -2202,6 +2207,142 @@ class PortalLoaderTests(unittest.TestCase):
         handle.close()
         self.addCleanup(lambda path=handle.name: Path(path).unlink(missing_ok=True))
         return handle.name
+
+    def test_52_repeated_citation_code_keeps_each_finding(self) -> None:
+        """A code that appears twice is stored as two rows, or left alone when the pairing is unsafe."""
+
+        def block(code: str, narrative: str) -> dict[str, Any]:
+            return _citation(
+                code=code,
+                description="D",
+                inspector_narrative=narrative,
+                plan_of_correction="P",
+            )
+
+        def stored(row_id: str, code: str, narrative: str | None, created: str) -> dict[str, Any]:
+            return _def_row(
+                id=row_id,
+                code=code,
+                description="D",
+                inspector_narrative=narrative,
+                plan_of_correction="P",
+                created_at=created,
+            )
+
+        def deficiency_writes(db: NarrativeDB, kind: str) -> list[tuple[str, Any]]:
+            return [
+                (sql, params)
+                for sql, params in db.statements
+                if sql.lower().startswith(f"{kind} deficiencies") or sql.lower().startswith(f"{kind} into deficiencies")
+            ]
+
+        fresh = NarrativeDB()
+        fresh.raw["insp-1"] = {"narrative": "already stored"}
+        narratives.apply_citations(
+            fresh,
+            "insp-1",
+            [block("C1", "first finding"), block("C1", "second finding"), block("C2", "other code")],
+            dry_run=False,
+        )
+        inserts = deficiency_writes(fresh, "insert")
+        self.assertEqual(len(inserts), 3)
+        texts = [params[3] for _sql, params in inserts]
+        self.assertEqual(texts, ["first finding", "second finding", "other code"])
+        self.assertEqual([params[1] for _sql, params in inserts], ["C1", "C1", "C2"])
+        self.assertFalse(any("delete" in sql.lower() or "truncate" in sql.lower() for sql, _p in fresh.statements))
+
+        one = NarrativeDB()
+        one.raw["insp-1"] = {"narrative": "already stored"}
+        one.defs = [stored("only-c1", "C1", "already here", "2020-01-01")]
+        long_first = ("A" * 130) + "TAIL"
+        err = io.StringIO()
+        with redirect_stderr(err), tempfile.TemporaryDirectory() as tmp:
+            counts = narratives.apply_citations(
+                one,
+                "insp-1",
+                [block("C1", long_first), block("C1", "second finding"), block("C2", "other code")],
+                dry_run=False,
+            )
+            diff_path = str(Path(tmp) / "diff.csv")
+            narratives.write_diff_file(diff_path, counts.diff_lines)
+            diff_text = Path(diff_path).read_text(encoding="utf-8")
+        self.assertEqual(counts.ambiguous, 1)
+        self.assertIn("AMBIGUOUS C1 page=2 stored=1", err.getvalue())
+        self.assertEqual(deficiency_writes(one, "insert"), [
+            item for item in deficiency_writes(one, "insert") if item[1][1] == "C2"
+        ])
+        self.assertEqual(len(deficiency_writes(one, "insert")), 1)
+        self.assertEqual(deficiency_writes(one, "update"), [])
+        self.assertIn("only-c1", diff_text)
+        self.assertIn(str(len(long_first)), diff_text)
+        self.assertIn("A" * 120, diff_text)
+        self.assertNotIn("TAIL", diff_text)
+        self.assertIn("second finding", diff_text)
+
+        paired = NarrativeDB()
+        paired.raw["insp-1"] = {"narrative": "already stored"}
+        paired.defs = [
+            stored("z-created-first", "C1", None, "2020-01-01"),
+            stored("a-created-second", "C1", "PRE", "2020-01-02"),
+        ]
+        narratives.apply_citations(
+            paired,
+            "insp-1",
+            [block("C1", "filled first"), block("C1", "PRE and more")],
+            dry_run=False,
+        )
+        updates = deficiency_writes(paired, "update")
+        self.assertEqual(len(updates), 2)
+        self.assertEqual(updates[0][1][-1], "z-created-first")
+        self.assertIn("filled first", updates[0][1])
+        self.assertEqual(updates[1][1][-1], "a-created-second")
+        self.assertIn("PRE and more", updates[1][1])
+        self.assertFalse(any(sql.lower().startswith("insert into deficiencies") for sql, _p in paired.statements))
+
+        conflict = NarrativeDB()
+        conflict.raw["insp-1"] = {"narrative": "already stored"}
+        conflict.defs = [
+            stored("row-a", "C1", "ALPHA", "2020-01-01"),
+            stored("row-b", "C1", "BETA", "2020-01-02"),
+        ]
+        conflict_err = io.StringIO()
+        with redirect_stderr(conflict_err):
+            conflict_counts = narratives.apply_citations(
+                conflict,
+                "insp-1",
+                [block("C1", "NOT ALPHA"), block("C1", "BETA")],
+                dry_run=False,
+            )
+        self.assertEqual(conflict_counts.ambiguous, 1)
+        self.assertIn("AMBIGUOUS C1 repeated on page", conflict_err.getvalue())
+        self.assertEqual(deficiency_writes(conflict, "update"), [])
+        self.assertEqual(deficiency_writes(conflict, "insert"), [])
+
+        triple = NarrativeDB()
+        triple.raw["insp-1"] = {"narrative": "already stored"}
+        narratives.apply_citations(
+            triple,
+            "insp-1",
+            [block("C9", "one"), block("C9", "two"), block("C9", "three")],
+            dry_run=False,
+        )
+        triple_inserts = deficiency_writes(triple, "insert")
+        self.assertEqual([params[3] for _sql, params in triple_inserts], ["one", "two", "three"])
+
+    def test_53_amp_entity_decoded_once(self) -> None:
+        """A page that says &amp;amp; is stored as &amp;, not as &."""
+        html = (
+            '<div id="forAppModalBody"><dl>'
+            "<dt>Date</dt><dd>5/21/2026</dd>"
+            "<dt>Report number</dt><dd>CALMS - 00000001</dd>"
+            "<dt>Type</dt><dd>Licensing Violation</dd>"
+            "<dt>Findings</dt><dd>a &amp;amp; b</dd>"
+            "<dt>Allegation</dt><dd>see &amp;amp; note</dd>"
+            "</dl></div>"
+        )
+        parsed = violations.parse_violation_details(html)
+        self.assertEqual(parsed.findings, "a &amp; b")
+        self.assertEqual(parsed.allegation, "see &amp; note")
 
 
 if __name__ == "__main__":

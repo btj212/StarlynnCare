@@ -51,10 +51,13 @@ SELECTION_DELAY = 2.0
 RESEARCH_UA = "StarlynnCare-Research/1.0 (blake@starlynncare.com)"
 
 TEXT_COLUMNS = ("description", "inspector_narrative", "plan_of_correction")
+# How much of an ambiguous page text the diff file shows. Stored rows are not cut.
+DIFF_PREVIEW = 120
 
 LOOKUP_SQL = (
     "SELECT id, description, inspector_narrative, plan_of_correction "
-    "FROM deficiencies WHERE inspection_id = %s AND code = %s"
+    "FROM deficiencies WHERE inspection_id = %s AND code = %s "
+    "ORDER BY created_at, id"
 )
 
 INSERT_SQL = """
@@ -322,6 +325,242 @@ def narrative_value_empty(raw: object) -> bool:
     return False
 
 
+def group_citations_by_code(
+    citations: list[dict[str, Any]],
+) -> list[tuple[str, list[dict[str, Any]]]]:
+    """Group one page's blocks by code, keeping page order inside each code."""
+    grouped: dict[str, list[dict[str, Any]]] = {}
+    order: list[str] = []
+    for citation in citations:
+        code = citation.get("code")
+        if not code:
+            continue
+        key = str(code)
+        if key not in grouped:
+            order.append(key)
+            grouped[key] = []
+        grouped[key].append(citation)
+    return [(code, grouped[code]) for code in order]
+
+
+def _text_preview(value: str | None) -> str:
+    text = "" if value is None else str(value)
+    return f"{len(text)}:{text[:DIFF_PREVIEW]}"
+
+
+def _ambiguous_diff(
+    inspection_id: str,
+    code: str,
+    blocks: list[dict[str, Any]],
+    stored_rows: list[tuple[Any, ...]],
+) -> list[str]:
+    """Page texts (length and first 120 characters) plus stored ids and lengths."""
+    page = " | ".join(_text_preview(block.get("inspector_narrative")) for block in blocks)
+    stored = " | ".join(
+        f"id={row[0]} len={_length(row[2])}" for row in stored_rows
+    )
+    return [inspection_id, code, "", "ambiguous", stored, page]
+
+
+def _note_ambiguous(
+    counts: NarrativeCounts,
+    inspection_id: str,
+    code: str,
+    blocks: list[dict[str, Any]],
+    stored_rows: list[tuple[Any, ...]],
+    message: str,
+) -> None:
+    counts.ambiguous += 1
+    print(message, file=sys.stderr)
+    counts.diff_lines.append(_ambiguous_diff(inspection_id, code, blocks, stored_rows))
+
+
+def _insert_citation(
+    cur: Any,
+    counts: NarrativeCounts,
+    inspection_id: str,
+    code: str,
+    citation: dict[str, Any],
+    *,
+    dry_run: bool,
+) -> None:
+    counts.would_insert += 1
+    for column in TEXT_COLUMNS:
+        counts.diff_lines.append(
+            _diff_row(
+                inspection_id,
+                code,
+                column,
+                "would_insert",
+                None,
+                citation.get(column),
+            )
+        )
+    if dry_run:
+        return
+    cur.execute(
+        INSERT_SQL,
+        (
+            inspection_id,
+            code,
+            citation.get("description"),
+            citation.get("inspector_narrative"),
+            citation.get("plan_of_correction"),
+        ),
+    )
+
+
+def _plan_columns(
+    citation: dict[str, Any],
+    stored_row: tuple[Any, ...],
+) -> tuple[bool, str, dict[str, str], list[tuple[str, str, Any, Any]]]:
+    """Return whether the pair conflicts, the row id, the safe writes, and the column events."""
+    row_id, stored_description, stored_narrative, stored_plan = stored_row
+    stored = {
+        "description": stored_description,
+        "inspector_narrative": stored_narrative,
+        "plan_of_correction": stored_plan,
+    }
+    updates: dict[str, str] = {}
+    events: list[tuple[str, str, Any, Any]] = []
+    failed = False
+    for column in TEXT_COLUMNS:
+        new_value = citation.get(column)
+        action = classify_column(stored[column], new_value)
+        events.append((column, action, stored[column], new_value))
+        if action == "mismatch":
+            failed = True
+        elif action in ("fill", "extend"):
+            updates[column] = str(new_value)
+    return failed, str(row_id), updates, events
+
+
+def _record_column_events(
+    counts: NarrativeCounts,
+    inspection_id: str,
+    code: str,
+    events: list[tuple[str, str, Any, Any]],
+) -> None:
+    recorded = {
+        "fill": "would_fill",
+        "extend": "would_extend",
+        "kept_longer": "kept_longer",
+        "mismatch": "mismatch",
+        "skip_empty_new": "skip_empty_new",
+    }
+    for column, action, stored_value, new_value in events:
+        if action == "unchanged":
+            counts.unchanged += 1
+            continue
+        if action == "fill":
+            counts.would_fill += 1
+        elif action == "extend":
+            counts.would_extend += 1
+        elif action == "kept_longer":
+            counts.kept_longer += 1
+        elif action == "mismatch":
+            counts.mismatch += 1
+            print(
+                f"MISMATCH {code} {column} "
+                f"stored_len={_length(stored_value)} new_len={_length(new_value)}",
+                file=sys.stderr,
+            )
+        counts.diff_lines.append(
+            _diff_row(
+                inspection_id,
+                code,
+                column,
+                recorded.get(action, action),
+                stored_value,
+                new_value if isinstance(new_value, str) else None,
+            )
+        )
+
+
+def _write_updates(cur: Any, row_id: str, updates: dict[str, str], *, dry_run: bool) -> None:
+    if not updates or dry_run:
+        return
+    assignments = ", ".join(f"{column} = %s" for column in updates)
+    cur.execute(
+        f"UPDATE deficiencies SET {assignments} WHERE id = %s",
+        tuple(updates[column] for column in updates) + (row_id,),
+    )
+
+
+def _apply_single_code(
+    cur: Any,
+    counts: NarrativeCounts,
+    inspection_id: str,
+    code: str,
+    citation: dict[str, Any],
+    rows: list[tuple[Any, ...]],
+    *,
+    dry_run: bool,
+) -> None:
+    if len(rows) > 1:
+        _note_ambiguous(
+            counts,
+            inspection_id,
+            code,
+            [citation],
+            rows,
+            f"AMBIGUOUS {code}",
+        )
+        return
+    if len(rows) == 0:
+        _insert_citation(cur, counts, inspection_id, code, citation, dry_run=dry_run)
+        return
+    failed, row_id, updates, events = _plan_columns(citation, rows[0])
+    _record_column_events(counts, inspection_id, code, events)
+    if failed:
+        counts.startswith_fail += 1
+        return
+    _write_updates(cur, row_id, updates, dry_run=dry_run)
+
+
+def _apply_repeated_code(
+    cur: Any,
+    counts: NarrativeCounts,
+    inspection_id: str,
+    code: str,
+    blocks: list[dict[str, Any]],
+    rows: list[tuple[Any, ...]],
+    *,
+    dry_run: bool,
+) -> None:
+    """Several blocks share a code. Insert all, pair all, or write nothing."""
+    if len(rows) == 0:
+        for block in blocks:
+            _insert_citation(cur, counts, inspection_id, code, block, dry_run=dry_run)
+        return
+    if len(rows) != len(blocks):
+        _note_ambiguous(
+            counts,
+            inspection_id,
+            code,
+            blocks,
+            rows,
+            f"AMBIGUOUS {code} page={len(blocks)} stored={len(rows)}",
+        )
+        return
+    plans = [_plan_columns(block, row) for block, row in zip(blocks, rows)]
+    if any(failed for failed, _row_id, _updates, _events in plans):
+        _note_ambiguous(
+            counts,
+            inspection_id,
+            code,
+            blocks,
+            rows,
+            f"AMBIGUOUS {code} repeated on page",
+        )
+        return
+    for failed, row_id, updates, events in plans:
+        _record_column_events(counts, inspection_id, code, events)
+        if failed:
+            continue
+        _write_updates(cur, row_id, updates, dry_run=dry_run)
+
+
 def _diff_row(
     inspection_id: str,
     code: str,
@@ -364,108 +603,23 @@ def apply_citations(
         if not dry_run:
             cur.execute("SAVEPOINT sp_narr")
         try:
-            for citation in citations:
-                code = citation.get("code")
-                if not code:
-                    continue
-                description = citation.get("description")
-                narrative = citation.get("inspector_narrative")
-                plan = citation.get("plan_of_correction")
+            for code, blocks in group_citations_by_code(citations):
                 if dry_run:
-                    print(
-                        f"      [{code}] description_len={_length(description)} "
-                        f"narrative_len={_length(narrative)} poc_len={_length(plan)}"
-                    )
-                cur.execute(LOOKUP_SQL, (inspection_id, code))
-                rows = cur.fetchall()
-                if len(rows) > 1:
-                    counts.ambiguous += 1
-                    print(f"AMBIGUOUS {code}", file=sys.stderr)
-                    counts.diff_lines.append(
-                        _diff_row(inspection_id, str(code), "", "ambiguous", None, None)
-                    )
-                    continue
-                if len(rows) == 0:
-                    counts.would_insert += 1
-                    for column in TEXT_COLUMNS:
-                        counts.diff_lines.append(
-                            _diff_row(
-                                inspection_id,
-                                str(code),
-                                column,
-                                "would_insert",
-                                None,
-                                citation.get(column),
-                            )
-                        )
-                    if not dry_run:
-                        cur.execute(
-                            INSERT_SQL,
-                            (
-                                inspection_id,
-                                code,
-                                description,
-                                narrative,
-                                plan,
-                            ),
-                        )
-                    continue
-
-                row_id, stored_description, stored_narrative, stored_plan = rows[0]
-                stored = {
-                    "description": stored_description,
-                    "inspector_narrative": stored_narrative,
-                    "plan_of_correction": stored_plan,
-                }
-                updates: dict[str, str] = {}
-                failed = False
-                recorded = {
-                    "fill": "would_fill",
-                    "extend": "would_extend",
-                    "kept_longer": "kept_longer",
-                    "mismatch": "mismatch",
-                    "skip_empty_new": "skip_empty_new",
-                }
-                for column in TEXT_COLUMNS:
-                    action = classify_column(stored[column], citation.get(column))
-                    if action == "unchanged":
-                        counts.unchanged += 1
-                        continue
-                    new_value = citation.get(column)
-                    if action == "fill":
-                        counts.would_fill += 1
-                        updates[column] = str(new_value)
-                    elif action == "extend":
-                        counts.would_extend += 1
-                        updates[column] = str(new_value)
-                    elif action == "kept_longer":
-                        counts.kept_longer += 1
-                    elif action == "mismatch":
-                        counts.mismatch += 1
-                        failed = True
+                    for block in blocks:
                         print(
-                            f"MISMATCH {code} {column} "
-                            f"stored_len={_length(stored[column])} "
-                            f"new_len={_length(new_value)}",
-                            file=sys.stderr,
+                            f"      [{code}] description_len={_length(block.get('description'))} "
+                            f"narrative_len={_length(block.get('inspector_narrative'))} "
+                            f"poc_len={_length(block.get('plan_of_correction'))}"
                         )
-                    counts.diff_lines.append(
-                        _diff_row(
-                            inspection_id,
-                            str(code),
-                            column,
-                            recorded.get(action, action),
-                            stored[column],
-                            new_value if isinstance(new_value, str) else None,
-                        )
+                cur.execute(LOOKUP_SQL, (inspection_id, code))
+                rows = list(cur.fetchall())
+                if len(blocks) == 1:
+                    _apply_single_code(
+                        cur, counts, inspection_id, code, blocks[0], rows, dry_run=dry_run
                     )
-                if failed:
-                    counts.startswith_fail += 1
-                if updates and not dry_run:
-                    assignments = ", ".join(f"{column} = %s" for column in updates)
-                    cur.execute(
-                        f"UPDATE deficiencies SET {assignments} WHERE id = %s",
-                        tuple(updates[column] for column in updates) + (row_id,),
+                else:
+                    _apply_repeated_code(
+                        cur, counts, inspection_id, code, blocks, rows, dry_run=dry_run
                     )
 
             cur.execute(RAW_NARRATIVE_SQL, (inspection_id,))

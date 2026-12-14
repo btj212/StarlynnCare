@@ -18,7 +18,6 @@ from __future__ import annotations
 
 import argparse
 import hashlib
-import html
 import json
 import os
 import re
@@ -258,14 +257,14 @@ def _between_requests(seconds: float) -> None:
 
 
 def norm_text(value: str | None) -> str:
-    """Decode HTML entities once and trim surrounding whitespace.
+    """Trim whitespace. Do not decode HTML entities.
 
-    Both sides of a comparison go through this helper, so a stored apostrophe
-    and a portal entity compare equal.
+    The parser decodes entities once, through BeautifulSoup. A second decode
+    would turn a stored "&amp;" (the text of "&amp;amp;" in the page) into "&".
     """
     if value is None:
         return ""
-    text = html.unescape(str(value))
+    text = str(value)
     text = text.replace("\r\n", "\n").replace("\r", "\n")
     return text.strip()
 
@@ -527,7 +526,6 @@ def findings_text(node: BeautifulSoup) -> str:
     for br in node.find_all("br"):
         br.replace_with("\n")
     text = node.get_text(separator="\n", strip=True)
-    text = html.unescape(text)
     return text.replace("\r\n", "\n").replace("\r", "\n").strip()
 
 
