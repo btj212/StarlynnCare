@@ -299,13 +299,14 @@ export default async function MediCalMemoryCarePage() {
               rate set by the state, sorted into tiers based on the resident&apos;s care needs. This covers personal care,
               supervision, medication assistance, and the dementia-specific programming components of memory care. It does{" "}
               <strong className="font-medium text-ink">not</strong> cover room and board. Residents pay the facility for
-              room and board, often from SSI/SSP. The SSI/SSP rate is $1,444.07 per month in 2026 (per CDSS PIN 25-19-CCLD,
-              effective January 1, 2026), adjusted annually.
+              room and board, often from SSI/SSP. In 2026, a home may charge an SSI/SSP recipient at most $1,444.07 per
+              month for basic services (room, board, and care and supervision), and the recipient keeps at least $182.00
+              for personal needs (per CDSS PIN 25-19-CCLD, effective January 1, 2026). The amounts are adjusted annually.
             </p>
             <p>
               <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
               resident on ALW in a participating memory care facility pays the facility for room and board, often from SSI/SSP.
-              The SSI/SSP rate ($1,444.07 per month in 2026, per CDSS PIN 25-19-CCLD) covers room, board, and basic services.
+              In 2026, the most a home may charge an SSI/SSP recipient for basic services is $1,444.07 per month (per CDSS PIN 25-19-CCLD).
               The total out-of-pocket figure is
               usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
               private pay. The state pays the difference directly to the facility.
@@ -529,7 +530,7 @@ export default async function MediCalMemoryCarePage() {
             </p>
             <p>
               <strong className="font-medium text-ink">Room and board</strong> is the housing-and-meals portion of an RCFE bill.
-              ALW does not cover it. The resident pays it from SSI/SSP, capped at the state-set rate. For families used to seeing
+              ALW does not cover it. The resident pays it, often from SSI/SSP. For families used to seeing
               a single all-in monthly figure on a private-pay quote, the carve-out between services (covered by ALW) and room
               and board (covered by the resident) is unfamiliar and important.
             </p>
