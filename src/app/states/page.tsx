@@ -103,7 +103,7 @@ export default async function StatesPage() {
               States we cover
             </h1>
             <p className="font-[family-name:var(--font-display)] italic text-[20px] leading-[1.4] text-ink-3 max-w-[50ch]">
-              Each state below is indexed from its primary regulator. Only facilities with verified state-agency data are shown.
+              Each state below is indexed from its primary regulator. Only facilities with state-agency records on file are shown.
             </p>
           </div>
         </div>

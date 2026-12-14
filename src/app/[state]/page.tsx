@@ -120,7 +120,7 @@ export default async function StatePage({ params }: PageProps) {
       buildWebPageWithReviewer({
         name: buildStateHubTitle(state.name, REGULATOR_ABBR[state.code] ?? "state", state.code),
         url: canonicalFor(`/${state.slug}`),
-        description: `Inspection-backed ${careSettingCopy(state.code).hubNoun} across ${state.name} — verified by real state inspection records.`,
+        description: `Inspection-backed ${careSettingCopy(state.code).hubNoun} across ${state.name}, built from state inspection records.`,
         datePublished: data.stats.firstPublishedAt,
         dateModified: data.stats.lastRefreshed,
       }),
@@ -347,8 +347,8 @@ export default async function StatePage({ params }: PageProps) {
             </h1>
             <p className="font-[family-name:var(--font-display)] italic text-[20px] leading-[1.4] text-ink-3 max-w-[50ch]">
               StarlynnCare covers {state.name} county-by-county. Each region below
-              lists publishable facility profiles — only facilities with verified
-              state-agency data are shown.
+              lists publishable facility profiles. Only facilities with state-agency
+              records on file are shown.
             </p>
             <div className="mt-5 flex flex-wrap items-baseline gap-6 border-l-2 border-teal pl-5 font-[family-name:var(--font-mono)] text-[12px] text-ink-3 tracking-[0.04em]">
               <span>

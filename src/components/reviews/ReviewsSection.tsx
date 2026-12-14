@@ -68,7 +68,7 @@ export async function ReviewsSection({
             {unavailable
               ? "Reviews could not be loaded right now. Please check back shortly."
               : reviews.length > 0
-                ? `${reviews.length} verified review${reviews.length === 1 ? "" : "s"} from families`
+                ? `${reviews.length} family review${reviews.length === 1 ? "" : "s"}`
                 : "No reviews yet — be the first to share your experience"}
           </p>
         </div>

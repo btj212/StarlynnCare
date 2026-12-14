@@ -43,9 +43,11 @@ export function StateHubReviews({ reviews }: Props) {
                 {r.facility_name && (
                   <span>{r.facility_name}{r.facility_city ? ` · ${r.facility_city}` : ""}</span>
                 )}
-                <span className="text-grade-a">
-                  ✓ Identity verified · {new Date(r.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-                </span>
+                {r.created_at ? (
+                  <span className="text-grade-a">
+                    Posted · {new Date(r.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                  </span>
+                ) : null}
               </div>
             </div>
           ))}

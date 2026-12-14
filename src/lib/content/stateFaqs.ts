@@ -40,7 +40,7 @@ export const CA_FAQS: FaqItem[] = [
   },
   {
     q: "How often is the data updated?",
-    a: "Inspection records are pulled from CDSS weekly. New family reviews are verified and posted within 5 business days. Each facility profile shows the exact 'last updated' timestamp at the top of the page.",
+    a: "Inspection records are pulled from CDSS weekly. New family reviews are checked by our team before they appear. Each facility profile shows the exact 'last updated' timestamp at the top of the page.",
   },
   {
     q: "Which states do you cover?",

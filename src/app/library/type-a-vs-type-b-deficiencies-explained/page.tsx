@@ -19,13 +19,13 @@ import { GuideAnswer } from "@/components/editorial/GuideAnswer";
 
 const PAGE_PATH = "/library/type-a-vs-type-b-deficiencies-explained";
 const canonicalUrl = canonicalFor(PAGE_PATH);
-const TITLE = "Type A vs Type B Citations: Which Is Worse?";
+const TITLE = "Type A vs Type B Deficiency: What Each Means in a Report";
 const DESC =
-  "Type A is an immediate risk to residents (48-hour plan). Type B is every other CDSS RCFE violation. How to read both on a California memory care inspection record.";
+  "In California licensing, a Type A deficiency is an immediate risk to residents' health, safety, or personal rights. Type B covers every other violation.";
 const DATE_PUBLISHED = "2026-05-02";
 const DATE_UPDATED = "2026-11-26";
 const DIRECT_ANSWER =
-  "A Type A citation means CDSS found an immediate risk to residents' health, safety, or personal rights (Health & Safety Code §1540.1). The home must submit a corrective plan within 48 hours. A Type B citation is every other California RCFE violation that did not meet that test. Type A is more severe; repeated Type B findings in the same area can still show a pattern.";
+  "A Type A citation means CDSS found an immediate risk to residents' health, safety, or personal rights (Title 22, California Code of Regulations; CDSS form LIC 809). The home must submit a corrective plan within 48 hours. A Type B citation is every other California RCFE violation that did not meet that test. Type A is more severe; repeated Type B findings in the same area can still show a pattern.";
 
 export const metadata: Metadata = {
   title: `${TITLE} | StarlynnCare`,
@@ -49,7 +49,7 @@ export const metadata: Metadata = {
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "What is a Type A deficiency in a California memory care facility?",
-    a: "A Type A deficiency is cited when California CDSS inspectors determine that a violation 'presents an immediate risk to the health, safety, or personal rights of the clients in care' (Cal. Health & Safety Code §1540.1). Type A findings require the facility to submit a corrective action plan within 48 hours and trigger the highest civil penalty tier.",
+    a: "A Type A deficiency is cited when California CDSS inspectors determine that a violation 'presents an immediate risk to the health, safety, or personal rights of the clients in care' (Title 22, California Code of Regulations; CDSS form LIC 809). Type A findings require the facility to submit a corrective action plan within 48 hours and trigger the highest civil penalty tier.",
   },
   {
     q: "What is a Type B deficiency in a California RCFE?",
@@ -164,10 +164,10 @@ export default function TypeATypeBPage() {
           <H2 id="the-law">The regulatory basis</H2>
           <Prose>
             <p>
-              California Health &amp; Safety Code §1540.1 requires that every deficiency cited during
-              a CDSS Community Care Licensing inspection of a Residential Care Facility for the
-              Elderly (RCFE) be classified as either a <strong>Type A</strong> or a{" "}
-              <strong>Type B</strong> deficiency.
+              Every deficiency cited during a CDSS Community Care Licensing inspection of a
+              Residential Care Facility for the Elderly (RCFE) is classified as either a{" "}
+              <strong>Type A</strong> or a <strong>Type B</strong> deficiency under Title 22,
+              California Code of Regulations. Inspectors record that classification on CDSS form LIC 809.
             </p>
             <p>
               The classification does not reflect whether the facility corrected the problem —
@@ -176,7 +176,7 @@ export default function TypeATypeBPage() {
             </p>
           </Prose>
           <DataFootnote
-            source="Cal. Health & Safety Code §1540.1 · California CDSS Community Care Licensing"
+            source="Title 22, California Code of Regulations · CDSS form LIC 809 · California CDSS Community Care Licensing"
             refreshed={DATE_PUBLISHED}
           />
 
@@ -350,7 +350,7 @@ export default function TypeATypeBPage() {
             </p>
           </div>
           <DataFootnote
-            source="CA CDSS Community Care Licensing · Cal. Health & Safety Code §1540.1"
+            source="CA CDSS Community Care Licensing · Title 22, California Code of Regulations · CDSS form LIC 809"
             refreshed={DATE_PUBLISHED}
             note="All inspection data sourced from CDSS public CCLD transparency records"
           />

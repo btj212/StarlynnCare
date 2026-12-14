@@ -160,7 +160,7 @@ export function MobileNationalHomeView({ data }: Props) {
       {reviewsToShow.length > 0 && (
         <>
           <section className="m-section">
-            <div className="label">§ 05 · Verified Family</div>
+            <div className="label">§ 05 · Family Reviews</div>
             <h2>
               From people who have actually <em>moved a parent in.</em>
             </h2>
@@ -181,10 +181,12 @@ export function MobileNationalHomeView({ data }: Props) {
                       {review.facility_city ? ` · ${review.facility_city}` : ""}
                     </span>
                   )}
-                  <span className="verified">
-                    ✓ Identity verified ·{" "}
-                    {new Date(review.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-                  </span>
+                  {review.created_at ? (
+                    <span className="verified">
+                      Posted ·{" "}
+                      {new Date(review.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                    </span>
+                  ) : null}
                 </div>
               </div>
             ))}

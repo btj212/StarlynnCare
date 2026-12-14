@@ -68,7 +68,7 @@ export function MobileHomeView({
         </div>
         <h1>
           Memory care in California,{" "}
-          <span className="ul">verified by real state inspections.</span>
+          <span className="ul">built from state inspection records.</span>
         </h1>
         <p className="deck">
           No sales calls. Every claim sourced and dated to a public state record.
@@ -81,7 +81,7 @@ export function MobileHomeView({
       <div className="m-illo" aria-hidden style={{ pointerEvents: "none" }}>
         <Image
           src="/illustrations/hallway-family-staff-conversation.png"
-          alt="Illustrated family walking together — the only people imagery on StarlynnCare until verified family photography ships"
+          alt="Illustrated family walking together"
           width={1200}
           height={900}
           className="h-full w-full object-cover"
@@ -229,7 +229,7 @@ export function MobileHomeView({
       {firstReview && (
         <>
           <section className="m-section">
-            <div className="label">§ 05 · Verified Family</div>
+            <div className="label">§ 05 · Family Reviews</div>
             <h2>
               From people who have actually <em>moved a parent in.</em>
             </h2>
@@ -248,10 +248,12 @@ export function MobileHomeView({
                   {firstReview.facility_city ? ` · ${firstReview.facility_city}` : ""}
                 </span>
               )}
-              <span className="verified">
-                ✓ Identity verified ·{" "}
-                {new Date(firstReview.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
-              </span>
+              {firstReview.created_at ? (
+                <span className="verified">
+                  Posted ·{" "}
+                  {new Date(firstReview.created_at).toLocaleDateString("en-US", { month: "long", year: "numeric" })}
+                </span>
+              ) : null}
             </div>
           </div>
         </>
