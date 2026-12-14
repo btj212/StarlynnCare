@@ -310,11 +310,9 @@ export default async function MediCalMemoryCarePage() {
               Ask each facility in writing for its private-pay rate and how it handles ALW residents.
             </p>
             <p>
-              <strong className="font-medium text-ink">Why not every facility participates.</strong> ALW is voluntary for
-              facilities. The state&apos;s services rate is below most facilities&apos; published private-pay rates, so
-              participation is a margin decision. Facilities that participate often cap their ALW resident count at a specific
-              number of beds. The practical implication: even in an ALW-participating county, the universe of facilities that
-              will accept an ALW resident is meaningfully smaller than the full RCFE roster.
+              <strong className="font-medium text-ink">Why not every facility participates.</strong> Each facility chooses
+              whether to enroll as an ALW provider, and many facilities in participating counties do not, so check whether a
+              specific home accepts ALW residents.
             </p>
             <p>
               <strong className="font-medium text-ink">Where it operates.</strong> ALW is available in 15 participating counties (per DHCS) as of this writing, including{" "}
