@@ -169,11 +169,12 @@ export function coloradoFindingsChunks(input: ColoradoFindingsInput): FindingsCh
   if (input.unclassifiedCitations > 0) {
     const citationNoun = pluralWord(input.unclassifiedCitations, "citation");
     const verb = input.unclassifiedCitations === 1 ? "carries" : "carry";
+    const unclassifiedClause = showSerious
+      ? ` ${citationNoun} in these records ${verb} no severity level, so this count is a floor. `
+      : ` ${citationNoun} in the records for the ${input.listedCount} ${listedNoun} indexed in ${input.cityName} ${verb} no severity level, so a count of higher-severity findings is not shown. `;
     chunks.push(
       { text: String(input.unclassifiedCitations), emphasis: true },
-      {
-        text: ` ${citationNoun} in these records ${verb} no severity level, so this count is a floor. `,
-      },
+      { text: unclassifiedClause },
     );
   }
 

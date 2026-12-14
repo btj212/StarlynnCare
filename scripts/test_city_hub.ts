@@ -1626,7 +1626,7 @@ const denverSerious = coloradoFindingsText({
   unclassifiedCitations: 3,
 });
 assert.match(denverSerious, /2 \(33%\)/);
-assert.match(denverSerious, /floor/);
+assert.match(denverSerious, /3 citations in these records carry no severity level, so this count is a floor/);
 assert.doesNotMatch(denverSerious, /higher-severity/);
 assert.doesNotMatch(denverSerious, /5 \(83%\)/);
 const denverCite = citationAnswer(denver, {
@@ -1651,9 +1651,28 @@ const floorOnly = coloradoFindingsText({
 assert.doesNotMatch(floorOnly, /0 \(0%\)/);
 assert.doesNotMatch(floorOnly, /0 serious/);
 assert.doesNotMatch(floorOnly, /Of the/);
+assert.doesNotMatch(floorOnly, /this count/);
+assert.doesNotMatch(floorOnly, /these records/);
+assert.match(floorOnly, /3 citations in the records for the 6 licensed homes indexed in Denver carry/);
+const unclassifiedOnly = coloradoFindingsText({
+  listedCount: 4,
+  cityName: "Denver",
+  homesWithSeriousFinding: 0,
+  unclassifiedCitations: 3,
+});
+assert.match(unclassifiedOnly, /3 citations in the records for the 4 licensed homes indexed in/);
+assert.doesNotMatch(unclassifiedOnly, /this count/);
+assert.doesNotMatch(unclassifiedOnly, /these records/);
+assert.doesNotMatch(unclassifiedOnly, /0 \(0%\)/);
+const oneUnclassified = coloradoFindingsText({
+  listedCount: 1,
+  cityName: "Aurora",
+  homesWithSeriousFinding: 0,
+  unclassifiedCitations: 1,
+});
 assert.match(
-  floorOnly,
-  /^3 citations in these records carry no severity level, so this count is a floor\. /,
+  oneUnclassified,
+  /1 citation in the records for the 1 licensed home indexed in Aurora carries no severity level, so a count of higher-severity findings is not shown/,
 );
 const floorFaq = citationAnswer(denver, {
   totalCount: 6,
