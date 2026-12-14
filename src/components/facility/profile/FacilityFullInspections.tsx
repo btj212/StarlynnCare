@@ -1,5 +1,11 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
-import { isCountableCitationFor, OR_COUNTS_WITHHELD_SHORT, orVisitStoredCountLine } from "@/lib/facility/orHold";
+import {
+  isCountableCitationFor,
+  OR_COUNTS_WITHHELD_SHORT,
+  OR_REPORT_TEXT_NOT_LOADED,
+  orTextHasRuleCode,
+  orVisitStoredCountLine,
+} from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -44,12 +50,18 @@ function ExpandedRow({
 }) {
   const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
   const { isSubGap, inspector, duration, hasSummary, hasFullCitationBody } = inspectionFacts(insp, cited);
+  const showSummary = hasSummary && !(claimsWithheld && orTextHasRuleCode(insp.narrative_summary));
 
   return (
     <div className="border-t border-clearing-rule-3 bg-clearing-bg/80 px-4 pb-5 pt-4 md:px-6">
       <InspectionMetaRow inspector={inspector} duration={duration} />
 
-      {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {showSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {claimsWithheld && !showSummary ? (
+        <p className="m-0 mb-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : null}
 
       {/* Facility Watch — directly under the first summary so it isn't mid-page fatigue */}
       {showPremiumAfterSummary && facilityId && facilityName && (

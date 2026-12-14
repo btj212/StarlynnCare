@@ -3,6 +3,7 @@ import {
   isCountableCitationFor,
   OR_REPORT_TEXT_NOT_LOADED,
   orHomeWithholdsCitationClaims,
+  orTextHasRuleCode,
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
@@ -148,7 +149,7 @@ export function DeficiencyBlock({
           );
         })()
       )}
-      <FindingFollowUp def={def} cfg={cfg} />
+      <FindingFollowUp def={def} cfg={cfg} hideRuleCodes={hideRuleCodes} />
     </div>
   );
 }
@@ -156,14 +157,16 @@ export function DeficiencyBlock({
 function FindingFollowUp({
   def,
   cfg,
+  hideRuleCodes = false,
 }: {
   def: DeficiencyRow;
   cfg: FacilityProfile["cfg"];
+  hideRuleCodes?: boolean;
 }) {
   const followUp = cfg.followUp;
   if (!followUp) return null;
 
-  const plan = followUp.label ? followUpText(def.plan_of_correction) : null;
+  const plan = !hideRuleCodes && followUp.label ? followUpText(def.plan_of_correction) : null;
   const fine = followUp.showFine ? formatFine(def.civil_money_penalty) : null;
   const correction = followUp.showStatus ? correctionLabel(def.status) : null;
   if (!plan && !fine && !correction) return null;
@@ -390,15 +393,21 @@ export function InspectionFullText({
 }) {
   const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
   const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited, cfg.code);
+  const showSummary = hasSummary && !(hideRuleCodes && orTextHasRuleCode(insp.narrative_summary));
   return (
     <div>
       <InspectionMetaRow inspector={inspector} duration={duration} />
-      {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {showSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
       {cited.map((def) => (
         <DeficiencyBlock key={def.id} def={def} cfg={cfg} hideRuleCodes={hideRuleCodes} />
       ))}
+      {hideRuleCodes && !showSummary && cited.length === 0 ? (
+        <p className="m-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : null}
       {isSubGap && <SubstantiatedNote />}
-      {rawNarrative && (
+      {!hideRuleCodes && rawNarrative && (
         <details className="mt-5 group/notes">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-[family-name:var(--font-sans)] text-[12px] font-medium tracking-[0.02em] text-rust transition-colors hover:text-rust/70 [&::-webkit-details-marker]:hidden">
             <svg viewBox="0 0 16 16" fill="currentColor" className="h-2.5 w-2.5 shrink-0 transition-transform duration-200 group-open/notes:rotate-90" aria-hidden>

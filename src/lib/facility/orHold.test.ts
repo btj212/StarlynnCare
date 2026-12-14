@@ -23,7 +23,7 @@ import { MobileFacilityGradeCard } from "@/components/mobile/MobileFacilityGrade
 import { FacilityFullInspections } from "@/components/facility/profile/FacilityFullInspections";
 import { FacilityRules, type SerializableRuleCard } from "@/components/facility/profile/FacilityRules";
 import { InspectionSummary } from "@/components/facility/profile/InspectionSummary";
-import { InspectionFullText } from "@/components/facility/profile/inspectionBlocks";
+import { InspectionFullText, VisitHeading } from "@/components/facility/profile/inspectionBlocks";
 import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 import { lastVisitFindingSuffix, severeFindingRuleCode } from "@/components/facility/profile/FacilityHero";
 import { CompareCard, TrustBadge } from "@/components/shortlist/CompareCard";
@@ -92,6 +92,7 @@ import {
   isOregon,
   omitOregonCitationStatItems,
   orHomeWithholdsCitationClaims,
+  orTextHasRuleCode,
   orVisitStoredCountLine,
   withholdOregonCitationGlance,
 } from "@/lib/facility/orHold";
@@ -1491,6 +1492,235 @@ const pageBlob = [
   proseSnippet,
 ].join("\n");
 assertNoBanned(pageBlob, "T6 oregon fixtures");
+
+// Visit text. A plain Oregon summary stays. A summary, raw note, or plan that
+// names a rule code does not, on the inspections page, the profile row, or the email.
+const RULE_SUMMARY = "Deficiencies cited: 3 V6702 OAR 333-150-0000";
+const PLAIN_SUMMARY = "Staff did not document a resident's fall in the care record.";
+const SUMMARY_PAD = " The remainder of the note describes the visit in ordinary words only.";
+const ruleSummary = `${RULE_SUMMARY}${SUMMARY_PAD}`;
+const plainSummary = `${PLAIN_SUMMARY}${SUMMARY_PAD}`;
+const RAW_NOTE =
+  "The written file includes OAR 411-050-0750(2)(j) and tag V6702. Additional sentences fill the note so a long raw narrative would have been printed.";
+const PLAN = "The home will address tag C0360 before the next survey visit.";
+
+assert.equal(orTextHasRuleCode(RULE_SUMMARY), true);
+assert.equal(orTextHasRuleCode("OAR"), true);
+assert.equal(orTextHasRuleCode("V6702"), true);
+assert.equal(orTextHasRuleCode("C0000"), true);
+assert.equal(orTextHasRuleCode("M9999"), true);
+assert.equal(orTextHasRuleCode("F0689"), true);
+assert.equal(orTextHasRuleCode("A1234"), true);
+assert.equal(orTextHasRuleCode("E1234"), true);
+assert.equal(orTextHasRuleCode("Z1234"), true);
+assert.equal(orTextHasRuleCode("411-050-0750(2)(j)"), true);
+assert.equal(orTextHasRuleCode("333-150-0000"), true);
+assert.equal(orTextHasRuleCode("309-001-0001"), true);
+assert.equal(orTextHasRuleCode(PLAIN_SUMMARY), false);
+for (const sample of ["COVID-19", "Room 1204", "A1C", "2024", "V8 juice", "F-tag", ""]) {
+  assert.equal(orTextHasRuleCode(sample), false, sample);
+}
+assert.equal(orTextHasRuleCode(null), false);
+
+function visitTextMarkup(opts: {
+  stateCode: string;
+  cfg: FacilityProfile["cfg"];
+  withheld: boolean;
+  summary: string;
+  raw: string | null;
+  plan: string | null;
+}): { page: string; profile: string } {
+  const insp = {
+    id: "visit-1",
+    inspection_date: "2026-06-01",
+    inspection_type: "routine",
+    is_complaint: false,
+    total_deficiency_count: opts.plan ? 1 : 0,
+    narrative_summary: opts.summary,
+    source_url: null,
+    raw_data: opts.raw ? { narrative: opts.raw } : {},
+  };
+  const defs = opts.plan
+    ? [
+        {
+          id: "d1",
+          inspection_id: "visit-1",
+          class: null,
+          code: "V6702",
+          severity: null,
+          description: null,
+          inspector_narrative: null,
+          plan_of_correction: opts.plan,
+        },
+      ]
+    : [];
+  const page = html(
+    createElement(
+      "div",
+      null,
+      createElement(VisitHeading, {
+        insp: insp as InspectionRow,
+        findingCount: defs.length,
+        stateCode: opts.stateCode,
+        cfg: opts.cfg,
+      }),
+      createElement(InspectionFullText, {
+        insp: insp as InspectionRow,
+        defs: defs as DeficiencyRow[],
+        cfg: opts.cfg,
+        hideRuleCodes: opts.withheld,
+      }),
+    ),
+  );
+  const profile = html(
+    createElement(FacilityFullInspections, {
+      profile: {
+        orCitationClaimsWithheld: opts.withheld,
+        inspections: [insp],
+        deficienciesByInspection: new Map([["visit-1", defs]]),
+        totals: { inspections: 1, deficiencies: defs.length, typeA: 0, inspectionRows: 1 },
+        hiddenOlderCount: 0,
+        oldestHiddenYear: null,
+        hasRealInspectionText: true,
+        olderWindowVisits: 0,
+        windowComplaints: 0,
+        cfg: opts.cfg,
+        facility: {
+          id: "home",
+          name: "Cedar House",
+          state_code: opts.stateCode,
+          city_slug: "portland",
+          slug: "cedar-house",
+        },
+        state: { slug: "state" },
+      } as unknown as FacilityProfile,
+    }),
+  );
+  return { page, profile };
+}
+
+function visitEmail(opts: {
+  cfg: FacilityProfile["cfg"];
+  summary: string;
+  raw: string | null;
+  plan: string | null;
+}): string {
+  return formatInspectionRecord({
+    cfg: opts.cfg,
+    visits: [
+      {
+        id: "visit-1",
+        inspectionDate: "2026-06-01",
+        inspectionType: "routine",
+        isComplaint: false,
+        narrativeSummary: opts.summary,
+        sourceUrl: null,
+        raw: opts.raw ? { narrative: opts.raw } : null,
+      },
+    ],
+    findings: opts.plan
+      ? [
+          {
+            id: "d1",
+            inspectionId: "visit-1",
+            class: null,
+            code: "V6702",
+            severity: null,
+            scopeSeverityCode: null,
+            immediateJeopardy: false,
+            description: null,
+            inspectorNarrative: null,
+            stateSeverityRaw: null,
+            isRepeat: false,
+            planOfCorrection: opts.plan,
+            civilMoneyPenalty: null,
+            status: null,
+          },
+        ]
+      : [],
+    olderVisitCount: 0,
+    alerts: false,
+    facilityUrl: "https://www.starlynncare.com/oregon/portland/cedar-house",
+  }).recentEventsText;
+}
+
+function assertNoRuleLeak(text: string, label: string): void {
+  assert.equal(text.includes("OAR"), false, label);
+  assert.equal(text.includes("V6702"), false, label);
+  assert.equal(text.includes("C0360"), false, label);
+  assert.equal(text.includes("411-"), false, label);
+  assert.equal(text.includes("333-"), false, label);
+  assert.equal(text.includes("Read raw inspector notes"), false, label);
+}
+
+const coded = visitTextMarkup({
+  stateCode: "OR",
+  cfg: orProfileConfig,
+  withheld: true,
+  summary: ruleSummary,
+  raw: RAW_NOTE,
+  plan: PLAN,
+});
+const codedEmail = visitEmail({ cfg: orProfileConfig, summary: ruleSummary, raw: RAW_NOTE, plan: PLAN });
+for (const [label, text] of [
+  ["or page", coded.page],
+  ["or profile", coded.profile],
+  ["or email", codedEmail],
+] as const) {
+  assertNoRuleLeak(text, label);
+  assert.equal(text.split(OR_REPORT_TEXT_NOT_LOADED).length - 1, 1, label);
+}
+assert.equal(coded.page.includes("2026"), true);
+assert.equal(coded.profile.includes("2026"), true);
+assert.equal(codedEmail.includes("2026"), true);
+
+const plain = visitTextMarkup({
+  stateCode: "OR",
+  cfg: orProfileConfig,
+  withheld: true,
+  summary: plainSummary,
+  raw: null,
+  plan: null,
+});
+const plainEmail = visitEmail({ cfg: orProfileConfig, summary: plainSummary, raw: null, plan: null });
+for (const text of [plain.page, plain.profile, plainEmail]) {
+  const shown = text.includes(PLAIN_SUMMARY) || text.includes(PLAIN_SUMMARY.replaceAll("'", "&#x27;"));
+  assert.equal(shown, true);
+  assert.equal(text.includes(OR_REPORT_TEXT_NOT_LOADED), false);
+}
+
+for (const [code, cfg] of [
+  ["CA", caProfileConfig],
+  ["TX", txProfileConfig],
+  ["WA", waProfileConfig],
+] as const) {
+  const shown = visitTextMarkup({
+    stateCode: code,
+    cfg,
+    withheld: false,
+    summary: ruleSummary,
+    raw: RAW_NOTE,
+    plan: PLAN,
+  });
+  const explicit = visitTextMarkup({
+    stateCode: code,
+    cfg,
+    withheld: false,
+    summary: ruleSummary,
+    raw: RAW_NOTE,
+    plan: PLAN,
+  });
+  assert.equal(shown.page, explicit.page, code);
+  assert.equal(shown.profile, explicit.profile, code);
+  assert.equal(shown.page.includes(RULE_SUMMARY), true, code);
+  assert.equal(shown.page.includes(RAW_NOTE), true, code);
+  assert.equal(shown.page.includes("Read raw inspector notes"), true, code);
+  assert.equal(shown.profile.includes(RULE_SUMMARY), true, code);
+  const mailed = visitEmail({ cfg, summary: ruleSummary, raw: RAW_NOTE, plan: PLAN });
+  assert.equal(mailed.includes(RULE_SUMMARY), true, code);
+  assert.equal(mailed.includes("OAR 411-050-0750(2)(j)"), true, code);
+  assert.equal(mailed.includes("V6702"), true, code);
+}
 
 // T12. This change does not write, and it does not truncate findings.
 // Some files this PR must edit already call a read-only RPC (the city page's

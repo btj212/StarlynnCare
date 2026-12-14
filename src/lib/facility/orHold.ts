@@ -97,6 +97,16 @@ export const OR_VIOLATIONS_HEADING = "Oregon violation reports";
 export const OR_ACTIONS_HEADING = "Oregon regulatory actions";
 export const OR_PORTAL_END_DATE_LABEL = "End date on the portal";
 export const OR_REPORT_TEXT_NOT_LOADED = "Text for this report is not loaded.";
+
+const OR_OAR_RE = /\bOAR\b/;
+const OR_TAG_RE = /\b[VCMFAEZ]\d{4}\b/;
+const OR_CHAPTER_RE = /\b(?:411|333|309)-\d{3}-\d{4}/;
+
+/** True when stored visit text contains an Oregon rule code or tag. */
+export function orTextHasRuleCode(text: string | null | undefined): boolean {
+  if (!text) return false;
+  return OR_OAR_RE.test(text) || OR_TAG_RE.test(text) || OR_CHAPTER_RE.test(text);
+}
 export const OR_LATER_REPORTS_NOTE = "Later reports may not be included.";
 
 export function orReportCountLabel(n: number, noun: "violation report" | "regulatory action"): string {
