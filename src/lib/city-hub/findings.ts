@@ -149,31 +149,32 @@ type FindingsChunk = { text: string; emphasis?: boolean };
  */
 export function coloradoFindingsChunks(input: ColoradoFindingsInput): FindingsChunk[] {
   const listedNoun = pluralWord(input.listedCount, "licensed home");
-  const chunks: FindingsChunk[] = [
-    { text: "Of the " },
-    { text: String(input.listedCount), emphasis: true },
-    { text: ` ${listedNoun} indexed in ${input.cityName}` },
-  ];
+  const chunks: FindingsChunk[] = [];
+  const showSerious = input.homesWithSeriousFinding > 0 && input.listedCount > 0;
 
-  if (input.homesWithSeriousFinding > 0 && input.listedCount > 0) {
+  if (showSerious) {
     const share = Math.round((input.homesWithSeriousFinding / input.listedCount) * 100);
     const verb = input.homesWithSeriousFinding === 1 ? "has" : "have";
-    chunks.push({ text: ", " });
-    chunks.push({ text: String(input.homesWithSeriousFinding), emphasis: true });
-    chunks.push({
-      text: ` (${share}%) ${verb} at least one finding classified at CDPHE Level C, D, or E or CMS severity 3 or higher`,
-    });
+    chunks.push(
+      { text: "Of the " },
+      { text: String(input.listedCount), emphasis: true },
+      { text: ` ${listedNoun} indexed in ${input.cityName}, ` },
+      { text: String(input.homesWithSeriousFinding), emphasis: true },
+      {
+        text: ` (${share}%) ${verb} at least one finding classified at CDPHE Level C, D, or E or CMS severity 3 or higher. `,
+      },
+    );
   }
-
-  chunks.push({ text: ". " });
 
   if (input.unclassifiedCitations > 0) {
     const citationNoun = pluralWord(input.unclassifiedCitations, "citation");
     const verb = input.unclassifiedCitations === 1 ? "carries" : "carry";
-    chunks.push({ text: String(input.unclassifiedCitations), emphasis: true });
-    chunks.push({
-      text: ` ${citationNoun} in these records ${verb} no severity level, so this count is a floor. `,
-    });
+    chunks.push(
+      { text: String(input.unclassifiedCitations), emphasis: true },
+      {
+        text: ` ${citationNoun} in these records ${verb} no severity level, so this count is a floor. `,
+      },
+    );
   }
 
   chunks.push({ text: COLORADO_SCALES });

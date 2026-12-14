@@ -1650,7 +1650,11 @@ const floorOnly = coloradoFindingsText({
 });
 assert.doesNotMatch(floorOnly, /0 \(0%\)/);
 assert.doesNotMatch(floorOnly, /0 serious/);
-assert.match(floorOnly, /3 citations in these records carry no severity level, so this count is a floor/);
+assert.doesNotMatch(floorOnly, /Of the/);
+assert.match(
+  floorOnly,
+  /^3 citations in these records carry no severity level, so this count is a floor\. /,
+);
 const floorFaq = citationAnswer(denver, {
   totalCount: 6,
   facilitiesWithDeficiency: 4,
@@ -1672,7 +1676,9 @@ assert.doesNotMatch(noSeverity, /0 \(0%\)/);
 assert.doesNotMatch(noSeverity, /Level C, D, or E/);
 assert.doesNotMatch(noSeverity, /severity 3/);
 assert.doesNotMatch(noSeverity, /floor/);
-assert.match(noSeverity, /Of the 6 licensed homes indexed in Denver\. Assisted living findings/);
+assert.doesNotMatch(noSeverity, /Of the/);
+assert.doesNotMatch(noSeverity, /indexed in Denver\./);
+assert.equal(noSeverity.startsWith("Assisted living findings"), true);
 const noSeverityFaq = citationAnswer(denver, {
   totalCount: 6,
   facilitiesWithDeficiency: 3,
