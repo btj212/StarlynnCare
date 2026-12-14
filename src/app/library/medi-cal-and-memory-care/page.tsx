@@ -35,12 +35,12 @@ const DESC =
 const DATE_PUBLISHED = "2026-05-25";
 const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
+  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board, often from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
 
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "Will Medi-Cal pay for memory care in California?",
-    a: "Yes, but almost always through one specific program — the Assisted Living Waiver — and only in approximately fifteen participating counties. ALW pays the services portion of memory care; the resident pays room and board from SSI/SSP. Standard Medi-Cal long-term care coverage applies to skilled nursing facilities, not RCFE memory care.",
+    a: "Yes, but almost always through one specific program — the Assisted Living Waiver — and only in 15 participating counties (per DHCS). ALW pays the services portion of memory care; the resident pays room and board, often from SSI/SSP. Standard Medi-Cal long-term care coverage applies to skilled nursing facilities, not RCFE memory care.",
   },
   {
     q: "What is the Assisted Living Waiver?",
@@ -212,12 +212,11 @@ export default async function MediCalMemoryCarePage() {
               <li>
                 Medi-Cal does pay for some memory care in California, but almost always through one specific program — the{" "}
                 <strong className="font-medium text-ink">Assisted Living Waiver (ALW)</strong> — which exists in
-                approximately fifteen counties and operates with waitlists.
+                15 participating counties (per DHCS) and operates with waitlists.
               </li>
               <li>
                 ALW pays the <em>services</em> portion of memory care at a state-set rate. The <em>room and board</em>{" "}
-                portion is paid by the resident from SSI/SSP. The all-in cost to a qualifying family is typically a
-                fraction of private-pay memory care.
+                portion is paid by the resident, often from SSI/SSP.
               </li>
               <li>
                 Eligibility for Medi-Cal, getting onto the ALW waitlist, and finding a participating facility are three
@@ -307,20 +306,16 @@ export default async function MediCalMemoryCarePage() {
               <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
               resident on ALW in a participating memory care facility pays the facility for room and board, often from SSI/SSP.
               In 2026, the most a home may charge an SSI/SSP recipient for basic services is $1,444.07 per month, or $20 more if the resident has other income and agrees to it in the admission agreement (per CDSS PIN 25-19-CCLD).
-              The total out-of-pocket figure is
-              usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
-              private pay. The state pays the difference directly to the facility.
+              ALW pays the facility separately for the services portion, at the daily tier rates DHCS sets for the resident&apos;s care needs.
+              Ask each facility in writing for its private-pay rate and how it handles ALW residents.
             </p>
             <p>
-              <strong className="font-medium text-ink">Why not every facility participates.</strong> ALW is voluntary for
-              facilities. The state&apos;s services rate is below most facilities&apos; published private-pay rates, so
-              participation is a margin decision. Facilities that participate often cap their ALW resident count at a specific
-              number of beds. The practical implication: even in an ALW-participating county, the universe of facilities that
-              will accept an ALW resident is meaningfully smaller than the full RCFE roster.
+              <strong className="font-medium text-ink">Why not every facility participates.</strong> Each facility chooses
+              whether to enroll as an ALW provider, and many facilities in participating counties do not, so check whether a
+              specific home accepts ALW residents.
             </p>
             <p>
-              <strong className="font-medium text-ink">Where it operates.</strong> ALW is available in approximately
-              fifteen California counties as of this writing, including{" "}
+              <strong className="font-medium text-ink">Where it operates.</strong> ALW is available in 15 participating counties (per DHCS) as of this writing, including{" "}
               <Link href="/california/alameda-county" className="text-teal underline underline-offset-4">Alameda</Link>
               , Contra Costa, Fresno, Kern, Los Angeles,
               Orange, Riverside, Sacramento, San Bernardino, San Diego, San Francisco, San Joaquin, San Mateo, Santa Clara,
