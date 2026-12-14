@@ -82,7 +82,7 @@ from wa_report_parse import (  # noqa: E402
     citation_text_unparsed,
     cover_letter_sections,
     cross_check_citations,
-    full_report_date,
+    followup_full_inspection_date,
     inspection_sentence_date,
     is_clean,
     is_consultation_letter,
@@ -90,6 +90,7 @@ from wa_report_parse import (  # noqa: E402
     license_in_pdf_url,
     parse_wa_report,
     same_license,
+    sentence_is_followup,
     statement_header_dates,
     statement_license_digits,
     supplement_missing_sections,
@@ -668,12 +669,12 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
-    # A follow-up letter is not a full inspection. The visit is the attached
-    # statement: date Y from "Full report dated Y", and only when a licensee
-    # line on that statement carries the same day. The follow-up day itself
-    # is never stored. The citation count is the cross-checked parent set.
+    # A follow-up letter is not a full inspection. The visit is the earlier
+    # day the letter confirms, and only when a licensee line on that
+    # statement carries the same day. The follow-up day itself is never
+    # stored. The citation count is the cross-checked parent set.
     if is_followup_bundle(text):
-        full_date = full_report_date(text)
+        full_date = followup_full_inspection_date(text)
         sod_license = statement_license_digits(text)
         check = citation_check(text, source=read.source, path=path)
         recorded = full_date.isoformat() if full_date else None
@@ -685,8 +686,15 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                 pdf_path=pdf_path,
                 **_mismatch_fields(check),
             )
+        if full_date is None:
+            return skip(
+                "followup_date_unresolved",
+                visit_date=visit_date,
+                page_count=pages,
+                pdf_path=pdf_path,
+            )
         header_dates = statement_header_dates(text)
-        if full_date is None or full_date not in header_dates:
+        if full_date not in header_dates:
             return skip(
                 "followup_date_mismatch",
                 visit_date=recorded,
@@ -771,6 +779,16 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                 first_date=_iso_date(sentence),
                 reread_date=_iso_date(agreed),
             )
+    # The sentence date is the follow-up day when the sentence says
+    # "follow-up inspection". With no confirmed full inspection date,
+    # that day is not stored.
+    if sentence_is_followup(text) and followup_full_inspection_date(text) is None:
+        return skip(
+            "followup_date_unresolved",
+            visit_date=visit_date,
+            page_count=pages,
+            pdf_path=pdf_path,
+        )
     result = {
         "license_number": license_number,
         "inspection_date": sentence.isoformat(),
