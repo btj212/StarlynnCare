@@ -6,11 +6,16 @@ fetch from CDSS. Prints JSON:
 
     pages_changed  how many pages have a different (section, type) list
     changed        those pages, each {file, old, new}
-    lost           every (section, type) main found that this parser did not
+    lost           old pairs with a real section that this parser did not return
+    upgraded       old pairs whose section was empty, and this parser filled in
+                   a printed section of the same type on that page
+    skipped        AppleDouble sidecars (names starting with ._) and paths that
+                   are not regular files
 
 old and new are the deficiencies parse_report returned, in order, including a
 narrative-derived citation when that is what the parser produced. A page that
-gains a citation is changed. It is a loss only when a pair from main is absent.
+gains a citation is changed. An empty section that becomes the printed section
+is an upgrade, not a loss.
 
 Run: python scripts/regress_ccld_parser.py scripts/fixtures/ca_9099d
 """
@@ -20,6 +25,7 @@ from __future__ import annotations
 import importlib.util
 import json
 import os
+import stat
 import sys
 import tempfile
 import types
@@ -80,24 +86,66 @@ def pairs(parsed: dict | None) -> list[list[str | None]]:
     return [[d.get("section"), d.get("type")] for d in parsed["deficiencies"]]
 
 
-def lost_pairs(filename: str, old: list, new: list) -> list[dict]:
-    remaining = Counter(tuple(pair) for pair in new)
+def _blank_section(section: str | None) -> bool:
+    return not section
+
+
+def classify_pairs(filename: str, old: list, new: list) -> tuple[list[dict], list[dict]]:
+    """Split missing old pairs into real losses and null-section upgrades.
+
+    A loss is an old pair whose section was printed and the new parser does not
+    return that same section and type. An upgrade is an old pair with an empty
+    section when the new parser has a printed section of that type on the page.
+    """
+    remaining = Counter((section, deficiency_type) for section, deficiency_type in new)
     lost = []
+    blanks = []
     for section, deficiency_type in old:
         key = (section, deficiency_type)
         if remaining[key]:
             remaining[key] -= 1
             continue
-        lost.append({"file": filename, "section": section, "type": deficiency_type})
-    return lost
+        if _blank_section(section):
+            blanks.append(deficiency_type)
+        else:
+            lost.append({"file": filename, "section": section, "type": deficiency_type})
+    upgraded = []
+    for deficiency_type in blanks:
+        filled = None
+        for (section, new_type), count in list(remaining.items()):
+            if count and new_type == deficiency_type and not _blank_section(section):
+                filled = section
+                break
+        if filled is None:
+            continue
+        remaining[(filled, deficiency_type)] -= 1
+        upgraded.append({"file": filename, "section": filled, "type": deficiency_type})
+    return lost, upgraded
 
 
-def html_files(directory: Path) -> list[Path]:
-    files = [
-        path for path in directory.rglob("*")
-        if path.is_file() and path.suffix.lower() == ".html"
-    ]
-    return sorted(files, key=lambda path: path.relative_to(directory).as_posix())
+def html_files(directory: Path) -> tuple[list[Path], int]:
+    """Regular *.html pages, plus how many sidecars and non-files were skipped."""
+    kept = []
+    skipped = 0
+    for path in directory.rglob("*"):
+        if path.name.startswith("._"):
+            skipped += 1
+            continue
+        try:
+            mode = path.lstat().st_mode
+        except OSError:
+            skipped += 1
+            continue
+        if stat.S_ISDIR(mode):
+            continue
+        if not stat.S_ISREG(mode):
+            skipped += 1
+            continue
+        if path.suffix.lower() != ".html":
+            continue
+        kept.append(path)
+    kept.sort(key=lambda path: path.relative_to(directory).as_posix())
+    return kept, skipped
 
 
 def read_html(path: Path) -> str:
@@ -116,18 +164,24 @@ def compare(directory: Path) -> dict:
     meta: dict = {}
     changed = []
     lost = []
-    for path in html_files(directory):
+    upgraded = []
+    pages, skipped = html_files(directory)
+    for path in pages:
         html = read_html(path)
         filename = path.relative_to(directory).as_posix()
         old = pairs(old_parser.parse_report(html, meta, "0", ""))
         new = pairs(new_parser.parse_report(html, meta, "0", ""))
         if old != new:
             changed.append({"file": filename, "old": old, "new": new})
-        lost.extend(lost_pairs(filename, old, new))
+        page_lost, page_upgraded = classify_pairs(filename, old, new)
+        lost.extend(page_lost)
+        upgraded.extend(page_upgraded)
     return {
         "pages_changed": len(changed),
         "changed": changed,
         "lost": lost,
+        "upgraded": upgraded,
+        "skipped": skipped,
     }
 
 

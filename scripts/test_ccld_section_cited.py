@@ -1,20 +1,108 @@
 """CA LIC 9099-D "Section Cited" parsing. Cell text below is copied from real CDSS
 transparency reports (event ids in each case name), trimmed to 240 chars.
-Run: python scripts/test_ccld_section_cited.py   (no network, no DB)"""
-import html, inspect, os, re, subprocess, sys, tempfile, types, importlib.util
+Run: python scripts/test_ccld_section_cited.py   (no network, no DB)
 
-for _m in ["psycopg", "psycopg.errors", "psycopg.types", "psycopg.types.json"]:
-    sys.modules.setdefault(_m, types.ModuleType(_m))
-sys.modules["psycopg"].Connection = getattr(sys.modules["psycopg"], "Connection", object)
-if not hasattr(sys.modules["psycopg"], "errors") or not hasattr(sys.modules["psycopg"].errors, "UniqueViolation"):
-    class _E: UniqueViolation = type("UniqueViolation", (Exception,), {})
-    sys.modules["psycopg"].errors = _E
-sys.modules["psycopg.types.json"].Jsonb = getattr(sys.modules["psycopg.types.json"], "Jsonb", dict)
+The psycopg stub exists only while these tests load the scraper. It is removed
+afterward, including sys.modules and a scraper module that bound the stub, so a
+later test in the same pytest process still sees the real client.
+"""
+import html, inspect, os, re, subprocess, sys, tempfile, types, importlib.util
+from contextlib import contextmanager
+
+try:
+    import pytest
+except ImportError:
+    pytest = None
 
 _here = os.path.dirname(os.path.abspath(__file__))
-_spec = importlib.util.spec_from_file_location(
-    "ccld", os.path.join(_here, "..", "scrapers", "ccld_citations_ingest.py"))
-ca = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(ca)
+_MISSING = object()
+_STUB_NAMES = ("psycopg", "psycopg.errors", "psycopg.types", "psycopg.types.json")
+_PARSER_NAME = "ccld_section_cited_parser"
+_SCRAPER_NAME = "scrapers.ccld_citations_ingest"
+ca = None
+
+
+def _install_psycopg_stub() -> None:
+    for name in _STUB_NAMES:
+        sys.modules[name] = types.ModuleType(name)
+    psycopg = sys.modules["psycopg"]
+    psycopg.Connection = object
+    errors = sys.modules["psycopg.errors"]
+    errors.UniqueViolation = type("UniqueViolation", (Exception,), {})
+    psycopg.errors = errors
+    types_mod = sys.modules["psycopg.types"]
+    psycopg.types = types_mod
+    json_mod = sys.modules["psycopg.types.json"]
+    json_mod.Jsonb = dict
+    types_mod.json = json_mod
+
+
+def _snapshot_import_state() -> dict:
+    keys = {name for name in sys.modules if name == "psycopg" or name.startswith("psycopg.")}
+    keys.update(_STUB_NAMES)
+    keys.update((_SCRAPER_NAME, _PARSER_NAME, "ccld_main"))
+    return {key: sys.modules[key] if key in sys.modules else _MISSING for key in keys}
+
+
+def _restore_import_state(saved: dict) -> None:
+    """Put sys.modules back, then rebind a scraper that imported the stub."""
+    for key in list(sys.modules):
+        if key == "psycopg" or key.startswith("psycopg.") or key in (_PARSER_NAME, "ccld_main"):
+            sys.modules.pop(key, None)
+    for key, module in saved.items():
+        if module is _MISSING:
+            sys.modules.pop(key, None)
+        else:
+            sys.modules[key] = module
+    scraper = sys.modules.get(_SCRAPER_NAME)
+    if scraper is None:
+        return
+    bound = getattr(scraper, "psycopg", None)
+    restored = sys.modules.get("psycopg")
+    if bound is not None and restored is not None and bound is restored and hasattr(restored, "connect"):
+        return
+    if restored is not None and hasattr(restored, "connect"):
+        importlib.reload(scraper)
+        return
+    for key in list(sys.modules):
+        if key == "psycopg" or key.startswith("psycopg."):
+            sys.modules.pop(key, None)
+    try:
+        importlib.import_module("psycopg")
+    except ImportError:
+        sys.modules.pop(_SCRAPER_NAME, None)
+        return
+    importlib.reload(scraper)
+
+
+def _load_branch_parser():
+    path = os.path.join(_here, "..", "scrapers", "ccld_citations_ingest.py")
+    spec = importlib.util.spec_from_file_location(_PARSER_NAME, path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(path)
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[_PARSER_NAME] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+@contextmanager
+def _parser_session():
+    saved = _snapshot_import_state()
+    try:
+        _install_psycopg_stub()
+        yield _load_branch_parser()
+    finally:
+        _restore_import_state(saved)
+
+
+if pytest is not None:
+    @pytest.fixture(scope="module", autouse=True)
+    def _parser_without_leaking_psycopg():
+        global ca
+        with _parser_session() as module:
+            ca = module
+            yield
 
 HEAD = ["Deficiency Type POC Due Date / Section Number", "DEFICIENCIES", "PLAN OF CORRECTIONS(POCs)"]
 
@@ -309,14 +397,18 @@ def test_saved_pages():
 
 
 if __name__ == "__main__":
-    test_all()
-    test_statement_kept_whole()
-    test_missing_section_is_counted_not_stored()
-    test_under_appeal_is_skipped()
-    test_appeal_decisions_are_kept()
-    test_severity_scale()
-    test_long_cell_is_returned_whole()
-    test_insert_keeps_full_text_and_cited_date()
-    test_plain_ccr_matches_main()
-    test_saved_pages()
+    with _parser_session() as module:
+        ca = module
+        test_all()
+        test_statement_kept_whole()
+        test_missing_section_is_counted_not_stored()
+        test_under_appeal_is_skipped()
+        test_appeal_decisions_are_kept()
+        test_severity_scale()
+        test_long_cell_is_returned_whole()
+        test_insert_keeps_full_text_and_cited_date()
+        test_plain_ccr_matches_main()
+        test_saved_pages()
+    leftover = sys.modules.get("psycopg")
+    assert leftover is None or hasattr(leftover, "connect")
     print("ok", len(CASES), "cases", len(FIXTURES), "fixtures")
