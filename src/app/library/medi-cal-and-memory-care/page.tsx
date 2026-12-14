@@ -29,7 +29,7 @@ const canonicalUrl = canonicalFor(PAGE_PATH);
 /** Display + JSON-LD headline */
 const ARTICLE_HEADLINE =
   "Does Medi-Cal pay for memory care in California?";
-const TITLE = "Does Medi-Cal Cover Memory Care ALW Rules by County";
+const TITLE = "Does Medi-Cal Cover Memory Care? ALW by County";
 const DESC =
   "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay the services portion in participating counties; SSI/SSP covers room and board.";
 const DATE_PUBLISHED = "2026-05-25";
