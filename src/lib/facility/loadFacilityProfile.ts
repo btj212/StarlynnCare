@@ -1133,9 +1133,14 @@ async function fetchInspectionsAndDeficiencies(
 }
 
 const OR_REPORT_PAGE = 1000;
+const OR_VIOLATION_COLUMNS =
+  "id, facility_id, report_number, violation_date, violation_type, level, level_text, allegation, result, rules_violated, rule_codes, findings, detail_status, loaded_at";
+const OR_ACTION_COLUMNS =
+  "id, facility_id, reference_number, sanction_number, action_type, allegation, effective_date, end_date, description, rules_violated, findings, detail_status, loaded_at";
 
 async function pageOrTable<T>(
   table: "or_violations" | "or_regulatory_actions",
+  columns: string,
   facilityId: string,
   dateColumn: string,
 ): Promise<{ rows: T[]; unavailable: boolean }> {
@@ -1146,7 +1151,7 @@ async function pageOrTable<T>(
     for (let from = 0; ; from += OR_REPORT_PAGE) {
       const result = await supabase
         .from(table)
-        .select("*")
+        .select(columns)
         .eq("facility_id", facilityId)
         .order(dateColumn, { ascending: false })
         .range(from, from + OR_REPORT_PAGE - 1);
@@ -1168,8 +1173,8 @@ async function fetchOrPortalReports(facilityId: string): Promise<{
   unavailable: boolean;
 }> {
   const [violations, actions] = await Promise.all([
-    pageOrTable<OrViolation>("or_violations", facilityId, "violation_date"),
-    pageOrTable<OrRegulatoryAction>("or_regulatory_actions", facilityId, "effective_date"),
+    pageOrTable<OrViolation>("or_violations", OR_VIOLATION_COLUMNS, facilityId, "violation_date"),
+    pageOrTable<OrRegulatoryAction>("or_regulatory_actions", OR_ACTION_COLUMNS, facilityId, "effective_date"),
   ]);
   return {
     violations: violations.unavailable ? [] : violations.rows,

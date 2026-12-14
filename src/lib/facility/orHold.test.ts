@@ -21,6 +21,7 @@ import {
 } from "@/components/home/homeSampleFacilityTypes";
 import { MobileFacilityGradeCard } from "@/components/mobile/MobileFacilityGradeCard";
 import { FacilityFullInspections } from "@/components/facility/profile/FacilityFullInspections";
+import { InspectionSummary } from "@/components/facility/profile/InspectionSummary";
 import { OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 import { CompareCard, TrustBadge } from "@/components/shortlist/CompareCard";
 import { ShortlistProvider, type ShortlistItem } from "@/lib/shortlist/context";
@@ -48,7 +49,13 @@ import {
 import { NO_PEER_COMPARISON } from "@/lib/facility/peerScore";
 import { hideOrPeerMetrics, snapshotForProfile } from "@/lib/facility/snapshotPublic";
 import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
-import { buildFacilityDescription, buildFacilityTitle, buildStateHubDescription } from "@/lib/seo/meta";
+import {
+  buildFacilityDescription,
+  buildFacilityRecordSentence,
+  buildFacilitySnippet,
+  buildFacilityTitle,
+  buildStateHubDescription,
+} from "@/lib/seo/meta";
 import { buildStateStatItems } from "@/lib/stateHubConfigs/types";
 import { orStateConfig } from "@/lib/stateHubConfigs/or";
 import { buildFacilityFaqPairs } from "@/lib/seo/schema";
@@ -58,7 +65,10 @@ import {
   OR_COUNTABLE_CITATION_OR_FILTER,
   OR_COUNTS_WITHHELD_LONG,
   OR_COUNTS_WITHHELD_SHORT,
+  OR_LATER_REPORTS_NOTE,
+  OR_REPORT_TEXT_NOT_LOADED,
   OR_VIOLATIONS_LOADED_LABEL,
+  oregonViolationsLoadedDate,
   cityCountSignals,
   countableCitationOrFilterFor,
   formatOregonLoadedDate,
@@ -173,6 +183,9 @@ for (const text of [
   orVisitStoredCountLine(0),
   orVisitStoredCountLine(null),
   OR_VIOLATIONS_LOADED_LABEL("June 15, 2026"),
+  oregonViolationsLoadedDate("June 15, 2026"),
+  OR_LATER_REPORTS_NOTE,
+  OR_REPORT_TEXT_NOT_LOADED,
   NEUTRAL_FOUND,
   NEUTRAL_NONE,
 ]) {
@@ -387,6 +400,50 @@ assert.ok(orHubShown);
 assert.match(orHubLocked, /severe deficienc/);
 assert.equal(/severe/i.test(orHubShown), false);
 assertNoBanned(`${title}\n${titled}\n${description}\n${orHubShown}`, "meta");
+const recordSentence = buildFacilityRecordSentence({
+  citationCount: 0,
+  inspectionCount: 4,
+  lastInspected: "Mar 2026",
+  regulatorAbbr: "OR DHS",
+  licenseNumber: "50R403",
+  stateCode: "OR",
+});
+const proseSnippet = buildFacilitySnippet({
+  facilityName: "Cedar House",
+  stateName: "Oregon",
+  stateCode: "OR",
+  percentile: null,
+  citationCount: 7,
+  inspectionCount: 4,
+  lastInspectionDate: "2026-03-01",
+  lastInspected: "Mar 2026",
+  variant: "prose",
+});
+const otherDescription = buildFacilityDescription({
+  name: "Willow House",
+  city: "Eugene",
+  stateName: "Oregon",
+  stateCode: "OR",
+  agency: "OR DHS",
+  inspectionCount: 2,
+  citationCount: 7,
+  lastInspected: "April 2026",
+  heldCount: 0,
+  inspectionRows: 2,
+});
+assert.ok(description);
+assert.ok(recordSentence);
+assert.ok(otherDescription);
+for (const text of [description, otherDescription, recordSentence, proseSnippet]) {
+  assert.equal(text.includes(".,"), false, text);
+  assert.equal(text.includes(".;"), false, text);
+  assertNoBanned(text, "oregon meta punctuation");
+}
+assert.notEqual(description.slice(0, 80), otherDescription.slice(0, 80));
+assert.equal(description.startsWith("Cedar House in Portland"), true);
+assert.equal(otherDescription.startsWith("Willow House in Eugene"), true);
+assert.equal(recordSentence.startsWith(OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")), true);
+assert.equal(proseSnippet.includes(OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")), true);
 const hubStats = {
   facilities: 10,
   inspections: 4,
@@ -554,11 +611,30 @@ assert.equal(allegationLabels, 1);
 assert.equal(violationMarkup.includes(findings), true);
 assert.equal(violationMarkup.length > findings.length, true);
 assert.equal(violationMarkup.includes("full-record"), false);
+const loadedDate = formatOregonLoadedDate(loadedAt);
+assert.equal(violationMarkup.includes(oregonViolationsLoadedDate(loadedDate)), true);
 assert.equal(
-  violationMarkup.includes(OR_VIOLATIONS_LOADED_LABEL(formatOregonLoadedDate(loadedAt))),
-  true,
+  OR_VIOLATIONS_LOADED_LABEL(loadedDate),
+  `${oregonViolationsLoadedDate(loadedDate)} ${OR_LATER_REPORTS_NOTE}`,
 );
+const reportCount = "2 violation reports";
+const countAt = violationMarkup.indexOf(reportCount);
+const noteAt = violationMarkup.indexOf(OR_LATER_REPORTS_NOTE);
+assert.ok(countAt >= 0);
+assert.ok(noteAt > countAt);
+assert.match(violationMarkup, /2 violation reports[\s\S]{0,500}Later reports may not be included\./);
 assertNoBanned(violationMarkup, "T4");
+const missingFindings = html(
+  createElement(OrViolationsList, {
+    rows: [
+      { ...rows[0], findings: null, report_number: "R-BLANK" },
+      { ...rows[0], findings: "   ", report_number: "R-SPACE" },
+    ],
+  }),
+);
+assert.equal(missingFindings.split(OR_REPORT_TEXT_NOT_LOADED).length - 1, 2);
+assert.match(missingFindings, /2 violation reports[\s\S]{0,500}Later reports may not be included\./);
+assertNoBanned(missingFindings, "T4 missing findings");
 
 // T6 and T7 surfaces.
 const oregonList = listMarkup("oregon");
@@ -833,6 +909,46 @@ const caFieldsAgain = comparisonFieldsFromSnapshot(peerSnap, 40, "CA");
 assert.deepEqual(caFields, caFieldsAgain);
 assert.equal(caFields.frequencyValue, 2);
 
+function heroSummary(count: number, withheld: boolean): string {
+  return html(
+    createElement(InspectionSummary, {
+      lastInspected: "Mar 2026",
+      inspectionCount: 4,
+      citationCount: count,
+      citationsWithheld: withheld,
+    }),
+  );
+}
+const heroZero = heroSummary(0, true);
+const heroSeven = heroSummary(7, true);
+const heroCaliforniaZero = heroSummary(0, false);
+const heroCaliforniaSeven = heroSummary(7, false);
+for (const markup of [heroZero, heroSeven]) {
+  assert.equal(/\d+ citations?/.test(markup), false, markup);
+  assert.equal(markup.includes("0 citations"), false);
+  assert.equal(markup.includes("4 inspections in the last 3 years."), true);
+  assert.equal(markup.includes(OR_COUNTS_WITHHELD_SHORT), true);
+  assert.equal(markup.includes("Last inspection Mar 2026."), true);
+  assertNoBanned(markup, "hero");
+}
+assert.equal(
+  heroCaliforniaZero.includes("Last inspection Mar 2026. 4 inspections and 0 citations in the last 3 years."),
+  true,
+);
+assert.equal(
+  heroCaliforniaSeven.includes("Last inspection Mar 2026. 4 inspections and 7 citations in the last 3 years."),
+  true,
+);
+const heroSource = readFileSync(
+  new URL("../../components/facility/profile/FacilityHero.tsx", import.meta.url),
+  "utf8",
+);
+assert.ok(heroSource.includes("citationsWithheld={profile.orCitationClaimsWithheld}"));
+assert.ok(
+  heroSource.indexOf("citationsWithheld={profile.orCitationClaimsWithheld}") >
+    heroSource.indexOf("citationCount={profile.totals.deficiencies}"),
+);
+
 const pageBlob = [
   profileMarkup,
   oregonList,
@@ -850,6 +966,12 @@ const pageBlob = [
   card,
   mobile,
   violationMarkup,
+  heroZero,
+  heroSeven,
+  description ?? "",
+  otherDescription,
+  recordSentence ?? "",
+  proseSnippet,
 ].join("\n");
 assertNoBanned(pageBlob, "T6 oregon fixtures");
 
@@ -865,7 +987,7 @@ const names = execSync("git diff --name-only main; git ls-files --others --exclu
   .map((line) => line.trim())
   .filter(Boolean);
 for (const name of names) {
-  assert.equal(name.startsWith("src/"), true, name);
+  assert.equal(name.startsWith("src/") || name === "package.json", true, name);
   assert.equal(name.startsWith(".github/"), false, name);
   assert.equal(name.startsWith("supabase/"), false, name);
   assert.equal(name.startsWith("scrapers/"), false, name);

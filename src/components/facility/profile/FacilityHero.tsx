@@ -612,6 +612,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               lastInspected={profile.degraded ? null : lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
+              citationsWithheld={profile.orCitationClaimsWithheld}
               recordsUnavailable={profile.degraded}
               noInspectionData={noInspectionData}
               complaintCount={facility.state_code === "WA" ? profile.windowComplaints : 0}

@@ -1,18 +1,20 @@
 import type { OrRegulatoryAction, OrViolation } from "@/lib/types";
 import {
   OR_ACTIONS_HEADING,
+  OR_LATER_REPORTS_NOTE,
   OR_PORTAL_END_DATE_LABEL,
+  OR_REPORT_TEXT_NOT_LOADED,
   OR_VIOLATIONS_HEADING,
-  OR_VIOLATIONS_LOADED_LABEL,
   formatOregonLoadedDate,
   newestOregonLoadedAt,
+  oregonViolationsLoadedDate,
   orReportCountLabel,
 } from "@/lib/facility/orHold";
 
-function loadedLabel(dates: Array<string | null | undefined>): string | null {
+function loadedDateSentence(dates: Array<string | null | undefined>): string | null {
   const newest = newestOregonLoadedAt(dates);
   if (!newest) return null;
-  return OR_VIOLATIONS_LOADED_LABEL(formatOregonLoadedDate(newest));
+  return oregonViolationsLoadedDate(formatOregonLoadedDate(newest));
 }
 
 function present(value: string | null | undefined): string | null {
@@ -78,7 +80,7 @@ export function OrViolationsList({
   unavailable?: boolean;
 }) {
   if (unavailable || rows.length === 0) return null;
-  const label = loadedLabel(rows.map((row) => row.loaded_at));
+  const label = loadedDateSentence(rows.map((row) => row.loaded_at));
   return (
     <section className="mt-10 border-t border-paper-rule pt-8" aria-labelledby="or-violations-heading">
       <h2
@@ -95,6 +97,9 @@ export function OrViolationsList({
       <p className="mt-2 mb-0 font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-3">
         {orReportCountLabel(rows.length, "violation report")}
       </p>
+      <p className="mt-1 mb-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+        {OR_LATER_REPORTS_NOTE}
+      </p>
       <ul className="m-0 mt-6 list-none p-0">
         {rows.map((row, index) => {
           const allegation = present(row.allegation);
@@ -110,7 +115,13 @@ export function OrViolationsList({
               {allegation ? <Fact label="Allegation" value={allegation} /> : null}
               <Fact label="Result" value={present(row.result)} />
               <Fact label="Rules" value={present(row.rules_violated) ?? present(row.rule_codes)} />
-              {findings ? <FullText label="Findings" text={findings} /> : null}
+              {findings ? (
+                <FullText label="Findings" text={findings} />
+              ) : (
+                <p className="m-0 mt-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+                  {OR_REPORT_TEXT_NOT_LOADED}
+                </p>
+              )}
             </li>
           );
         })}
@@ -130,7 +141,7 @@ export function OrRegulatoryActionsList({
   unavailable?: boolean;
 }) {
   if (unavailable || rows.length === 0) return null;
-  const label = loadedLabel(rows.map((row) => row.loaded_at));
+  const label = loadedDateSentence(rows.map((row) => row.loaded_at));
   return (
     <section className="mt-10 border-t border-paper-rule pt-8" aria-labelledby="or-actions-heading">
       <h2
@@ -146,6 +157,9 @@ export function OrRegulatoryActionsList({
       ) : null}
       <p className="mt-2 mb-0 font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-3">
         {orReportCountLabel(rows.length, "regulatory action")}
+      </p>
+      <p className="mt-1 mb-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+        {OR_LATER_REPORTS_NOTE}
       </p>
       <ul className="m-0 mt-6 list-none p-0">
         {rows.map((row, index) => {
@@ -169,7 +183,13 @@ export function OrRegulatoryActionsList({
               <Fact label={OR_PORTAL_END_DATE_LABEL} value={present(row.end_date)} />
               <Fact label="Rules" value={present(row.rules_violated)} />
               {description ? <FullText label="Description" text={description} /> : null}
-              {findings ? <FullText label="Findings" text={findings} /> : null}
+              {findings ? (
+                <FullText label="Findings" text={findings} />
+              ) : (
+                <p className="m-0 mt-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+                  {OR_REPORT_TEXT_NOT_LOADED}
+                </p>
+              )}
             </li>
           );
         })}

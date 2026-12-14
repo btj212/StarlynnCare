@@ -88,14 +88,21 @@ export function orVisitStoredCountLine(n: number | null | undefined): string {
 export const OR_VIOLATIONS_HEADING = "Oregon violation reports";
 export const OR_ACTIONS_HEADING = "Oregon regulatory actions";
 export const OR_PORTAL_END_DATE_LABEL = "End date on the portal";
+export const OR_REPORT_TEXT_NOT_LOADED = "Text for this report is not loaded.";
+export const OR_LATER_REPORTS_NOTE = "Later reports may not be included.";
 
 export function orReportCountLabel(n: number, noun: "violation report" | "regulatory action"): string {
   return `${n} ${noun}${n === 1 ? "" : "s"}`;
 }
 
+/** The load-date sentence, without the note that the list may be incomplete. */
+export function oregonViolationsLoadedDate(date: string): string {
+  return `From the Oregon violation records, loaded ${date}.`;
+}
+
 /** Long date already formatted in America/Los_Angeles. */
 export function OR_VIOLATIONS_LOADED_LABEL(date: string): string {
-  return `From the Oregon violation records, loaded ${date}. Later reports may not be included.`;
+  return `${oregonViolationsLoadedDate(date)} ${OR_LATER_REPORTS_NOTE}`;
 }
 
 export function formatOregonLoadedDate(iso: string): string {

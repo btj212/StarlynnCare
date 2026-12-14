@@ -16,7 +16,12 @@ import {
   texasRegulatorRecordUrl,
 } from "@/lib/facility/texasRecord";
 import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
-import { OR_COUNTS_WITHHELD_LONG, isOregon, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  OR_COUNTS_WITHHELD_SHORT,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 
 /**
  * Clip meta descriptions for `<meta name="description">` and matching OG/Twitter fields.
@@ -495,16 +500,18 @@ export function buildFacilityRecordSentence(input: {
       ? `No ${input.regulatorAbbr} inspection is in the records we hold. License ${input.licenseNumber}.`
       : null;
   }
-  const cite = citationRecordPhrase({
-    stateCode: input.stateCode,
-    regulatorAbbr: input.regulatorAbbr,
-    windowCount: input.citationCount,
-    inspectionCount: input.inspectionCount,
-    heldCount: input.heldCount,
-    olderCitation: input.olderCitation,
-    lastCitationDate: input.lastCitationDate,
-    earliestInspectionDate: input.earliestInspectionDate,
-  });
+  const cite = orHomeWithholdsCitationClaims({ state: input.stateCode })
+    ? OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")
+    : citationRecordPhrase({
+        stateCode: input.stateCode,
+        regulatorAbbr: input.regulatorAbbr,
+        windowCount: input.citationCount,
+        inspectionCount: input.inspectionCount,
+        heldCount: input.heldCount,
+        olderCitation: input.olderCitation,
+        lastCitationDate: input.lastCitationDate,
+        earliestInspectionDate: input.earliestInspectionDate,
+      });
   const parts = [cite];
   if (input.lastInspected) parts.push(`last inspected ${input.lastInspected}`);
   if (input.licenseNumber) parts.push(`license ${input.licenseNumber}`);
@@ -559,6 +566,18 @@ export function buildFacilityDescription(f: {
       : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
+  if (orHomeWithholdsCitationClaims({ state: f.stateCode }) && inspectionCount >= 1) {
+    const noun = facilityPageNoun({
+      stateCode: f.stateCode ?? "",
+      basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
+      nursingHome: f.nursingHome,
+      licenseType: f.licenseType,
+    });
+    const inspected = f.lastInspected ? ` Last inspected ${f.lastInspected}.` : "";
+    const lead = `${f.name} in ${f.city}, ${f.stateName} is a ${noun}.${inspected} ${OR_COUNTS_WITHHELD_SHORT}`;
+    if (lead.length >= MIN_DESC) return lead;
+    return `${lead} View the full inspection record on StarlynnCare.`;
+  }
   const unpublishedTexas =
     f.stateCode != null &&
     texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
@@ -677,6 +696,13 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
+  if (orHomeWithholdsCitationClaims({ state: stateCode })) {
+    const note = OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "");
+    if (variant === "prose") {
+      return `${facilityName}: ${note}${inspFrag ? `; ${inspFrag}` : ""}.`;
+    }
+    return `${note}${inspFrag ? ` · ${inspFrag}` : ""}. Independent public-record review on StarlynnCare.`;
+  }
   if (variant === "prose") {
     const lead =
       orHomeWithholdsCitationClaims({ state: stateCode }) || citeFrag.includes("records we hold")

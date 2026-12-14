@@ -1,4 +1,5 @@
 import { PROFILE_CITATION_WINDOW_YEARS } from "@/lib/facility/citationWindow";
+import { OR_COUNTS_WITHHELD_SHORT } from "@/lib/facility/orHold";
 import {
   NO_INSPECTION_DATA_AVAILABLE,
   OLDER_INSPECTIONS_HELD,
@@ -38,6 +39,11 @@ type Props = {
    * another kind. The citation count in the sentence above stays as it is.
    */
   combinedNote?: string | null;
+  /**
+   * Oregon, while citation claims are withheld. The sentence names the
+   * inspections and the short withheld line, and no citation count.
+   */
+  citationsWithheld?: boolean;
 };
 
 function countWord(count: number, singular: string, plural: string): string {
@@ -62,6 +68,7 @@ export function InspectionSummary({
   zeroCitationNote = null,
   combinedNote = null,
   recordsHeld = null,
+  citationsWithheld = false,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
   const citations = countWord(citationCount, "citation", "citations");
@@ -89,6 +96,14 @@ export function InspectionSummary({
       <p className={inspectionSummaryClassName}>
         {lastInspected ? `Last inspection ${lastInspected}. ` : null}
         {OLDER_INSPECTIONS_HELD}
+      </p>
+    );
+  }
+  if (citationsWithheld) {
+    return (
+      <p className={inspectionSummaryClassName}>
+        {lastInspected ? `Last inspection ${lastInspected}. ` : null}
+        {`${inspections} in the last ${PROFILE_CITATION_WINDOW_YEARS} years. ${OR_COUNTS_WITHHELD_SHORT}`}
       </p>
     );
   }
