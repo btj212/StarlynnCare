@@ -300,13 +300,13 @@ export default async function MediCalMemoryCarePage() {
               supervision, medication assistance, and the dementia-specific programming components of memory care. It does{" "}
               <strong className="font-medium text-ink">not</strong> cover room and board. Residents pay the facility for
               room and board, often from SSI/SSP. In 2026, a home may charge an SSI/SSP recipient at most $1,444.07 per
-              month for basic services (room, board, and care and supervision), and the recipient keeps at least $182.00
+              month for basic services (room, board, and care and supervision), or $20 more if the resident has other income and agrees to it in the admission agreement, and the recipient keeps at least $182.00
               for personal needs (per CDSS PIN 25-19-CCLD, effective January 1, 2026). The amounts are adjusted annually.
             </p>
             <p>
               <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
               resident on ALW in a participating memory care facility pays the facility for room and board, often from SSI/SSP.
-              In 2026, the most a home may charge an SSI/SSP recipient for basic services is $1,444.07 per month (per CDSS PIN 25-19-CCLD).
+              In 2026, the most a home may charge an SSI/SSP recipient for basic services is $1,444.07 per month, or $20 more if the resident has other income and agrees to it in the admission agreement (per CDSS PIN 25-19-CCLD).
               The total out-of-pocket figure is
               usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
               private pay. The state pays the difference directly to the facility.
