@@ -82,7 +82,7 @@ from wa_report_parse import (  # noqa: E402
     citation_text_unparsed,
     cover_letter_sections,
     cross_check_citations,
-    full_report_date,
+    followup_full_inspection_date,
     inspection_sentence_date,
     is_clean,
     is_consultation_letter,
@@ -90,6 +90,7 @@ from wa_report_parse import (  # noqa: E402
     license_in_pdf_url,
     parse_wa_report,
     same_license,
+    sentence_is_followup,
     statement_header_dates,
     statement_license_digits,
     supplement_missing_sections,
@@ -382,6 +383,29 @@ def reread_full_report_date(text: str) -> date | None:
     return _us_date(match.group(1))
 
 
+def reread_bundle_date(text: str) -> date | None:
+    """The full inspection day on a 300 dpi re-read of a follow-up bundle.
+
+    Wording B never prints "Full report dated". The re-read uses the same
+    confirmed day as the first read, and it has to be on the statement
+    header. The follow-up sentence is not that day.
+    """
+    followup_day = inspection_sentence_date(text)
+    headers = statement_header_dates(text)
+    # Wording A already re-reads "Full report dated". Keep that day when the
+    # statement header carries it, so a scan that passed before still passes.
+    legacy = reread_full_report_date(text)
+    if legacy is not None and legacy in headers and legacy != followup_day:
+        return legacy
+    found = followup_full_inspection_date(text)
+    if found is not None and found in headers and found != followup_day:
+        return found
+    remaining = headers - ({followup_day} if followup_day is not None else set())
+    if len(remaining) == 1:
+        return next(iter(remaining))
+    return None
+
+
 def _page_text_300(pdf: Any, index: int) -> str:
     """Tesseract text of one page rendered at 300 dpi by pypdfium2."""
     page = pdf[index]
@@ -668,12 +692,13 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
-    # A follow-up letter is not a full inspection. The visit is the attached
-    # statement: date Y from "Full report dated Y", and only when a licensee
-    # line on that statement carries the same day. The follow-up day itself
-    # is never stored. The citation count is the cross-checked parent set.
-    if is_followup_bundle(text):
-        full_date = full_report_date(text)
+    # A follow-up letter is not a full inspection. The visit is the earlier
+    # day the letter confirms, and only when a licensee line on that
+    # statement carries the same day. A follow-up sentence that is not
+    # classified as a bundle still must not be stored on the follow-up day.
+    # The citation count is the cross-checked parent set.
+    if is_followup_bundle(text) or sentence_is_followup(text):
+        full_date = followup_full_inspection_date(text)
         sod_license = statement_license_digits(text)
         check = citation_check(text, source=read.source, path=path)
         recorded = full_date.isoformat() if full_date else None
@@ -685,8 +710,15 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                 pdf_path=pdf_path,
                 **_mismatch_fields(check),
             )
+        if full_date is None:
+            return skip(
+                "followup_date_unresolved",
+                visit_date=visit_date,
+                page_count=pages,
+                pdf_path=pdf_path,
+            )
         header_dates = statement_header_dates(text)
-        if full_date is None or full_date not in header_dates:
+        if full_date not in header_dates:
             return skip(
                 "followup_date_mismatch",
                 visit_date=recorded,
@@ -699,7 +731,7 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
             and check.sections
         ):
             if read.source == "ocr":
-                agreed = reread_date(path, reread_full_report_date)
+                agreed = reread_date(path, reread_bundle_date)
                 if agreed != full_date:
                     return skip(
                         "date_ocr_disagree",
@@ -771,6 +803,15 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                 first_date=_iso_date(sentence),
                 reread_date=_iso_date(agreed),
             )
+    # A follow-up sentence is handled above. Reaching here with one would
+    # store the follow-up day, which is never an inspection date.
+    if sentence_is_followup(text):
+        return skip(
+            "followup_date_unresolved",
+            visit_date=visit_date,
+            page_count=pages,
+            pdf_path=pdf_path,
+        )
     result = {
         "license_number": license_number,
         "inspection_date": sentence.isoformat(),

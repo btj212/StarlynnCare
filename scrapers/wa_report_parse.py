@@ -21,10 +21,17 @@ says was not cited is still a parser count of zero; the loader skips that
 letter and does not store a visit. The older clean phrases still return zero
 from this parser when nothing was cited. A guessed zero is not used for a
 file we could not read.
+A follow-up letter is not a visit on the follow-up day. The full inspection
+date is an earlier day the statement header or two readings of the letter
+agree on. A date written next to follow-up wording is the follow-up day.
+"Follow up report dated" means the attached statement is itself a follow-up,
+so no full inspection date is read. When the letter does not confirm a day,
+none is returned.
 """
 
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
@@ -43,8 +50,6 @@ _NOT_MET = re.compile(r"This requirement was not met", re.IGNORECASE)
 _NOT_MET_WORDS = re.compile(r"not\s+met", re.IGNORECASE)
 _DOES_NOT_MEET = re.compile(r"\bdoes\s+not\s+meet\b", re.IGNORECASE)
 _CONSULTATION = re.compile(r"Consultation\s*:", re.IGNORECASE)
-_FOLLOWUP_INSPECTION = re.compile(r"follow[\s-]*up inspection", re.IGNORECASE)
-_CORRECTED_LISTED = re.compile(r"corrected the violations listed in", re.IGNORECASE)
 # "completed" is often garbled by OCR. The visit day is the date in this sentence.
 _INSPECTION_SENTENCE = re.compile(
     r"inspection of your .{0,240}? on\s+(\d{2}/\d{2}/\d{4})",
@@ -56,7 +61,24 @@ _INSPECTION_ON = re.compile(
     r"completed (?:a |an )?(?:[\w/-]+ ){0,4}inspection of your .{0,120}? on (\d{2}/\d{2}/\d{4})",
     re.IGNORECASE | re.DOTALL,
 )
-_LICENSEE_DATE = re.compile(r"Licensee:.{0,120}?(\d{2}/\d{2}/\d{4})")
+# A middle dot or similar mark may split "Licensee" ("Licen·see").
+# A date that is not MM/DD/YYYY still does not parse.
+_LICENSEE_DATE = re.compile(r"Licen\W{0,2}see\s*:.{0,120}?(\d{2}/\d{2}/\d{4})")
+_MMDDYYYY = re.compile(r"\d{2}/\d{2}/\d{4}")
+# "Compliance Determination(s) N (Completion Date D1) and M (Completion Date D2)".
+# OCR may glue "CompletionDate07/21/2026". Whitespace between the words is optional.
+_COMPLIANCE_PAIR = re.compile(
+    r"Compliance\s*Determination\s*(?:\(s\)|s)?"
+    r"\s*\d+\s*\(\s*Completion\s*Date\s*(\d{2}/\d{2}/\d{4})\s*\)"
+    r"\s*and\s+"
+    r"\d+\s*\(\s*Completion\s*Date\s*(\d{2}/\d{2}/\d{4})\s*\)",
+    re.IGNORECASE,
+)
+# "388-112A-061 O" is the section 0610. The letter O is the digit zero.
+_SECTION_OH = re.compile(
+    r"(388-(?:112A|78A|7[68])-\d{2,5})[ \t]+O\b",
+    re.IGNORECASE,
+)
 _VISIT_ON = re.compile(r"During a visit on (\d{2}/\d{2}/\d{4})", re.IGNORECASE)
 _BOILERPLATE = re.compile(
     r"This\s+document\s+was\s+prepared\s+by\s+Residential\s+Care\s+Services\s+"
@@ -149,19 +171,152 @@ def is_consultation_letter(text: str) -> bool:
     return _DOES_NOT_MEET.search(_flat(body)) is not None
 
 
+def _scan_text(text: str) -> str:
+    """Lowercase text with the locator boilerplate blanked out, same length."""
+
+    def blank(match: re.Match[str]) -> str:
+        return " " * len(match.group(0))
+
+    return _BOILERPLATE.sub(blank, text or "").lower()
+
+
+def _word_tokens(text: str) -> list[tuple[str, int]]:
+    """Letter words and the index just past each word. Digits are not words."""
+    return [(match.group(0), match.end()) for match in re.finditer(r"[a-z]+", _scan_text(text))]
+
+
+def _close_word(token: str, word: str) -> bool:
+    """True when token is the phrase word, allowing an OCR miss on longer words.
+
+    Three letters or fewer must match exactly, so "the" is not "all" and
+    "for" is not "far". A longer word matches at a difflib ratio of 0.80.
+    """
+    if len(word) <= 3 or token == word:
+        return token == word
+    shorter = min(len(token), len(word))
+    longer = max(len(token), len(word))
+    if shorter * 3 < longer * 2:
+        return False
+    return difflib.SequenceMatcher(None, token, word).ratio() >= 0.80
+
+
+def _junk_token(token: str) -> bool:
+    """A 1- or 2-letter scrap between phrase words. Punctuation is not a word."""
+    return len(token) <= 2
+
+
+def _fuzzy_end(text: str, phrase: str) -> int | None:
+    """Index just past the first fuzzy match of phrase, or None.
+
+    Phrase words must occur in order. One junk token may sit between two
+    of them. The scan is one pass over the letter words.
+    """
+    words = tuple(re.findall(r"[a-z]+", phrase.lower()))
+    if not words:
+        return None
+    tokens = _word_tokens(text)
+    limit = len(tokens)
+    for start in range(limit):
+        if not _close_word(tokens[start][0], words[0]):
+            continue
+        pos = start + 1
+        end = tokens[start][1]
+        matched = True
+        for word in words[1:]:
+            if pos >= limit:
+                matched = False
+                break
+            if _close_word(tokens[pos][0], word):
+                end = tokens[pos][1]
+                pos += 1
+                continue
+            if (
+                _junk_token(tokens[pos][0])
+                and pos + 1 < limit
+                and _close_word(tokens[pos + 1][0], word)
+            ):
+                end = tokens[pos + 1][1]
+                pos += 2
+                continue
+            matched = False
+            break
+        if matched:
+            return end
+    return _glued_end(text, phrase)
+
+
+def _glued_end(text: str, phrase: str) -> int | None:
+    """End index of a phrase whose words were printed with no space between them.
+
+    "correctedtheviolations listed intheFull reportdated" still contains
+    the letters of "corrected the violations listed in" and of "full report
+    dated". A phrase shorter than 12 letters is not matched this way.
+    """
+    wanted = re.sub(r"[^a-z]", "", phrase.lower())
+    if len(wanted) < 12:
+        return None
+    scan = _scan_text(text)
+    letters: list[str] = []
+    ends: list[int] = []
+    for index, char in enumerate(scan):
+        if "a" <= char <= "z":
+            letters.append(char)
+            ends.append(index + 1)
+    found = "".join(letters).find(wanted)
+    if found < 0:
+        return None
+    return ends[found + len(wanted) - 1]
+
+
+def _fuzzy_has(text: str, phrase: str) -> bool:
+    """True when phrase occurs, ignoring case, spacing, and light OCR noise."""
+    return _fuzzy_end(text, phrase) is not None
+
+
+def _has_compliance_pair(text: str) -> bool:
+    """True for the two completion dates a wording-B letter prints."""
+    return _COMPLIANCE_PAIR.search(text or "") is not None
+
+
 def is_followup_bundle(text: str) -> bool:
     """A follow-up letter with the earlier Statement of Deficiencies attached.
 
-    The first page says the violations were corrected. The same file then
-    reprints the report that contains "This requirement was not met".
+    The letter says it is a follow-up, and that the deficiencies were
+    corrected or names the two completion dates. The same file then has
+    the statement: "This requirement was not met", or a statement header
+    with a date. Words printed without a space still count. The inspection
+    sentence has to be that follow-up, or the letter has to confirm the
+    earlier day. A full inspection whose sentence is the statement date is
+    not this letter. The generic line "May inspect the
+    home to determine if you have corrected all deficiencies" is not this letter.
     """
     body = text or ""
-    flat = _flat(body)
-    return bool(
-        _FOLLOWUP_INSPECTION.search(flat)
-        and _CORRECTED_LISTED.search(flat)
-        and _NOT_MET.search(body)
+    if not _fuzzy_has(body, "follow-up inspection"):
+        return False
+    corrected = (
+        _fuzzy_has(body, "corrected the violations listed in")
+        or _fuzzy_has(
+            body,
+            "deficiencies for the following licensing laws and regulations were corrected",
+        )
+        or _has_compliance_pair(body)
     )
+    if not corrected:
+        return False
+    if not (
+        _fuzzy_has(body, "This requirement was not met")
+        or statement_header_dates(body)
+    ):
+        return False
+    # Real follow-up letters open on the follow-up sentence, or they confirm
+    # the earlier day. Glued words can match the phrases while the sentence
+    # the parser reads is the full inspection on the statement header.
+    if sentence_is_followup(body) or followup_full_inspection_date(body) is not None:
+        return True
+    sentence = inspection_sentence_date(body)
+    if sentence is not None and sentence in statement_header_dates(body):
+        return False
+    return True
 
 
 def inspection_sentence_date(text: str) -> date | None:
@@ -175,6 +330,24 @@ def inspection_sentence_date(text: str) -> date | None:
     if not match:
         return None
     return _parse_us_date(match.group(1))
+
+
+def sentence_is_followup(text: str) -> bool:
+    """True when the inspection sentence is the follow-up day.
+
+    "follow-up inspection" sits within 80 characters before "of your".
+    That date is not the full inspection, and it is not stored.
+    """
+    body = text or ""
+    match = _INSPECTION_SENTENCE.search(body)
+    if match is None:
+        return False
+    of_your = re.search(r"of your", match.group(0), re.IGNORECASE)
+    if of_your is None:
+        return False
+    start = match.start() + of_your.start()
+    window = body[max(0, start - 80) : start]
+    return _fuzzy_has(window, "follow-up inspection")
 
 
 def citation_text_unparsed(text: str, citation_count: int | None) -> bool:
@@ -207,6 +380,76 @@ def full_report_date(text: str) -> date | None:
     if not match:
         return None
     return _parse_us_date(match.group(1))
+
+
+def _date_after_phrase(text: str, phrase: str) -> date | None:
+    """The MM/DD/YYYY printed just after a fuzzy phrase, or None."""
+    end = _fuzzy_end(text, phrase)
+    if end is None:
+        return None
+    match = _MMDDYYYY.search((text or "")[end : end + 48])
+    if match is None:
+        return None
+    return _parse_us_date(match.group(0))
+
+
+def _other_completion_date(text: str, followup_day: date | None) -> date | None:
+    """The completion date in the pair that is not the follow-up sentence.
+
+    The letter prints two completion dates. One of them is the follow-up
+    day. The other is the earlier inspection. If neither, or both, differ
+    from that day, there is no single date to read.
+    """
+    match = _COMPLIANCE_PAIR.search(text or "")
+    if match is None:
+        return None
+    left = _parse_us_date(match.group(1))
+    right = _parse_us_date(match.group(2))
+    others = [item for item in (left, right) if item is not None and item != followup_day]
+    if len(others) == 1:
+        return others[0]
+    return None
+
+
+def followup_full_inspection_date(text: str) -> date | None:
+    """The full inspection day a follow-up letter confirms.
+
+    The date in the follow-up sentence is never returned. "Follow up
+    report dated" means the attached statement is itself a follow-up,
+    so this file has no full inspection day. Otherwise the letter is
+    read three ways: "Full report dated", the other completion date,
+    and the statement header. A day is kept when the header carries it
+    and the follow-up sentence is a different day, or when two of those
+    readings agree. When the header date did not survive OCR, the other
+    completion date is kept: it is the day the letter prints, and the
+    follow-up sentence is the other completion date.
+    """
+    body = text or ""
+    if _fuzzy_has(body, "follow up report dated"):
+        return None
+    followup_day = inspection_sentence_date(body)
+    full = _date_after_phrase(body, "full report dated")
+    pair = _other_completion_date(body, followup_day)
+    headers = statement_header_dates(body)
+    banned = {followup_day} if followup_day is not None else set()
+    remaining = headers - banned
+    header_one = next(iter(remaining)) if len(remaining) == 1 else None
+
+    def agreed(candidate: date | None) -> bool:
+        if candidate is None or candidate in banned:
+            return False
+        # The header confirms a day only once the follow-up sentence is known,
+        # so a lone licensee line is not used as the inspection date.
+        if candidate in headers and followup_day is not None:
+            return True
+        return (full, pair, header_one).count(candidate) >= 2
+
+    for candidate in (full, pair, header_one):
+        if agreed(candidate):
+            return candidate
+    if full is None and pair is not None and not headers:
+        return pair
+    return None
 
 
 def statement_license_digits(text: str) -> str | None:
@@ -313,8 +556,13 @@ def _titles_near(left: str, right: str) -> bool:
     return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b)) <= 2
 
 
+def _repair_section_ocr(text: str) -> str:
+    """Put the digit back when OCR reads the last 0 of a section as the letter O."""
+    return _SECTION_OH.sub(lambda match: match.group(1) + "0", text or "")
+
+
 def _cover_blob(text: str) -> str | None:
-    match = _COVER_LIST.search(text or "")
+    match = _COVER_LIST.search(_repair_section_ocr(text or ""))
     if match is None:
         return None
     # A slash standing in for the 7 of 388-76 ("388-/6") is read back as 7.
@@ -375,8 +623,12 @@ def _headings_before_not_met(
     pending: list[tuple[str, str]] = []
     cited: list[tuple[str, str]] = []
     for raw in (text or "").splitlines():
-        line = raw.strip()
-        match = header.match(line)
+        line = _repair_section_ocr(raw.strip())
+        # "See WAC ..." at the start of a line is a cross-reference, not a heading.
+        if re.match(r"see\b", line, re.IGNORECASE):
+            match = None
+        else:
+            match = header.match(line)
         if match is not None and _is_heading(match):
             parent = _parent_of(match.group("code"))
             if parent is not None:
@@ -446,8 +698,9 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
 def statement_header_dates(text: str) -> frozenset[date]:
     """Dates printed on the Statement of Deficiencies licensee line.
 
-    That line is the statement's own header date. A spaced OCR miss
-    ("08/1 4/2025") does not parse. A later clean copy of the same page can.
+    That line is the statement's own header date. A mark inside the word
+    Licensee still counts. A spaced OCR miss ("08/1 4/2025") does not parse.
+    A later clean copy of the same page can.
     """
     heading = _SOD_HEADING.search(text or "")
     if heading is None:
