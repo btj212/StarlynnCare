@@ -29,9 +29,9 @@ const canonicalUrl = canonicalFor(PAGE_PATH);
 /** Display + JSON-LD headline */
 const ARTICLE_HEADLINE =
   "Does Medi-Cal pay for memory care in California?";
-const TITLE = "Does Medi-Cal Pay for Memory Care? Assisted Living Waiver";
+const TITLE = "Does Medi-Cal Cover Memory Care ALW Rules by County";
 const DESC =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay services in participating counties; SSI covers room and board. How DHCS ALW works.";
+  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay the services portion in participating counties; SSI/SSP covers room and board.";
 const DATE_PUBLISHED = "2026-05-25";
 const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
@@ -119,6 +119,11 @@ export default async function MediCalMemoryCarePage() {
   const supabase = tryPublicSupabaseClient();
   const alw = supabase ? await loadCaAlwHomes(supabase) : null;
   const alwOn = caAlwListedOn(alw?.listedAsOf);
+  const sfGroup = alw?.groups.find((group) => group.name === "San Francisco");
+  const sfListSentence =
+    sfGroup && sfGroup.homes.length > 0 && alwOn
+      ? `${sfGroup.homes.length.toLocaleString("en-US")} San Francisco homes with StarlynnCare profiles are on DHCS's published ALW list (dated ${alwOn}).`
+      : null;
   const alwFaq = waiverHomesFaq(alw);
   const faqPairs = alwFaq ? [...FAQ_PAIRS, alwFaq] : FAQ_PAIRS;
   const jsonLd = [
@@ -164,6 +169,7 @@ export default async function MediCalMemoryCarePage() {
               jumps={[
                 { href: "#what-medi-cal-covers", label: "What it covers" },
                 { href: "#alw-plain-language", label: "How ALW works" },
+                { href: "#medi-cal-san-francisco", label: "San Francisco" },
                 { href: "#waiver-homes", label: "Waiver homes" },
                 { href: "#faq", label: "FAQ" },
               ]}
@@ -254,12 +260,52 @@ export default async function MediCalMemoryCarePage() {
             </p>
           </Prose>
 
-          <H2 id="alw-plain-language">The Assisted Living Waiver, in plain language</H2>
+          <H2 id="alw-plain-language">California Assisted Living Waiver (ALW): how it works</H2>
           <Prose>
             <p>
               ALW is the closest thing California has to a Medicaid memory care benefit. Understanding how it actually works
               is the difference between a family that gets enrolled within months and a family that waits two years for a slot
               they didn&apos;t realize they needed to ask for.
+            </p>
+            <LibraryOfferCta
+              slug="medi-cal-and-memory-care"
+              eyebrow="Free · Contract Decoder"
+              headline="Before you sign an ALW facility's admission agreement, decode it."
+              sub="We map every fee escalation, discharge trigger, and arbitration clause — so you know what you're committing to before the pen touches paper."
+              ctaLabel="Decode the contract →"
+              kind="route"
+              href="/tools/contract-review?ref=library_medi-cal-and-memory-care"
+            />
+
+            <p>
+              <strong className="font-medium text-ink">How a family gets in.</strong> A person must first qualify for
+              full-scope Medi-Cal — the financial side. They must then meet the level-of-care criteria for nursing facility
+              placement, which sounds counterintuitive for memory care but is the federal hoop the waiver structure requires.
+              They are then placed on the ALW waitlist managed by DHCS. Wait times vary by county and have historically ranged
+              from a few months to over two years. Once a slot opens, the resident chooses among participating facilities in
+              their county.
+            </p>
+            <p>
+              <strong className="font-medium text-ink">What ALW pays.</strong> The waiver pays the facility a daily services
+              rate set by the state, sorted into tiers based on the resident&apos;s care needs. This covers personal care,
+              supervision, medication assistance, and the dementia-specific programming components of memory care. It does{" "}
+              <strong className="font-medium text-ink">not</strong> cover room and board. Room and board is paid by the
+              resident from their SSI/SSP benefit, which is capped at a state-set figure — $1,444 per month in 2026 (per PIN 25-19-CCLD,
+              effective January 1, 2026), adjusted annually.
+            </p>
+            <p>
+              <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
+              resident on ALW in a participating memory care facility typically pays the SSI room-and-board portion plus a
+              small share-of-cost contribution if their income exceeds the threshold. The total out-of-pocket figure is
+              usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
+              private pay. The state pays the difference directly to the facility.
+            </p>
+            <p>
+              <strong className="font-medium text-ink">Why not every facility participates.</strong> ALW is voluntary for
+              facilities. The state&apos;s services rate is below most facilities&apos; published private-pay rates, so
+              participation is a margin decision. Facilities that participate often cap their ALW resident count at a specific
+              number of beds. The practical implication: even in an ALW-participating county, the universe of facilities that
+              will accept an ALW resident is meaningfully smaller than the full RCFE roster.
             </p>
             <p>
               <strong className="font-medium text-ink">Where it operates.</strong> ALW is available in approximately
@@ -326,47 +372,24 @@ export default async function MediCalMemoryCarePage() {
                 </Link>
               </div>
             </div>
+          </Prose>
 
-            <LibraryOfferCta
-              slug="medi-cal-and-memory-care"
-              eyebrow="Free · Contract Decoder"
-              headline="Before you sign an ALW facility's admission agreement, decode it."
-              sub="We map every fee escalation, discharge trigger, and arbitration clause — so you know what you're committing to before the pen touches paper."
-              ctaLabel="Decode the contract →"
-              kind="route"
-              href="/tools/contract-review?ref=library_medi-cal-and-memory-care"
-            />
-
+          <H2 id="medi-cal-san-francisco">Medi-Cal memory care in San Francisco</H2>
+          <Prose>
             <p>
-              <strong className="font-medium text-ink">How a family gets in.</strong> A person must first qualify for
-              full-scope Medi-Cal — the financial side. They must then meet the level-of-care criteria for nursing facility
-              placement, which sounds counterintuitive for memory care but is the federal hoop the waiver structure requires.
-              They are then placed on the ALW waitlist managed by DHCS. Wait times vary by county and have historically ranged
-              from a few months to over two years. Once a slot opens, the resident chooses among participating facilities in
-              their county.
+              San Francisco is a DHCS Assisted Living Waiver participating county. ALW pays the services
+              portion only; residents pay room and board. Confirm on the{" "}
+              <a
+                href="https://www.dhcs.ca.gov/services/ltc/Pages/AssistedLivingWaiver.aspx"
+                className="text-teal underline underline-offset-4"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                DHCS ALW page
+              </a>
+              .
             </p>
-            <p>
-              <strong className="font-medium text-ink">What ALW pays.</strong> The waiver pays the facility a daily services
-              rate set by the state, sorted into tiers based on the resident&apos;s care needs. This covers personal care,
-              supervision, medication assistance, and the dementia-specific programming components of memory care. It does{" "}
-              <strong className="font-medium text-ink">not</strong> cover room and board. Room and board is paid by the
-              resident from their SSI/SSP benefit, which is capped at a state-set figure — $1,444 per month in 2026 (per PIN 25-19-CCLD,
-              effective January 1, 2026), adjusted annually.
-            </p>
-            <p>
-              <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
-              resident on ALW in a participating memory care facility typically pays the SSI room-and-board portion plus a
-              small share-of-cost contribution if their income exceeds the threshold. The total out-of-pocket figure is
-              usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
-              private pay. The state pays the difference directly to the facility.
-            </p>
-            <p>
-              <strong className="font-medium text-ink">Why not every facility participates.</strong> ALW is voluntary for
-              facilities. The state&apos;s services rate is below most facilities&apos; published private-pay rates, so
-              participation is a margin decision. Facilities that participate often cap their ALW resident count at a specific
-              number of beds. The practical implication: even in an ALW-participating county, the universe of facilities that
-              will accept an ALW resident is meaningfully smaller than the full RCFE roster.
-            </p>
+            {sfListSentence ? <p>{sfListSentence}</p> : null}
           </Prose>
 
           <H2 id="waiver-homes">California homes on the Assisted Living Waiver list</H2>

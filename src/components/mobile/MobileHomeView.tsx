@@ -68,7 +68,7 @@ export function MobileHomeView({
         </div>
         <h1>
           Memory care in California,{" "}
-          <span className="ul">verified by real state inspections.</span>
+          <span className="ul">built from state inspection records.</span>
         </h1>
         <p className="deck">
           No sales calls. Every claim sourced and dated to a public state record.

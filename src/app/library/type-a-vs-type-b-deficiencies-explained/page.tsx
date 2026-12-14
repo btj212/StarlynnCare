@@ -19,9 +19,9 @@ import { GuideAnswer } from "@/components/editorial/GuideAnswer";
 
 const PAGE_PATH = "/library/type-a-vs-type-b-deficiencies-explained";
 const canonicalUrl = canonicalFor(PAGE_PATH);
-const TITLE = "Type A vs Type B Citations: Which Is Worse?";
+const TITLE = "Type A vs Type B Deficiency: What Each Means in a Report";
 const DESC =
-  "Type A is an immediate risk to residents (48-hour plan). Type B is every other CDSS RCFE violation. How to read both on a California memory care inspection record.";
+  "A Type A deficiency is cited when inspectors determine that the violation \"presents an immediate risk to the health, safety, or personal rights of the clients in care.\" A Type B deficiency covers every other violation that does not meet the immediate-risk threshold. These are California licensing terms.";
 const DATE_PUBLISHED = "2026-05-02";
 const DATE_UPDATED = "2026-11-26";
 const DIRECT_ANSWER =

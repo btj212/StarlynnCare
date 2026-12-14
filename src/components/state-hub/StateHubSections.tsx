@@ -37,7 +37,7 @@ export function StateHubSections({ data, config }: Props) {
               className="px-1"
               style={{ backgroundImage: "linear-gradient(transparent 70%, var(--color-gold-soft) 70%)" }}
             >
-              verified by real state inspections.
+              built from state inspection records.
             </span>
           </>
         }

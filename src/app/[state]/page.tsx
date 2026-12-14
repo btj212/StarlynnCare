@@ -120,7 +120,7 @@ export default async function StatePage({ params }: PageProps) {
       buildWebPageWithReviewer({
         name: buildStateHubTitle(state.name, REGULATOR_ABBR[state.code] ?? "state", state.code),
         url: canonicalFor(`/${state.slug}`),
-        description: `Inspection-backed ${careSettingCopy(state.code).hubNoun} across ${state.name} — verified by real state inspection records.`,
+        description: `Inspection-backed ${careSettingCopy(state.code).hubNoun} across ${state.name}, built from state inspection records.`,
         datePublished: data.stats.firstPublishedAt,
         dateModified: data.stats.lastRefreshed,
       }),
