@@ -36,7 +36,7 @@ import { azDirectedCareLicense } from "../src/lib/facility/azDirectedCare.ts";
 import { facilityPageNoun } from "../src/lib/facility/pageCopy.ts";
 import { memoryCareBasis } from "../src/lib/facility/memoryCareBasis.ts";
 import type { CityHubGlance } from "../src/lib/city-hub/stats.ts";
-import { findingsCopy } from "../src/lib/city-hub/findings.ts";
+import { coloradoFindingsText, findingsCopy } from "../src/lib/city-hub/findings.ts";
 import { hasReliable12MonthWindow } from "../src/lib/city-hub/findings.ts";
 import { listLicenseLabel, listSectionDeck } from "../src/lib/city-hub/licenseLabel.ts";
 import { isSeriousCityFinding } from "../src/lib/city-hub/stats.ts";
@@ -1437,7 +1437,8 @@ assert.equal(
 );
 assert.equal(facilityPageNoun({ stateCode: "WA", basisRecorded: false }), "licensed home");
 assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: false }), "licensed home");
-assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: true }), "licensed memory care home");
+// PA is not in MEMORY_CARE_LICENSE_NOUN (MN, OR, TX only). A recorded basis stays "licensed home".
+assert.equal(facilityPageNoun({ stateCode: "PA", basisRecorded: true }), "licensed home");
 assert.equal(facilityPageNoun({ stateCode: "TX", basisRecorded: true }), "licensed memory care home");
 
 assert.match(
@@ -1609,5 +1610,377 @@ assert.equal(
   ),
   true,
 );
+
+function sentencePairs(text: string, countPhrase: string, claim: string): boolean {
+  return text.split(/(?<=\.)\s+/).some((sentence) => sentence.includes(countPhrase) && sentence.includes(claim));
+}
+
+const citationAnswer = (region: Region, inputs: Parameters<typeof buildCityFaqs>[1]) =>
+  buildCityFaqs(region, inputs).find((pair) => pair.q.startsWith("How many"))?.a ?? "";
+
+// Colorado: the any-citation count must not be described as higher-severity.
+const denverSerious = coloradoFindingsText({
+  listedCount: 6,
+  cityName: "Denver",
+  homesWithSeriousFinding: 2,
+  unclassifiedCitations: 3,
+});
+assert.match(denverSerious, /2 \(33%\)/);
+assert.match(denverSerious, /floor/);
+assert.doesNotMatch(denverSerious, /higher-severity/);
+assert.doesNotMatch(denverSerious, /5 \(83%\)/);
+const denverCite = citationAnswer(denver, {
+  totalCount: 6,
+  facilitiesWithDeficiency: 5,
+  facilitiesWithSeriousFinding: 2,
+  unclassifiedCitations: 3,
+});
+assert.match(denverCite, /5 \(83%\) have at least one citation on file/);
+assert.match(denverCite, /2 \(33%\)/);
+assert.equal(sentencePairs(denverCite, "5 (83%)", "higher-severity"), false);
+assert.equal(sentencePairs(denverCite, "5 (83%)", "Level C, D, or E"), false);
+assert.equal(sentencePairs(denverSerious, "5 (83%)", "higher-severity"), false);
+assert.equal(sentencePairs(denverSerious, "5 (83%)", "Level C, D, or E"), false);
+
+const floorOnly = coloradoFindingsText({
+  listedCount: 6,
+  cityName: "Denver",
+  homesWithSeriousFinding: 0,
+  unclassifiedCitations: 3,
+});
+assert.doesNotMatch(floorOnly, /0 \(0%\)/);
+assert.doesNotMatch(floorOnly, /0 serious/);
+assert.match(floorOnly, /3 citations in these records carry no severity level, so this count is a floor/);
+const floorFaq = citationAnswer(denver, {
+  totalCount: 6,
+  facilitiesWithDeficiency: 4,
+  facilitiesWithSeriousFinding: 0,
+  unclassifiedCitations: 3,
+});
+assert.doesNotMatch(floorFaq, /0 \(0%\)/);
+assert.doesNotMatch(floorFaq, /0 serious/);
+assert.match(floorFaq, /3 citations carry no severity level in the records we hold, so the severity count is a floor/);
+assert.doesNotMatch(floorFaq, /Level C, D, or E/);
+
+const noSeverity = coloradoFindingsText({
+  listedCount: 6,
+  cityName: "Denver",
+  homesWithSeriousFinding: 0,
+  unclassifiedCitations: 0,
+});
+assert.doesNotMatch(noSeverity, /0 \(0%\)/);
+assert.doesNotMatch(noSeverity, /Level C, D, or E/);
+assert.doesNotMatch(noSeverity, /severity 3/);
+assert.doesNotMatch(noSeverity, /floor/);
+assert.match(noSeverity, /Of the 6 licensed homes indexed in Denver\. Assisted living findings/);
+const noSeverityFaq = citationAnswer(denver, {
+  totalCount: 6,
+  facilitiesWithDeficiency: 3,
+  facilitiesWithSeriousFinding: 0,
+  unclassifiedCitations: 0,
+});
+assert.match(noSeverityFaq, /3 \(50%\) have at least one citation on file/);
+assert.doesNotMatch(noSeverityFaq, /Level C, D, or E/);
+assert.doesNotMatch(noSeverityFaq, /severity 3/);
+assert.doesNotMatch(noSeverityFaq, /0 \(0%\)/);
+assert.doesNotMatch(noSeverityFaq, /floor/);
+
+const aurora = city("CO", "aurora", "Aurora", "colorado", "Colorado");
+const singularFindings = coloradoFindingsText({
+  listedCount: 26,
+  cityName: "Aurora",
+  homesWithSeriousFinding: 1,
+  unclassifiedCitations: 1,
+});
+assert.match(
+  singularFindings,
+  /Of the 26 licensed homes indexed in Aurora, 1 \(4%\) has at least one finding classified at CDPHE Level C, D, or E or CMS severity 3 or higher\./,
+);
+assert.match(singularFindings, /1 citation in these records carries no severity level, so this count is a floor\./);
+assert.doesNotMatch(singularFindings, /1 \(4%\) have /);
+assert.doesNotMatch(singularFindings, /1 citations/);
+assert.match(
+  coloradoFindingsText({
+    listedCount: 1,
+    cityName: "Aurora",
+    homesWithSeriousFinding: 1,
+    unclassifiedCitations: 0,
+  }),
+  /Of the 1 licensed home indexed in Aurora, 1 \(100%\) has at least one finding/,
+);
+const singularFaq = citationAnswer(aurora, {
+  totalCount: 26,
+  facilitiesWithDeficiency: 10,
+  facilitiesWithSeriousFinding: 1,
+  unclassifiedCitations: 1,
+});
+assert.match(singularFaq, /Of the 26 licensed homes listed in Aurora/);
+assert.match(
+  singularFaq,
+  /1 \(4%\) has a citation classified CDPHE Level C, D, or E, or a CMS deficiency at severity 3 or higher\./,
+);
+assert.match(singularFaq, /1 citation carries no severity level in the records we hold, so the severity count is a floor\./);
+
+const omittedSeverity = citationAnswer(aurora, { totalCount: 26, facilitiesWithDeficiency: 26 });
+assert.match(omittedSeverity, /26 \(100%\) have at least one citation on file/);
+assert.doesNotMatch(omittedSeverity, /Level C, D, or E/);
+assert.doesNotMatch(omittedSeverity, /higher-severity/);
+assert.doesNotMatch(omittedSeverity, /severity 3/);
+assert.doesNotMatch(omittedSeverity, /floor/);
+
+assert.equal(
+  findingsCopy("CO").anyFindingLabel,
+  "Facilities with at least one citation in the indexed inspection record",
+);
+assert.equal(findingsCopy("CO").findingPhrase, "higher-severity finding");
+
+// Captured from buildCityFaqs on main (deba2f9) before the Colorado severity split.
+// Old inputs only. Output for these states must stay byte-identical.
+const priorCityFaqOutput: Record<string, { q: string; a: string }[]> = {
+  "CA": [
+    {
+      "q": "How much does memory care cost in Oakland?",
+      "a": "Memory care in Oakland typically runs $5,000\u2013$9,000/month, depending on level of care, room type, and licensing tier. The full bill almost always exceeds the advertised base rate. Most California facilities use \"level of care\" point systems adding $500\u2013$2,500/month for residents needing more support with bathing, medication, or mobility. For statewide ranges and financing context, see <a href=\"https://www.starlynncare.com/california/cost-guide\" class=\"text-teal underline underline-offset-4\">What memory care costs in California</a>."
+    },
+    {
+      "q": "What makes a facility \"memory care\" in California?",
+      "a": "California has no separate memory care license. This page lists every publishable licensed home. A newly published California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on a home's record when CDSS has a dementia-care disclosure for that home. License type appears on every StarlynnCare profile."
+    },
+    {
+      "q": "What's the difference between an RCFE and a nursing home?",
+      "a": "RCFEs provide non-medical care: room, board, supervision, ADL help, medication assistance. Nursing homes (SNFs) provide medical care: licensed nurses on staff 24/7, medication administration (not just assistance), wound care, rehab. If your family member needs ongoing skilled nursing \u2014 feeding tubes, IV medications, complex wound care \u2014 an RCFE memory unit may not fit."
+    },
+    {
+      "q": "How many Oakland facilities have a citation on file?",
+      "a": "Of the 26 licensed homes listed in Oakland, 4 (15%) carry a documented citation from CDSS in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Oakland?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the CDSS inspection record: Type-A and Type-B class, repeat citations, and inspection dates. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Oakland?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/california/37-questions-to-ask-on-a-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Oakland?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. California reports come from the CDSS Community Care Licensing portal. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/california\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Oakland rated?",
+      "a": "StarlynnCare uses CDSS inspection data. Each profile surfaces Type-A vs. Type-B class, citation frequency relative to peers, repeat-finding rate, and inspection recency. Facilities with too few inspections receive a \"limited history\" label. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does Medi-Cal cover memory care in Oakland?",
+      "a": "Traditional Medi-Cal does not cover room and board in an RCFE memory care setting. The Assisted Living Waiver (ALW) can cover services in participating RCFEs for income-qualified residents, but waitlists are long and the program runs in a limited set of counties \u2014 whether Oakland is in an ALW service area depends on county (see <a href=\"https://www.dhcs.ca.gov/individuals/Pages/ALW.aspx\" class=\"text-teal underline underline-offset-4\">CDSS ALW portal</a>). Medi-Cal does cover skilled nursing care in a Medi-Cal-certified SNF, including SNF dementia units, for residents meeting medical eligibility. Each facility profile documents payment acceptance when known."
+    }
+  ],
+  "OR": [
+    {
+      "q": "How much does memory care cost in Portland?",
+      "a": "A regional benchmark for memory care in Portland is $4,500\u2013$8,500/month for an Oregon-licensed ALF or RCF with a Memory Care Endorsement. That is not a Portland median \u2014 ask each home for its current rate."
+    },
+    {
+      "q": "What makes a facility \"memory care\" in Oregon?",
+      "a": "Oregon has a specific Memory Care Endorsement issued by the Department of Human Services (DHS), Long-Term Care Licensing. Facilities here are licensed as Assisted Living Facilities (ALFs) or Residential Care Facilities (RCFs) under ORS ch. 443. To carry the endorsement, a facility must meet additional staff training standards, have secured environments where clinically appropriate, and provide individualized dementia programming. Endorsement status appears on every StarlynnCare profile and is sourced from the DHS public licensing portal."
+    },
+    {
+      "q": "What's the difference between an ALF and a nursing home in Oregon?",
+      "a": "Oregon ALFs and RCFs provide non-medical residential care \u2014 room, board, ADL assistance, medication management. Nursing facilities (NFs) provide skilled nursing care with licensed nurses on staff 24/7 for residents needing medical-level support. If your family member requires IV medications, wound care, or complex medical management, a nursing facility may be more appropriate than a memory-care ALF."
+    },
+    {
+      "q": "How many Portland facilities have a citation on file?",
+      "a": "Of the 17 licensed homes listed in Portland, 4 (24%) carry a documented licensing violation or abuse investigation in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Portland?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 licensing violation or abuse investigation \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Portland?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/library/37-questions-to-ask-on-a-memory-care-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Portland?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Oregon reports come from DHS Long-Term Care Licensing (ltclicensing.oregon.gov). On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/oregon\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Portland rated?",
+      "a": "StarlynnCare uses state inspection data. Each profile shows licensing violation or abuse investigation with dates, not a star rating. Facilities with too few inspections receive a \"limited history\" label rather than a misleading composite score. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does Oregon Medicaid cover memory care in Portland?",
+      "a": "Oregon Health Plan (Medicaid) can cover care in a DHS-contracted ALF or RCF through the Medicaid Long-Term Care program, but not all facilities hold Medicaid contracts. Eligibility, available beds, and waitlists vary. Each StarlynnCare profile notes Medicaid acceptance status where documented in the DHS roster. Contact Oregon DHS at 1-800-282-8096 for current contract and availability information in Portland."
+    }
+  ],
+  "WA": [
+    {
+      "q": "How much does memory care cost in Seattle?",
+      "a": "Memory care in Seattle typically runs $5,500\u2013$9,500/month for an ALF with a Washington DSHS Specialized Dementia Care contract. Full monthly costs often exceed the advertised base rate by $500\u2013$2,000 depending on care level."
+    },
+    {
+      "q": "What makes a facility \"memory care\" in Washington?",
+      "a": "Washington DSHS licenses assisted living facilities and adult family homes. A <strong>Specialized Dementia Care contract</strong> is a separate DSHS contract \u2014 not the default license \u2014 requiring dementia-specific staff training and enhanced supervision. Only homes with that contract (or a Memory Care Certified designation when DSHS publishes it) are labeled memory care on StarlynnCare. Most listed Washington homes do not hold the contract."
+    },
+    {
+      "q": "What's the difference between an ALF and a nursing home in Washington?",
+      "a": "Washington ALFs provide residential care \u2014 room, board, personal assistance, and medication management \u2014 in a community setting. Nursing homes (Skilled Nursing Facilities) provide licensed medical nursing care 24/7 for residents needing IV therapy, wound care, or complex medication management. Dementia care ALFs are appropriate for residents who need memory-specific programming but not continuous skilled nursing."
+    },
+    {
+      "q": "How many Seattle facilities have a citation on file?",
+      "a": "Of the 12 licensed homes listed in Seattle, 3 (25%) carry a documented inspection or investigation finding in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Seattle?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 inspection or investigation finding \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Seattle?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/library/37-questions-to-ask-on-a-memory-care-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Seattle?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Each profile names the regulator that wrote the finding. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/washington\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Seattle rated?",
+      "a": "StarlynnCare uses state inspection data. Each profile shows inspection or investigation finding with dates, not a star rating. Facilities with too few inspections receive a \"limited history\" label rather than a misleading composite score. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does Apple Health (Medicaid) cover memory care in Seattle?",
+      "a": "Washington Apple Health (Medicaid) can cover care in contracted ALFs through the Community Options Program Entry System (COPES) and other waiver programs, but not all facilities hold Medicaid contracts and waitlists exist. Eligibility depends on functional and financial criteria. Each StarlynnCare profile notes contract status where documented. Contact DSHS at 1-800-422-3263 for current contract and availability information in Seattle."
+    }
+  ],
+  "AZ": [
+    {
+      "q": "How much does memory care cost in Phoenix?",
+      "a": "Listed prices for licensed homes in Phoenix typically run $4,500\u2013$9,000/month a month where a price is published. Ask each home for its current rate."
+    },
+    {
+      "q": "What is Directed Care in Arizona?",
+      "a": "Arizona licenses assisted living as homes (ALH, up to 10 residents) or centers (ALC, 11 or more) at one of three care levels. Licensed for Directed Care means Arizona authorizes the home to provide memory care services under <strong>A.A.C. R9-10-816</strong> \u2014 policies, wandering safeguards, a medical-practitioner evaluation, and eight hours of staff training. HB2764 (Laws 2024, Ch. 100) told ADHS to write those standards for Directed Care homes; it did not create a separate Memory Care subclass. Authorization is not a claim that a given home runs a dedicated secured unit. See <a href=\"https://www.starlynncare.com/arizona/memory-care-licensing\" class=\"text-teal underline underline-offset-4\">Arizona memory care licensing</a>."
+    },
+    {
+      "q": "What's the difference between Directed Care and a nursing home in Arizona?",
+      "a": "Directed Care ALHs and ALCs provide residential personal care and supervision for people who need help with daily decisions, including many with dementia. Nursing homes are CMS-certified and provide 24-hour licensed nursing. If your family member needs IV medications, complex wound care, or continuous medical monitoring, a nursing facility may be more appropriate."
+    },
+    {
+      "q": "How many Phoenix facilities have a citation on file?",
+      "a": "Of the 10 licensed homes listed in Phoenix, 2 (20%) carry a documented A.A.C. R9-10 deficiency finding in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Phoenix?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 A.A.C. R9-10 deficiency finding \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Phoenix?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/library/37-questions-to-ask-on-a-memory-care-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Phoenix?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Each profile names the regulator that wrote the finding. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/arizona\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Phoenix rated?",
+      "a": "StarlynnCare uses state inspection data. Each profile shows A.A.C. R9-10 deficiency finding with dates, not a star rating. Facilities with too few inspections receive a \"limited history\" label rather than a misleading composite score. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does ALTCS cover Directed Care in Phoenix?",
+      "a": "Arizona Long Term Care System (ALTCS) can fund residential care in a Directed Care ALH or ALC for eligible residents through contracted managed care organizations. Not every Phoenix home accepts ALTCS. Ask the home about contract status, and contact AHCCCS for eligibility."
+    }
+  ],
+  "IL": [
+    {
+      "q": "How much does memory care cost in Chicago?",
+      "a": "Assisted living in Chicago typically runs $4,500\u2013$8,500/month for an IDPH-licensed Assisted Living Establishment. Rates vary by room type and care level. A home with a dementia-care label on its record is priced for that label."
+    },
+    {
+      "q": "What makes a facility \"memory care\" in Illinois?",
+      "a": "Illinois regulates Assisted Living Establishments (ALEs) under IDPH 77 Ill. Adm. Code Part 295. Listings cover ALE licenses only. StarlynnCare lists every licensed home we hold records for. Memory care is a label on a home's record, from the home's name or a portal-confirmed dementia special-care unit. License type and violation history appear on every StarlynnCare profile."
+    },
+    {
+      "q": "What's the difference between an ALE and a nursing home in Illinois?",
+      "a": "Illinois ALEs and SHEs provide residential personal care in a community setting. Skilled nursing facilities are regulated by IDPH and CMS under a separate framework, with 24-hour licensed nursing for residents needing medical-level care. If your family member requires complex wound care, IV therapy, or continuous medical monitoring, a nursing facility may be more appropriate."
+    },
+    {
+      "q": "How many Chicago facilities have a citation on file?",
+      "a": "Of the 40 licensed homes listed in Chicago, 1 (3%) carry a documented Type 1, 2, or 3 violation in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Chicago?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 Type 1, 2, or 3 violation \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Chicago?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/library/37-questions-to-ask-on-a-memory-care-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Chicago?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Each profile names the regulator that wrote the finding. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/illinois\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Chicago rated?",
+      "a": "StarlynnCare uses state inspection data. Each profile shows Type 1, 2, or 3 violation with dates, not a star rating. Facilities with too few inspections receive a \"limited history\" label rather than a misleading composite score. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does Illinois Medicaid cover memory care in Chicago?",
+      "a": "Illinois Medicaid can cover certain supportive services in participating assisted living settings through waiver programs, but room and board in an ALE are typically the family's responsibility. Not all facilities accept Medicaid-funded residents. Each StarlynnCare profile notes payment acceptance where documented. Contact the Illinois Department of Healthcare and Family Services or your county AAA for current options in Chicago."
+    }
+  ],
+  "TX": [
+    {
+      "q": "How much does memory care cost in Austin?",
+      "a": "Memory care in Austin typically runs $4,500\u2013$7,500/month for a Texas Type B ALF with HHSC Alzheimer's certification, depending on room type and care level. Full monthly bills nearly always exceed the advertised base rate."
+    },
+    {
+      "q": "What makes a facility \"memory care\" in Texas?",
+      "a": "Texas licenses memory care communities as Assisted Living Facilities (ALFs) under Texas Health & Safety Code ch. 247, regulated by HHSC Long-Term Care Regulation (LTCR). Most Texas memory care lives in <strong>Type B ALFs</strong> (for residents who cannot evacuate without assistance) carrying the optional <strong>Alzheimer's Disease and Related Disorders certification</strong> \u2014 a separate HHSC designation requiring dementia-specific staff training, secured environments where clinically indicated, and individualized programming. Type C is reserved for adult foster homes (\u22644 residents). License type and Alzheimer's certification status appear on every StarlynnCare profile and are sourced from the HHSC public licensing portal."
+    },
+    {
+      "q": "What's the difference between an ALF and a nursing facility in Texas?",
+      "a": "Texas ALFs provide non-medical residential care \u2014 room, board, ADL assistance, medication administration by trained staff. Nursing facilities (NFs, also called nursing homes or skilled nursing facilities) provide licensed nursing care 24/7 for residents needing IV therapy, complex wound care, or continuous medical management. If your family member needs ongoing skilled medical care, a Texas NF or SNF may be more appropriate than a memory-care ALF."
+    },
+    {
+      "q": "How many Austin facilities have a citation on file?",
+      "a": "Of the 15 licensed homes listed in Austin, 6 (40%) carry a documented HHSC inspection or complaint finding in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+    },
+    {
+      "q": "How does StarlynnCare compare memory care facilities in Austin?",
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 HHSC inspection or complaint finding \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+    },
+    {
+      "q": "What should I look for on a memory care tour in Austin?",
+      "a": "What predicts safety usually isn't what admissions directors highlight. From clinician and family interviews, the most under-asked items: staff-to-resident ratio at night and on weekends, skin-check and wound-prevention protocol, medication management and error reporting, shower frequency, and how the facility handles behavioral escalation. We publish a free <a href=\"https://www.starlynncare.com/library/37-questions-to-ask-on-a-memory-care-tour\" class=\"text-teal underline underline-offset-4\">37-question tour checklist</a> you can print."
+    },
+    {
+      "q": "Where can I find inspection reports for memory care facilities in Austin?",
+      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Texas reports come from HHSC Long-Term Care Regulation. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/texas\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+    },
+    {
+      "q": "How are memory care facilities in Austin rated?",
+      "a": "StarlynnCare uses state inspection data. Each profile shows HHSC inspection or complaint finding with dates, not a star rating. Facilities with too few inspections receive a \"limited history\" label rather than a misleading composite score. The list shows licensed homes with their state inspection records."
+    },
+    {
+      "q": "Does Texas Medicaid cover memory care in Austin?",
+      "a": "Traditional Texas Medicaid does not pay ALF room and board. The <strong>STAR+PLUS</strong> waiver program \u2014 Texas Medicaid managed care for elderly and disabled adults \u2014 can cover certain personal care and HCBS services in a participating ALF, but room-and-board costs remain the family's responsibility and waitlists exist. Eligibility depends on functional and financial criteria. Each StarlynnCare profile notes Medicaid acceptance where documented in HHSC data. Contact 211 Texas (dial 2-1-1) or the Texas HHSC Aging and Disability Resource Center for current options in Austin."
+    }
+  ]
+};
+
+const priorSamples: Array<[string, Region, number, number]> = [
+  ["CA", city("CA", "oakland", "Oakland", "california", "California"), 26, 4],
+  ["OR", city("OR", "portland", "Portland", "oregon", "Oregon"), 17, 4],
+  ["WA", city("WA", "seattle", "Seattle", "washington", "Washington"), 12, 3],
+  ["AZ", city("AZ", "phoenix", "Phoenix", "arizona", "Arizona"), 10, 2],
+  ["IL", city("IL", "chicago", "Chicago", "illinois", "Illinois"), 40, 1],
+  ["TX", city("TX", "austin", "Austin", "texas", "Texas"), 15, 6],
+];
+for (const [code, region, totalCount, facilitiesWithDeficiency] of priorSamples) {
+  assert.deepEqual(
+    buildCityFaqs(region, { totalCount, facilitiesWithDeficiency }),
+    priorCityFaqOutput[code],
+    code,
+  );
+}
 
 console.log("city hub accuracy checks passed");

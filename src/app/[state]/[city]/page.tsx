@@ -61,7 +61,7 @@ import { CityDirectAnswer } from "@/components/city-hub/CityDirectAnswer";
 import { CityRelatedGuides } from "@/components/city-hub/CityRelatedGuides";
 import { CityLocalHelp } from "@/components/city-hub/CityLocalHelp";
 import { CityAreasServed } from "@/components/city-hub/CityAreasServed";
-import { findingsCopy } from "@/lib/city-hub/findings";
+import { coloradoFindingsChunks, findingsCopy } from "@/lib/city-hub/findings";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { areasServedFor, displayCountyCrumb, nearbyHubsFor } from "@/lib/city-hub/areas";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
@@ -230,6 +230,7 @@ export default async function RegionPage({ params }: PageProps) {
     severity: number | null;
     code: string | null;
   }> = [];
+  const unclassifiedCitByFac = new Map<string, number>();
 
   if (source.status === "unconfigured") {
     fetchError = "Supabase is not configured.";
@@ -268,6 +269,9 @@ export default async function RegionPage({ params }: PageProps) {
           const isSerious = isSeriousCityFinding(d, region.state.code);
           if (isSerious) {
             seriousCitByFac.set(fid, (seriousCitByFac.get(fid) ?? 0) + 1);
+          }
+          if (d.class === null && d.severity === null) {
+            unclassifiedCitByFac.set(fid, (unclassifiedCitByFac.get(fid) ?? 0) + 1);
           }
         }
 
@@ -710,12 +714,18 @@ export default async function RegionPage({ params }: PageProps) {
     ...f,
     city: f.city ?? displayCityName(f.city, f.city_slug),
   }));
-  // Any deficiency (Type A or Type B) — matches the "§ Findings" label.
-  // serious_citations is retained on each facility for card-level red/amber badging.
-  const facilitiesWithSeriousDef = listedHomes.filter((f) => f.total_citations > 0).length;
+  // Any countable citation. Texas and the other states describe this count.
+  // Colorado's severity sentence uses homesWithSeriousFinding instead.
+  // serious_citations survives quoteHomesOnPage (it keeps the facility object).
+  const homesWithAnyCitation = listedHomes.filter((f) => f.total_citations > 0).length;
+  const homesWithSeriousFinding = listedHomes.filter((f) => f.serious_citations > 0).length;
+  const unclassifiedCitations = listedHomes.reduce(
+    (sum, home) => sum + (unclassifiedCitByFac.get(home.id) ?? 0),
+    0,
+  );
   const cityCost = cityCostEarly;
   const severePct =
-    listedCount > 0 ? Math.round((facilitiesWithSeriousDef / listedCount) * 100) : 0;
+    listedCount > 0 ? Math.round((homesWithAnyCitation / listedCount) * 100) : 0;
 
   // Real ingest-derived "as of" date — the latest `facilities.updated_at` for this region's
   // publishable rows. Falls back to null if Supabase is unreachable so the footnote omits
@@ -767,8 +777,10 @@ export default async function RegionPage({ params }: PageProps) {
         ...cityFaqExtras({ region, glance }),
         ...buildCityFaqs(region, {
           totalCount: listedCount,
-          facilitiesWithDeficiency: facilitiesWithSeriousDef,
+          facilitiesWithDeficiency: homesWithAnyCitation,
           memoryCareCount,
+          facilitiesWithSeriousFinding: homesWithSeriousFinding,
+          unclassifiedCitations,
         }),
       ];
 
@@ -838,7 +850,7 @@ export default async function RegionPage({ params }: PageProps) {
             src: "HHSC ALF directory",
           },
           {
-            n: String(facilitiesWithSeriousDef),
+            n: String(homesWithAnyCitation),
             label:
               "Facilities with at least one cited deficiency in the indexed LTCR inspection record on file",
             src: "HHSC LTCR",
@@ -896,7 +908,7 @@ export default async function RegionPage({ params }: PageProps) {
           ...(HAS_DEFICIENCY_TABLE.has(region.state.code)
             ? [
                 {
-                  n: String(facilitiesWithSeriousDef),
+                  n: String(homesWithAnyCitation),
                   label: findingsVocab.anyFindingLabel,
                   src: stateDataSrc,
                   delta: listedCount > 0 ? `${severePct}% of listed facilities` : undefined,
@@ -1078,10 +1090,10 @@ export default async function RegionPage({ params }: PageProps) {
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
                           {listedNoun} indexed in {region.name}
-                          {facilitiesWithSeriousDef > 0 ? (
+                          {homesWithAnyCitation > 0 ? (
                             <>
                               ,{" "}
-                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
+                              <strong className="font-normal text-rust">{homesWithAnyCitation}</strong>{" "}
                               ({severePct}%) have at least one cited deficiency in the inspection data on
                               file
                             </>
@@ -1092,28 +1104,30 @@ export default async function RegionPage({ params }: PageProps) {
                         </>
                       ) : region.state.code === "CO" ? (
                         <>
-                          Of the{" "}
-                          <strong className="font-normal text-rust">{listedCount}</strong>{" "}
-                          {listedNoun} indexed in {region.name}
-                          {facilitiesWithSeriousDef > 0 ? (
-                            <>
-                              ,{" "}
-                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
-                              ({severePct}%) have at least one higher-severity finding on file
-                            </>
-                          ) : null}
-                          . Assisted living findings use CDPHE Levels A–E. Nursing-home findings use CMS letters.
-                          Those scales stay separate.
+                          {coloradoFindingsChunks({
+                            listedCount,
+                            cityName: region.name,
+                            homesWithSeriousFinding,
+                            unclassifiedCitations,
+                          }).map((chunk, index) =>
+                            chunk.emphasis ? (
+                              <strong key={index} className="font-normal text-rust">
+                                {chunk.text}
+                              </strong>
+                            ) : (
+                              <span key={index}>{chunk.text}</span>
+                            ),
+                          )}
                         </>
                       ) : (
                         <>
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
                           {listedNoun} indexed in {region.name}
-                          {facilitiesWithSeriousDef > 0 ? (
+                          {homesWithAnyCitation > 0 ? (
                             <>
                               ,{" "}
-                              <strong className="font-normal text-rust">{facilitiesWithSeriousDef}</strong>{" "}
+                              <strong className="font-normal text-rust">{homesWithAnyCitation}</strong>{" "}
                               ({severePct}%) have a {findingsVocab.findingPhrase} on file
                             </>
                           ) : null}
