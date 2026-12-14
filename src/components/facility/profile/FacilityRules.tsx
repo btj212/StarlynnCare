@@ -67,9 +67,15 @@ type Props = {
   rulesCards: SerializableRuleCard[];
   /** A failed deficiency read. Hide cited dates so a missing pill is not "not cited". */
   recordsUnavailable?: boolean;
+  /** Oregon, while finding text is not loaded. Hide rule-code tags and cited dates. */
+  citationsWithheld?: boolean;
 };
 
-export function FacilityRules({ rulesCards, recordsUnavailable = false }: Props) {
+export function FacilityRules({
+  rulesCards,
+  recordsUnavailable = false,
+  citationsWithheld = false,
+}: Props) {
   const [openId, setOpenId] = useState<string | null>(rulesCards[0]?.id ?? null);
 
   if (rulesCards.length === 0) return null;
@@ -85,9 +91,11 @@ export function FacilityRules({ rulesCards, recordsUnavailable = false }: Props)
             </>
           }
           deck={
-            recordsUnavailable
-              ? "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour."
-              : "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour. Rules this facility has been cited for appear first."
+            citationsWithheld
+              ? "State requirements in plain language, and a question to ask on tour."
+              : recordsUnavailable
+                ? "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour."
+                : "State requirements with the exact regulation citation, plain-language explanation, and a question to ask on tour. Rules this facility has been cited for appear first."
           }
         />
 
@@ -116,11 +124,13 @@ export function FacilityRules({ rulesCards, recordsUnavailable = false }: Props)
                     <span className="font-[family-name:var(--font-display)] text-[22px] leading-[1.2] tracking-[-0.005em]">
                       {rule.question}
                     </span>
-                    <span className="ml-2.5 inline-block rounded bg-paper-2 px-2 py-0.5 align-[4px] font-[family-name:var(--font-mono)] text-[10.5px] tracking-[0.04em] text-ink-3">
-                      {rule.regCite}
-                    </span>
+                    {!citationsWithheld && (
+                      <span className="ml-2.5 inline-block rounded bg-paper-2 px-2 py-0.5 align-[4px] font-[family-name:var(--font-mono)] text-[10.5px] tracking-[0.04em] text-ink-3">
+                        {rule.regCite}
+                      </span>
+                    )}
                   </div>
-                  {!recordsUnavailable && rule.citedDate ? (
+                  {!citationsWithheld && !recordsUnavailable && rule.citedDate ? (
                     <span className="shrink-0 bg-gold-soft px-2.5 py-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-[#6E5520]">
                       Cited {fmtCiteDate(rule.citedDate)}
                     </span>

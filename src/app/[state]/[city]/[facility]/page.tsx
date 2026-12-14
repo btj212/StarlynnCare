@@ -518,6 +518,7 @@ export async function FacilityProfilePage(
         {/* § 04 · Rulebook accordion (hidden when state has no rules configured) */}
         <FacilityRules
           recordsUnavailable={profile.degraded}
+          citationsWithheld={profile.orCitationClaimsWithheld === true}
           rulesCards={profile.rulesCards.map(({ id, icon, question, regCite, plain, ask, citedDate }) => ({
             id,
             icon,
@@ -525,7 +526,7 @@ export async function FacilityProfilePage(
             regCite,
             plain,
             ask,
-            citedDate: profile.degraded ? null : citedDate,
+            citedDate: profile.degraded || profile.orCitationClaimsWithheld ? null : citedDate,
           } satisfies SerializableRuleCard))}
         />
 

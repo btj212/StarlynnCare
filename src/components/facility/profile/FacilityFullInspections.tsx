@@ -24,6 +24,7 @@ function ExpandedRow({
   insp,
   defs,
   cfg,
+  claimsWithheld = false,
   showPremiumAfterSummary,
   facilityId,
   facilityName,
@@ -32,6 +33,8 @@ function ExpandedRow({
   insp: InspectionRow;
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  claimsWithheld?: boolean;
   /** Embed Facility Watch Premium once, under the first inspection summary. */
   showPremiumAfterSummary?: boolean;
   facilityId?: string;
@@ -60,7 +63,7 @@ function ExpandedRow({
       )}
 
       {/* No summary yet: list what was cited, by rule and class. The words are on the full-report page. */}
-      {!hasSummary && cited.length > 0 && (
+      {!claimsWithheld && !hasSummary && cited.length > 0 && (
         <ul className="mb-3 space-y-1.5">
           {cited.map((def) => {
             const tag = cfg.formatSeverityTag(def as unknown as Deficiency);
@@ -221,6 +224,7 @@ function InspectionItem({
           insp={insp}
           defs={defs}
           cfg={cfg}
+          claimsWithheld={claimsWithheld}
           showPremiumAfterSummary={showPremiumAfterSummary}
           facilityId={facilityId}
           facilityName={facilityName}

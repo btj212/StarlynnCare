@@ -21,6 +21,7 @@ import {
   OR_COUNTS_WITHHELD_SHORT,
   isOregon,
   orHomeWithholdsCitationClaims,
+  orInspectionsMetaDescription,
 } from "@/lib/facility/orHold";
 
 /**
@@ -526,6 +527,20 @@ const MIN_DESC = 110;
  * or the records we hold. A peer sentence is the measured value against the
  * peer median, and only when both numbers are present.
  */
+/** Inspections-page description. Non-Oregon wording is the previous sentence. */
+export function buildFacilityInspectionsDescription(input: {
+  name: string;
+  city: string;
+  stateName: string;
+  agencyShort: string;
+  stateCode: string | null;
+}): string {
+  if (orHomeWithholdsCitationClaims({ state: input.stateCode })) {
+    return orInspectionsMetaDescription(input.name, input.city, input.stateName);
+  }
+  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`;
+}
+
 export function buildFacilityDescription(f: {
   name: string;
   stateName: string;
@@ -566,7 +581,8 @@ export function buildFacilityDescription(f: {
       : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
-  if (orHomeWithholdsCitationClaims({ state: f.stateCode }) && inspectionCount >= 1) {
+  const olderWindow = f.recordsHeld === "older" && inspectionCount < 1;
+  if (orHomeWithholdsCitationClaims({ state: f.stateCode }) && (inspectionCount >= 1 || olderWindow)) {
     const noun = facilityPageNoun({
       stateCode: f.stateCode ?? "",
       basisRecorded: f.nursingHome ? false : f.basisRecorded === true,

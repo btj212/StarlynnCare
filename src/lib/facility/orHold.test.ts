@@ -21,8 +21,11 @@ import {
 } from "@/components/home/homeSampleFacilityTypes";
 import { MobileFacilityGradeCard } from "@/components/mobile/MobileFacilityGradeCard";
 import { FacilityFullInspections } from "@/components/facility/profile/FacilityFullInspections";
+import { FacilityRules, type SerializableRuleCard } from "@/components/facility/profile/FacilityRules";
 import { InspectionSummary } from "@/components/facility/profile/InspectionSummary";
-import { OrViolationsList } from "@/components/facility/profile/OrViolationsList";
+import { InspectionFullText } from "@/components/facility/profile/inspectionBlocks";
+import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
+import { lastVisitFindingSuffix, severeFindingRuleCode } from "@/components/facility/profile/FacilityHero";
 import { CompareCard, TrustBadge } from "@/components/shortlist/CompareCard";
 import { ShortlistProvider, type ShortlistItem } from "@/lib/shortlist/context";
 import { cityDirectAnswer, cityGlanceStats, cityHubMetaDescription } from "@/lib/city-hub/copy";
@@ -40,7 +43,12 @@ import {
   COUNTABLE_CITATION_OR_FILTER,
   isCountableCitation,
 } from "@/lib/facility/countableCitation";
-import { inspectionHasRealNarrative, type FacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import {
+  inspectionHasRealNarrative,
+  type DeficiencyRow,
+  type FacilityProfile,
+  type InspectionRow,
+} from "@/lib/facility/loadFacilityProfile";
 import {
   citationRecordPhrase,
   listAbsenceLabel,
@@ -51,6 +59,7 @@ import { hideOrPeerMetrics, snapshotForProfile } from "@/lib/facility/snapshotPu
 import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 import {
   buildFacilityDescription,
+  buildFacilityInspectionsDescription,
   buildFacilityRecordSentence,
   buildFacilitySnippet,
   buildFacilityTitle,
@@ -59,12 +68,17 @@ import {
 import { buildStateStatItems } from "@/lib/stateHubConfigs/types";
 import { orStateConfig } from "@/lib/stateHubConfigs/or";
 import { buildFacilityFaqPairs } from "@/lib/seo/schema";
-import type { OrViolation } from "@/lib/types";
+import type { OrRegulatoryAction, OrViolation } from "@/lib/types";
+import { caProfileConfig } from "@/lib/states/CA/profileConfig";
+import { txProfileConfig } from "@/lib/states/TX/profileConfig";
+import { waProfileConfig } from "@/lib/states/WA/profileConfig";
+import { orProfileConfig } from "@/lib/states/OR/profileConfig";
 import {
   OR_BANNED_PHRASES,
   OR_COUNTABLE_CITATION_OR_FILTER,
   OR_COUNTS_WITHHELD_LONG,
   OR_COUNTS_WITHHELD_SHORT,
+  OR_INSPECTIONS_PAGE_SUMMARY,
   OR_LATER_REPORTS_NOTE,
   OR_REPORT_TEXT_NOT_LOADED,
   OR_VIOLATIONS_LOADED_LABEL,
@@ -444,6 +458,115 @@ assert.equal(description.startsWith("Cedar House in Portland"), true);
 assert.equal(otherDescription.startsWith("Willow House in Eugene"), true);
 assert.equal(recordSentence.startsWith(OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")), true);
 assert.equal(proseSnippet.includes(OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")), true);
+
+const olderOr = buildFacilityDescription({
+  name: "Cedar House",
+  city: "Portland",
+  stateName: "Oregon",
+  stateCode: "OR",
+  agency: "OR DHS",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: "March 2020",
+  recordsHeld: "older",
+  inspectionRows: 2,
+});
+assert.equal(olderOr.includes(OR_COUNTS_WITHHELD_LONG), false);
+assert.equal(olderOr.includes(OR_COUNTS_WITHHELD_SHORT), true);
+assert.equal(/\bCited\b/.test(olderOr), false);
+const olderCa = buildFacilityDescription({
+  name: "Cedar House",
+  city: "Sacramento",
+  stateName: "California",
+  stateCode: "CA",
+  agency: "CDSS",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: "March 2020",
+  recordsHeld: "older",
+  inspectionRows: 2,
+});
+const olderTx = buildFacilityDescription({
+  name: "Cedar House",
+  city: "Austin",
+  stateName: "Texas",
+  stateCode: "TX",
+  agency: "HHSC",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: "March 2020",
+  recordsHeld: "older",
+  inspectionRows: 2,
+});
+const olderWa = buildFacilityDescription({
+  name: "Cedar House",
+  city: "Seattle",
+  stateName: "Washington",
+  stateCode: "WA",
+  agency: "DSHS",
+  inspectionCount: 0,
+  citationCount: 0,
+  lastInspected: "March 2020",
+  recordsHeld: "older",
+  inspectionRows: 2,
+});
+assert.equal(
+  olderCa,
+  "No inspections in the last 3 years. Last inspected March 2020. View the full inspection record on StarlynnCare.",
+);
+assert.equal(
+  olderWa,
+  "No inspections in the last 3 years. Last inspected March 2020. View the full inspection record on StarlynnCare.",
+);
+assert.equal(olderTx.includes(OR_COUNTS_WITHHELD_SHORT), false);
+assert.equal(olderTx.includes(OR_COUNTS_WITHHELD_LONG), false);
+assert.equal(olderTx.startsWith("Texas"), true);
+assert.equal(olderTx.includes("March 2020"), true);
+
+const inspectionsLegacy =
+  "Full CDSS inspection reports for Cedar House in Sacramento — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.";
+assert.equal(
+  buildFacilityInspectionsDescription({
+    name: "Cedar House",
+    city: "Sacramento",
+    stateName: "California",
+    agencyShort: "CDSS",
+    stateCode: "CA",
+  }),
+  inspectionsLegacy,
+);
+assert.equal(
+  buildFacilityInspectionsDescription({
+    name: "Cedar House",
+    city: "Austin",
+    stateName: "Texas",
+    agencyShort: "HHSC",
+    stateCode: "TX",
+  }),
+  inspectionsLegacy.replace("CDSS", "HHSC").replace("Sacramento", "Austin"),
+);
+assert.equal(
+  buildFacilityInspectionsDescription({
+    name: "Cedar House",
+    city: "Seattle",
+    stateName: "Washington",
+    agencyShort: "DSHS",
+    stateCode: "WA",
+  }),
+  inspectionsLegacy.replace("CDSS", "DSHS").replace("Sacramento", "Seattle"),
+);
+const orInspectionsMeta = buildFacilityInspectionsDescription({
+  name: "Cedar House",
+  city: "Portland",
+  stateName: "Oregon",
+  agencyShort: "OR-DHS",
+  stateCode: "OR",
+});
+assert.equal(orInspectionsMeta.includes("every citation"), false);
+assert.equal(orInspectionsMeta.includes("nearby comparisons"), false);
+assert.equal(orInspectionsMeta.includes(OR_INSPECTIONS_PAGE_SUMMARY), true);
+assert.equal(/\bCited\b/.test(orInspectionsMeta), false);
+assertNoBanned(orInspectionsMeta, "oregon inspections meta");
 const hubStats = {
   facilities: 10,
   inspections: 4,
@@ -635,6 +758,275 @@ const missingFindings = html(
 assert.equal(missingFindings.split(OR_REPORT_TEXT_NOT_LOADED).length - 1, 2);
 assert.match(missingFindings, /2 violation reports[\s\S]{0,500}Later reports may not be included\./);
 assertNoBanned(missingFindings, "T4 missing findings");
+assert.equal(violationMarkup.includes("Cited"), false);
+assert.equal(violationMarkup.includes("411-054"), false);
+assert.equal(violationMarkup.includes("2026-05-01"), true);
+assert.equal(violationMarkup.includes("Care"), true);
+assert.equal(missingFindings.includes("Cited"), false);
+assert.equal(missingFindings.includes("411-054"), false);
+assert.equal(missingFindings.includes(OR_REPORT_TEXT_NOT_LOADED), true);
+
+const zeroRows: OrViolation[] = [
+  {
+    facility_id: "home",
+    report_number: "R-ZERO",
+    violation_date: "2026-01-15",
+    violation_type: "Routine",
+    level: null,
+    level_text: null,
+    allegation: null,
+    result: null,
+    rules_violated: null,
+    rule_codes: null,
+    findings: null,
+    detail_status: "missing",
+    loaded_at: loadedAt,
+  },
+];
+const zeroMarkup = html(createElement(OrViolationsList, { rows: zeroRows }));
+assert.equal(zeroMarkup.includes("Cited"), false);
+assert.equal(/\bOAR\b/.test(zeroMarkup), false);
+assert.equal(zeroMarkup.includes("2026-01-15"), true);
+assert.equal(zeroMarkup.includes("Routine"), true);
+assert.equal(zeroMarkup.includes(OR_REPORT_TEXT_NOT_LOADED), true);
+
+const actionRows: OrRegulatoryAction[] = [
+  {
+    facility_id: "home",
+    reference_number: "A-1",
+    sanction_number: null,
+    action_type: "Civil penalty",
+    allegation: null,
+    effective_date: "2026-03-01",
+    end_date: null,
+    description: null,
+    rules_violated: "OAR 411-054-0025",
+    findings: null,
+    detail_status: "missing",
+    loaded_at: loadedAt,
+  },
+];
+const actionMarkup = html(createElement(OrRegulatoryActionsList, { rows: actionRows }));
+assert.equal(actionMarkup.includes("Cited"), false);
+assert.equal(actionMarkup.includes("OAR"), false);
+assert.equal(actionMarkup.includes("411-054"), false);
+assert.equal(actionMarkup.includes("2026-03-01"), true);
+assert.equal(actionMarkup.includes("Civil penalty"), true);
+assert.equal(actionMarkup.includes(OR_REPORT_TEXT_NOT_LOADED), true);
+assertNoBanned(actionMarkup, "oregon actions");
+
+function codedVisit(opts: {
+  stateCode: string;
+  cfg: FacilityProfile["cfg"];
+  claimsWithheld: boolean;
+  storedCount: number;
+  code: string | null;
+  className: string | null;
+}): string {
+  const defs =
+    opts.code == null && opts.className == null
+      ? []
+      : [
+          {
+            id: "d1",
+            inspection_id: "visit-1",
+            class: opts.className,
+            code: opts.code,
+            severity: null,
+            description: "The inspector wrote a finding.",
+            inspector_narrative: null,
+          },
+        ];
+  return html(
+    createElement(FacilityFullInspections, {
+      profile: {
+        orCitationClaimsWithheld: opts.claimsWithheld,
+        inspections: [
+          {
+            id: "visit-1",
+            inspection_date: "2026-06-01",
+            inspection_type: "routine",
+            is_complaint: false,
+            total_deficiency_count: opts.storedCount,
+            narrative_summary: null,
+            source_url: null,
+            raw_data: {},
+          },
+        ],
+        deficienciesByInspection: new Map([["visit-1", defs]]),
+        totals: { inspections: 1, deficiencies: opts.storedCount, typeA: 0, inspectionRows: 1 },
+        hiddenOlderCount: 0,
+        oldestHiddenYear: null,
+        hasRealInspectionText: true,
+        olderWindowVisits: 0,
+        windowComplaints: 0,
+        cfg: opts.cfg,
+        facility: {
+          id: "home",
+          name: "Cedar House",
+          state_code: opts.stateCode,
+          city_slug: "portland",
+          slug: "cedar-house",
+        },
+        state: { slug: "state" },
+      } as unknown as FacilityProfile,
+    }),
+  );
+}
+
+const visitInsp = {
+  id: "visit-1",
+  inspection_date: "2026-06-01",
+  inspection_type: "routine",
+  is_complaint: false,
+  total_deficiency_count: 2,
+  narrative_summary: null,
+  source_url: null,
+  raw_data: {},
+};
+const visitDefs = [
+  {
+    id: "d1",
+    inspection_id: "visit-1",
+    class: "Type A",
+    code: "87468",
+    severity: null,
+    description: "The inspector wrote a finding.",
+    inspector_narrative: null,
+  },
+  {
+    id: "d2",
+    inspection_id: "visit-1",
+    class: null,
+    code: "V0142",
+    severity: null,
+    description: "A second finding.",
+    inspector_narrative: null,
+  },
+];
+
+function reportText(cfg: FacilityProfile["cfg"], hideRuleCodes?: boolean): string {
+  return html(
+    createElement(InspectionFullText, {
+      insp: visitInsp as InspectionRow,
+      defs: visitDefs as DeficiencyRow[],
+      cfg,
+      ...(hideRuleCodes == null ? {} : { hideRuleCodes }),
+    }),
+  );
+}
+
+const caReport = reportText(caProfileConfig);
+assert.equal(caReport, reportText(caProfileConfig, false));
+assert.equal(caReport.includes("22 CCR §87468"), true);
+assert.equal(caReport.includes("Type A"), true);
+const txReport = reportText(txProfileConfig);
+assert.equal(txReport, reportText(txProfileConfig, false));
+assert.equal(txReport.includes("26 TAC §87468"), true);
+const waReport = reportText(waProfileConfig);
+assert.equal(waReport, reportText(waProfileConfig, false));
+assert.equal(waReport.includes("WAC §87468"), true);
+assert.equal(waReport.includes("V0142"), true);
+
+const orReport = reportText(orProfileConfig, true);
+assert.equal(orReport.includes("OAR"), false);
+assert.equal(orReport.includes("87468"), false);
+assert.equal(orReport.includes("V0142"), false);
+assert.equal(orReport.includes("Cited"), false);
+assert.equal(orReport.includes("The inspector wrote a finding."), true);
+
+const orVisit = codedVisit({
+  stateCode: "OR",
+  cfg: orProfileConfig,
+  claimsWithheld: true,
+  storedCount: 2,
+  code: "411-054-0025",
+  className: "Level 2",
+});
+const orVisitZero = codedVisit({
+  stateCode: "OR",
+  cfg: orProfileConfig,
+  claimsWithheld: true,
+  storedCount: 0,
+  code: null,
+  className: null,
+});
+assert.equal(orVisit.includes("411-054"), false);
+assert.equal(orVisit.includes("OAR"), false);
+assert.equal(orVisit.includes("Cited"), false);
+assert.equal(orVisitZero.includes("OAR"), false);
+assert.equal(orVisitZero.includes("Cited"), false);
+assert.equal(orVisit.includes(orVisitStoredCountLine(2)), true);
+assert.equal(orVisitZero.includes(orVisitStoredCountLine(0)), true);
+
+const caVisit = codedVisit({
+  stateCode: "CA",
+  cfg: caProfileConfig,
+  claimsWithheld: false,
+  storedCount: 1,
+  code: "87468",
+  className: "Type A",
+});
+const txVisit = codedVisit({
+  stateCode: "TX",
+  cfg: txProfileConfig,
+  claimsWithheld: false,
+  storedCount: 1,
+  code: "553.41",
+  className: "High",
+});
+const waVisit = codedVisit({
+  stateCode: "WA",
+  cfg: waProfileConfig,
+  claimsWithheld: false,
+  storedCount: 1,
+  code: "388-78A",
+  className: "Type B",
+});
+assert.equal(caVisit.includes("22 CCR §87468"), true);
+assert.equal(caVisit.includes("Type A"), true);
+assert.equal(txVisit.includes("26 TAC §553.41"), true);
+assert.equal(txVisit.includes("High"), true);
+assert.equal(waVisit.includes("WAC §388-78A"), true);
+assert.equal(waVisit.includes("Type B"), true);
+
+const ruleCard: SerializableRuleCard = {
+  id: "meals",
+  icon: "health",
+  question: "How are meals served?",
+  regCite: "OAR §411-054-0025",
+  plain: "The home serves meals on a schedule.",
+  ask: "What time is dinner?",
+  citedDate: "2026-03-01",
+};
+const rulesShown = html(createElement(FacilityRules, { rulesCards: [ruleCard] }));
+const rulesShownExplicit = html(
+  createElement(FacilityRules, { rulesCards: [ruleCard], citationsWithheld: false }),
+);
+assert.equal(rulesShown, rulesShownExplicit);
+assert.equal(rulesShown.includes("Cited Mar 2026"), true);
+assert.equal(rulesShown.includes("OAR §411-054-0025"), true);
+assert.equal(rulesShown.includes("has been cited for appear first"), true);
+const rulesHidden = html(
+  createElement(FacilityRules, { rulesCards: [ruleCard], citationsWithheld: true }),
+);
+assert.equal(rulesHidden.includes("Cited"), false);
+assert.equal(rulesHidden.includes("OAR"), false);
+assert.equal(rulesHidden.includes("411-054"), false);
+assert.equal(rulesHidden.includes("has been cited"), false);
+assert.equal(rulesHidden.includes("How are meals served?"), true);
+assert.equal(rulesHidden.includes("State requirements in plain language, and a question to ask on tour."), true);
+
+assert.equal(severeFindingRuleCode("OR", "OAR §", "411-054-0025"), "");
+assert.equal(severeFindingRuleCode("CA", "22 CCR §", "87468"), " · 22 CCR §87468");
+assert.equal(severeFindingRuleCode("TX", "26 TAC §", "553.41"), " · 26 TAC §553.41");
+assert.equal(severeFindingRuleCode("WA", "WAC §", "388-78A"), " · WAC §388-78A");
+assert.equal(severeFindingRuleCode("CA", "22 CCR §", null), "");
+assert.equal(lastVisitFindingSuffix("OR", false, true), "");
+assert.equal(lastVisitFindingSuffix("OR", false, false), "");
+assert.equal(lastVisitFindingSuffix("CA", false, true), " · cited");
+assert.equal(lastVisitFindingSuffix("WA", false, true), " · cited");
+assert.equal(lastVisitFindingSuffix("TX", false, false), "");
 
 // T6 and T7 surfaces.
 const oregonList = listMarkup("oregon");
@@ -679,6 +1071,12 @@ assert.equal(indexMarkup.includes("24 beds"), true);
 assertNoBanned(indexMarkup, "city index");
 
 assert.equal(oregonCompare.includes(OR_COUNTS_WITHHELD_SHORT), true);
+assert.equal(oregonCompare.includes("Cited"), false);
+assert.equal(oregonCompare.includes("OAR"), false);
+assert.equal(indexMarkup.includes("Cited"), false);
+assert.equal(indexMarkup.includes("OAR"), false);
+assert.equal(oregonList.includes("Cited"), false);
+assert.equal(oregonList.includes("OAR"), false);
 assert.equal(oregonCompare.includes("No citations on file (all years)"), false);
 assertNoBanned(oregonCompare, "compare");
 const badge = html(createElement(TrustBadge, { item: shortItem("oregon") }));

@@ -8,6 +8,7 @@ import {
   formatOregonLoadedDate,
   newestOregonLoadedAt,
   oregonViolationsLoadedDate,
+  orHomeWithholdsCitationClaims,
   orReportCountLabel,
 } from "@/lib/facility/orHold";
 
@@ -15,6 +16,13 @@ function loadedDateSentence(dates: Array<string | null | undefined>): string | n
   const newest = newestOregonLoadedAt(dates);
   if (!newest) return null;
   return oregonViolationsLoadedDate(formatOregonLoadedDate(newest));
+}
+
+function shownResult(value: string | null | undefined, hideCodes: boolean): string | null {
+  const text = present(value);
+  if (!text) return null;
+  if (hideCodes && /^cited\b/i.test(text)) return null;
+  return text;
 }
 
 function present(value: string | null | undefined): string | null {
@@ -81,6 +89,7 @@ export function OrViolationsList({
 }) {
   if (unavailable || rows.length === 0) return null;
   const label = loadedDateSentence(rows.map((row) => row.loaded_at));
+  const hideCodes = orHomeWithholdsCitationClaims({ state: "OR" });
   return (
     <section className="mt-10 border-t border-paper-rule pt-8" aria-labelledby="or-violations-heading">
       <h2
@@ -113,8 +122,10 @@ export function OrViolationsList({
                 {[row.violation_type, levelLabel(row.level, row.level_text)].filter(Boolean).join(" · ")}
               </div>
               {allegation ? <Fact label="Allegation" value={allegation} /> : null}
-              <Fact label="Result" value={present(row.result)} />
-              <Fact label="Rules" value={present(row.rules_violated) ?? present(row.rule_codes)} />
+              <Fact label="Result" value={shownResult(row.result, hideCodes)} />
+              {hideCodes ? null : (
+                <Fact label="Rules" value={present(row.rules_violated) ?? present(row.rule_codes)} />
+              )}
               {findings ? (
                 <FullText label="Findings" text={findings} />
               ) : (
@@ -142,6 +153,7 @@ export function OrRegulatoryActionsList({
 }) {
   if (unavailable || rows.length === 0) return null;
   const label = loadedDateSentence(rows.map((row) => row.loaded_at));
+  const hideCodes = orHomeWithholdsCitationClaims({ state: "OR" });
   return (
     <section className="mt-10 border-t border-paper-rule pt-8" aria-labelledby="or-actions-heading">
       <h2
@@ -181,7 +193,7 @@ export function OrRegulatoryActionsList({
               ) : null}
               {allegation ? <Fact label="Allegation" value={allegation} /> : null}
               <Fact label={OR_PORTAL_END_DATE_LABEL} value={present(row.end_date)} />
-              <Fact label="Rules" value={present(row.rules_violated)} />
+              {hideCodes ? null : <Fact label="Rules" value={present(row.rules_violated)} />}
               {description ? <FullText label="Description" text={description} /> : null}
               {findings ? (
                 <FullText label="Findings" text={findings} />

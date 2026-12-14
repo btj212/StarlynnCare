@@ -73,16 +73,20 @@ function severityToneClass(tone: "danger" | "warn" | "info" | "ok" | "mute"): st
 export function DeficiencyBlock({
   def,
   cfg,
+  hideRuleCodes = false,
 }: {
   def: DeficiencyRow;
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  hideRuleCodes?: boolean;
 }) {
   const d = def as unknown as Deficiency;
-  const tag = cfg.formatSeverityTag(d);
-  const regCode = def.code ? `${cfg.citationPrefix}${def.code}` : null;
+  const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
+  const regCode = hideRuleCodes || !def.code ? null : `${cfg.citationPrefix}${def.code}`;
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">
+      {(!hideRuleCodes || tag || regCode || def.is_repeat) && (
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {tag && (
           <span className={`px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] ${severityToneClass(tag.tone)}`}>
@@ -100,6 +104,7 @@ export function DeficiencyBlock({
           </span>
         )}
       </div>
+      )}
       {(def.inspector_narrative || def.description) && (() => {
         const narrative = def.inspector_narrative ?? def.description;
         const isUrl = isPdfUrl(narrative);
@@ -118,7 +123,7 @@ export function DeficiencyBlock({
         // rather than the inspector's finding (e.g. MO), relabel so we don't
         // imply this paragraph is the specific finding — unless a real
         // inspector_narrative has since been ingested.
-        const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative;
+        const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative && !hideRuleCodes;
         return (
           <>
             <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
@@ -368,10 +373,13 @@ export function InspectionFullText({
   insp,
   defs,
   cfg,
+  hideRuleCodes = false,
 }: {
   insp: InspectionRow;
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  hideRuleCodes?: boolean;
 }) {
   const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
   const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited, cfg.code);
@@ -380,7 +388,7 @@ export function InspectionFullText({
       <InspectionMetaRow inspector={inspector} duration={duration} />
       {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
       {cited.map((def) => (
-        <DeficiencyBlock key={def.id} def={def} cfg={cfg} />
+        <DeficiencyBlock key={def.id} def={def} cfg={cfg} hideRuleCodes={hideRuleCodes} />
       ))}
       {isSubGap && <SubstantiatedNote />}
       {rawNarrative && (

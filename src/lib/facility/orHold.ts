@@ -31,6 +31,14 @@ export const OR_PEER_COMPARISON_HIDDEN = true as const;
 
 export const OR_COUNTS_WITHHELD_SHORT = "Citation counts for Oregon homes are not shown yet.";
 
+/** Inspections page while the report text is not loaded. */
+export const OR_INSPECTIONS_PAGE_SUMMARY =
+  "Full inspection reports for this home. The text of those reports is not shown yet.";
+
+export function orInspectionsMetaDescription(name: string, city: string, stateName: string): string {
+  return `${name} in ${city}, ${stateName}. ${OR_INSPECTIONS_PAGE_SUMMARY}`;
+}
+
 export const OR_CITY_INDEX_DECK = "Each link opens that home's inspection record.";
 
 export const OR_COUNTS_WITHHELD_LONG =
