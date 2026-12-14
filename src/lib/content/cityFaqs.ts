@@ -6,10 +6,17 @@ import { memoryCareCountClause } from "@/lib/city-hub/copy";
 
 export interface CityFaqInputs {
   totalCount: number;
-  /** Facilities with at least one serious finding in indexed data */
+  /** Facilities with at least one countable citation in indexed data. */
   facilitiesWithDeficiency: number;
   /** Memory-care homes on the same list. Omitted when the page has no count. */
   memoryCareCount?: number;
+  /**
+   * Colorado only. Homes with a CDPHE Level C, D, or E citation or a CMS
+   * deficiency at severity 3 or higher. Omitted: the FAQ makes no severity claim.
+   */
+  facilitiesWithSeriousFinding?: number;
+  /** Colorado only. Countable citations whose class and severity are both null. */
+  unclassifiedCitations?: number;
 }
 
 export interface FaqPair {
@@ -176,7 +183,7 @@ function getStateStrings(stateCode: string): StateStrings {
       licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. Colorado does not issue a separate memory-care certificate.`,
       facilityVsNursingQ: `What's the difference between assisted living and a nursing home in Colorado?`,
       facilityVsNursingA: `An assisted living residence is licensed by CDPHE. Citations use Level A through E, and Level E is immediate jeopardy. A nursing home is certified by CMS. Its citations are F-tags with letters A through L. A letter E on a nursing home is not a Colorado Level E. StarlynnCare does not score the two against each other.`,
-      deficiencyLabel: "CDPHE Level C, D, or E citation, or a CMS deficiency at severity 3 or higher, depending on the care setting",
+      deficiencyLabel: "citation in the indexed inspection record",
       indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Health First Colorado cover memory care in ${city}?`,
       medicaidA: (city) =>
@@ -261,6 +268,54 @@ function illinoisListSentence(
   return `${answer} ${count}`;
 }
 
+function citationMethodologyTail(): string {
+  return ` Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`;
+}
+
+/**
+ * Colorado answer for "How many facilities have a citation on file?"
+ * The any-citation sentence never uses the Level C/D/E label. That label is
+ * only the serious count, and only when both new inputs were provided.
+ */
+function coloradoCitationFaqAnswer(
+  cityName: string,
+  totalCount: number,
+  facilitiesWithDeficiency: number,
+  indexedNoun: string,
+  facilitiesWithSeriousFinding: number | undefined,
+  unclassifiedCitations: number | undefined,
+): string {
+  const singular = indexedNoun.replace(/homes$/, "home");
+  const tail = citationMethodologyTail();
+  const anySentence =
+    facilitiesWithDeficiency > 0
+      ? `Of the ${pluralize(totalCount, singular, indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${pct(facilitiesWithDeficiency, totalCount)}%) ${facilitiesWithDeficiency === 1 ? "has" : "have"} at least one citation on file in the indexed inspection record.`
+      : `StarlynnCare lists ${pluralize(totalCount, singular, indexedNoun)} in ${cityName}.`;
+
+  if (facilitiesWithSeriousFinding == null || unclassifiedCitations == null) {
+    return `${anySentence}${tail}`;
+  }
+
+  const parts = [anySentence];
+  if (facilitiesWithSeriousFinding > 0) {
+    const verb = facilitiesWithSeriousFinding === 1 ? "has" : "have";
+    parts.push(
+      `${facilitiesWithSeriousFinding} (${pct(facilitiesWithSeriousFinding, totalCount)}%) ${verb} a citation classified CDPHE Level C, D, or E, or a CMS deficiency at severity 3 or higher.`,
+    );
+  }
+  if (unclassifiedCitations > 0) {
+    const noun = unclassifiedCitations === 1 ? "citation carries" : "citations carry";
+    const ending =
+      facilitiesWithSeriousFinding > 0
+        ? "so the severity count is a floor."
+        : "so a count of higher-severity findings is not shown.";
+    parts.push(
+      `${unclassifiedCitations} ${noun} no severity level in the records we hold, ${ending}`,
+    );
+  }
+  return `${parts.join(" ")}${tail}`;
+}
+
 export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] {
   const { totalCount, facilitiesWithDeficiency } = inputs;
   const severePct = pct(facilitiesWithDeficiency, totalCount);
@@ -305,9 +360,18 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
       a:
         totalCount === 0
           ? `StarlynnCare has not yet indexed publishable facilities for ${cityName}.`
-          : facilitiesWithDeficiency > 0
-            ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`
-            : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`,
+          : stateCode === "CO"
+            ? coloradoCitationFaqAnswer(
+                cityName,
+                totalCount,
+                facilitiesWithDeficiency,
+                s.indexedNoun,
+                inputs.facilitiesWithSeriousFinding,
+                inputs.unclassifiedCitations,
+              )
+            : facilitiesWithDeficiency > 0
+              ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record.${citationMethodologyTail()}`
+              : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}.${citationMethodologyTail()}`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,

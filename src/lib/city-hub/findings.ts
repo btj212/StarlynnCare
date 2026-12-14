@@ -1,3 +1,5 @@
+import { pluralWord } from "@/lib/copy/pluralize";
+
 /**
  * State-aware findings copy for city/county hubs.
  *
@@ -79,9 +81,8 @@ const COPY: Record<string, FindingsCopy> = {
   CO: {
     source: "CDPHE assisted living records and CMS nursing-home surveys",
     note: "Level E is immediate jeopardy for assisted living. CMS J, K, and L are immediate jeopardy for nursing homes.",
-    findingPhrase: "higher-severity finding",
-    anyFindingLabel:
-      "Facilities with at least one CDPHE Level C–E citation or CMS severity 3–4 deficiency in the indexed record",
+    findingPhrase: "citation",
+    anyFindingLabel: "Facilities with at least one citation in the indexed inspection record",
   },
   IL: {
     source: "Illinois Department of Public Health",
@@ -127,4 +128,62 @@ export const TREND_MIN_INSPECTIONS_12M = 8;
 
 export function hasReliable12MonthWindow(inspectionsLast12: number): boolean {
   return inspectionsLast12 >= TREND_MIN_INSPECTIONS_12M;
+}
+
+const COLORADO_SCALES =
+  "Assisted living findings use CDPHE Levels A–E. Nursing-home findings use CMS letters. Those scales stay separate.";
+
+export type ColoradoFindingsInput = {
+  listedCount: number;
+  cityName: string;
+  homesWithSeriousFinding: number;
+  unclassifiedCitations: number;
+};
+
+type FindingsChunk = { text: string; emphasis?: boolean };
+
+/**
+ * Colorado § Findings paragraph. The serious count is homes with a CDPHE
+ * Level C, D, or E citation or a CMS deficiency at severity 3 or higher.
+ * A zero serious count is omitted so missing severity never reads as none.
+ */
+export function coloradoFindingsChunks(input: ColoradoFindingsInput): FindingsChunk[] {
+  const listedNoun = pluralWord(input.listedCount, "licensed home");
+  const chunks: FindingsChunk[] = [];
+  const showSerious = input.homesWithSeriousFinding > 0 && input.listedCount > 0;
+
+  if (showSerious) {
+    const share = Math.round((input.homesWithSeriousFinding / input.listedCount) * 100);
+    const verb = input.homesWithSeriousFinding === 1 ? "has" : "have";
+    chunks.push(
+      { text: "Of the " },
+      { text: String(input.listedCount), emphasis: true },
+      { text: ` ${listedNoun} indexed in ${input.cityName}, ` },
+      { text: String(input.homesWithSeriousFinding), emphasis: true },
+      {
+        text: ` (${share}%) ${verb} at least one finding classified at CDPHE Level C, D, or E or CMS severity 3 or higher. `,
+      },
+    );
+  }
+
+  if (input.unclassifiedCitations > 0) {
+    const citationNoun = pluralWord(input.unclassifiedCitations, "citation");
+    const verb = input.unclassifiedCitations === 1 ? "carries" : "carry";
+    const unclassifiedClause = showSerious
+      ? ` ${citationNoun} in these records ${verb} no severity level, so this count is a floor. `
+      : ` ${citationNoun} in the records for the ${input.listedCount} ${listedNoun} indexed in ${input.cityName} ${verb} no severity level, so a count of higher-severity findings is not shown. `;
+    chunks.push(
+      { text: String(input.unclassifiedCitations), emphasis: true },
+      { text: unclassifiedClause },
+    );
+  }
+
+  chunks.push({ text: COLORADO_SCALES });
+  return chunks;
+}
+
+export function coloradoFindingsText(input: ColoradoFindingsInput): string {
+  return coloradoFindingsChunks(input)
+    .map((chunk) => chunk.text)
+    .join("");
 }

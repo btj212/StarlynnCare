@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-14 — Colorado hubs: higher-severity count uses serious_citations
+
+**Decided:** 2026-12-14 Colorado hubs: higher-severity count uses serious_citations; any-citation count keeps its own label.
+
+**Rejected:** Calling the any-citation count higher-severity or Level C, D, or E. Changing other states' wording.
+
+**Source:** Aurora, Denver, and Colorado Springs city hubs, December 14 2026.
+
+---
+
 ## 2026-12-11 — Oregon Event ID match also requires the inspection type
 
 **Decided:** This narrows the entry below. An Event ID match on `complaint_id` or on `(OR-ODHS, source_event_id)` also requires `inspection_type`. Fifty-four May 17 Event IDs are two types on the same home and date. A keyed CSV row skips a stored row with a blank `complaint_id` only when `total_deficiency_count` matches, including both null. A CSV row with no Event ID still matches any stored row for that facility, date, and type, and the count is not used. The loaded index and the rows inserted earlier in the same file both carry type and deficiency count.
