@@ -652,10 +652,16 @@ TYPE_SECTION_RE = re.compile(
     r"(?:\s+(\d+(?:\.[0-9]+)*(?:\s*\([a-zA-Z0-9]+\))*))?",  # section (missing on a few)
     re.IGNORECASE,
 )
-# Dismissed and appealed blocks are printed but are not final citations.
+# Dismissed, appealed, and approved-request blocks are printed but are not
+# final citations. An approved review may mean the citation was overturned.
 DISMISSED_STATUS = "deficiency dismissed"
 UNDER_APPEAL_STATUS = "under appeal"
-SKIPPED_CDSS_STATUS = frozenset({DISMISSED_STATUS, UNDER_APPEAL_STATUS})
+REQUEST_APPROVED_STATUS = "request approved"
+SKIPPED_CDSS_STATUS = frozenset({
+    DISMISSED_STATUS,
+    UNDER_APPEAL_STATUS,
+    REQUEST_APPROVED_STATUS,
+})
 BLOCK_START = 3  # data starts after the 3-cell header row
 LINE_NUM_RE = re.compile(r"^\d+(?:\s+\d+)*$")
 
@@ -1104,6 +1110,9 @@ def parse_report(
     # no section number. They are not stored. A backfill can hold the report
     # while this count is above zero instead of writing a null section.
     missing_section_count = 0
+    # Request Approved blocks are skipped. The count lets a backfill hold the
+    # report instead of treating the page as fully published.
+    approved_skipped_count = 0
     # Actual visit date extracted from the HTML header table (DATE: MM/DD/YYYY)
     visit_date: date | None = None
 
@@ -1192,11 +1201,16 @@ def parse_report(
                     continue  # scan every cell; blocks are not always 10 cells apart
 
                 cdss_status = (m_ts.group(1) or "").lower() or None  # e.g. "request denied"
-                if cdss_status in SKIPPED_CDSS_STATUS:
-                    continue
                 deficiency_type = m_ts.group(2).title()   # "Type A" or "Type B"
                 code_source = m_ts.group(3).upper()        # "CCR" / "HSC" / "W&IC" / "ILS"
                 section = m_ts.group(4)                    # e.g. "87465(g)", "1569.312(a)"; None if not printed
+                if cdss_status in SKIPPED_CDSS_STATUS:
+                    if cdss_status == REQUEST_APPROVED_STATUS:
+                        approved_skipped_count += 1
+                        print(
+                            f"skipped Request Approved block: {section} {deficiency_type}"
+                        )
+                    continue
                 if not section:
                     missing_section_count += 1
                     continue
@@ -1237,10 +1251,13 @@ def parse_report(
         # c[0] or c[1] is exactly "Type A" or "Type B".
         LEGACY_DEF_RE = re.compile(r"^(Type [AB])$")
         legacy_type = None
+        # Older pages put the review status in its own cell, then the type.
+        legacy_status = None
         if c and LEGACY_DEF_RE.match(c[0]):
             legacy_type = c[0]
         elif len(c) > 1 and LEGACY_DEF_RE.match(c[1]):
             legacy_type = c[1]
+            legacy_status = c[0].strip().lower()
 
         if legacy_type is not None:
             section = None
@@ -1248,6 +1265,14 @@ def parse_report(
                 if cell.strip().upper() in ("CCR", "HSC", "H&SC", "W&IC") and j + 1 < len(c):
                     section = c[j + 1].strip()
                     break
+
+            if legacy_status in SKIPPED_CDSS_STATUS:
+                if legacy_status == REQUEST_APPROVED_STATUS:
+                    approved_skipped_count += 1
+                    print(
+                        f"skipped Request Approved block: {section} {legacy_type}"
+                    )
+                continue
 
             regulatory_text = ""
             deficiency_statement = ""
@@ -1357,6 +1382,7 @@ def parse_report(
         "narrative_text": narrative_text,
         "deficiencies": deficiencies,
         "missing_section_count": missing_section_count,
+        "approved_skipped_count": approved_skipped_count,
         "has_dementia_citation": has_dementia_citation,
         "report_index_metadata": {
             "report_type": report_meta.get("REPORTTYPE"),

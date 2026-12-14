@@ -6,8 +6,8 @@ The psycopg stub exists only while these tests load the scraper. It is removed
 afterward, including sys.modules and a scraper module that bound the stub, so a
 later test in the same pytest process still sees the real client.
 """
-import html, inspect, os, re, subprocess, sys, tempfile, types, importlib.util
-from contextlib import contextmanager
+import html, inspect, io, os, re, subprocess, sys, tempfile, types, importlib.util
+from contextlib import contextmanager, redirect_stdout
 
 try:
     import pytest
@@ -141,10 +141,10 @@ CASES = {
         [["Under Appeal Type A 04/28/2026 Section Cited CCR 87307(a)", "Living accommodations and grounds shall be related to the facility's function.  The facility shall be large enough to provide comfortable living accommodations and privacy for the residents, staff, and others who may reside in the facility.", "Based on observation and interviews conducted, Licensee failed to ensure there is no sleeping/ residing in garage by resident or staff. This poses an immediate health and safety risk to residents in care. *Resident refers to anyone residing"], ["Under Appeal Type A 04/28/2026 Section Cited CCR 87305(a)", "Prior to construction or alterations, all facilities shall obtain a building permit. This req is not met as evidenced by:", "Based on observation, Licensee failed to obtain a building permit for changes made to the garage floor plan which poses an immediate health and safety risk to residents in care."]],
         [],
     ),
-    # Same prefix shape as Request Denied. Kept: a decided appeal is a real citation.
+    # An approved review may mean the citation was overturned, so it is not stored.
     'request_approved_prefix': (
         [["Request Approved Type A 03/01/2024 Section Cited CCR 87465(a)(1)", "87465 Incidental Medical and Dental Care.", "The licensee did not meet the requirement."]],
-        [('87465(a)(1)', 'Type A')],
+        [],
     ),
     # event 8730003092c559d688258d46005e9b65
     'ils_code_source': (
@@ -290,14 +290,19 @@ def test_under_appeal_is_skipped():
 
 
 def test_appeal_decisions_are_kept():
+    """Request Denied stays. Request Approved is logged, counted, and not stored."""
     denied = ca.parse_report(
         table(CASES["request_denied_prefix"][0]), {"REPORTTYPE": "Complaint"}, "0", "")
-    approved = ca.parse_report(
-        table(CASES["request_approved_prefix"][0]), {"REPORTTYPE": "Complaint"}, "0", "")
     assert {d["cdss_status"] for d in formal(denied)} == {"request denied"}
-    assert formal(approved)[0]["cdss_status"] == "request approved"
-    assert formal(approved)[0]["section"] == "87465(a)(1)"
-    assert formal(approved)[0]["severity"] == 3
+    blocks, want = CASES["request_approved_prefix"]
+    assert want == []
+    buf = io.StringIO()
+    with redirect_stdout(buf):
+        approved = ca.parse_report(
+            table(blocks), {"REPORTTYPE": "Complaint"}, "0", "")
+    assert formal(approved) == []
+    assert approved["approved_skipped_count"] == 1
+    assert buf.getvalue().strip() == "skipped Request Approved block: 87465(a)(1) Type A"
 
 
 def test_severity_scale():
@@ -357,7 +362,7 @@ def test_plain_ccr_matches_main():
     def comparable(parsed_report):
         body = {
             k: v for k, v in parsed_report.items()
-            if k not in ("deficiencies", "missing_section_count")
+            if k not in ("deficiencies", "missing_section_count", "approved_skipped_count")
         }
         body["deficiencies"] = [
             {k: d[k] for k in MAIN_DEF_KEYS} for d in parsed_report["deficiencies"]
@@ -396,6 +401,29 @@ def test_saved_pages():
             assert "87465(a)(2)" not in [d["section"] for d in defs]
 
 
+# Glen Park at Valley Village, visit 2022-01-26. Older layout: one table per
+# deficiency, with the review status in its own cell. The dismissed Type A is
+# not stored. The four Request Denied citations are.
+GLEN_PARK_EXPECTED = [
+    ("87468(a)", "Type B"),
+    ("87211(a)(2)", "Type B"),
+    ("87355(e)(2)", "Type A"),
+    ("87468.1(a)(11)", "Type B"),
+]
+
+
+def test_legacy_dismissed_block_is_skipped():
+    html = open(
+        os.path.join(FIXTURE_DIR, "17614e77ac802a0088258d49000b026a.html"),
+        encoding="utf-8",
+    ).read()
+    p = ca.parse_report(html, {"REPORTTYPE": "Inspection"}, "0", "")
+    got = [(d["section"], d["type"]) for d in formal(p)]
+    assert got == GLEN_PARK_EXPECTED, got
+    assert "87303(e)(2)" not in [d["section"] for d in formal(p)]
+    assert p["approved_skipped_count"] == 0
+
+
 if __name__ == "__main__":
     with _parser_session() as module:
         ca = module
@@ -409,6 +437,7 @@ if __name__ == "__main__":
         test_insert_keeps_full_text_and_cited_date()
         test_plain_ccr_matches_main()
         test_saved_pages()
+        test_legacy_dismissed_block_is_skipped()
     leftover = sys.modules.get("psycopg")
     assert leftover is None or hasattr(leftover, "connect")
     print("ok", len(CASES), "cases", len(FIXTURES), "fixtures")
