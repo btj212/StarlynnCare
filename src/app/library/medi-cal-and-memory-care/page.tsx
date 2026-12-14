@@ -307,9 +307,8 @@ export default async function MediCalMemoryCarePage() {
               <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
               resident on ALW in a participating memory care facility pays the facility for room and board, often from SSI/SSP.
               In 2026, the most a home may charge an SSI/SSP recipient for basic services is $1,444.07 per month, or $20 more if the resident has other income and agrees to it in the admission agreement (per CDSS PIN 25-19-CCLD).
-              The total out-of-pocket figure is
-              usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
-              private pay. The state pays the difference directly to the facility.
+              ALW pays the facility separately for the services portion, at the daily tier rates DHCS sets for the resident&apos;s care needs.
+              Private-pay rates at the same home are usually higher; ask each facility for both figures in writing.
             </p>
             <p>
               <strong className="font-medium text-ink">Why not every facility participates.</strong> ALW is voluntary for
