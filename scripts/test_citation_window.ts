@@ -130,13 +130,14 @@ assert.equal(valle.citations, 4);
 assert.equal(valle.typeA, 4);
 
 // The profile sentence is a class split of citations already counted.
+// It always starts "Of these, " when any citation was counted.
 // Zero total stays blank so an empty window is not described as a split.
 // One agrees with "is". Two or more agree with "are".
-// Zero of a named class says "None of these are", not "0 are".
+// Zero of a named class says "none are", not "0 are".
 assert.equal(caTypeDistributionSentence(0, 0, 0), "");
 assert.equal(
   caTypeDistributionSentence(0, 2, 0),
-  "None of these are Type A and 2 are Type B.",
+  "Of these, none are Type A and 2 are Type B.",
 );
 assert.equal(
   caTypeDistributionSentence(1, 2, 0),
@@ -148,7 +149,7 @@ assert.equal(
 );
 assert.equal(
   caTypeDistributionSentence(2, 0, 0),
-  "Of these, 2 are Type A and none of these are Type B.",
+  "Of these, 2 are Type A and none are Type B.",
 );
 assert.equal(
   caTypeDistributionSentence(2, 1, 0),
@@ -164,7 +165,7 @@ assert.equal(
 );
 assert.equal(
   caTypeDistributionSentence(0, 0, 1),
-  "None of these are Type A, none of these are Type B, and 1 is other.",
+  "Of these, none are Type A, none are Type B, and 1 is other.",
 );
 assert.doesNotMatch(caTypeDistributionSentence(0, 2, 0), /clean|no serious/i);
 

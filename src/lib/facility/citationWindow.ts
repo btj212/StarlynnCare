@@ -75,20 +75,17 @@ export function countsCoverProfileWindow(stateCode: string, hiddenOlderCount: nu
   return hiddenOlderCount > 0;
 }
 
-/** One class in the distribution sentence. Zero is not written as "0 are". */
+/** One class after "Of these, ". Zero is "none are", not "0 are". */
 function classCountPhrase(count: number, label: string): string {
-  if (count === 0) return `None of these are ${label}`;
+  if (count === 0) return `none are ${label}`;
   if (count === 1) return `1 is ${label}`;
   return `${count} are ${label}`;
 }
 
-function lowerFirst(text: string): string {
-  return text.charAt(0).toLowerCase() + text.slice(1);
-}
-
 /**
  * California class split for the citations already counted in the window.
- * One uses "is". Two or more use "are". Zero uses "None of these are",
+ * The sentence always starts "Of these, ".
+ * One uses "is". Two or more use "are". Zero uses "none are",
  * which names the class and does not call the record clean.
  * A zero total stays blank: there is no set to split.
  * A zero "other" count stays off the sentence, as it did before.
@@ -100,10 +97,9 @@ export function caTypeDistributionSentence(typeA: number, typeB: number, other: 
   const [first, ...rest] = parts;
   const body =
     rest.length === 1
-      ? `${first} and ${lowerFirst(rest[0])}`
-      : `${first}, ${rest.slice(0, -1).map(lowerFirst).join(", ")}, and ${lowerFirst(rest[rest.length - 1])}`;
-  if (first.startsWith("None")) return `${body}.`;
-  return `Of these, ${lowerFirst(body)}.`;
+      ? `${first} and ${rest[0]}`
+      : `${first}, ${rest.slice(0, -1).join(", ")}, and ${rest[rest.length - 1]}`;
+  return `Of these, ${body}.`;
 }
 
 export type CitationInspectionInput = {
