@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-14 — Chart "Last citation" stays on the stored trajectory
+
+**Decided:** The profile chart's "Last citation" month stays the newest `trajectory_series` month whose `facility_score` is above zero. That series is the JSON in `facility_snapshot_store`, read in `deriveTimeline`. The header's last visit and the Type A / Type B sentence stay on the live inspection and deficiency rows. A chart that lags a visit ingested after `computed_at` is a stale store row, not a filter in the page. Do not recompute the chart label from the live rows, and do not change the snapshot function to close that gap.
+
+**Rejected:** Painting the chart's last-citation label from `totals.lastCitation` while the bars still come from the store. That would name a month the bars do not mark. Calling `facility_snapshot()` on the request path. Editing the trajectory SQL.
+
+**Source:** In Home Care Center, North Hills, license 197609877, December 14 2026. The store row was computed at 2026-12-13 23:17:59Z and its only positive month is 2025-10. The November 19, 2026 visit and its Type B row (`87463(h)`) were inserted at 2026-12-14 14:24:23Z. Pioneer Care Home, Long Beach, is a different gap: its last deficiency visit is 2024-11-12, which is inside the 3-year count and outside the 24-month trajectory, so a fresh store row would still show no cited month on the chart.
+
+---
+
 ## 2026-12-14 — Colorado hubs: higher-severity count uses serious_citations
 
 **Decided:** 2026-12-14 Colorado hubs: higher-severity count uses serious_citations; any-citation count keeps its own label.

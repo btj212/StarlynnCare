@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import {
+  caTypeDistributionSentence,
   citationCountPhrase,
   summarizeCitationWindow,
   type CitationDeficiencyInput,
@@ -127,5 +128,44 @@ const valle = summarizeCitationWindow({
 assert.equal(valle.inspections, 1);
 assert.equal(valle.citations, 4);
 assert.equal(valle.typeA, 4);
+
+// The profile sentence is a class split of citations already counted.
+// Zero total stays blank so an empty window is not described as a split.
+// One agrees with "is". Two or more agree with "are".
+// Zero of a named class says "None of these are", not "0 are".
+assert.equal(caTypeDistributionSentence(0, 0, 0), "");
+assert.equal(
+  caTypeDistributionSentence(0, 2, 0),
+  "None of these are Type A and 2 are Type B.",
+);
+assert.equal(
+  caTypeDistributionSentence(1, 2, 0),
+  "Of these, 1 is Type A and 2 are Type B.",
+);
+assert.equal(
+  caTypeDistributionSentence(2, 2, 0),
+  "Of these, 2 are Type A and 2 are Type B.",
+);
+assert.equal(
+  caTypeDistributionSentence(2, 0, 0),
+  "Of these, 2 are Type A and none of these are Type B.",
+);
+assert.equal(
+  caTypeDistributionSentence(2, 1, 0),
+  "Of these, 2 are Type A and 1 is Type B.",
+);
+assert.equal(
+  caTypeDistributionSentence(2, 2, 1),
+  "Of these, 2 are Type A, 2 are Type B, and 1 is other.",
+);
+assert.equal(
+  caTypeDistributionSentence(2, 2, 2),
+  "Of these, 2 are Type A, 2 are Type B, and 2 are other.",
+);
+assert.equal(
+  caTypeDistributionSentence(0, 0, 1),
+  "None of these are Type A, none of these are Type B, and 1 is other.",
+);
+assert.doesNotMatch(caTypeDistributionSentence(0, 2, 0), /clean|no serious/i);
 
 console.log("test_citation_window: ok");
