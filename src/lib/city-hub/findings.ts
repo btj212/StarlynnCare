@@ -81,7 +81,7 @@ const COPY: Record<string, FindingsCopy> = {
   CO: {
     source: "CDPHE assisted living records and CMS nursing-home surveys",
     note: "Level E is immediate jeopardy for assisted living. CMS J, K, and L are immediate jeopardy for nursing homes.",
-    findingPhrase: "higher-severity finding",
+    findingPhrase: "citation",
     anyFindingLabel: "Facilities with at least one citation in the indexed inspection record",
   },
   IL: {

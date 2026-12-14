@@ -183,7 +183,7 @@ function getStateStrings(stateCode: string): StateStrings {
       licenseA: `Colorado does not issue a separate memory-care license. Assisted living residences are licensed by CDPHE under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a list of homes that have one. Dementia training is required for every assisted living residence, so training alone is not a memory-care designation. Colorado does not issue a separate memory-care certificate.`,
       facilityVsNursingQ: `What's the difference between assisted living and a nursing home in Colorado?`,
       facilityVsNursingA: `An assisted living residence is licensed by CDPHE. Citations use Level A through E, and Level E is immediate jeopardy. A nursing home is certified by CMS. Its citations are F-tags with letters A through L. A letter E on a nursing home is not a Colorado Level E. StarlynnCare does not score the two against each other.`,
-      deficiencyLabel: "CDPHE Level C, D, or E citation, or a CMS deficiency at severity 3 or higher, depending on the care setting",
+      deficiencyLabel: "citation in the indexed inspection record",
       indexedNoun: "licensed homes",
       medicaidQ: (city) => `Does Health First Colorado cover memory care in ${city}?`,
       medicaidA: (city) =>
@@ -305,8 +305,12 @@ function coloradoCitationFaqAnswer(
   }
   if (unclassifiedCitations > 0) {
     const noun = unclassifiedCitations === 1 ? "citation carries" : "citations carry";
+    const ending =
+      facilitiesWithSeriousFinding > 0
+        ? "so the severity count is a floor."
+        : "so a count of higher-severity findings is not shown.";
     parts.push(
-      `${unclassifiedCitations} ${noun} no severity level in the records we hold, so the severity count is a floor.`,
+      `${unclassifiedCitations} ${noun} no severity level in the records we hold, ${ending}`,
     );
   }
   return `${parts.join(" ")}${tail}`;

@@ -1682,7 +1682,13 @@ const floorFaq = citationAnswer(denver, {
 });
 assert.doesNotMatch(floorFaq, /0 \(0%\)/);
 assert.doesNotMatch(floorFaq, /0 serious/);
-assert.match(floorFaq, /3 citations carry no severity level in the records we hold, so the severity count is a floor/);
+assert.match(
+  floorFaq,
+  /3 citations carry no severity level in the records we hold, so a count of higher-severity findings is not shown/,
+);
+assert.doesNotMatch(floorFaq, /the severity count is a floor/);
+assert.doesNotMatch(floorFaq, /this count/);
+assert.doesNotMatch(floorFaq, /these records/);
 assert.doesNotMatch(floorFaq, /Level C, D, or E/);
 
 const noSeverity = coloradoFindingsText({
@@ -1757,7 +1763,95 @@ assert.equal(
   findingsCopy("CO").anyFindingLabel,
   "Facilities with at least one citation in the indexed inspection record",
 );
-assert.equal(findingsCopy("CO").findingPhrase, "higher-severity finding");
+assert.equal(findingsCopy("CO").findingPhrase, "citation");
+assert.doesNotMatch(findingsCopy("CO").findingPhrase, /higher-severity/);
+
+function assertNoFalseComfort(text: string, label: string) {
+  assert.doesNotMatch(text, /0 \(0%\)/, label);
+  assert.doesNotMatch(text, /this count/, label);
+  assert.doesNotMatch(text, /these records/, label);
+  assert.doesNotMatch(text, /the severity count is a floor/, label);
+  assert.doesNotMatch(text, /no serious/i, label);
+  assert.doesNotMatch(text, /no higher-severity/i, label);
+  assert.doesNotMatch(text, /\bnone\b/i, label);
+  assert.doesNotMatch(text, /\bclean\b/i, label);
+}
+
+// Live Colorado pages often have no serious count. These names are cities
+// in that shape. The home and citation counts are fixtures.
+const zeroSeriousCities: Array<[string, string, number]> = [
+  ["burlington", "Burlington", 1],
+  ["evergreen", "Evergreen", 2],
+  ["fowler", "Fowler", 5],
+  ["salida", "Salida", 1],
+  ["holly", "Holly", 2],
+  ["stratton", "Stratton", 5],
+  ["walsh", "Walsh", 1],
+  ["cheyenne-wells", "Cheyenne Wells", 2],
+];
+for (const [slug, name, listed] of zeroSeriousCities) {
+  const findings = coloradoFindingsText({
+    listedCount: listed,
+    cityName: name,
+    homesWithSeriousFinding: 0,
+    unclassifiedCitations: 0,
+  });
+  assert.equal(findings.startsWith("Assisted living findings"), true, name);
+  assert.doesNotMatch(findings, /Of the/, name);
+  assertNoFalseComfort(findings, name);
+  const homes = listed === 1 ? "licensed home" : "licensed homes";
+  const faq = citationAnswer(city("CO", slug, name, "colorado", "Colorado"), {
+    totalCount: listed,
+    facilitiesWithDeficiency: 1,
+    facilitiesWithSeriousFinding: 0,
+    unclassifiedCitations: 0,
+  });
+  assert.match(faq, new RegExp(`Of the ${listed} ${homes} listed in ${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}, 1 \\(\\d+%\\) has at least one citation on file`));
+  assert.doesNotMatch(faq, /Level C, D, or E/, name);
+  assert.doesNotMatch(faq, /higher-severity/, name);
+  assertNoFalseComfort(faq, name);
+}
+
+const unclassifiedCities: Array<[string, string, number, number]> = [
+  ["golden", "Golden", 1, 1],
+  ["monument", "Monument", 3, 1],
+  ["highlands-ranch", "Highlands Ranch", 18, 12],
+  ["trinidad", "Trinidad", 8, 12],
+];
+for (const [slug, name, listed, unclassified] of unclassifiedCities) {
+  const homes = listed === 1 ? "licensed home" : "licensed homes";
+  const citation = unclassified === 1 ? "citation" : "citations";
+  const verb = unclassified === 1 ? "carries" : "carry";
+  const findings = coloradoFindingsText({
+    listedCount: listed,
+    cityName: name,
+    homesWithSeriousFinding: 0,
+    unclassifiedCitations: unclassified,
+  });
+  assert.match(
+    findings,
+    new RegExp(
+      `${unclassified} ${citation} in the records for the ${listed} ${homes} indexed in ${name} ${verb} no severity level, so a count of higher-severity findings is not shown`,
+    ),
+    name,
+  );
+  assertNoFalseComfort(findings, name);
+  const faq = citationAnswer(city("CO", slug, name, "colorado", "Colorado"), {
+    totalCount: listed,
+    facilitiesWithDeficiency: 1,
+    facilitiesWithSeriousFinding: 0,
+    unclassifiedCitations: unclassified,
+  });
+  assert.match(
+    faq,
+    new RegExp(
+      `${unclassified} ${citation} ${verb} no severity level in the records we hold, so a count of higher-severity findings is not shown`,
+    ),
+    name,
+  );
+  assert.match(faq, new RegExp(`Of the ${listed} ${homes} listed in ${name}`), name);
+  assertNoFalseComfort(faq, name);
+}
 
 // Captured from buildCityFaqs on main (deba2f9) before the Colorado severity split.
 // Old inputs only. Output for these states must stay byte-identical.
