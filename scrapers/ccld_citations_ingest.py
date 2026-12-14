@@ -640,6 +640,31 @@ IMMEDIATE_JEOPARDY_RE = re.compile(
     r"\bimmediate\s+(danger|jeopardy|threat|risk)\b", re.IGNORECASE
 )
 
+# CDSS LIC 9099-D "Deficiency Type / POC Due Date / Section Number" cell, e.g.
+#   "Type A 02/25/2022 Section Cited HSC 1569.312(a)"
+#   "Type B 06/06/2024 Section Cited CCR 87468.1(a)(2)"
+TYPE_SECTION_RE = re.compile(
+    r"^(?:(Request Denied|Request Approved|Under Appeal|Deficiency Dismissed)\s+)?"
+    r"(Type [AB])\s+"
+    r"(?:\d{1,2}/\d{1,2}/\d{4}\s+)?"            # POC due date (missing on a few)
+    r"(?:Section Cited\s+)?"
+    r"(CCR|HSC|H&SC|W&IC|WIC|ILS)\b"
+    r"(?:\s+(\d+(?:\.[0-9]+)*(?:\s*\([a-zA-Z0-9]+\))*))?",  # section (missing on a few)
+    re.IGNORECASE,
+)
+# Dismissed and appealed blocks are printed but are not final citations.
+DISMISSED_STATUS = "deficiency dismissed"
+UNDER_APPEAL_STATUS = "under appeal"
+SKIPPED_CDSS_STATUS = frozenset({DISMISSED_STATUS, UNDER_APPEAL_STATUS})
+BLOCK_START = 3  # data starts after the 3-cell header row
+LINE_NUM_RE = re.compile(r"^\d+(?:\s+\d+)*$")
+
+
+def clean_cell(val: str) -> str:
+    """Drop Lotus line-number runs ("1 2 3 4 5 6 7")."""
+    return "" if LINE_NUM_RE.match(val.strip()) else val.strip()
+
+
 # Matches citations referenced in complaint narratives before "is being cited on the attached LIC 9099D"
 # e.g. "California Code of Regulations, Title 22 Sec 87468.1(11) Personal Rights ... is being cited"
 NARRATIVE_CITATION_RE = re.compile(
@@ -1075,6 +1100,10 @@ def parse_report(
     inspector_name: str | None = None
     narrative_parts: list[str] = []
     deficiencies: list[dict[str, Any]] = []
+    # Blocks whose Section Cited cell names a code (HSC, CCR, ...) but prints
+    # no section number. They are not stored. A backfill can hold the report
+    # while this count is above zero instead of writing a null section.
+    missing_section_count = 0
     # Actual visit date extracted from the HTML header table (DATE: MM/DD/YYYY)
     visit_date: date | None = None
 
@@ -1152,31 +1181,28 @@ def parse_report(
         #   +8  line numbers (skip)
         #   +9  empty spacer
         if c and re.match(r"^Deficiency Type\b", c[0], re.IGNORECASE):
-            TYPE_SECTION_RE = re.compile(
-                r"^(Type [AB])\s+\d{1,2}/\d{1,2}/\d{4}\s+Section Cited\s+CCR\s+"
-                r"([\d]+(?:\.[0-9]+)*(?:\([a-zA-Z0-9]+\))*)",
-                re.IGNORECASE,
-            )
-            BLOCK_SIZE = 10
-            BLOCK_START = 3  # data starts after the 3-cell header row
-
-            for block_offset in range(BLOCK_START, len(c), BLOCK_SIZE):
-                type_sec_raw = c[block_offset] if block_offset < len(c) else ""
+            # Section Cited may name CCR (Title 22), HSC (Health & Safety Code,
+            # e.g. 1569.312) or W&IC. The old regex accepted only CCR, and the
+            # loop stopped at the first non-matching block, so an HSC citation
+            # was dropped AND every citation after it on the same page was lost.
+            for block_offset in range(BLOCK_START, len(c)):
+                type_sec_raw = c[block_offset]
                 m_ts = TYPE_SECTION_RE.match(type_sec_raw)
                 if not m_ts:
-                    break  # no more deficiency blocks in this table
+                    continue  # scan every cell; blocks are not always 10 cells apart
 
-                deficiency_type = m_ts.group(1)   # "Type A" or "Type B"
-                section = m_ts.group(2)            # e.g. "87465(g)"
+                cdss_status = (m_ts.group(1) or "").lower() or None  # e.g. "request denied"
+                if cdss_status in SKIPPED_CDSS_STATUS:
+                    continue
+                deficiency_type = m_ts.group(2).title()   # "Type A" or "Type B"
+                code_source = m_ts.group(3).upper()        # "CCR" / "HSC" / "W&IC" / "ILS"
+                section = m_ts.group(4)                    # e.g. "87465(g)", "1569.312(a)"; None if not printed
+                if not section:
+                    missing_section_count += 1
+                    continue
 
                 reg_idx  = block_offset + 2
                 stmt_idx = block_offset + 7
-
-                # Strip Lotus line-number sequences ("1 2 3 4 5 6 7")
-                LINE_NUM_RE = re.compile(r"^\d+(?:\s+\d+)*$")
-
-                def clean_cell(val: str) -> str:
-                    return "" if LINE_NUM_RE.match(val.strip()) else val.strip()
 
                 regulatory_text = clean_cell(c[reg_idx]) if reg_idx < len(c) else ""
                 raw_stmt = clean_cell(c[stmt_idx]) if stmt_idx < len(c) else ""
@@ -1197,6 +1223,8 @@ def parse_report(
                 deficiencies.append({
                     "type": deficiency_type,
                     "section": section,
+                    "code_source": code_source,
+                    "cdss_status": cdss_status,
                     "regulatory_text": regulatory_text,
                     "deficiency_statement": deficiency_statement,
                     "severity": severity,
@@ -1217,7 +1245,7 @@ def parse_report(
         if legacy_type is not None:
             section = None
             for j, cell in enumerate(c):
-                if cell.strip() == "CCR" and j + 1 < len(c):
+                if cell.strip().upper() in ("CCR", "HSC", "H&SC", "W&IC") and j + 1 < len(c):
                     section = c[j + 1].strip()
                     break
 
@@ -1328,6 +1356,7 @@ def parse_report(
         "inspector_name": inspector_name,
         "narrative_text": narrative_text,
         "deficiencies": deficiencies,
+        "missing_section_count": missing_section_count,
         "has_dementia_citation": has_dementia_citation,
         "report_index_metadata": {
             "report_type": report_meta.get("REPORTTYPE"),
@@ -1648,8 +1677,8 @@ def insert_deficiencies(
                     d["severity"],
                     d["class"],            # "Type A" or "Type B"
                     d["immediate_jeopardy"],
-                    d["regulatory_text"][:4000] or None,
-                    d["deficiency_statement"][:8000] or None,
+                    d["regulatory_text"] or None,        # full text; columns are TEXT, never truncate
+                    d["deficiency_statement"] or None,
                     None,                  # cited_date — set from report date in update below
                 ),
             )
