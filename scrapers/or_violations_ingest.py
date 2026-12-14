@@ -1,231 +1,940 @@
 #!/usr/bin/env python3
-"""
-Oregon Violations CSV Ingest — OR Universe, Phase 1.
+"""Load Oregon portal violations into or_violations.
 
-Ingests the full Violations export from ltclicensing.oregon.gov.
+The portal does not link a violation to an inspection. This loader stores the
+list row and, in detail mode, the Details page as published. It does not write
+deficiencies or inspections.
 
-Actual CSV columns (as downloaded 2026-05-16):
-  Date | Provider ID | Name | Provider type | Report number | Allegation | Type
-
-Column mapping:
-  Date          → violation date (join to nearest inspection)
-  Provider ID   → facilities.external_id
-  Report number → state case reference (e.g. "CALMS - 00105883") — not a PDF URL
-  Allegation    → deficiency description
-  Type          → state_severity_raw (e.g. "Licensing Violation")
-
-NOTE: This CSV has no OAR citation column. The `regulation_code` field will be
-NULL for CSV-sourced rows. OAR citations come from PDF parse (or_pdf_parse.py).
-
-Severity integers are NOT set here — they come from or_pdf_backfill.py once
-PDFs are parsed. state_severity_raw is set to the Type column value.
+Default is a dry run. A database write happens only with --write.
+Live mode is GET-only and is never invoked by the tests.
 
 Usage:
-  python3 scrapers/or_violations_ingest.py --input data/or_violations.csv
-  python3 scrapers/or_violations_ingest.py --input data/or_violations.csv --dry-run
-  python3 scrapers/or_violations_ingest.py --input data/or_violations.csv --limit 200
+  python3 scrapers/or_violations_ingest.py --pages-dir DIR
+  python3 scrapers/or_violations_ingest.py --pages-dir DIR --write
+  python3 scrapers/or_violations_ingest.py --live --mode detail --write --archive-dir DIR
 """
 
 from __future__ import annotations
 
 import argparse
-import csv
+import hashlib
+import html
+import json
 import os
+import re
 import sys
-from datetime import date
+import time
+import urllib.parse
+from dataclasses import dataclass, field
+from datetime import date, datetime
 from pathlib import Path
-from typing import Any
+from typing import Callable
 
 import psycopg
+import requests
+from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
+from scrapers._http_helpers import make_session, polite_sleep
+
 REPO_ROOT = Path(__file__).resolve().parent.parent
-STATE_CODE = "OR"
+ORIGIN = "https://ltclicensing.oregon.gov"
+UA = "StarlynnCare-Research/1.0 (blake@starlynncare.com)"
+RETRY_WAIT_SEC = 10.0
+MIN_SLEEP_SEC = 2.0
+
+ARCHIVE_PATH_RE = re.compile(
+    r"^(list|details)/[A-Za-z0-9][A-Za-z0-9._-]*(/[A-Za-z0-9][A-Za-z0-9._-]*)*$"
+)
+SEGMENT_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+RULE_CODE_RE = re.compile(r"\d{3}-\d{3}-\d{4}(?:\([^)]*\))*")
+# Absolute box directories. The slash must start the path (not a later segment),
+# so "x/workspace/y" stays allowed and "/workspace" does not. Case-insensitive,
+# and the directory name does not need a trailing slash. "~" is rejected anywhere.
+_BOX_DIR_RE = re.compile(
+    r"(?<![A-Za-z0-9._-])/(?:workspace|users|root|home|tmp|cursor|etc|var)(?![A-Za-z0-9._-])",
+    re.IGNORECASE,
+)
+
+VIOLATION_RAW_KEYS = (
+    "Date",
+    "Provider ID",
+    "Name",
+    "Provider type",
+    "Report number",
+    "Allegation",
+    "Type",
+    "Level",
+    "Result",
+    "Rule(s) Violated",
+    "Findings",
+)
+
+LIST_UPSERT_SQL = """
+INSERT INTO or_violations (
+    facility_id, provider_external_id, report_number, violation_date,
+    violation_type, allegation, rule_codes, detail_status,
+    list_source_url, source_url, raw_data, loaded_at
+) VALUES (
+    %(facility_id)s, %(provider_external_id)s, %(report_number)s, %(violation_date)s,
+    %(violation_type)s, %(allegation)s, %(rule_codes)s, 'list_only',
+    %(list_source_url)s, %(source_url)s, %(raw_data)s::jsonb, now()
+)
+ON CONFLICT (facility_id, report_number) DO UPDATE SET
+    provider_external_id = EXCLUDED.provider_external_id,
+    violation_date = EXCLUDED.violation_date,
+    violation_type = EXCLUDED.violation_type,
+    allegation = EXCLUDED.allegation,
+    list_source_url = EXCLUDED.list_source_url,
+    raw_data = EXCLUDED.raw_data,
+    loaded_at = now()
+WHERE or_violations.detail_status <> 'detail_loaded'
+"""
+
+DETAIL_UPDATE_SQL = """
+UPDATE or_violations SET
+    violation_date = %(violation_date)s,
+    violation_type = %(violation_type)s,
+    level = %(level)s,
+    level_text = %(level_text)s,
+    allegation = %(allegation)s,
+    result = %(result)s,
+    rules_violated = %(rules_violated)s,
+    findings = %(findings)s,
+    rule_codes = %(rule_codes)s,
+    detail_status = 'detail_loaded',
+    source_url = %(source_url)s,
+    source_sha256 = %(source_sha256)s,
+    source_bytes = %(source_bytes)s,
+    source_archive_path = %(source_archive_path)s,
+    raw_data = %(raw_data)s::jsonb,
+    loaded_at = now()
+WHERE facility_id = %(facility_id)s
+  AND report_number = %(report_number)s
+  AND detail_status = 'list_only'
+"""
+
+LIST_ONLY_SQL = """
+SELECT facility_id::text, provider_external_id, report_number,
+       violation_type, allegation
+FROM or_violations
+WHERE detail_status = 'list_only'
+"""
+
+
+class RunStopped(Exception):
+    """The polite-fetch loop must not continue."""
+
+
+@dataclass
+class LiveState:
+    started: bool = False
+    consecutive_failures: int = 0
+    logical_requests: int = 0
+
+
+@dataclass
+class RunSummary:
+    loaded: int = 0
+    skipped_provider: int = 0
+    skipped_rows: list[str] = field(default_factory=list)
+    parsed_per_page: list[tuple[str, int]] = field(default_factory=list)
+    header_total: int | None = None
+    rejected: int = 0
+    blank_findings: int = 0
+    dry_run: bool = True
+    stopped: str | None = None
+    messages: list[str] = field(default_factory=list)
+
+    def print(self) -> None:
+        parsed = sum(n for _, n in self.parsed_per_page)
+        for label, count in self.parsed_per_page:
+            print(f"  page {label}: parsed {count} rows")
+        if self.header_total is not None:
+            shortfall = self.header_total - parsed
+            print(
+                f"  parsed {parsed} vs header {self.header_total}; shortfall {shortfall}"
+            )
+        print(
+            f"  loaded {self.loaded}, skipped_provider {self.skipped_provider}, "
+            f"skipped_rows {len(self.skipped_rows)}, rejected {self.rejected}, "
+            f"blank_findings {self.blank_findings}, dry_run {self.dry_run}"
+        )
+        for line in self.skipped_rows:
+            print(f"    skip {line}")
+        for line in self.messages:
+            print(f"    note {line}")
+        if self.stopped:
+            print(f"  stopped: {self.stopped}", file=sys.stderr)
+
+
+@dataclass
+class ViolationListRow:
+    violation_date: date | None
+    raw_date: str | None
+    provider_id: str | None
+    name: str | None
+    provider_type: str | None
+    report_number: str | None
+    allegation: str | None
+    violation_type: str | None
+
+
+@dataclass
+class ViolationListPage:
+    rows: list[ViolationListRow]
+    header_total: int | None
+    page_number: int | None
+    page_count: int | None
+
+
+@dataclass
+class ViolationDetail:
+    violation_date: date | None
+    report_number: str | None
+    violation_type: str | None
+    level: int | None
+    level_text: str | None
+    allegation: str | None
+    result: str | None
+    rules_violated: str | None
+    rule_codes: list[str]
+    findings: str | None
+    raw: dict[str, str]
+
+
+@dataclass
+class StoredViolation:
+    facility_id: str
+    provider_external_id: str
+    report_number: str
+    violation_type: str | None
+    allegation: str | None
 
 
 def load_env() -> None:
     for name in (".env.local", ".env"):
-        p = REPO_ROOT / name
-        if p.is_file():
-            load_dotenv(p)
+        path = REPO_ROOT / name
+        if path.is_file():
+            load_dotenv(path)
             return
 
 
 def get_conn() -> psycopg.Connection:
     url = os.environ.get("DATABASE_URL") or os.environ.get("POSTGRES_URL")
     if not url:
-        raise RuntimeError("DATABASE_URL / POSTGRES_URL not set")
+        raise RuntimeError("DATABASE_URL not set")
     return psycopg.connect(url)
 
 
-def parse_date(raw: str) -> date | None:
-    raw = raw.strip()
-    if not raw:
+def build_loader_session() -> requests.Session:
+    """No urllib3 retries. A 429 or 503 must surface on the first response."""
+    return make_session(retry_total=0, user_agent=UA)
+
+
+def _sleep(seconds: float) -> None:
+    time.sleep(seconds)
+
+
+def _between_requests(seconds: float) -> None:
+    polite_sleep(max(seconds, MIN_SLEEP_SEC), jitter=0.0)
+
+
+def norm_text(value: str | None) -> str:
+    """Decode HTML entities once and trim surrounding whitespace.
+
+    Both sides of a comparison go through this helper, so a stored apostrophe
+    and a portal entity compare equal.
+    """
+    if value is None:
+        return ""
+    text = html.unescape(str(value))
+    text = text.replace("\r\n", "\n").replace("\r", "\n")
+    return text.strip()
+
+
+def portal_texts_equal(left: str | None, right: str | None) -> bool:
+    return norm_text(left) == norm_text(right)
+
+
+def none_if_blank(value: str | None) -> str | None:
+    text = norm_text(value)
+    return text or None
+
+
+def raw_data_text_is_clean(text: str) -> bool:
+    """Backstop scan. Reject box paths, encodings, tildes, file: and drive letters.
+
+    Case-insensitive. A directory name does not need a trailing slash.
+    A tilde anywhere in the string fails. Relative values such as
+    details/violations/50M300/a.html and x/workspace/y pass.
+    """
+    if "~" in text:
+        return False
+    lowered = text.lower()
+    if "%2f" in lowered or "file:" in lowered:
+        return False
+    if re.search(r"[a-z]:\\", lowered) or re.search(r"[a-z]:/", lowered):
+        return False
+    if _BOX_DIR_RE.search(text):
+        return False
+    return True
+
+
+def raw_data_is_clean(payload: object) -> bool:
+    return raw_data_text_is_clean(json.dumps(payload, ensure_ascii=False))
+
+
+def safe_name(value: str, fallback_sha256: str) -> str:
+    """A single path segment: letters, digits, dot, underscore, hyphen.
+
+    Characters outside that set become underscores. Leading characters that
+    are not a letter or digit are removed. Any ".." collapses to "_". An
+    empty result uses the page sha256 hex.
+    """
+    cleaned = re.sub(r"[^A-Za-z0-9._-]", "_", value or "")
+    cleaned = re.sub(r"^[^A-Za-z0-9]+", "", cleaned)
+    while ".." in cleaned:
+        cleaned = cleaned.replace("..", "_")
+    cleaned = re.sub(r"^[^A-Za-z0-9]+", "", cleaned)
+    if not cleaned:
+        cleaned = fallback_sha256
+    return cleaned
+
+
+def valid_archive_path(path: str) -> bool:
+    if not path or ".." in path or "~" in path or "\\" in path:
+        return False
+    if path.startswith("/") or path.startswith("./") or path[:1].isspace():
+        return False
+    if re.match(r"^[A-Za-z]:", path):
+        return False
+    lowered = path.lower()
+    if "file:" in lowered or "%2f" in lowered:
+        return False
+    return ARCHIVE_PATH_RE.match(path) is not None
+
+
+def relative_archive_path(section: str, provider: str, label: str, sha256_hex: str) -> str:
+    """details/<section>/<provider>/<name>.html relative to --archive-dir."""
+    prov = safe_name(provider, sha256_hex)
+    name = safe_name(label, sha256_hex)
+    filename = f"{name}.html"
+    while ".." in filename:
+        filename = filename.replace("..", "_")
+    if not SEGMENT_RE.match(filename):
+        filename = f"{sha256_hex}.html"
+    if not SEGMENT_RE.match(prov):
+        prov = sha256_hex
+    rel = f"details/{section}/{prov}/{filename}"
+    if not valid_archive_path(rel):
+        rel = f"details/{section}/{sha256_hex}/{sha256_hex}.html"
+    return rel
+
+
+def write_archive(archive_dir: Path, rel: str, content: bytes) -> None:
+    if not valid_archive_path(rel):
+        raise ValueError("unsafe archive path")
+    root = archive_dir.resolve()
+    dest = (root / rel).resolve()
+    if dest != root and root not in dest.parents:
+        raise ValueError("archive path escapes directory")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    dest.write_bytes(content)
+
+
+def as_text(body: bytes | str) -> str:
+    if isinstance(body, bytes):
+        return body.decode("utf-8", "replace")
+    return body
+
+
+def digest(content: bytes) -> tuple[str, int]:
+    return hashlib.sha256(content).hexdigest(), len(content)
+
+
+def parse_mdy(raw: str | None) -> date | None:
+    text = norm_text(raw)
+    if not text:
         return None
-    from datetime import datetime
     for fmt in ("%m/%d/%Y", "%Y-%m-%d", "%m-%d-%Y"):
         try:
-            return datetime.strptime(raw, fmt).date()
+            return datetime.strptime(text, fmt).date()
         except ValueError:
-            pass
+            continue
     return None
 
 
-def find_inspection_id(conn: psycopg.Connection, facility_id: str, viol_date: date) -> str | None:
-    """
-    Match violation to the nearest inspection within ±90 days.
-    Violations in OR are typically cited during or immediately after an inspection.
-    """
-    with conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT id
-            FROM inspections
-            WHERE facility_id = %s
-              AND inspection_date BETWEEN %s::date - INTERVAL '90 days'
-                                     AND %s::date + INTERVAL '90 days'
-            ORDER BY ABS(EXTRACT(EPOCH FROM (inspection_date::timestamp - %s::timestamp)))
-            LIMIT 1
-            """,
-            (facility_id, viol_date, viol_date, viol_date),
-        )
-        row = cur.fetchone()
-    return str(row[0]) if row else None
+def parse_records_found(text: str) -> int | None:
+    match = re.search(r"([\d,]+)\s+records found", text, re.IGNORECASE)
+    if not match:
+        return None
+    return int(match.group(1).replace(",", ""))
 
 
-DEF_INSERT_SQL = """
-INSERT INTO deficiencies (
-    inspection_id, code, description,
-    severity, immediate_jeopardy, state_severity_raw
-)
-VALUES (
-    %(inspection_id)s, %(code)s, %(description)s,
-    %(severity)s, %(immediate_jeopardy)s, %(state_severity_raw)s
-)
-"""
+def parse_page_of(text: str) -> tuple[int | None, int | None]:
+    match = re.search(r"Page\s+(\d+)\s+of\s+(\d+)", text, re.IGNORECASE)
+    if not match:
+        return None, None
+    return int(match.group(1)), int(match.group(2))
 
 
-def ingest(input_path: Path, dry_run: bool, limit: int | None) -> None:
-    with open(input_path, newline="", encoding="utf-8-sig") as f:
-        reader = csv.DictReader(f)
-        all_rows = list(reader)
+def list_page_ok(status: int, body: bytes | str | None) -> bool:
+    if status != 200 or body is None:
+        return False
+    text = as_text(body)
+    if not text.strip():
+        return False
+    return "records found" in text and "<tbody" in text
 
-    if limit:
-        all_rows = all_rows[:limit]
 
-    print(f"  Loaded {len(all_rows)} rows from {input_path.name}")
+def violation_details_ok(status: int, body: bytes | str | None) -> bool:
+    if status != 200 or body is None:
+        return False
+    text = as_text(body)
+    if not text.strip():
+        return False
+    return 'id="forAppModalBody"' in text and "<dt>Report number</dt>" in text
 
-    if dry_run:
-        for row in all_rows[:5]:
-            pid  = row.get("Provider ID", "")
-            dt   = row.get("Date", "")
-            typ  = row.get("Type", "")
-            alg  = row.get("Allegation", "")
-            rpt  = row.get("Report number", "")
-            print(f"    pid={pid:12s}  date={dt}  type={typ:20s}  rpt={rpt[:20]}  alg={alg[:40]}")
-        print("  ... (dry-run, no DB writes)")
-        return
 
-    # Pre-load facility external_id → uuid map for OR to avoid per-row SELECT
-    conn = get_conn()
-    ok = skip_fac = skip_insp = err = dupe = 0
+def incident_number(href: str | None) -> str | None:
+    if not href:
+        return None
+    parsed = urllib.parse.urlparse(href)
+    values = urllib.parse.parse_qs(parsed.query, keep_blank_values=True).get("incidentNumber") or []
+    if not values:
+        return None
+    return none_if_blank(values[0])
 
-    with conn:
-        with conn.cursor() as cur:
-            cur.execute(
-                "SELECT external_id, id FROM facilities WHERE state_code = 'OR' AND external_id IS NOT NULL"
+
+def iter_table_rows(html_text: str) -> list[tuple[str | None, list[str | None]]]:
+    soup = BeautifulSoup(html_text, "html.parser")
+    rows: list[tuple[str | None, list[str | None]]] = []
+    for tr in soup.select("tbody tr"):
+        href = tr.get("data-href")
+        cells: list[str | None] = []
+        for td in tr.find_all("td"):
+            classes = " ".join(td.get("class") or [])
+            if "sr-only" in classes:
+                continue
+            cells.append(none_if_blank(td.get_text(" ", strip=True)))
+        rows.append((href if isinstance(href, str) else None, cells))
+    return rows
+
+
+def findings_text(node: BeautifulSoup) -> str:
+    for br in node.find_all("br"):
+        br.replace_with("\n")
+    text = node.get_text(separator="\n", strip=True)
+    text = html.unescape(text)
+    return text.replace("\r\n", "\n").replace("\r", "\n").strip()
+
+
+def rules_link_text(node: BeautifulSoup) -> str:
+    parts: list[str] = []
+    for anchor in node.find_all("a"):
+        part = norm_text(anchor.get_text(" ", strip=True))
+        if part:
+            parts.append(part)
+    if parts:
+        return "; ".join(parts)
+    return norm_text(node.get_text(" ", strip=True))
+
+
+def definition_pairs(html_text: str) -> dict[str, str]:
+    soup = BeautifulSoup(html_text, "html.parser")
+    root = soup.find(id="forAppModalBody") or soup
+    pairs: dict[str, str] = {}
+    for dt in root.find_all("dt"):
+        label = norm_text(dt.get_text(" ", strip=True))
+        dd = dt.find_next("dd")
+        if not label or dd is None:
+            continue
+        key = label.lower()
+        if key.startswith("finding"):
+            pairs[label] = findings_text(dd)
+        elif key.startswith("rule"):
+            pairs[label] = rules_link_text(dd)
+        else:
+            pairs[label] = norm_text(dd.get_text(" ", strip=True))
+    return pairs
+
+
+def rule_codes_in(text: str | None) -> list[str]:
+    if not text:
+        return []
+    return RULE_CODE_RE.findall(text)
+
+
+def parse_level(text: str | None) -> tuple[int | None, str | None]:
+    if not text:
+        return None, None
+    match = re.match(r"^(\d+)\b", text)
+    level = int(match.group(1)) if match else None
+    return level, text
+
+
+def allow_raw(pairs: dict[str, str], keys: tuple[str, ...]) -> dict[str, str]:
+    raw: dict[str, str] = {}
+    allowed = set(keys)
+    for key, value in pairs.items():
+        if key not in allowed:
+            continue
+        if value is None or value == "":
+            continue
+        raw[key] = value
+    return raw
+
+
+def parse_violation_list_page(body: bytes | str) -> ViolationListPage:
+    text = as_text(body)
+    rows: list[ViolationListRow] = []
+    for href, cells in iter_table_rows(text):
+        while len(cells) < 7:
+            cells.append(None)
+        raw_date, provider, name, provider_type, _cell, allegation, viol_type = cells[:7]
+        rows.append(
+            ViolationListRow(
+                violation_date=parse_mdy(raw_date),
+                raw_date=raw_date,
+                provider_id=provider,
+                name=name,
+                provider_type=provider_type,
+                report_number=incident_number(href),
+                allegation=allegation,
+                violation_type=viol_type,
             )
-            fac_map: dict[str, str] = {row[0]: str(row[1]) for row in cur.fetchall()}
+        )
+    page_number, page_count = parse_page_of(text)
+    return ViolationListPage(rows, parse_records_found(text), page_number, page_count)
 
-        for row in all_rows:
-            external_id = row.get("Provider ID", "").strip()
-            if not external_id:
-                skip_fac += 1
-                continue
 
-            facility_id = fac_map.get(external_id)
-            if not facility_id:
-                skip_fac += 1
-                continue
-
-            viol_date  = parse_date(row.get("Date", ""))
-            allegation = row.get("Allegation", "").strip() or None
-            viol_type  = row.get("Type", "").strip() or "Licensing Violation"
-
-            inspection_id = None
-            if viol_date:
-                inspection_id = find_inspection_id(conn, facility_id, viol_date)
-
-            if not inspection_id:
-                skip_insp += 1
-                continue
-
-            desc = allegation[:1000] if allegation else None
-
-            try:
-                with conn.cursor() as cur:
-                    cur.execute("SAVEPOINT sp_viol")
-                    try:
-                        # code is always NULL for CSV-sourced rows (no OAR citation
-                        # column) — this script has no per-date filter on the CSV
-                        # export, so re-running it against an overlapping export
-                        # re-inserts every already-loaded violation again unless
-                        # guarded. Dedup on (inspection_id, description) instead of
-                        # (inspection_id, code) since code isn't available here.
-                        cur.execute(
-                            "SELECT 1 FROM deficiencies WHERE inspection_id = %s "
-                            "AND code IS NULL AND description = %s LIMIT 1",
-                            (inspection_id, desc),
-                        )
-                        if cur.fetchone():
-                            cur.execute("RELEASE SAVEPOINT sp_viol")
-                            dupe += 1
-                            continue
-
-                        cur.execute(
-                            DEF_INSERT_SQL,
-                            {
-                                "inspection_id": inspection_id,
-                                "code": None,                          # no OAR citation in CSV
-                                "description": desc,
-                                "severity": None,                      # set by or_pdf_backfill.py
-                                "immediate_jeopardy": False,
-                                "state_severity_raw": viol_type,
-                            },
-                        )
-                        cur.execute("RELEASE SAVEPOINT sp_viol")
-                        ok += 1
-                    except Exception as exc:
-                        cur.execute("ROLLBACK TO SAVEPOINT sp_viol")
-                        cur.execute("RELEASE SAVEPOINT sp_viol")
-                        print(f"  WARN: {external_id} {viol_date} — {exc}", file=sys.stderr)
-                        err += 1
-            except Exception as exc_outer:
-                print(f"  WARN outer: {external_id} — {exc_outer}", file=sys.stderr)
-                err += 1
-
-        conn.commit()
-
-    print(
-        f"  Deficiencies: {ok} inserted, {dupe} already loaded, {skip_fac} no-facility, "
-        f"{skip_insp} no-inspection, {err} errors"
+def parse_violation_details(body: bytes | str) -> ViolationDetail:
+    pairs = definition_pairs(as_text(body))
+    level, level_text = parse_level(none_if_blank(pairs.get("Level")))
+    rules = none_if_blank(pairs.get("Rule(s) Violated"))
+    return ViolationDetail(
+        violation_date=parse_mdy(pairs.get("Date")),
+        report_number=none_if_blank(pairs.get("Report number")),
+        violation_type=none_if_blank(pairs.get("Type")),
+        level=level,
+        level_text=level_text,
+        allegation=none_if_blank(pairs.get("Allegation")),
+        result=none_if_blank(pairs.get("Result")),
+        rules_violated=rules,
+        rule_codes=rule_codes_in(rules),
+        findings=none_if_blank(pairs.get("Findings")),
+        raw=allow_raw(pairs, VIOLATION_RAW_KEYS),
     )
 
 
-def main() -> None:
-    parser = argparse.ArgumentParser(description="Ingest OR Violations CSV into deficiencies.")
-    parser.add_argument("--input", required=True, help="Path to Violations CSV")
-    parser.add_argument("--dry-run", action="store_true")
-    parser.add_argument("--limit", type=int, default=None)
-    args = parser.parse_args()
+def both_differ(left: str | None, right: str | None) -> bool:
+    """True when both sides have text and they are not the same after decoding."""
+    if not norm_text(left) or not norm_text(right):
+        return False
+    return not portal_texts_equal(left, right)
 
+
+def _get_once(session: requests.Session, url: str) -> tuple[int | None, bytes | None, BaseException | None]:
+    try:
+        response = session.get(url, timeout=60)
+    except (requests.ConnectionError, requests.Timeout) as exc:
+        return None, None, exc
+    content = response.content if isinstance(response.content, bytes) else b""
+    return response.status_code, content, None
+
+
+def fetch_portal(
+    session: requests.Session,
+    url: str,
+    state: LiveState,
+    *,
+    sleep_s: float = MIN_SLEEP_SEC,
+) -> tuple[int, bytes]:
+    """GET one URL. Connection errors wait 10s and retry once. HTTP statuses do not retry.
+
+    The first HTTP 429 or 503 raises RunStopped and does not issue another request.
+    """
+    if state.started:
+        _between_requests(sleep_s)
+    state.started = True
+    state.logical_requests += 1
+    status, body, err = _get_once(session, url)
+    if err is not None:
+        _sleep(RETRY_WAIT_SEC)
+        status, body, err = _get_once(session, url)
+        if err is not None:
+            return 0, b""
+    if status in (429, 503):
+        raise RunStopped(f"HTTP {status}")
+    return int(status or 0), body or b""
+
+
+def read_accepted(
+    session: requests.Session,
+    url: str,
+    state: LiveState,
+    accept: Callable[[bytes], bool],
+    *,
+    sleep_s: float = MIN_SLEEP_SEC,
+) -> bytes | None:
+    status, body = fetch_portal(session, url, state, sleep_s=sleep_s)
+    if status == 200 and body and accept(body):
+        state.consecutive_failures = 0
+        return body
+    state.consecutive_failures += 1
+    if state.consecutive_failures >= 3:
+        raise RunStopped("three consecutive failures")
+    return None
+
+
+def load_facilities(conn: object) -> dict[str, str]:
+    sql = (
+        "SELECT external_id, id::text FROM facilities "
+        "WHERE state_code = 'OR' AND external_id IS NOT NULL"
+    )
+    with conn.cursor() as cur:  # type: ignore[attr-defined]
+        cur.execute(sql)
+        rows = cur.fetchall()
+    # Exact string match. No padding and no case folding.
+    return {str(external_id): str(facility_id) for external_id, facility_id in rows}
+
+
+def list_page_url(kind: str, page_number: int) -> str:
+    return f"{ORIGIN}/{kind}?PageSize=100&PageNumber={page_number}"
+
+
+def detail_url(kind: str, number: str) -> str:
+    query = urllib.parse.urlencode({"incidentNumber": number}, quote_via=urllib.parse.quote)
+    return f"{ORIGIN}/{kind}/Details?{query}"
+
+
+def read_pages_dir(directory: Path) -> list[tuple[str, bytes]]:
+    files = sorted(
+        path for path in directory.iterdir() if path.suffix.lower() in {".html", ".htm"}
+    )
+    return [(path.name, path.read_bytes()) for path in files]
+
+
+def fetch_list_pages(
+    session: requests.Session,
+    kind: str,
+    state: LiveState,
+    *,
+    sleep_s: float,
+    limit: int | None,
+) -> tuple[list[tuple[str, bytes]], str | None]:
+    pages: list[tuple[str, bytes]] = []
+    stopped: str | None = None
+    page_number = 1
+    while page_number <= 10000:
+        if limit is not None and state.logical_requests >= limit:
+            break
+        url = list_page_url(kind, page_number)
+        try:
+            body = read_accepted(
+                session,
+                url,
+                state,
+                lambda content: list_page_ok(200, content),
+                sleep_s=sleep_s,
+            )
+        except RunStopped as exc:
+            stopped = str(exc)
+            break
+        if body is None:
+            page_number += 1
+            continue
+        pages.append((url, body))
+        text = as_text(body)
+        current, total = parse_page_of(text)
+        parsed = parse_violation_list_page(body) if kind == "Violations" else None
+        if current is not None and total is not None and current >= total:
+            break
+        if parsed is not None and not parsed.rows:
+            break
+        if kind != "Violations" and "<tbody" in text and "clickable-row" not in text and not iter_table_rows(text):
+            break
+        if kind != "Violations" and not iter_table_rows(text):
+            break
+        page_number += 1
+    return pages, stopped
+
+
+def _note_reject(summary: RunSummary, message: str) -> None:
+    summary.rejected += 1
+    summary.messages.append(message)
+
+
+def ingest_violation_list(
+    conn: object,
+    pages: list[tuple[str, bytes]],
+    *,
+    write: bool,
+    providers: list[str] | None = None,
+    limit: int | None = None,
+) -> RunSummary:
+    summary = RunSummary(dry_run=not write)
+    facilities = load_facilities(conn)
+    provider_filter = set(providers) if providers else None
+    seen = 0
+    for label, content in pages:
+        if not list_page_ok(200, content):
+            _note_reject(summary, f"list page rejected {label}")
+            continue
+        page = parse_violation_list_page(content)
+        summary.parsed_per_page.append((label, len(page.rows)))
+        if page.header_total is not None:
+            summary.header_total = page.header_total
+        page_number = page.page_number or 1
+        source = list_page_url("Violations", page_number)
+        for row in page.rows:
+            if limit is not None and seen >= limit:
+                break
+            seen += 1
+            if provider_filter is not None and row.provider_id not in provider_filter:
+                continue
+            if not row.report_number:
+                summary.skipped_rows.append(f"blank report number provider={row.provider_id}")
+                continue
+            if row.violation_date is None:
+                summary.skipped_rows.append(
+                    f"unparseable date report={row.report_number} raw={row.raw_date}"
+                )
+                continue
+            if not row.provider_id or row.provider_id not in facilities:
+                summary.skipped_provider += 1
+                continue
+            if not row.violation_type:
+                summary.skipped_rows.append(f"blank type report={row.report_number}")
+                continue
+            raw = allow_raw(
+                {
+                    "Date": row.raw_date or "",
+                    "Provider ID": row.provider_id,
+                    "Name": row.name or "",
+                    "Provider type": row.provider_type or "",
+                    "Report number": row.report_number,
+                    "Allegation": row.allegation or "",
+                    "Type": row.violation_type,
+                },
+                VIOLATION_RAW_KEYS,
+            )
+            if not raw_data_is_clean(raw):
+                _note_reject(summary, f"raw_data rejected {row.report_number}")
+                continue
+            params = {
+                "facility_id": facilities[row.provider_id],
+                "provider_external_id": row.provider_id,
+                "report_number": row.report_number,
+                "violation_date": row.violation_date,
+                "violation_type": row.violation_type,
+                "allegation": row.allegation,
+                "rule_codes": [],
+                "list_source_url": source,
+                "source_url": source,
+                "raw_data": json.dumps(raw, ensure_ascii=False),
+            }
+            summary.loaded += 1
+            if write:
+                with conn.cursor() as cur:  # type: ignore[attr-defined]
+                    cur.execute(LIST_UPSERT_SQL, params)
+        if limit is not None and seen >= limit:
+            break
+    if write:
+        conn.commit()  # type: ignore[attr-defined]
+    summary.print()
+    return summary
+
+
+def select_violation_list_only(conn: object) -> list[StoredViolation]:
+    with conn.cursor() as cur:  # type: ignore[attr-defined]
+        cur.execute(LIST_ONLY_SQL)
+        rows = cur.fetchall()
+    return [
+        StoredViolation(
+            facility_id=str(facility_id),
+            provider_external_id=str(provider),
+            report_number=str(report),
+            violation_type=viol_type,
+            allegation=allegation,
+        )
+        for facility_id, provider, report, viol_type, allegation in rows
+    ]
+
+
+def ingest_violation_details(
+    conn: object,
+    fetch: Callable[[str], tuple[int, bytes]],
+    *,
+    write: bool,
+    archive_dir: Path | None,
+    providers: list[str] | None = None,
+    limit: int | None = None,
+    rows: list[StoredViolation] | None = None,
+) -> RunSummary:
+    summary = RunSummary(dry_run=not write)
+    stored = rows if rows is not None else select_violation_list_only(conn)
+    provider_filter = set(providers) if providers else None
+    issued = 0
+    for row in stored:
+        if limit is not None and issued >= limit:
+            break
+        if provider_filter is not None and row.provider_external_id not in provider_filter:
+            continue
+        issued += 1
+        url = detail_url("Violations", row.report_number)
+        status, body = fetch(url)
+        if not violation_details_ok(status, body):
+            _note_reject(summary, f"details rejected {row.report_number}")
+            continue
+        detail = parse_violation_details(body)
+        if not portal_texts_equal(detail.report_number, row.report_number):
+            _note_reject(summary, f"report number mismatch {row.report_number}")
+            continue
+        if both_differ(row.allegation, detail.allegation):
+            _note_reject(summary, f"allegation mismatch {row.report_number}")
+            continue
+        if both_differ(row.violation_type, detail.violation_type):
+            _note_reject(summary, f"type mismatch {row.report_number}")
+            continue
+        if detail.violation_date is None or not detail.violation_type:
+            _note_reject(summary, f"details missing date or type {row.report_number}")
+            continue
+        sha, nbytes = digest(body)
+        rel = relative_archive_path(
+            "violations", row.provider_external_id, row.report_number, sha
+        )
+        if not valid_archive_path(rel):
+            _note_reject(summary, f"archive path rejected {row.report_number}")
+            continue
+        if not raw_data_is_clean(detail.raw):
+            _note_reject(summary, f"raw_data rejected {row.report_number}")
+            continue
+        if detail.findings is None:
+            summary.blank_findings += 1
+            summary.messages.append(
+                f"{row.report_number}: findings blank; stored as detail_loaded"
+            )
+        params = {
+            "facility_id": row.facility_id,
+            "report_number": row.report_number,
+            "violation_date": detail.violation_date,
+            "violation_type": detail.violation_type,
+            "level": detail.level,
+            "level_text": detail.level_text,
+            "allegation": detail.allegation,
+            "result": detail.result,
+            "rules_violated": detail.rules_violated,
+            "findings": detail.findings,
+            "rule_codes": detail.rule_codes,
+            "source_url": url,
+            "source_sha256": sha,
+            "source_bytes": nbytes,
+            "source_archive_path": rel,
+            "raw_data": json.dumps(detail.raw, ensure_ascii=False),
+        }
+        summary.loaded += 1
+        if write:
+            if archive_dir is None:
+                raise RuntimeError("detail --write requires --archive-dir")
+            write_archive(archive_dir, rel, body)
+            with conn.cursor() as cur:  # type: ignore[attr-defined]
+                cur.execute(DETAIL_UPDATE_SQL, params)
+    if write:
+        conn.commit()  # type: ignore[attr-defined]
+    summary.print()
+    return summary
+
+
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(description="Load Oregon portal violations into or_violations.")
+    parser.add_argument("--pages-dir", help="Directory of saved list pages. No network.")
+    parser.add_argument("--live", action="store_true", help="GET portal pages. Read-only HTTP.")
+    parser.add_argument("--mode", choices=("list", "detail"), default="list")
+    parser.add_argument("--provider", action="append", default=[], help="Provider id. Repeatable.")
+    parser.add_argument("--limit", type=int, default=None, help="Max rows or requests, not characters.")
+    parser.add_argument("--sleep", type=float, default=MIN_SLEEP_SEC)
+    parser.add_argument("--archive-dir", help="Directory for raw Details pages.")
+    parser.add_argument("--write", action="store_true", help="Write to the database. Default is dry run.")
+    parser.add_argument("--dry-run", action="store_true", help="Parse only. This is the default.")
+    return parser.parse_args(argv)
+
+
+def guard_cli(args: argparse.Namespace) -> bool:
+    """Return True when this invocation should write. Exit 2 when the flags conflict."""
+    if args.write and args.dry_run:
+        print("ERROR: pass only one of --dry-run or --write", file=sys.stderr)
+        raise SystemExit(2)
+    return bool(args.write)
+
+
+def main(argv: list[str] | None = None) -> None:
+    args = parse_args(argv)
+    write = guard_cli(args)
+    if args.live and args.pages_dir:
+        print("ERROR: pass only one of --live or --pages-dir", file=sys.stderr)
+        raise SystemExit(2)
+    if args.mode == "list" and not args.live and not args.pages_dir:
+        print("ERROR: list mode needs --pages-dir or --live", file=sys.stderr)
+        raise SystemExit(2)
+    if args.mode == "detail" and not args.live:
+        print("ERROR: detail mode requires --live", file=sys.stderr)
+        raise SystemExit(2)
+    if write and args.mode == "detail" and not args.archive_dir:
+        print("ERROR: detail --write requires --archive-dir", file=sys.stderr)
+        raise SystemExit(2)
     load_env()
-    input_path = Path(args.input)
-    if not input_path.exists():
-        print(f"ERROR: file not found: {input_path}", file=sys.stderr)
-        sys.exit(1)
+    providers = list(args.provider) or None
+    archive = Path(args.archive_dir) if args.archive_dir else None
+    if args.mode == "list" and args.pages_dir:
+        pages = read_pages_dir(Path(args.pages_dir))
+        conn = get_conn()
+        try:
+            ingest_violation_list(conn, pages, write=write, providers=providers, limit=args.limit)
+        finally:
+            conn.close()
+        return
+    session = build_loader_session()
+    state = LiveState()
+    if args.mode == "list":
+        pages, stopped = fetch_list_pages(
+            session, "Violations", state, sleep_s=args.sleep, limit=args.limit
+        )
+        if stopped and not pages:
+            print(f"stopped: {stopped}", file=sys.stderr)
+            raise SystemExit(1)
+        conn = get_conn()
+        try:
+            summary = ingest_violation_list(
+                conn, pages, write=write, providers=providers, limit=args.limit
+            )
+        finally:
+            conn.close()
+        if stopped:
+            print(f"stopped: {stopped}", file=sys.stderr)
+            summary.stopped = stopped
+            raise SystemExit(1)
+        return
+    conn = get_conn()
+    try:
+        def fetch(url: str) -> tuple[int, bytes]:
+            return fetch_portal(session, url, state, sleep_s=args.sleep)
 
-    ingest(input_path, args.dry_run, args.limit)
+        try:
+            ingest_violation_details(
+                conn,
+                fetch,
+                write=write,
+                archive_dir=archive,
+                providers=providers,
+                limit=args.limit,
+            )
+        except RunStopped as exc:
+            print(f"stopped: {exc}", file=sys.stderr)
+            raise SystemExit(1) from exc
+    finally:
+        conn.close()
 
 
 if __name__ == "__main__":
