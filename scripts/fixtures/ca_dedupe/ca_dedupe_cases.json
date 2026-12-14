@@ -1,0 +1,828 @@
+{
+ "generated": "2026-12-14 read-only export from starlynncare (fwvrupjgwvvzqiutwwdg); inspection rows (narrative_summary removed) plus deficiencies; no secrets",
+ "cases": [
+  {
+   "case_id": "ca_copy_1_run_9eb67997",
+   "expected": "skip",
+   "why": "exact copy loaded Dec 14 06:33 PT by scrape run 9eb67997: same facility, date, type, complaint no. and identical report text (rows created Nov 12/Nov 26/Nov 27/Nov 3 are the originals)",
+   "facility_id": "70041768-356c-4889-8e0e-b129ee4a2ec4",
+   "new": {
+    "inspection_date": "2026-07-16",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "14-AS-20251209100427",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 An immediate civil penalty of $500.00 was issued. Per the California Code of Regulations (CCR), Title 22, Division 6, Chapter 8, the following deficiency was observed and cited on LIC 9099-D.  Failure to correct the deficiency may result in civil penalties. At the time of the complaint inspection on 7/30/2026, licensee was informed that the incident is currently under review and a future civil penalty may apply based on Health and Safety Code § 1569.49. An exit interview was conducted. A copy of this report dated 7/30/2026 along with appeal rights were provided to the Licensee whose signature confirms receipt of these rights.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "fe6adb0fc1231ad988258ecd0005950c",
+     "report_date": "07/16/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/FE6ADB0FC1231AD988258ECD0005950C?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "14-AS-20251209100427"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601114&inx=37",
+    "_source_inspection_id": "c04ea344-d80f-4872-b434-c70724524711"
+   },
+   "existing": [
+    {
+     "id": "7e424f6c-618e-4731-8846-674b6f58fe47",
+     "facility_id": "70041768-356c-4889-8e0e-b129ee4a2ec4",
+     "inspection_date": "2026-07-16",
+     "inspection_type": "complaint",
+     "complaint_id": "14-AS-20251209100427",
+     "source_event_id": "a1777fdc9f806b8d88258eaa000be4d0",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601114&inx=35",
+     "created_at": "2026-11-12T14:15:49.926094+00:00",
+     "raw_data": {
+      "outcome": "Substantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 An immediate civil penalty of $500.00 was issued. Per the California Code of Regulations (CCR), Title 22, Division 6, Chapter 8, the following deficiency was observed and cited on LIC 9099-D.  Failure to correct the deficiency may result in civil penalties. At the time of the complaint inspection on 7/30/2026, licensee was informed that the incident is currently under review and a future civil penalty may apply based on Health and Safety Code § 1569.49. An exit interview was conducted. A copy of this report dated 7/30/2026 along with appeal rights were provided to the Licensee whose signature confirms receipt of these rights.",
+      "raw_html_len": 27024,
+      "outcomes_seen": [
+       "Substantiated"
+      ],
+      "inspector_name": "John Calandra",
+      "report_index_metadata": {
+       "report_key": "a1777fdc9f806b8d88258eaa000be4d0",
+       "report_date": "07/16/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/A1777FDC9F806B8D88258EAA000BE4D0?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "14-AS-20251209100427"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_copy_2_run_9eb67997",
+   "expected": "skip",
+   "why": "exact copy: same source URL and same CDSS report_key as the original, no complaint no.",
+   "facility_id": "be2c2caf-ae4e-4caa-b555-4c24acb54014",
+   "new": {
+    "inspection_date": "2026-07-21",
+    "inspection_type": "inspection",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Hanna Gough made an unannounced visit to the facility to conduct the required annual inspection. LPA was greeted and granted entry by staff. LPA met with Licensee Lily Nguyen and Administrators Brenda and Kristine Truong and discussed the purpose of the visit. The facility is a one story home with five resident bedrooms, two bathrooms, living room, dining room, kitchen, and attached two car garage. LPA observed all resident rooms had the required components and furnishings. LPA observed 1 of 4 residents has a bed rail with no physicians order on file. LPA observed the bathrooms to be stocked with toilet paper, paper towels and slip mats in the showers. The water was tested between 105 and 106.6 degrees Fahrenheit. LPA observed a clean supply of linens in the hall closets for resident use. The centrally stored medication is stored in a cabinet in the corner of the living room and is locked making them inaccessible to residents in care. LPA observed the first aid kit to have all the required components. LPA observed the facility to have a two day perishable and seven day non perishable food supply on hand. LPA observed the stove to have 2 of 5 burners not ignite. The knives are stored in a drawer by the fridge that was unlocked upon LPAs inspection. The toxins and chemicals were found to be unlocked under the kitchen sink upon LPAs inspection. Staff immediately locked the knives and toxins upon LPAs discovery. LPA observed the garage to be used as extra facility storage. LPA observed the emergency food and water supply to be stored in the garage. LPA observed the backyard to be free of debris and obstructions with a shaded seating area for resident use. The carbon monoxide and smoke detectors were found to be operational. LPA observed a fire extinguisher in the facility charged and with a service date of June 24, 2026. Continue on LIC809C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LPA reviewed staff files and no discrepancies were observed. LPA reviewed resident files and no further discrepancies were observed. LPA reviewed resident medications and observed 3 of 4 residents to have over the counter medications and vitamins without a physicians order on file. LPA reviewed the last disaster drill was conducted on May 14, 2026. All staff present are background cleared and associated to the facility. Based on today’s inspection deficiencies are being noted per Title 22 Division 6 of the California Code of Regulations. An exit interview was conducted and a copy of this report along with LIC 809D, advisories, records reviewed and appeal rights were left at the facility.",
+    "deficiencies": [
+     {
+      "section": "87309(a)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "(a) Except as specified in subsection (b), the licensee shall ensure that disinfectants, cleaning solutions, poisonous substances, knives, matches, tools, sharp objects, and other similar items which could pose a danger to residents are in locked storage and are not left unattended if outside the locked storage."
+     },
+     {
+      "section": "87465(c)(1)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "(c) If the resident's physician has stated in writing that the resident is unable to determine his/her own need for nonprescription PRN medication, but can communicate his/her symptoms clearly, facility staff designated by the licensee shall be permitted to assist the resident with self-administration, provided all of the following requirements are met:  (1) There is written direction from a physician, on a prescription blank, specifying the name of the resident, the name of the medication, all of the information specified in Section 87465(e), instructions regarding a time or circumstance (if any) when it should be discontinued, and an indication of when the physician should be contacted for a medication reevaluation."
+     },
+     {
+      "section": "87608(a)(3)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "(a) Based on the individual's preadmission appraisal, and subsequent changes to that appraisal, the facility shall provide assistance and care for the resident in those activities of daily living which the resident is unable to do for himself/herself. Postural supports may be used under the following conditions:  (3) A written order from a physician indicating the need for the postural support shall be maintained in the resident's record. The licensing agency shall be authorized to require other additional documentation if needed to verify the order."
+     }
+    ],
+    "report_index_metadata": {
+     "report_key": "b7fdb1d0e95b2de388258ecc007e7742",
+     "report_date": "07/21/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/B7FDB1D0E95B2DE388258ECC007E7742?OpenDocument",
+     "report_type": "Inspection",
+     "control_number": ""
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=306006525&inx=6",
+    "_source_inspection_id": "01a15872-0b08-4219-83c5-aad29406430d"
+   },
+   "existing": [
+    {
+     "id": "c203a261-3eea-58b4-91fa-289b21d64fa5",
+     "facility_id": "be2c2caf-ae4e-4caa-b555-4c24acb54014",
+     "inspection_date": "2026-07-21",
+     "inspection_type": "inspection",
+     "complaint_id": null,
+     "source_event_id": "850ca938bd53604788258e5e0037c6bb",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=306006525&inx=6",
+     "created_at": "2026-11-28T00:14:42.202072+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Hanna Gough made an unannounced visit to the facility to conduct the required annual inspection. LPA was greeted and granted entry by staff. LPA met with Licensee Lily Nguyen and Administrators Brenda and Kristine Truong and discussed the purpose of the visit. The facility is a one story home with five resident bedrooms, two bathrooms, living room, dining room, kitchen, and attached two car garage. LPA observed all resident rooms had the required components and furnishings. LPA observed 1 of 4 residents has a bed rail with no physicians order on file. LPA observed the bathrooms to be stocked with toilet paper, paper towels and slip mats in the showers. The water was tested between 105 and 106.6 degrees Fahrenheit. LPA observed a clean supply of linens in the hall closets for resident use. The centrally stored medication is stored in a cabinet in the corner of the living room and is locked making them inaccessible to residents in care. LPA observed the first aid kit to have all the required components. LPA observed the facility to have a two day perishable and seven day non perishable food supply on hand. LPA observed the stove to have 2 of 5 burners not ignite. The knives are stored in a drawer by the fridge that was unlocked upon LPAs inspection. The toxins and chemicals were found to be unlocked under the kitchen sink upon LPAs inspection. Staff immediately locked the knives and toxins upon LPAs discovery. LPA observed the garage to be used as extra facility storage. LPA observed the emergency food and water supply to be stored in the garage. LPA observed the backyard to be free of debris and obstructions with a shaded seating area for resident use. The carbon monoxide and smoke detectors were found to be operational. LPA observed a fire extinguisher in the facility charged and with a service date of June 24, 2026. Continue on LIC809C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LPA reviewed staff files and no discrepancies were observed. LPA reviewed resident files and no further discrepancies were observed. LPA reviewed resident medications and observed 3 of 4 residents to have over the counter medications and vitamins without a physicians order on file. LPA reviewed the last disaster drill was conducted on May 14, 2026. All staff present are background cleared and associated to the facility. Based on today’s inspection deficiencies are being noted per Title 22 Division 6 of the California Code of Regulations. An exit interview was conducted and a copy of this report along with LIC 809D, advisories, records reviewed and appeal rights were left at the facility.",
+      "report_key": "850ca938bd53604788258e5e0037c6bb",
+      "raw_html_len": 48735,
+      "outcomes_seen": [],
+      "inspector_name": null,
+      "report_index_metadata": {
+       "report_key": "850ca938bd53604788258e5e0037c6bb",
+       "report_date": "07/21/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/850CA938BD53604788258E5E0037C6BB?OpenDocument",
+       "report_type": "Inspection",
+       "control_number": ""
+      }
+     },
+     "deficiencies": [
+      {
+       "code": "87309(a)",
+       "class": "Type A",
+       "severity": 3,
+       "description": "(a) Except as specified in subsection (b), the licensee shall ensure that disinfectants, cleaning solutions, poisonous substances, knives, matches, tools, sharp objects, and other similar items which could pose a danger to residents are in locked storage and are not left unattended if outside the locked storage."
+      },
+      {
+       "code": "87465(c)(1)",
+       "class": "Type A",
+       "severity": 3,
+       "description": "(c) If the resident's physician has stated in writing that the resident is unable to determine his/her own need for nonprescription PRN medication, but can communicate his/her symptoms clearly, facility staff designated by the licensee shall be permitted to assist the resident with self-administration, provided all of the following requirements are met:  (1) There is written direction from a physician, on a prescription blank, specifying the name of the resident, the name of the medication, all of the information specified in Section 87465(e), instructions regarding a time or circumstance (if any) when it should be discontinued, and an indication of when the physician should be contacted for a medication reevaluation."
+      },
+      {
+       "code": "87608(a)(3)",
+       "class": "Type A",
+       "severity": 3,
+       "description": "(a) Based on the individual's preadmission appraisal, and subsequent changes to that appraisal, the facility shall provide assistance and care for the resident in those activities of daily living which the resident is unable to do for himself/herself. Postural supports may be used under the following conditions:  (3) A written order from a physician indicating the need for the postural support shall be maintained in the resident's record. The licensing agency shall be authorized to require other additional documentation if needed to verify the order."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "case_id": "ca_copy_3_run_9eb67997",
+   "expected": "skip",
+   "why": "exact copy: same complaint no. and identical report text",
+   "facility_id": "8e116b9a-e478-47b3-bbc5-120912202c26",
+   "new": {
+    "inspection_date": "2026-10-06",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "28-AS-20260918155716",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Regarding \"Unqualified staff re-assessed resident for care,\" it is alleged that R1 did not receive an assessment from the facility. The Administrator stated that a licensed vocational nurse (LVN) assesses residents. S1 stated that the Memory Care Director completed R1's assessment during her stay at the skilled nursing facility. S2 confirmed they did not assess R1 while at the skilled nursing facility.  4 out of 4 staff confirmed that nurses at the facility assess the residents. 10 out of 11 residents stated they have no issues with the assessment, or they do not remember their assessment. 1 out of 10 residents was confused throughout the interview. LPA reviewed the pre-appraisal, service plan, and medical assessment and confirmed R1 received an assessment before admission and during their stay at the facility. The investigation reveals the following: Regarding \" Staff are financially abusing residents,\" it is alleged that after discharge, R1 was placed in a skilled nursing facility. The facility contacted R1’s responsible party and confirmed they will assess them and consider bringing them back into the facility. Three days later, the facility charged R1 rent even though R1 was not staying at the facility. R1’s Responsible Party confirmed that, after speaking with the facility, they received their money back within 2-3 days. According to the Administrator, R1 is receiving Cal AIM, which pays for R1’s care. R1 is still responsible for the room and board. The Administrator further stated that once the resident is not in the facility, they pause payment unless the resident is private pay. R1 was not on private pay. 4 out of 4 staff denied financially abusing the residents. 10 or 11 residents denied the facility financially abused them. 1 out of 10 residents was confused throughout the interview. LPA reviewed R1’s payment history and observed that the last payment, dated 6/15/2026, amount $1500, was processed through R1’s resident portal. The Administrator stated the term means the resident or their Responsible Party initiated the payment. LPA also observed that the resident (R1) has an outstanding balance pending with the facility. Report Continued on 9099c 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Regarding \"Facility is not reporting the residents’ change of condition to their reporting party,\" it is alleged that R1’s responsible party was not informed of R1’s changes during the stay at the facility. The Administrator stated that R1’s responsible party was always informed, and the facility’s August Health Notes documented their conversations. S1 stated that R1’s responsible party was always at the facility and was told by staff that they updated R1’s family. 4 out of 4 staff stated all updates are on the facility health portals. 10 out of 11 residents stated their families are updated regarding their care. 1 out of 10 residents was confused throughout the interview. LPA reviewed the facility's August Health notes and noted the facility updated the family and physician regarding R1’s care on multiple occasions. Some examples of the reporting are as follows: On December 2 nd 2025 family discussed UTI medication discontinued, On December 8 th 2025 family didn’t answer but was later contacted regarding resident refusal of ADL’s, On January 21 2026 the family was notified of resident fall, On February 11 th family notified of resident change in behavior, On February 12 th family notified of resident behaviors and hospital visit, On March 14 th 2026, Responsible party was notified regarding R1’s swollen left foot, On June 18 th 2026 the facility held a meeting and discussed R1’s noncompliance, ADL’s and not eating. They also discussed R1’s responsible party helping R1 stay complaint with wound care, eating and ADLs. . Based on LPA's interviews, the investigation revealed: Although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation did or did not occur; therefore, the allegation is UNSUBSTANTIATED. Exit interview conducted with the Administrator, Khatera Bahadorv, and a copy of this record provided.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "68a97826cf9f21c788258ecd00058f4b",
+     "report_date": "10/06/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/68A97826CF9F21C788258ECD00058F4B?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "28-AS-20260918155716"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198603566&inx=90",
+    "_source_inspection_id": "516f03b3-a91c-4fd9-967f-11330a0c645f"
+   },
+   "existing": [
+    {
+     "id": "d9541d01-4426-4a6e-90fb-69b96d2d2a2d",
+     "facility_id": "8e116b9a-e478-47b3-bbc5-120912202c26",
+     "inspection_date": "2026-10-06",
+     "inspection_type": "complaint",
+     "complaint_id": "28-AS-20260918155716",
+     "source_event_id": "4ebf63cdd214519688258e8e000016da",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198603566&inx=84",
+     "created_at": "2026-11-03T14:23:53.209789+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Regarding \"Unqualified staff re-assessed resident for care,\" it is alleged that R1 did not receive an assessment from the facility. The Administrator stated that a licensed vocational nurse (LVN) assesses residents. S1 stated that the Memory Care Director completed R1's assessment during her stay at the skilled nursing facility. S2 confirmed they did not assess R1 while at the skilled nursing facility.  4 out of 4 staff confirmed that nurses at the facility assess the residents. 10 out of 11 residents stated they have no issues with the assessment, or they do not remember their assessment. 1 out of 10 residents was confused throughout the interview. LPA reviewed the pre-appraisal, service plan, and medical assessment and confirmed R1 received an assessment before admission and during their stay at the facility. The investigation reveals the following: Regarding \" Staff are financially abusing residents,\" it is alleged that after discharge, R1 was placed in a skilled nursing facility. The facility contacted R1’s responsible party and confirmed they will assess them and consider bringing them back into the facility. Three days later, the facility charged R1 rent even though R1 was not staying at the facility. R1’s Responsible Party confirmed that, after speaking with the facility, they received their money back within 2-3 days. According to the Administrator, R1 is receiving Cal AIM, which pays for R1’s care. R1 is still responsible for the room and board. The Administrator further stated that once the resident is not in the facility, they pause payment unless the resident is private pay. R1 was not on private pay. 4 out of 4 staff denied financially abusing the residents. 10 or 11 residents denied the facility financially abused them. 1 out of 10 residents was confused throughout the interview. LPA reviewed R1’s payment history and observed that the last payment, dated 6/15/2026, amount $1500, was processed through R1’s resident portal. The Administrator stated the term means the resident or their Responsible Party initiated the payment. LPA also observed that the resident (R1) has an outstanding balance pending with the facility. Report Continued on 9099c 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Regarding \"Facility is not reporting the residents’ change of condition to their reporting party,\" it is alleged that R1’s responsible party was not informed of R1’s changes during the stay at the facility. The Administrator stated that R1’s responsible party was always informed, and the facility’s August Health Notes documented their conversations. S1 stated that R1’s responsible party was always at the facility and was told by staff that they updated R1’s family. 4 out of 4 staff stated all updates are on the facility health portals. 10 out of 11 residents stated their families are updated regarding their care. 1 out of 10 residents was confused throughout the interview. LPA reviewed the facility's August Health notes and noted the facility updated the family and physician regarding R1’s care on multiple occasions. Some examples of the reporting are as follows: On December 2 nd 2025 family discussed UTI medication discontinued, On December 8 th 2025 family didn’t answer but was later contacted regarding resident refusal of ADL’s, On January 21 2026 the family was notified of resident fall, On February 11 th family notified of resident change in behavior, On February 12 th family notified of resident behaviors and hospital visit, On March 14 th 2026, Responsible party was notified regarding R1’s swollen left foot, On June 18 th 2026 the facility held a meeting and discussed R1’s noncompliance, ADL’s and not eating. They also discussed R1’s responsible party helping R1 stay complaint with wound care, eating and ADLs. . Based on LPA's interviews, the investigation revealed: Although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation did or did not occur; therefore, the allegation is UNSUBSTANTIATED. Exit interview conducted with the Administrator, Khatera Bahadorv, and a copy of this record provided.",
+      "raw_html_len": 26839,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Jewel Baptiste",
+      "report_index_metadata": {
+       "report_key": "4ebf63cdd214519688258e8e000016da",
+       "report_date": "10/06/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/4EBF63CDD214519688258E8E000016DA?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "28-AS-20260918155716"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_copy_4_run_9eb67997",
+   "expected": "skip",
+   "why": "exact copy: same source URL and same CDSS report_key as the original, no complaint no.",
+   "facility_id": "52be80cf-b855-4c25-918e-b04e8e67c20d",
+   "new": {
+    "inspection_date": "2026-10-30",
+    "inspection_type": "inspection",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analysts (LPAs) Ivashia Wright and Frank Nguyen conducted an unannounced annual required visit. Upon entry, LPAs were greeted by, Nathan Boese, Executive Director and informed them of the purpose of the visit. Facility Overview : The facility is a two story building with (110) bedrooms and (126) bathrooms. Second floor is designated for memory care unit. The facility has fenced swimming pool and a hot tub. Infection Control : LPA observed that hygiene and cleaning supplies were available for regular facility maintenance. Physical Plant : The physical plant, including floors, windows, and doors, was clean and well maintained. Fixtures and furniture were in good repair. The outdoor area was free of hazards. Laundry equipment was in good working condition. Sharp and dangerous objects were securely locked and inaccessible to residents. Both the smoke detector and carbon monoxide detector were operational, last tested 11/10/2025 and the hot water temperature was measured at 106.7F, meeting the department requirements. LPAs observed fire extinguishers throughout the facility have current inspection tags. Food Service : The facility’s kitchen was clean and equipped to prepare food. The facility maintained the required two-day supply of perishable foods and a seven-day supply of non-perishable foods. Continued on LIC809-C.... 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Care & Supervision/Administration: Adequate staff were present to supervise residents during the visit. The administrator holds a current administrator’s certificate. Record Review and Resident/Staff Files: LPAs reviewed files for six (6) staff members, confirming criminal clearances, updated training, and CPR/First Aid certification. Ten (10) resident files were reviewed and contained all required documentation. Health-Related Services/Incidental Medical Services: All resident medications were securely locked in medication cart. LPA reviewed medications for 4 (four) residents, confirming that all medications were listed on the Medication Administration Record (MAR) and accounted for. Disaster Preparedness: LPAs reviewed the facility’s emergency and disaster plan, including documentation of the last fire drill conducted on 8/12/2026 , which met department requirements. All facility exits were clear of obstructions. No deficiencies were cited during the visit. An exit interview was conducted, during which this report was reviewed and provided to the Executive Director, Nathan Boese.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "1315ae517cdd3c3488258eaa000107cc",
+     "report_date": "10/30/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/1315AE517CDD3C3488258EAA000107CC?OpenDocument",
+     "report_type": "Inspection",
+     "control_number": ""
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=331880734&inx=16",
+    "_source_inspection_id": "0c7d95ad-c73e-484e-b8a8-29c6ec7f536a"
+   },
+   "existing": [
+    {
+     "id": "fcc47159-6725-4fae-b4b2-9265cae9dba8",
+     "facility_id": "52be80cf-b855-4c25-918e-b04e8e67c20d",
+     "inspection_date": "2026-10-30",
+     "inspection_type": "inspection",
+     "complaint_id": null,
+     "source_event_id": "1315ae517cdd3c3488258eaa000107cc",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=331880734&inx=16",
+     "created_at": "2026-11-26T19:16:57.650359+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analysts (LPAs) Ivashia Wright and Frank Nguyen conducted an unannounced annual required visit. Upon entry, LPAs were greeted by, Nathan Boese, Executive Director and informed them of the purpose of the visit. Facility Overview : The facility is a two story building with (110) bedrooms and (126) bathrooms. Second floor is designated for memory care unit. The facility has fenced swimming pool and a hot tub. Infection Control : LPA observed that hygiene and cleaning supplies were available for regular facility maintenance. Physical Plant : The physical plant, including floors, windows, and doors, was clean and well maintained. Fixtures and furniture were in good repair. The outdoor area was free of hazards. Laundry equipment was in good working condition. Sharp and dangerous objects were securely locked and inaccessible to residents. Both the smoke detector and carbon monoxide detector were operational, last tested 11/10/2025 and the hot water temperature was measured at 106.7F, meeting the department requirements. LPAs observed fire extinguishers throughout the facility have current inspection tags. Food Service : The facility’s kitchen was clean and equipped to prepare food. The facility maintained the required two-day supply of perishable foods and a seven-day supply of non-perishable foods. Continued on LIC809-C.... 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Care & Supervision/Administration: Adequate staff were present to supervise residents during the visit. The administrator holds a current administrator’s certificate. Record Review and Resident/Staff Files: LPAs reviewed files for six (6) staff members, confirming criminal clearances, updated training, and CPR/First Aid certification. Ten (10) resident files were reviewed and contained all required documentation. Health-Related Services/Incidental Medical Services: All resident medications were securely locked in medication cart. LPA reviewed medications for 4 (four) residents, confirming that all medications were listed on the Medication Administration Record (MAR) and accounted for. Disaster Preparedness: LPAs reviewed the facility’s emergency and disaster plan, including documentation of the last fire drill conducted on 8/12/2026 , which met department requirements. All facility exits were clear of obstructions. No deficiencies were cited during the visit. An exit interview was conducted, during which this report was reviewed and provided to the Executive Director, Nathan Boese.",
+      "raw_html_len": 24753,
+      "outcomes_seen": [],
+      "inspector_name": null,
+      "report_index_metadata": {
+       "report_key": "1315ae517cdd3c3488258eaa000107cc",
+       "report_date": "10/30/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/1315AE517CDD3C3488258EAA000107CC?OpenDocument",
+       "report_type": "Inspection",
+       "control_number": ""
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_studio_royale_copy",
+   "expected": "skip",
+   "why": "third row repeats the first row's complaint no. 11-AS-20251229085844 with identical text; the middle row has a different complaint no.",
+   "facility_id": "3249ee2d-1b6b-4978-9db4-605e47d77266",
+   "new": {
+    "inspection_date": "2026-01-07",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "11-AS-20251229085844",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Allegation: Licensee does not ensure facility is free of pest It is being reported that there is an infestation of pest at this facility.  LPA Felisa Shirley and the Executive Director toured this facility and inspected the kitchen, rooms #210, #211 and #212. Upon inspection, LPA Shirley did not observe any activity of pest.  LPA Shirley reviewed fumigation invoice for 12/15/25 and observed that there was full treatment for pest.  LPA Shirley also verified weekly pest control services on Tuesdays by Dewey Pest Control by phone with Service Clerk for the dates of 11/18, 11/25, 12/2, 12/9, 12/16, 12/23, and 1/6. LPA interviewed staff 1 – staff 8(S-1 – S-8).  Of those interviewed 7 out of 8 denied the allegation and 1 agreed.   LPA interviewed resident 1 – resident 5 (R1 – R5).  Of those who interviewed 5 out of 5 denied the allegation. Based on information gathered, LPA did not find sufficient evidence to support the allegation “Licensee does not ensure facility is free of pest,” therefore, the allegation is unsubstantiated. No deficiencies were cited for these allegations. An exit interview was conducted and a copy of this report was provided to the Executive Director, William Boles.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "95298c829ae5ba4f88258dc3000017b0",
+     "report_date": "01/07/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/95298C829AE5BA4F88258DC3000017B0?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "11-AS-20251229085844"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198601566&inx=43",
+    "_source_inspection_id": "eb8aef2d-5c59-56b3-95ca-96b546c25f6f"
+   },
+   "existing": [
+    {
+     "id": "7ac50ec2-d6c9-5cda-a5f3-3beadcbc2b2e",
+     "facility_id": "3249ee2d-1b6b-4978-9db4-605e47d77266",
+     "inspection_date": "2026-01-07",
+     "inspection_type": "complaint",
+     "complaint_id": "11-AS-20251229085844",
+     "source_event_id": "f12fd50c73de9d5588258dc3000017af",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198601566&inx=42",
+     "created_at": "2026-11-27T22:44:37.397178+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Allegation: Licensee does not ensure facility is free of pest It is being reported that there is an infestation of pest at this facility.  LPA Felisa Shirley and the Executive Director toured this facility and inspected the kitchen, rooms #210, #211 and #212. Upon inspection, LPA Shirley did not observe any activity of pest.  LPA Shirley reviewed fumigation invoice for 12/15/25 and observed that there was full treatment for pest.  LPA Shirley also verified weekly pest control services on Tuesdays by Dewey Pest Control by phone with Service Clerk for the dates of 11/18, 11/25, 12/2, 12/9, 12/16, 12/23, and 1/6. LPA interviewed staff 1 – staff 8(S-1 – S-8).  Of those interviewed 7 out of 8 denied the allegation and 1 agreed.   LPA interviewed resident 1 – resident 5 (R1 – R5).  Of those who interviewed 5 out of 5 denied the allegation. Based on information gathered, LPA did not find sufficient evidence to support the allegation “Licensee does not ensure facility is free of pest,” therefore, the allegation is unsubstantiated. No deficiencies were cited for these allegations. An exit interview was conducted and a copy of this report was provided to the Executive Director, William Boles.",
+      "report_key": "f12fd50c73de9d5588258dc3000017af",
+      "raw_html_len": 17580,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Felisa Shirley",
+      "report_index_metadata": {
+       "report_key": "f12fd50c73de9d5588258dc3000017af",
+       "report_date": "01/07/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/F12FD50C73DE9D5588258DC3000017AF?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "11-AS-20251229085844"
+      }
+     },
+     "deficiencies": []
+    },
+    {
+     "id": "86c2e968-39d3-5178-a2f8-6c55e472b157",
+     "facility_id": "3249ee2d-1b6b-4978-9db4-605e47d77266",
+     "inspection_date": "2026-01-07",
+     "inspection_type": "complaint",
+     "complaint_id": "11-AS-20260102104043",
+     "source_event_id": "7ef2bcfbb5d6a43d88258dca00001071",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198601566&inx=44",
+     "created_at": "2026-11-27T22:44:37.397178+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Allegation: Licensee does not ensure facility is free of pests. It is being alleged that there are spiders and roaches in the kitchen. It is also being alleged that there are roaches in a couple of rooms on the second floor, and in the housekeepers carts. On 01/07/26, LPA Gonzalez conducted interviews with S1-S7. Of those interviewed, 6 out of 7 staff denied the allegation.  out 5 staff said pest control services are provided monthly. 6 out of 7 staff said the facility is kept clean and sanitary. On 01/07/26, LPA Gonzalez conducted interviews with R1-R6. Of those interviewed, 5 out of 6 residents said the facility is free from pests. 5 out of 6 residents said they have not observed any roaches in their rooms or in the facility. 6 out of 6 residents said the facility is kept clean and sanitary. On 01/07/26, LPA Gonzalez interviewed W1, a service representative from Dewey Pest Control. W1 stated the facility has an active service contract for weekly pest control services. W1 reported that services were completed on 11/18/25, 11/25/25, 12/02/25, 12/09/25, 12/16/25, 12/23/25, and 01/06/26. On 01/07/26, LPA Gonzalez conducted a review of records, LPA reviewed pest control service invoices from Dewey Pest Control dated 10/29/25, 12/16/25, and 12/26/25. Documentation reflected that general pest control services were performed on the referenced dates. On 01/07/26, LPA and William Boles conducted a tour of the facility and inspected rooms #210, 211, and #212 on the second floor, as well as the kitchen and common areas. LPA observed the inspected areas to be clean and free of pests. Based on observation, records reviewed, and interviews conducted, the department did not find sufficient evidence to support the allegation. Although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation, did or did not occur, therefore the allegation is unsubstantiated. Continued on LIC9099-C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Allegation: Staff are not fingerprint cleared. It is alleged that staff are working in the facility without background clearance or may have felonies. On 01/07/26, LPA Gonzalez conducted interview with S1-S7. Of those interviewed, 7 out of 7 staff denied the allegation. On 01/07/26, LPA Gonzalez conducted interviews with R1-R6. Of those interviewed, 6 out of 6 residents could not corroborate the allegation. On 01/07/26, LPA Gonzalez conducted a review of facility records. Five personnel files were reviewed and observed to be in order. LPA reviewed the Personnel Report (LIC 500) dated 01/07/26 and verified that all five staff members were cross-referenced through the Licensing Information System (LIS 531) and the Community Care Licensing Guardian System. Results confirmed that all staff members have obtained criminal record clearance. Additionally, it was verified that all five staff members successfully completed the criminal record background check as required by Title 22, Section 81019 (Criminal Record Clearance). Based upon records review and interviews conducted, the findings indicate that, although the allegations may have happened or are valid, there is not a preponderance of evidence to prove the alleged violations did or did not occur, therefore the allegations are unsubstantiated. Exit interview conducted and a copy of this report was provided.",
+      "report_key": "7ef2bcfbb5d6a43d88258dca00001071",
+      "raw_html_len": 25882,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Elvira Gonzalez",
+      "report_index_metadata": {
+       "report_key": "7ef2bcfbb5d6a43d88258dca00001071",
+       "report_date": "01/07/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/7EF2BCFBB5D6A43D88258DCA00001071?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "11-AS-20260102104043"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_studio_royale_second_complaint",
+   "expected": "insert",
+   "why": "different complaint no. (11-AS-20260102104043) on the same day and type as the first row: a real separate visit",
+   "facility_id": "3249ee2d-1b6b-4978-9db4-605e47d77266",
+   "new": {
+    "inspection_date": "2026-01-07",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "11-AS-20260102104043",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Allegation: Licensee does not ensure facility is free of pests. It is being alleged that there are spiders and roaches in the kitchen. It is also being alleged that there are roaches in a couple of rooms on the second floor, and in the housekeepers carts. On 01/07/26, LPA Gonzalez conducted interviews with S1-S7. Of those interviewed, 6 out of 7 staff denied the allegation.  out 5 staff said pest control services are provided monthly. 6 out of 7 staff said the facility is kept clean and sanitary. On 01/07/26, LPA Gonzalez conducted interviews with R1-R6. Of those interviewed, 5 out of 6 residents said the facility is free from pests. 5 out of 6 residents said they have not observed any roaches in their rooms or in the facility. 6 out of 6 residents said the facility is kept clean and sanitary. On 01/07/26, LPA Gonzalez interviewed W1, a service representative from Dewey Pest Control. W1 stated the facility has an active service contract for weekly pest control services. W1 reported that services were completed on 11/18/25, 11/25/25, 12/02/25, 12/09/25, 12/16/25, 12/23/25, and 01/06/26. On 01/07/26, LPA Gonzalez conducted a review of records, LPA reviewed pest control service invoices from Dewey Pest Control dated 10/29/25, 12/16/25, and 12/26/25. Documentation reflected that general pest control services were performed on the referenced dates. On 01/07/26, LPA and William Boles conducted a tour of the facility and inspected rooms #210, 211, and #212 on the second floor, as well as the kitchen and common areas. LPA observed the inspected areas to be clean and free of pests. Based on observation, records reviewed, and interviews conducted, the department did not find sufficient evidence to support the allegation. Although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation, did or did not occur, therefore the allegation is unsubstantiated. Continued on LIC9099-C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Allegation: Staff are not fingerprint cleared. It is alleged that staff are working in the facility without background clearance or may have felonies. On 01/07/26, LPA Gonzalez conducted interview with S1-S7. Of those interviewed, 7 out of 7 staff denied the allegation. On 01/07/26, LPA Gonzalez conducted interviews with R1-R6. Of those interviewed, 6 out of 6 residents could not corroborate the allegation. On 01/07/26, LPA Gonzalez conducted a review of facility records. Five personnel files were reviewed and observed to be in order. LPA reviewed the Personnel Report (LIC 500) dated 01/07/26 and verified that all five staff members were cross-referenced through the Licensing Information System (LIS 531) and the Community Care Licensing Guardian System. Results confirmed that all staff members have obtained criminal record clearance. Additionally, it was verified that all five staff members successfully completed the criminal record background check as required by Title 22, Section 81019 (Criminal Record Clearance). Based upon records review and interviews conducted, the findings indicate that, although the allegations may have happened or are valid, there is not a preponderance of evidence to prove the alleged violations did or did not occur, therefore the allegations are unsubstantiated. Exit interview conducted and a copy of this report was provided.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "7ef2bcfbb5d6a43d88258dca00001071",
+     "report_date": "01/07/2026",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/7EF2BCFBB5D6A43D88258DCA00001071?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "11-AS-20260102104043"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198601566&inx=44",
+    "_source_inspection_id": "86c2e968-39d3-5178-a2f8-6c55e472b157"
+   },
+   "existing": [
+    {
+     "id": "7ac50ec2-d6c9-5cda-a5f3-3beadcbc2b2e",
+     "facility_id": "3249ee2d-1b6b-4978-9db4-605e47d77266",
+     "inspection_date": "2026-01-07",
+     "inspection_type": "complaint",
+     "complaint_id": "11-AS-20251229085844",
+     "source_event_id": "f12fd50c73de9d5588258dc3000017af",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198601566&inx=42",
+     "created_at": "2026-11-27T22:44:37.397178+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 The investigation revealed the following: Allegation: Licensee does not ensure facility is free of pest It is being reported that there is an infestation of pest at this facility.  LPA Felisa Shirley and the Executive Director toured this facility and inspected the kitchen, rooms #210, #211 and #212. Upon inspection, LPA Shirley did not observe any activity of pest.  LPA Shirley reviewed fumigation invoice for 12/15/25 and observed that there was full treatment for pest.  LPA Shirley also verified weekly pest control services on Tuesdays by Dewey Pest Control by phone with Service Clerk for the dates of 11/18, 11/25, 12/2, 12/9, 12/16, 12/23, and 1/6. LPA interviewed staff 1 – staff 8(S-1 – S-8).  Of those interviewed 7 out of 8 denied the allegation and 1 agreed.   LPA interviewed resident 1 – resident 5 (R1 – R5).  Of those who interviewed 5 out of 5 denied the allegation. Based on information gathered, LPA did not find sufficient evidence to support the allegation “Licensee does not ensure facility is free of pest,” therefore, the allegation is unsubstantiated. No deficiencies were cited for these allegations. An exit interview was conducted and a copy of this report was provided to the Executive Director, William Boles.",
+      "report_key": "f12fd50c73de9d5588258dc3000017af",
+      "raw_html_len": 17580,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Felisa Shirley",
+      "report_index_metadata": {
+       "report_key": "f12fd50c73de9d5588258dc3000017af",
+       "report_date": "01/07/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/F12FD50C73DE9D5588258DC3000017AF?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "11-AS-20251229085844"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_family_affair_different_complaints",
+   "expected": "insert",
+   "why": "same date and type, different complaint control numbers, 0 vs 4 citations (class A)",
+   "facility_id": "0068cdbc-daef-4c2b-8646-616144b8afac",
+   "new": {
+    "inspection_date": "2022-05-10",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "14-AS-20211207111332",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding the allegation of- facility did not assist resident with self-administration of medication as prescribed, the reporting party stated that the facility failed to assist Resident #1 (R1) with pain medication as ordered by the physician. According to Staff #3 (S3), R1 asked for pain medication in the middle of the night, and S3 did not feel comfortable of given it to R1 so S3 asked R1 to wait for S2 to give it in the morning as S2 was sleeping at the time. According to R1's hospital medical record,  R1 has an order for Acetaminophen (Tylenol) every 6 hours as needed for pain. During an interview with S2, S2 stated that facility did not give R1 any pain medication during the time of R1's stay. Based on interviews and record review during the course of investigation, this allegation is substantiated as the facility did not give R1's pain medication as prescribed by the physician. Regarding to allegation of- staff did not regularly observe resident for change in condition, the complainant reported that the facility did not observe and check R1's blood sugar level as ordered by the physician which resulted R1's blood sugar rose to 282. According to Administrator, the facility did not conduct a pre-admission appraisal of R1 prior to R1's admission, therefore, the facility was not aware that R1 required blood sugar checks every 4 hours and then insulin injections accordingly until R1's responsible party informed the facility of such needs after R1's admission. In addition, the facility failed to conduct a pre-admission appraisal to ensure R1 is suitable for the facility. Furthermore, during the course of investigation, LPA observed injections and blood sugar finger stick checks for the resident who was not capable of performing it by themselves were administered by a facility staff who was not a skilled professional . These deficiencies will be cited on LIC809 and LIC809D. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Based on R1's hospital documentation provided, R1 has Insulin Lispro Sliding scale 6 times a day with specific times and physician's order for insulin injection but the facility was not aware of these orders as the facility failed to conduct a pre-admission appraisal prior to R1's admission. Based on interviews and record reviews during the investigation, the preponderance of evidence standard has been met.  Therefore, this allegations were determined to be substantiated. Deficiencies of the California Code of Regulations, Title, 22 cited on the LIC9099-D. Failure to correct the deficiencies may result in civil penalties. Report was discussed with administrator(over the phone), caregiver  and Appeal Rights provided. A copy is provided. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding allegation of facility is malodorous- during the initial inspection, the staff provided a tour of the resident's rooms, living room, the big room, kitchen, dining room and the bathrooms. LPA observed facility was cleaned, tidy and odorless. According to the facility staff, they clean the facility every day and the residents also stated that the facility is cleaned  and their rooms are being cleaned daily. Based on interviews and observation during the course of investigation, this allegation is deemed to be unsubstantiated. Regarding allegation of - facility did not ensure resident's medication was maintained at the facility, the Reporting Party stated that  R1 brought pain medication to the facility upon admission but the facility could not find it during R1's discharge. LPA interviewed staff #2 (S2) and they denied the allegation and stated that upon R1's discharge, all the medication was taken by the Responsible Party who was present at the time. In addition, LPA observed the medication storage cabinet and did not find any medications with R1's name on it. Furthermore, LPA interviewed the other residents regarding to their experience of medication storage, and they stated they have not experienced their medication being missing. Based on interviews during the investigation, this allegation is deemed to be unsubstantiated. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding allegation of- Staff speaks inappropriately to resident, the Reporting Party stated that facility staff yelled at R1 when R1 asked for assistance. The facility staff denied the allegation and stated they never yelled at R1 and other residents. According to S3, R1 was ringing the bell very loudly for assistance during the night and S3 was very close to R1 so S3 asked R1 to not ring the bell so loudly as S3 did not want the sound of the bell to wake up other residents. As part of the investigation, LPA interviewed 2 others residents and both of them stated that the facility staff never yelled at them, they are attentive to their needs and respectful while speaking to them. Based on interviews during the investigation, this allegation is deemed to be  unsubstantiated. Although the allegations may have occurred or is valid, there is not a preponderance of evidence to prove the alleged violation did or did not occur, therefore the allegations are deemed UNSUBSTANTIATED. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding allegation of- staff do not ensure that staff and residents are social distanced, the reporting party stated it was not staff who were not socially distanced from the resident, rather it was resident to resident as R1's bed was attached to resident #2 (R2)'s bed  in the big room. Based on the above clarification information provided by the reporting party, this allegation is deemed to be unfounded. In addition, During the 10-day initial complaint visit, LPA observed R1 and R2's beds were positioned in a \"L\" shape and there were a table in between the 2 beds. Although the beds were not 6\" apart, the facility did follow the head - to - toe orientation. Based on this investigation, this complaint allegations are determined to be unfounded, meaning that the allegation could not have happened and/or is without a reasonable basis. This report is reviewed and discussed with administrator (over the phone) and lead caregiver. A copy is provided.",
+    "deficiencies": [
+     {
+      "section": "87307(a)(2)(B)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "87307 Personal Accommodations and Services..(a)Living accommodations...The facility shall be large enough to provide comfortable living accommodations and privacy for the residents...(2)Resident bedrooms shall be provided which meet..(B)\tNo room commonly used for"
+     },
+     {
+      "section": "87465(a)(4)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "87465 Incidental Medical and Dental Care...(a)A plan for incidental medical... shall be developed by each facility..(4) The licensee shall assist residents with self administered medications as needed."
+     },
+     {
+      "section": "87466",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "87466 Observation of the Resident The licensee shall ensure that residents are regularly observed for changes in physical,...When changes such as...physical health condition are observed, the licensee shall ensure that such changes are documented and"
+     },
+     {
+      "section": "87468.1(a)(2)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "87468.1 Personal Rights of Residents in All Facilities(a) Residents in all residential care facilities for the elderly shall have all of the following personal rights:(2) To be accorded safe, healthful..."
+     }
+    ],
+    "report_index_metadata": {
+     "report_key": "6d807b4b170553c788258d46005f8011",
+     "report_date": "05/10/2022",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/6D807B4B170553C788258D46005F8011?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "14-AS-20211207111332"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601105&inx=0",
+    "_source_inspection_id": "cd5d1c4a-f339-4fd9-ab8a-a11cfde9807f"
+   },
+   "existing": [
+    {
+     "id": "c20a21e6-181c-4c55-9238-7726157e9e96",
+     "facility_id": "0068cdbc-daef-4c2b-8646-616144b8afac",
+     "inspection_date": "2022-05-10",
+     "inspection_type": "complaint",
+     "complaint_id": "14-AS-20231102153516",
+     "source_event_id": null,
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601105&inx=3",
+     "created_at": "2026-04-26T07:04:32.601946+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 On 5/10/2022, Licensing Program Analyst, (LPA) Murial Han conducted an unannounced case management visit on behalf of LPA, Audrey Jeung regarding facility's request of increasing total capacity from 6 to 10. LPA was greeted by lead caregiver, Gina David  who called  administrator, Leslie (Carol) Hui informing of LPA's visit. LPA explained the purpose of the visit to lead caregiver and administrator. During today's visit, lead caregiver provided a facility tour, LPA observed construction workers on site, LPA reviewed and compared the old and the new facility sketch and requested for the following documents to be submitted to LPA Jeung by 5/12/22: - A copy of the Conditional Use Permit - Name and contact information of the fire inspector - Proof of notification to residents, responsible party(s) and CCL regarding the project of increasing capacity - A check of $25 made to Department of Social Services for the change of capacity - A copy of the approved building permit This report is reviewed and discussed with administrator via phone and lead caregiver. A copy is provided.",
+      "raw_html_len": 11315,
+      "outcomes_seen": [],
+      "inspector_name": "Murial Han"
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_walnut_house_3_complaints",
+   "expected": "insert",
+   "why": "three different complaint numbers with identical long text (class C, cannot tell): must still insert, never skip on identical text alone when both complaint numbers are non-null and different",
+   "facility_id": "11fcdf52-7d99-459c-9828-f054563a35de",
+   "new": {
+    "inspection_date": "2024-09-06",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "59-AS-20231017104138",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LIC 9099-C Allegation: Facility is not kept free of pests The Department conducted interviews and file review. Based on interview with former Administrator on 10/27/2023, it revealed that facility does not have a cockroach and/or bedbug infestation but there has been a few occasion of bedbug detection in residents room. Interview revealed that it is unclear where and/or how bedbugs are entering the facility but Licensee is taking active actions wherever pest is detected by caregivers. Based on interview conducted with current Administrator conducted on 9/6/2024, it revealed facility had a recent bedbug treatment was conducted on 8/21/2024 for Room 47, Room 66 to Room 76 and no evidence of active bedbug was detected. Interview revealed that pest control treatments at the facility has been ongoing as needed. Interview further revealed that facility has been in contact with Aantex Pest Control for treatments for bedbugs the moment it is detected and additionally facility is being serviced for monthly pest control. File review revealed there are invoices from Aantex Pest Control for monthly service and/or bedbug treatments on 1/17/2024, 1/29/2024, 2/21/2024, 2/22/2024, 2/23/2024, 3/1/2024, 3/7/2024. Additionally, file review further revealed there are invoices from Clark Pest Control from 3/18/2024 and 6/19/2024 for bedbug treatments. Based on information obtained, LPA finds the allegation to be UNSUBSTANTIATED- A finding that the complaint is unsubstantiated means that although the allegation may have happened or is valid, there is not a preponderance of the evidence to prove that the alleged violation occurred. Exit interview conducted and a copy of the report was provided. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LIC 9099-C(1) Allegation: Staff do not provide proper medication assistance to resident in care The Department conducted interviews and file reviews. Based on interview conducted with former Administrator on 10/27/2023, it revealed that there are two med techs on shift for AM and PM shift and one med tech for NOC shift. Administrator stated that when med tech calls off their shift, facility often utilize registry for staffing fill-ins. Interview further revealed that residents often complains that medications are not given in a timely manner but it is still given as prescribed such as \"twice a day\". Interview further revealed that medications that are prescribed \"before meals\" then it is prioritized to ensure facility is in compliance to medication orders. Interview conducted with current Administrator indicated that at this moment facility are staffed with two med techs and four caregivers per shift for AM and PM and then one med tech and one caregiver for NOC shift. Based on file review of staff schedule of July 2024, August 2024 and September 2024, it revealed that facility is staffed with with adequate med techs per day. Allegation: Resident's furniture is in disrepair The Department conducted interviews and observations for the following allegation. Interview conducted with former Administrator, it revealed that facility has a vacant room utilized for storage. Former Administrator stated that Licensee is often compliance with ordering extra mattress for emergency. Interview revealed that if a bed is dirty, facility will attempt on cleaning the mattress and if stain and/or the issue is not resolved then a new mattress is often replaced. Interview conducted with R1 revealed that R1 has never had an issue with getting a new mattress if needed. R1 stated that the facility is \"really good\" with replacing items. Interview conducted with R2 revealed that R2 does not have any furniture in disrepair but will notify Administrator if needed. Based on LPA's observation of ten residents room on 10/27/2023, 11/21/2023 and 8/14/2024, LPA observed no broken and/or disrepaired furnitures present. Allegation: Residents in care are not provided housekeeping services The Department conducted extensive interviews and file review. Interview conducted with former Administrator on 10/27/2023 revealed that there is one housekeeper at the moment but is in the process of hiring a second housekeeper. Interview revealed that all staff are taking a turn to clean residents room to fulfill the weekly housekeeping duties. Former Administrator stated that she has been assisting with cleaning rooms along with additional caregivers, the receptionist and maintenance supervisor. Interview conducted with S1 revealed that S1 has been cleaning rooms at the beginning of S1's shift although it is not S1's job duty. S1 stated that all staff are working together to keep the facility operating until vacancies are filled. File review conducted 7/12/2024 revealed that there are two housekeepers scheduled for the month of June 2024 with designed rooms to clean throughout the week.  Interview conducted with Administrator on 9/6/2024, revealed there are now three housekeepers on schedule. Please continue on LIC 9099-C (2) 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LIC 9099-C(2) Allegation: Resident in care has not been provided with a clean mattress. The Department conducted observations and interviews. Based on LPA's observation of ten residents room on 10/27/2023, 11/21/2023 and 8/14/2024, LPA did not observed any mattress that needed to be cleaned. Interview conducted with R1 revealed that R1 does not have an issue with R1's mattress. Interview conducted with R2 revealed that R2's mattress is \"fine\" and does not need a replacement. Interview conducted with R3 revealed that R3 is happy with everything in R3's room and does not need anything from the facility at this time. Interview conducted with R3 revealed that R3's mattress is clean and does not need a new mattress. Interview conducted with former Administrator on 10/27/2023 revealed that caregivers are responsible for making residents bed and if observed to be dirty, caregivers are to notify management team so deep cleaning can be conducted or a new mattress if needed. Based on information obtained through interviews, file review and observations, the allegations listed above are UNFOUNDED, meaning that the allegation was false, could not have happened and/or is without a reasonable basis. Exit interview conducted and a copy of the report was provided.",
+    "deficiencies": [],
+    "report_index_metadata": {
+     "report_key": "eaa1d08116cbfc0588258d46005e81d4",
+     "report_date": "09/06/2024",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/EAA1D08116CBFC0588258D46005E81D4?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "59-AS-20231017104138"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=342700186&inx=29",
+    "_source_inspection_id": "a70b6cb2-c6bc-5f99-acae-14c4939552ec"
+   },
+   "existing": [
+    {
+     "id": "5939d1c7-bccc-52e3-84f5-667cc779397d",
+     "facility_id": "11fcdf52-7d99-459c-9828-f054563a35de",
+     "inspection_date": "2024-09-06",
+     "inspection_type": "complaint",
+     "complaint_id": "59-AS-20240621115513",
+     "source_event_id": "14290bd7ff36291488258d46005e81dc",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=342700186&inx=31",
+     "created_at": "2026-11-28T00:42:08.046792+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LIC 9099-C Allegation: Staff are not ensuring that facility is free of pests The Department conducted interviews and file review. Based on interview with former Administrator on 10/27/2023, it revealed that facility does not have a cockroach and/or bedbug infestation but there has been a few occasion of bedbug detection in residents room. Interview revealed that it is unclear where and/or how bedbugs are entering the facility but Licensee is taking active actions wherever pest is detected by caregivers. Based on interview conducted with current Administrator conducted on 9/6/2024, it revealed facility had a recent bedbug treatment was conducted on 8/21/2024 for Room 47, Room 66 to Room 76 and no evidence of active bedbug was detected. Interview revealed that pest control treatments at the facility has been ongoing as needed. Interview further revealed that facility has been in contact with Aantex Pest Control for treatments for bedbugs the moment it is detected and additionally facility is being serviced for monthly pest control. File review revealed there are invoices from Aantex Pest Control for monthly service and/or bedbug treatments on 1/17/2024, 1/29/2024, 2/21/2024, 2/22/2024, 2/23/2024, 3/1/2024, 3/7/2024. Additionally, file review further revealed there are invoices from Clark Pest Control from 3/18/2024 and 6/19/2024 for bedbug treatments. Based on information obtained through file review and interview, the allegation listed above are UNFOUNDED, meaning that the allegation was false, could not have happened and/or is without a reasonable basis. Exit interview conducted and a copy of the report was left with Administrator.",
+      "report_key": "14290bd7ff36291488258d46005e81dc",
+      "raw_html_len": 17598,
+      "outcomes_seen": [],
+      "inspector_name": "Cassie Yang",
+      "report_index_metadata": {
+       "report_key": "14290bd7ff36291488258d46005e81dc",
+       "report_date": "09/06/2024",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/14290BD7FF36291488258D46005E81DC?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "59-AS-20240621115513"
+      }
+     },
+     "deficiencies": []
+    },
+    {
+     "id": "78dc7113-0321-5cca-9342-cbfea0769868",
+     "facility_id": "11fcdf52-7d99-459c-9828-f054563a35de",
+     "inspection_date": "2024-09-06",
+     "inspection_type": "complaint",
+     "complaint_id": "59-AS-20240415090932",
+     "source_event_id": "a6c1dcc6df78f18388258d46005e81d7",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=342700186&inx=30",
+     "created_at": "2026-11-28T00:42:08.046792+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 LIC 9099-C Allegation: Staff are not ensuring that facility is free of pests The Department conducted interviews and file review. Based on interview with former Administrator on 10/27/2023, it revealed that facility does not have a cockroach and/or bedbug infestation but there has been a few occasion of bedbug detection in residents room. Interview revealed that it is unclear where and/or how bedbugs are entering the facility but Licensee is taking active actions wherever pest is detected by caregivers. Based on interview conducted with current Administrator conducted on 9/6/2024, it revealed facility had a recent bedbug treatment was conducted on 8/21/2024 for Room 47, Room 66 to Room 76 and no evidence of active bedbug was detected. Interview revealed that pest control treatments at the facility has been ongoing as needed. Interview further revealed that facility has been in contact with Aantex Pest Control for treatments for bedbugs the moment it is detected and additionally facility is being serviced for monthly pest control. File review revealed there are invoices from Aantex Pest Control for monthly service and/or bedbug treatments on 1/17/2024, 1/29/2024, 2/21/2024, 2/22/2024, 2/23/2024, 3/1/2024, 3/7/2024. Additionally, file review further revealed there are invoices from Clark Pest Control from 3/18/2024 and 6/19/2024 for bedbug treatments. Based on information obtained through file review and interview, the allegation listed above are UNFOUNDED, meaning that the allegation was false, could not have happened and/or is without a reasonable basis. Exit interview conducted and a copy of the report was left with Administrator.",
+      "report_key": "a6c1dcc6df78f18388258d46005e81d7",
+      "raw_html_len": 17591,
+      "outcomes_seen": [],
+      "inspector_name": "Cassie Yang",
+      "report_index_metadata": {
+       "report_key": "a6c1dcc6df78f18388258d46005e81d7",
+       "report_date": "09/06/2024",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/A6C1DCC6DF78F18388258D46005E81D7?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "59-AS-20240415090932"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_crosstype_copy_1",
+   "expected": "skip",
+   "why": "different parsed type (re-issue without control number) with identical normalized text and identical findings (Dec 10 cross-type confirmed pair)",
+   "facility_id": "1f022234-a810-479d-a7dc-b96043b8195d",
+   "new": {
+    "inspection_date": "2026-08-06",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "27-AS-20260115114001",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Pang Lee arrived at the facility unannounced on 08/06/2026 to conduct a case management visit. LPA Lee met with Executive Director (ED) Donnabell Galicia and explained the purpose of the visit. The facility census was 77 residents. The purpose of today's visit was to follow up on SOC 342, Report of Suspected Dependent Adult/Elder Abuse received by the Department on 08/03/2026. According to the report, on July 29, 2026, at approximately 4:00 p.m., Resident 1 (R1) reported alleged financial abuse involving former Director of Marketing (DOM). It was alleged that approximately $3,500 had been stolen from R1’s bank account. R1 reported that DOM frequently transported R1 to the bank on approximately 8 to 10 occasions and retained possession of R1’s bank card. It was also alleged that DOM wrote down R1’s personal identification number (PIN) and stated that R1’s bank records  reflect multiple late-night withdrawals and that DOM signed the resident out of the facility, transported the resident to the bank, and signed the resident back into the community after the transactions. It was laterad learned that  the resident closed the bank account and opened a new bank account and obtained a new bank card to prevent further unauthorized access. During the visit, LPA Lee requested the following documents to assist with the investigation: · Current LIC 500 Personal Report · Current Resident Roster · LIC 601 Identification and Emergency CONTINUED LIC 809-C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 · LIC 625 Appraisal and Needs and Service · LIC 601 Physician Report · Charting Notes/Care Notes · LIC 604 Admission Agreement · LIC 621 Client/Resident Personal Property and Valuables · LIC 400 Affidavit Regarding Client/Resident Cash Resources · LIC 405 Records of Residents Safeguarded Cash Resources Based on the information obtained and interviews conducted during today's case management visit, this needs further investigation. LPA Lee will follow up this incident at a later date. An exit interview was conducted with ED Galicia  A copy of this LIC 809 report was provided to ED Galicia at the conclusion of the visit.",
+    "deficiencies": [],
+    "report_index_metadata": null,
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=342702896&inx=50",
+    "_source_inspection_id": "49759a7c-2deb-47fd-9dbd-221f27c7ffa4"
+   },
+   "existing": [
+    {
+     "id": "185f5c6e-e833-429a-833c-aba5e1806946",
+     "facility_id": "1f022234-a810-479d-a7dc-b96043b8195d",
+     "inspection_date": "2026-08-06",
+     "inspection_type": "other",
+     "complaint_id": null,
+     "source_event_id": null,
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=342702896&inx=55",
+     "created_at": "2026-08-27T01:38:20.890405+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Pang Lee arrived at the facility unannounced on 08/06/2026 to conduct a case management visit. LPA Lee met with Executive Director (ED) Donnabell Galicia and explained the purpose of the visit. The facility census was 77 residents. The purpose of today's visit was to follow up on SOC 342, Report of Suspected Dependent Adult/Elder Abuse received by the Department on 08/03/2026. According to the report, on July 29, 2026, at approximately 4:00 p.m., Resident 1 (R1) reported alleged financial abuse involving former Director of Marketing (DOM). It was alleged that approximately $3,500 had been stolen from R1’s bank account. R1 reported that DOM frequently transported R1 to the bank on approximately 8 to 10 occasions and retained possession of R1’s bank card. It was also alleged that DOM wrote down R1’s personal identification number (PIN) and stated that R1’s bank records  reflect multiple late-night withdrawals and that DOM signed the resident out of the facility, transported the resident to the bank, and signed the resident back into the community after the transactions. It was laterad learned that  the resident closed the bank account and opened a new bank account and obtained a new bank card to prevent further unauthorized access. During the visit, LPA Lee requested the following documents to assist with the investigation: · Current LIC 500 Personal Report · Current Resident Roster · LIC 601 Identification and Emergency CONTINUED LIC 809-C 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 · LIC 625 Appraisal and Needs and Service · LIC 601 Physician Report · Charting Notes/Care Notes · LIC 604 Admission Agreement · LIC 621 Client/Resident Personal Property and Valuables · LIC 400 Affidavit Regarding Client/Resident Cash Resources · LIC 405 Records of Residents Safeguarded Cash Resources Based on the information obtained and interviews conducted during today's case management visit, this needs further investigation. LPA Lee will follow up this incident at a later date. An exit interview was conducted with ED Galicia  A copy of this LIC 809 report was provided to ED Galicia at the conclusion of the visit.",
+      "raw_html_len": 24731,
+      "outcomes_seen": [],
+      "inspector_name": null
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_crosstype_copy_2",
+   "expected": "skip",
+   "why": "cross-type copy, both complaint numbers empty, identical text and findings",
+   "facility_id": "72b4e4c4-5091-484a-96d7-91c37b9f2bb5",
+   "new": {
+    "inspection_date": "2023-02-01",
+    "inspection_type": "other",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Ashley Smith conducted an unannounced required annual visit. Along with the required annual visit, the purpose of today’s visit was to ensure the facility was maintaining substantial compliance as outlined in the Stipulation and Waiver; and Order. The order is effective February 25, 2022 – February 24, 2025. The LPA met with Akeema Matthew, Director of Health Services and Kaitlyn Smith, Director of Resident Family Services and explained the reason for the visit. Executive Director Terri Weitzman was unavailable during today's visit. The last legal/non-compliance visit was conducted 11/01/2022. KITCHEN: Kitchen appliances were in operable condition. The facility has a sufficient supply of perishable and non-perishable food. Residents were eating at the time of the visit. Dining room furniture appeared to be in good condition. BEDROOMS: The LPA observed a randomly selection of resident rooms, and rooms were furnished appropriately with clean linens, furnishings and sufficient lighting. RESTROOMS: The LPA observed a random selection of resident restrooms. Restrooms were clean, sanitary and in operating condition with grab bars and non-skid surfaces. Restrooms were stocked with soap and paper towels. Water temperature was tested, and temperature ranged from 107.6 – 112 degrees Fahrenheit. Hand washing signs promoting good hand hygiene were observed in the common restrooms. COMMON SPACES: Walls and flooring were checked for cleanliness and good condition.  Infection control signs were posted at the entrance and throughout the hallways. Department required postings were found in the front lobby near the restrooms. Fire extinguishers were charged and serviced 9/22/2022. EXTERIOR: The facility has several enclosed courtyards with appropriate outdoor seating for resident use. The swimming pool on the premises was observed to be locked. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 INFECTION CONTROL: Staff were observed wearing appropriate face coverings. The facility continues to screen visitors and staff upon entry into the facility. The facility has an adequate supply of Personal Protection Equipment (PPE). Hand sanitizer was available for staff, residents and visitors. The facility can designate a section of the facility for isolation and quarantine purposes if the facility has a confirmed case of COVID-19. The facility keeps record of staff and resident vaccinations. LEGAL: As it pertains to the Stipulation and Waiver, and Order, the following was noted: · Career Smart conducting quarterly audits: The last audit took place in December 2022; recommendations were made around organization of staff training, medication procedures, and staffing. · Addendums that specifically discuss identified sexual and/or aggressive behaviors for new admissions continue to be utilized in resident care plans · Compliance audit was conducted by a member of the licensee’s governing board on 11/28/2022 · Facility continues to monitor staffing levels as it relates to resident care needs and census. Facility currently using agency staff to supplement for staffing levels · Staff support group was conducted on 1/30/2023, with a census of 12 staff in attendance. · Resident care needs are assessed monthly · Training documents were observed and compiled; however, the LPA was unable to easily identify if direct care staff had completed the minimum of six (6) hours of quarterly training. Recommendation was for files to be more organized so that the reviewer to confirm whether staff have received the required training. No deficiencies cited at this time. Exit interview conducted. Signatures obtained.",
+    "deficiencies": [],
+    "report_index_metadata": null,
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=197609117&inx=27",
+    "_source_inspection_id": "706a6531-17a3-46d9-8643-44e2103a4099"
+   },
+   "existing": [
+    {
+     "id": "663b3411-1e5e-475d-a8bb-c72881902548",
+     "facility_id": "72b4e4c4-5091-484a-96d7-91c37b9f2bb5",
+     "inspection_date": "2023-02-01",
+     "inspection_type": "inspection",
+     "complaint_id": null,
+     "source_event_id": "103c1b0c3b43573d88258d49000b1d09",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=197609117&inx=16",
+     "created_at": "2026-10-25T07:23:35.42293+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Ashley Smith conducted an unannounced required annual visit. Along with the required annual visit, the purpose of today’s visit was to ensure the facility was maintaining substantial compliance as outlined in the Stipulation and Waiver; and Order. The order is effective February 25, 2022 – February 24, 2025. The LPA met with Akeema Matthew, Director of Health Services and Kaitlyn Smith, Director of Resident Family Services and explained the reason for the visit. Executive Director Terri Weitzman was unavailable during today's visit. The last legal/non-compliance visit was conducted 11/01/2022. KITCHEN: Kitchen appliances were in operable condition. The facility has a sufficient supply of perishable and non-perishable food. Residents were eating at the time of the visit. Dining room furniture appeared to be in good condition. BEDROOMS: The LPA observed a randomly selection of resident rooms, and rooms were furnished appropriately with clean linens, furnishings and sufficient lighting. RESTROOMS: The LPA observed a random selection of resident restrooms. Restrooms were clean, sanitary and in operating condition with grab bars and non-skid surfaces. Restrooms were stocked with soap and paper towels. Water temperature was tested, and temperature ranged from 107.6 – 112 degrees Fahrenheit. Hand washing signs promoting good hand hygiene were observed in the common restrooms. COMMON SPACES: Walls and flooring were checked for cleanliness and good condition.  Infection control signs were posted at the entrance and throughout the hallways. Department required postings were found in the front lobby near the restrooms. Fire extinguishers were charged and serviced 9/22/2022. EXTERIOR: The facility has several enclosed courtyards with appropriate outdoor seating for resident use. The swimming pool on the premises was observed to be locked. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 INFECTION CONTROL: Staff were observed wearing appropriate face coverings. The facility continues to screen visitors and staff upon entry into the facility. The facility has an adequate supply of Personal Protection Equipment (PPE). Hand sanitizer was available for staff, residents and visitors. The facility can designate a section of the facility for isolation and quarantine purposes if the facility has a confirmed case of COVID-19. The facility keeps record of staff and resident vaccinations. LEGAL: As it pertains to the Stipulation and Waiver, and Order, the following was noted: · Career Smart conducting quarterly audits: The last audit took place in December 2022; recommendations were made around organization of staff training, medication procedures, and staffing. · Addendums that specifically discuss identified sexual and/or aggressive behaviors for new admissions continue to be utilized in resident care plans · Compliance audit was conducted by a member of the licensee’s governing board on 11/28/2022 · Facility continues to monitor staffing levels as it relates to resident care needs and census. Facility currently using agency staff to supplement for staffing levels · Staff support group was conducted on 1/30/2023, with a census of 12 staff in attendance. · Resident care needs are assessed monthly · Training documents were observed and compiled; however, the LPA was unable to easily identify if direct care staff had completed the minimum of six (6) hours of quarterly training. Recommendation was for files to be more organized so that the reviewer to confirm whether staff have received the required training. No deficiencies cited at this time. Exit interview conducted. Signatures obtained.",
+      "raw_html_len": 19961,
+      "outcomes_seen": [],
+      "inspector_name": "Ashley Smith",
+      "report_index_metadata": {
+       "report_key": "103c1b0c3b43573d88258d49000b1d09",
+       "report_date": "02/01/2023",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/103C1B0C3B43573D88258D49000B1D09?OpenDocument",
+       "report_type": "Inspection",
+       "control_number": ""
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_crosstype_copy_3",
+   "expected": "skip",
+   "why": "cross-type copy with a complaint number on one side only, identical text and findings",
+   "facility_id": "8546e8cb-c4a3-49a0-b899-44bf0f438d0b",
+   "new": {
+    "inspection_date": "2026-02-19",
+    "inspection_type": "inspection",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Observations revealed the following: During the tour, the LPA observed activity posters with daily exercise schedules prominently displayed and one activity happening in the activity area with residents participating. Records Review: LPA reviewed the Resident Appraisal which confirmed R1 \"Exercises Daily\" and Enjoys Group Activities. Medical Records: A Discharge Summary dated (01/02/2026) showed that R1 had recently improved health after being treated for heart and lung issues. The records show \"highly involved\" in activities. While mostly independent, staff help with \"guided maneuvering,\" which means they help move her arms and legs during exercises to keep safe. Interviews: 10 out of 10 staff members (S1–S10) interviewed disagreed with the allegation. S6 stated that exercise videos and scheduled sessions are provided daily. Residents R1 and R2 indicated they participate in volleyball and daily exercises. Interviews with 10 residents (R1–R10) disagreed with the allegation. Witness W1 mentioned speaking with R1 regarding their enjoyment of the facility’s yoga and other activities participated in facility. During this investigation, the LPA did not find sufficient evidence to support the above-mentioned allegation. Based on the evidence gathered, interviews conducted, and records reviewed, although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation occurred; therefore, the allegation is unsubstantiated. Regarding the allegation “staff is not assisting resident with exercising” It is alleged that the resident was not being assisted when walking down the stairs. Observations revealed the following: LPA verified and tested two functional elevators available for resident use. No residents were observed utilizing stairs during the course of the investigation. Interviews revealed the following: Staff members S5 and S8 indicated that residents utilize two facility elevators for floor-to-floor transport, as stairs are considered hazardous and are not the primary means of egress for residents. While R1 shared concerns of feeling \"secondary,\" they acknowledged receiving staff help and stated they use the elevator rather than the stairs. Records Review: The Resident Appraisal noted R1 has \"Improved Physically\" and \"can ambulate independently.\" The Physician’s Report verified R1's status as \"Ambulatory.\" Facility records show the resident is independent in mobility with the use of a walker and does not have a physician-mandated requirement for stair assistance. Because of recovering from breathing problems, using the elevator was actually the safest choice for health. There was no medical requirement to use the stairs, and was able to move around the facility safely without that specific help. During this investigation, the LPA did not find sufficient evidence to support the above-mentioned allegation. Please see (LIC9099-C) for report continuation. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Based on the evidence gathered, interviews conducted, and records reviewed, there is not a preponderance of evidence to prove the alleged violation occurred; therefore, the allegation is unsubstantiated. No deficiencies were cited. An exit interview was conducted, and a copy of the Complaint Report was provided to Administrator Veronica Gomez.",
+    "deficiencies": [],
+    "report_index_metadata": null,
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198602069&inx=74",
+    "_source_inspection_id": "869f358d-3647-45db-9300-58347b4faac3"
+   },
+   "existing": [
+    {
+     "id": "62ed8d9b-9afc-467c-92f6-a00042d9821c",
+     "facility_id": "8546e8cb-c4a3-49a0-b899-44bf0f438d0b",
+     "inspection_date": "2026-02-19",
+     "inspection_type": "complaint",
+     "complaint_id": "11-AS-20251215114118",
+     "source_event_id": "1492f7c68e2e61f488258dca00001076",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=198602069&inx=69",
+     "created_at": "2026-10-26T14:24:57.992485+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Observations revealed the following: During the tour, the LPA observed activity posters with daily exercise schedules prominently displayed and one activity happening in the activity area with residents participating. Records Review: LPA reviewed the Resident Appraisal which confirmed R1 \"Exercises Daily\" and Enjoys Group Activities. Medical Records: A Discharge Summary dated (01/02/2026) showed that R1 had recently improved health after being treated for heart and lung issues. The records show \"highly involved\" in activities. While mostly independent, staff help with \"guided maneuvering,\" which means they help move her arms and legs during exercises to keep safe. Interviews: 10 out of 10 staff members (S1–S10) interviewed disagreed with the allegation. S6 stated that exercise videos and scheduled sessions are provided daily. Residents R1 and R2 indicated they participate in volleyball and daily exercises. Interviews with 10 residents (R1–R10) disagreed with the allegation. Witness W1 mentioned speaking with R1 regarding their enjoyment of the facility’s yoga and other activities participated in facility. During this investigation, the LPA did not find sufficient evidence to support the above-mentioned allegation. Based on the evidence gathered, interviews conducted, and records reviewed, although the allegation may have happened or is valid, there is not a preponderance of evidence to prove the alleged violation occurred; therefore, the allegation is unsubstantiated. Regarding the allegation “staff is not assisting resident with exercising” It is alleged that the resident was not being assisted when walking down the stairs. Observations revealed the following: LPA verified and tested two functional elevators available for resident use. No residents were observed utilizing stairs during the course of the investigation. Interviews revealed the following: Staff members S5 and S8 indicated that residents utilize two facility elevators for floor-to-floor transport, as stairs are considered hazardous and are not the primary means of egress for residents. While R1 shared concerns of feeling \"secondary,\" they acknowledged receiving staff help and stated they use the elevator rather than the stairs. Records Review: The Resident Appraisal noted R1 has \"Improved Physically\" and \"can ambulate independently.\" The Physician’s Report verified R1's status as \"Ambulatory.\" Facility records show the resident is independent in mobility with the use of a walker and does not have a physician-mandated requirement for stair assistance. Because of recovering from breathing problems, using the elevator was actually the safest choice for health. There was no medical requirement to use the stairs, and was able to move around the facility safely without that specific help. During this investigation, the LPA did not find sufficient evidence to support the above-mentioned allegation. Please see (LIC9099-C) for report continuation. 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Based on the evidence gathered, interviews conducted, and records reviewed, there is not a preponderance of evidence to prove the alleged violation occurred; therefore, the allegation is unsubstantiated. No deficiencies were cited. An exit interview was conducted, and a copy of the Complaint Report was provided to Administrator Veronica Gomez.",
+      "raw_html_len": 25480,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Jose Anguiano",
+      "report_index_metadata": {
+       "report_key": "1492f7c68e2e61f488258dca00001076",
+       "report_date": "02/19/2026",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/1492F7C68E2E61F488258DCA00001076?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "11-AS-20251215114118"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_crosstype_different_text",
+   "expected": "insert",
+   "why": "different parsed types, text differs: not a copy",
+   "facility_id": "70041768-356c-4889-8e0e-b129ee4a2ec4",
+   "new": {
+    "inspection_date": "2023-12-14",
+    "inspection_type": "other",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 On this day, Licensing Program Analyst (LPA) Jaime Vado conducted an unannounced required 1 year annual inspection visit. LPA met with interim administrator Eugenia Smith and explained the purpose of today's visit. LPA was allowed entry into the facility and signed in. This is a multi level facility and a memory care building attached. Annual Fees are current upon review. The physical plant was toured inside and outside to ensure the safety of the residents. Patio area outside of memory care building is observed. Fencing and security doors are in good condition and in place. LPA observed the facility kitchen which is clean, in order, and the observed appliances are in good repair. Knives are stored in the kitchen which is not accessible to residents. Cleaning solutions are also locked in multiple janitor closets through out the facility. Perishable and non-perishable food items are observed as in place.  LPA observed the medications as in place and locked in med-carts and in med-rooms. First aid kits are observed as complete and placed through out facility including the kitchen. LPA observed that the facility is equipped with full sprinkler system, fire extinguishers are placed through out the facility inspected in October 2023, smoke detectors/carbon monoxide detectors are observed in place, and central heating system is operable. Facility ambient temperature is comfortable for residents and visitors. PPE and additional food supplies are observed as in place. Main laundry room is observed as operational and laundry rooms for use by residents if they choose to wash their own laundry are observed as safe and operational. Emergency exit routes are observed inside and outside to be free and clear of obstructions. Water temperature was measured at 108F in resident rooms in assisted living and memory care. LPA observed several resident rooms at random and all rooms appeared clean, free of odors, and contained all the required furniture per regulatory recommendations. COVID PPE and resident incontinence supplies are observed in place. The facility does not handle resident monies. Staff and resident files are reviewed and observed as current. The facility is in the process of hiring a permanent administrator. Report is reviewed with Eugenia. No citations issued.",
+    "deficiencies": [],
+    "report_index_metadata": null,
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601114&inx=11",
+    "_source_inspection_id": "fd1e26de-83e1-4829-857f-3e5d20491bbd"
+   },
+   "existing": [
+    {
+     "id": "a8171616-4af2-4be2-aa1d-34f4b128ff84",
+     "facility_id": "70041768-356c-4889-8e0e-b129ee4a2ec4",
+     "inspection_date": "2023-12-14",
+     "inspection_type": "inspection",
+     "complaint_id": null,
+     "source_event_id": null,
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=415601114&inx=12",
+     "created_at": "2026-04-26T07:02:09.663279+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 On this day, Licensing Program Analyst (LPA) Jaime Vado conducted an unannounced post licensing inspection visit. LPA met with interim administrator Eugenia Smith and explained the purpose of today's visit. LPA was allowed entry into the facility and signed in. This is a multi level facility and a memory care building attached. Annual Fees are current upon review. The physical plant was toured inside and outside to ensure the safety of the residents. Patio area outside of memory care building is observed. Fencing and security doors are in good condition and in place. LPA observed the facility kitchen which is clean, in order, and the observed appliances are in good repair. Knives are stored in the kitchen which is not accessible to residents. Cleaning solutions are also locked in multiple janitor closets through out the facility. Perishable and non-perishable food items are observed as in place.  LPA observed the medications as in place and locked in med-carts and in med-rooms. First aid kits are observed as complete and placed through out facility including the kitchen. LPA observed that the facility is equipped with full sprinkler system, fire extinguishers are placed through out the facility inspected in October 2023, smoke detectors/carbon monoxide detectors are observed in place, and central heating system is operable. Facility ambient temperature is comfortable for residents and visitors. PPE and additional food supplies are observed as in place. Main laundry room is observed as operational and laundry rooms for use by residents if they choose to wash their own laundry are observed as safe and operational. Emergency exit routes are observed inside and outside to be free and clear of obstructions. Water temperature was measured at 108F in resident rooms in assisted living and memory care. LPA observed several resident rooms at random and all rooms appeared clean, free of odors, and contained all the required furniture per regulatory recommendations. COVID PPE and resident incontinence supplies are observed in place. The facility does not handle resident monies. Staff and resident files are reviewed and observed as current. The facility is in the process of hiring a permanent administrator. Report is reviewed with Eugenia. No citations issued.",
+      "raw_html_len": 12278,
+      "outcomes_seen": [],
+      "inspector_name": "Jaime Vado"
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_known_limitation_same_complaint_different_findings",
+   "expected": "skip_by_legacy_rule_do_not_change",
+   "why": "same complaint no. and type, different findings (class A, 61 such groups already stored). The legacy identity skip (date, type, complaint no.) would still skip this on reload. Out of scope: keep today's behaviour, do not widen or narrow it in this PR.",
+   "facility_id": "00a2479d-fdae-4b04-9ac7-a36d318d61bd",
+   "new": {
+    "inspection_date": "2024-09-09",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "complaint_id": "31-AS-20240228152538",
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding the allegation: Staff do not ensure that resident's hygiene needs are met while in care.  It is being alleged that the resident’s care is being neglected.  Although four (4) out of four (4) residents confirmed that their hygiene needs are met, LPA reviewed the file of resident #1 (R1) who needed assistance with several hygiene needs and was missing documentation.  R1's file did not have a Preplacement Appraisal and Resident Appraisal documentation on file.  The Appraisal/Needs and Services Plan states R1 needed help with incontinence, bath/shower, eating, and leg elevation.  Physician's report stated R1 was ambulatory but R1 was bedridden and had Traumatic Brain Injury.  LPA asked the administrator about hospice care and administrator stated they had six (6) waivers.  LPA asked another staff if R1 received hospice care or home health and they stated, \"no.\"    According to staff interviews, it was confirmed that R1 did need more hygiene care than other residents.  Therefore, based on the LPA's records review, staff and resident interviews, the above allegation(s) above is SUBSTANTIATED at this time. An exit interview was conducted,  a citation(s) was issued for the above allegation(s), and a copy of this report was given to the Administrator with the Appeals Right.",
+    "deficiencies": [
+     {
+      "section": "87464(d)",
+      "class": "Type A",
+      "severity": 3,
+      "regulatory_text": "Basic Services-87464(d)A facility need not accept a particular resident for care.  However, if a facility chooses to accept a particular resident for care, the facility shall be responsible for meeting the resident's needs as identified in the pre-admission appraisal specified in Section 87457, Pre-admission Appraisal and providing the other basic services specified below, either directly or through outside resources.This requirement was not met as evidenced by:"
+     }
+    ],
+    "report_index_metadata": {
+     "report_key": "e8b0ce4a1c10418f88258d4900028a08",
+     "report_date": "09/09/2024",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/E8B0CE4A1C10418F88258D4900028A08?OpenDocument",
+     "report_type": "Complaint",
+     "control_number": "31-AS-20240228152538"
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=197609763&inx=4",
+    "_source_inspection_id": "4435fdf4-4245-5269-99b4-487b9d226998"
+   },
+   "existing": [
+    {
+     "id": "03f27202-f74f-57ee-9a30-7baf5616957e",
+     "facility_id": "00a2479d-fdae-4b04-9ac7-a36d318d61bd",
+     "inspection_date": "2024-09-09",
+     "inspection_type": "complaint",
+     "complaint_id": "31-AS-20240228152538",
+     "source_event_id": "3bae97cc2c0f65c788258d4900028a06",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=197609763&inx=3",
+     "created_at": "2026-11-27T21:57:03.438294+00:00",
+     "raw_data": {
+      "outcome": "Unsubstantiated",
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31 32 Regarding the allegation: Staff leave bedridden resident alone in the facility while in care.  It is being alleged that the resident is left in bed all day.  LPA's interviewed four (4) out of four (4) residents that confirmed that they are not left in bed all day and/or alone in the facility while in care.  LPA's also confirmed with resident #2 (R2) who is bedridden if they are left alone in the facility while in care and R2 stated, \"no, staff is always here.\"  LPA's interviewed two (2) staff that confirmed that residents are able to leave their room whenever they want and ask for assistance if they want to leave their room and our never left alone in the facility.  During the visit, LPA's were able to confirm that there were two (2) staff present and working.  Therefore, based on the LPA's records review, staff and resident interviews, the above allegation(s) above is UNSUBSTANTIATED at this time. Regarding the allegation: Staff do not ensure that resident is able to reach them to request assistance as necessary.  It is being alleged that there is no way of communication between staff and resident for help.  LPA's interviewed four (4) out of four (4) residents that confirmed they can request help at any time and as necessary.  LPA confirmed with resident #2 (R2) who is bedridden the means of requesting assistance and R2 stated, \"I have a bell.\"  LPA's interviewed two (2) staff that confirmed they regular check in with the residents to see if they need any assistance.  During the visit, LPA's observed assistance being provided to the residents.  Therefore, based on the LPA's records review, staff and resident interviews, the above allegation(s) above is UNSUBSTANTIATED at this time. An exit interview was conducted, no citation(s) were issued for the above allegation(s), and a copy of this report was given to the Administrator.",
+      "report_key": "3bae97cc2c0f65c788258d4900028a06",
+      "raw_html_len": 18275,
+      "outcomes_seen": [
+       "Unsubstantiated"
+      ],
+      "inspector_name": "Gina Saucedo",
+      "report_index_metadata": {
+       "report_key": "3bae97cc2c0f65c788258d4900028a06",
+       "report_date": "09/09/2024",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/3BAE97CC2C0F65C788258D4900028A06?OpenDocument",
+       "report_type": "Complaint",
+       "control_number": "31-AS-20240228152538"
+      }
+     },
+     "deficiencies": []
+    }
+   ]
+  },
+  {
+   "case_id": "ca_known_limitation_no_complaint_no_different_findings",
+   "expected": "skip_by_legacy_rule_do_not_change",
+   "why": "no complaint no., same date and type, different findings: legacy identity skip applies (None == None). Out of scope.",
+   "facility_id": "7160d6d8-25b9-48ad-afd2-138073b70d5a",
+   "new": {
+    "inspection_date": "2021-11-23",
+    "inspection_type": "other",
+    "is_complaint": false,
+    "complaint_id": null,
+    "narrative_text": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Kimberly Lyman made an unannounced visit to the facility for the purpose of a Plan of Correction (POC) visit, based upon the deficiencies cited in LIC form 809D on 11/02/2021. LPA was greeted and granted entry into the facility by Caregiver Dominga Santillian and explained the reason for the visit. Administrator Jaya Pichika arrived during the visit. *Deficiency cited under Title 22 Regulation 87211(a)(1)(A) pertaining to Reporting Requirements has been cleared. Administrator provided requested death report. Licensee has complied with the terms of the POC. *Deficiency cited under Title 22 Regulation 87303(a) pertaining to Maintenance and Operation has been cleared. LPA observed Licensee has repaired/ replaced noted items. Licensee has complied with the terms of the POC. Advisory note issued on 11/02/2021 advised the following: Facility does not have the \"Let Us No\" poster in the facility at correct size. Please post in regulation size, 20\" X 26\" Facility has not posted the poster in regulation size. During the tour of the facility, LPA observed live and dead cockroaches in the kitchen and in resident room. Based on the observations made during today's visit, the following violations are being cited per California Code of Regulations, Title 22, Division 6, Chapter 8. An exit interview was conducted and a copy of this report as well as appeal rights were discussed and provided with facility representative.",
+    "deficiencies": [
+     {
+      "section": "87307(d)(2)",
+      "class": "Type B",
+      "severity": 2,
+      "regulatory_text": "The following space and safety provisions shall apply to all facilities: The premises shall be maintained in a state of good repair and shall provide a safe and healthful environment. This requirement is not being met as evidenced by:"
+     },
+     {
+      "section": "87468(c)(2)(A)",
+      "class": "Type B",
+      "severity": 2,
+      "regulatory_text": "Licensees shall prominently post personal rights, nondiscrimination notice, and complaint information in areas accessible to residents...Licensees may use the Residential Care Facility for the Elderly (RCFE) Complaint Poster (PUB 475) ...  The poster that is posted shall be 20\" x 26\" in size and be posted in the main entryway of the facility. This req is not being met as evidenced by:"
+     }
+    ],
+    "report_index_metadata": {
+     "report_key": "cce512002ff4785288258d8700595e1c",
+     "report_date": "11/23/2021",
+     "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/CCE512002FF4785288258D8700595E1C?OpenDocument",
+     "report_type": "Other",
+     "control_number": ""
+    },
+    "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=306003893&inx=15",
+    "_source_inspection_id": "dd8ed2cc-af3c-504b-a3f0-625b6a95b3e1"
+   },
+   "existing": [
+    {
+     "id": "a38d1903-358b-5347-8238-645b7b71e38a",
+     "facility_id": "7160d6d8-25b9-48ad-afd2-138073b70d5a",
+     "inspection_date": "2021-11-23",
+     "inspection_type": "other",
+     "complaint_id": null,
+     "source_event_id": "a53492a55d14a40a88258d8700595e1d",
+     "source_url": "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports?facNum=306003893&inx=16",
+     "created_at": "2026-11-27T23:17:41.918109+00:00",
+     "raw_data": {
+      "outcome": null,
+      "narrative": "1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20 21 22 23 24 25 Licensing Program Analyst (LPA) Kimberly Lyman conducted an unannounced case management visit to follow up on incident report submitted to Community Care Licensing on 11/17/2021. LPA was greeted and granted entry into the facility by Caregiver Dominga Santillian and explained the reason for the visit. Administrator/ Licensee Jay Pichika arrived during the visit. Incident report dated 11/17/2021 indicated Resident 1 (R1) was taken to the urgent care due to possible UTI and Depakote overdose. Administrator stepped out of urgent care for a zoom meeting. Urgent care determined R1 needed to be seen at the emergency room and was unsuccessful in reaching the administrator. Per witnesses, urgent care reached out to facility staff as well as responsible party to advise of the situation. Administrator states being unable to answer phone due to the administrator's zoom call. Administrator made contact after the zoom call and R1 was sent to the emergency room. R1 was diagnosed with a urinary tract infection. R1's levels of Depakote were deemed to be acceptable and facility continues to follow the medication orders on file as responsible party is in contact with physician to change the order to a lower dose. Witnesses interviewed indicate R1 is currently incontinent and incontinence care is not being provided at night. Based on the observations made during today's visit, the following violations are being cited per California Code of Regulations, Title 22, Division 6, Chapter 8. An exit interview was conducted and a copy of this report as well as appeal rights were discussed and provided with facility representative.",
+      "report_key": "a53492a55d14a40a88258d8700595e1d",
+      "raw_html_len": 23490,
+      "outcomes_seen": [],
+      "inspector_name": "Kimberly Lyman",
+      "report_index_metadata": {
+       "report_key": "a53492a55d14a40a88258d8700595e1d",
+       "report_date": "11/23/2021",
+       "report_page": "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/A53492A55D14A40A88258D8700595E1D?OpenDocument",
+       "report_type": "Other",
+       "control_number": ""
+      }
+     },
+     "deficiencies": [
+      {
+       "code": "87464(f)(1)",
+       "class": "Type A",
+       "severity": 3,
+       "description": "Basic services shall at a minimum include: Care and supervision as defined in Section 87101(c)(3) and Health and Safety Code section 1569.2(c). This requirement is not being met as evidenced by:"
+      },
+      {
+       "code": "87468.1(a)(1)",
+       "class": "Type B",
+       "severity": 2,
+       "description": "Residents in all residential care facilities for the elderly shall have all of the following personal rights: To be accorded dignity in their personal relationships with staff, residents, and other persons. This requirement is not being met as evidenced by:"
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

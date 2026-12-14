@@ -60,6 +60,17 @@ from typing import Any
 import psycopg
 import requests
 
+try:
+    from scrapers import inspection_dedupe
+except ImportError:  # run as a script from scrapers/
+    try:
+        import inspection_dedupe
+    except ImportError:
+        # scripts/regress_ccld_parser.py loads this file by path, so neither
+        # the repo root nor scrapers/ is on sys.path yet.
+        sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+        from scrapers import inspection_dedupe
+
 # City slugs per county — keep in sync with `src/lib/regions.ts` county city lists.
 COUNTY_CITY_SLUGS: dict[str, tuple[str, ...]] = {
     "ALAMEDA": (
@@ -1644,13 +1655,93 @@ def is_duplicate_inspection(exc: Exception) -> bool:
     return isinstance(exc, psycopg.errors.UniqueViolation)
 
 
+_dedupe_skip_rule = threading.local()
+
+
+def _remember_dedupe_skip(rule: str, parsed: dict[str, Any]) -> None:
+    """Record which rule skipped this report, for the caller's counter.
+
+    The name lives on thread-local storage because facilities are ingested
+    on a worker pool. R1 and R3 are new at this step, so they also print.
+    R2 is the skip that was already here and stays quiet.
+    """
+    _dedupe_skip_rule.name = rule
+    if rule not in ("R1_report_key", "R3_same_day_same_text"):
+        return
+    label = "R1" if rule == "R1_report_key" else "R3"
+    meta = parsed.get("report_index_metadata") or {}
+    print(f"    skip duplicate ({label}): {meta.get('report_key') or ''}")
+
+
+def _same_day_rows(fetched: list[Any]) -> list[dict[str, Any]]:
+    """Fold the facility-and-date query into the shape ca_find_duplicate reads."""
+    grouped: dict[str, dict[str, Any]] = {}
+    for rec in fetched:
+        (
+            row_id,
+            inspection_date,
+            inspection_type,
+            complaint_id,
+            source_event_id,
+            raw_data,
+            code,
+            klass,
+        ) = rec
+        row = grouped.get(row_id)
+        if row is None:
+            if isinstance(raw_data, str):
+                raw_data = json.loads(raw_data)
+            row = {
+                "id": row_id,
+                "inspection_date": inspection_date,
+                "inspection_type": inspection_type,
+                "complaint_id": complaint_id,
+                "source_event_id": source_event_id,
+                "raw_data": raw_data or {},
+                "deficiencies": [],
+            }
+            grouped[row_id] = row
+        if code is not None or klass is not None:
+            row["deficiencies"].append({"code": code, "class": klass})
+    return list(grouped.values())
+
+
 def inspection_already_exists(
     conn: psycopg.Connection,
     facility_id: str,
     parsed: dict[str, Any],
 ) -> bool:
-    """Guard bootstrap reconciliation against shifted report indexes."""
+    """Skip a report that is already stored for this facility.
+
+    R1 is the CDSS report key. R2 is the legacy date, type, and complaint
+    identity (the SQL below is unchanged). R3 is a same-day copy with the
+    same long text and the same findings, and it runs only when R1 and R2
+    missed. The first hit wins.
+    """
+    _dedupe_skip_rule.name = None
+    meta = parsed.get("report_index_metadata") or {}
+    report_key = str(meta.get("report_key") or "").strip()
     with conn.cursor() as cur:
+        if report_key:
+            cur.execute(
+                """
+                SELECT 1
+                FROM inspections
+                WHERE facility_id = %s
+                  AND (
+                    lower(btrim(source_event_id)) = lower(%s)
+                    OR lower(btrim(raw_data->>'report_key')) = lower(%s)
+                    OR lower(btrim(
+                      raw_data->'report_index_metadata'->>'report_key'
+                    )) = lower(%s)
+                  )
+                LIMIT 1
+                """,
+                (facility_id, report_key, report_key, report_key),
+            )
+            if cur.fetchone() is not None:
+                _remember_dedupe_skip("R1_report_key", parsed)
+                return True
         cur.execute(
             """
             SELECT 1
@@ -1668,7 +1759,32 @@ def inspection_already_exists(
                 parsed["complaint_id"],
             ),
         )
-        return cur.fetchone() is not None
+        if cur.fetchone() is not None:
+            _remember_dedupe_skip("R2_legacy_identity", parsed)
+            return True
+        cur.execute(
+            """
+            SELECT i.id::text,
+                   i.inspection_date,
+                   i.inspection_type,
+                   i.complaint_id,
+                   i.source_event_id,
+                   i.raw_data,
+                   d.code,
+                   d.class
+            FROM inspections i
+            LEFT JOIN deficiencies d ON d.inspection_id = i.id
+            WHERE i.facility_id = %s
+              AND i.inspection_date IS NOT DISTINCT FROM %s
+            """,
+            (facility_id, parsed["inspection_date"]),
+        )
+        same_day = _same_day_rows(cur.fetchall())
+    found = inspection_dedupe.ca_find_duplicate(parsed, same_day)
+    if found is None:
+        return False
+    _remember_dedupe_skip(found[0], parsed)
+    return True
 
 
 def insert_deficiencies(
@@ -2122,6 +2238,18 @@ def process_facility(
                 )
                 if inspection_already_exists(write_conn, fac_id, parsed):
                     stats["reports_skipped"] += 1
+                    rule = getattr(_dedupe_skip_rule, "name", None)
+                    by_rule = stats.setdefault(
+                        "reports_skipped_by_rule",
+                        {"r1": 0, "r2": 0, "r3": 0},
+                    )
+                    rule_key = {
+                        "R1_report_key": "r1",
+                        "R2_legacy_identity": "r2",
+                        "R3_same_day_same_text": "r3",
+                    }.get(rule or "")
+                    if rule_key:
+                        by_rule[rule_key] += 1
                     confirmed_keys.add(report_identity)
                     if parsed.get("inspection_date") is not None:
                         stored_dates.add(parsed["inspection_date"])

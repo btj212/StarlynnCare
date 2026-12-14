@@ -2,6 +2,8 @@
 """Missouri DHSS inspection ingest from the FOIA workbook.
 
 One inspection per EVENT_ID. Two events on the same day stay two visits.
+Pass --skip-same-day-duplicates to skip a later event whose findings match
+a stored visit. That flag is off unless it is set.
 A zero-deficiency marker is kept on the event and is not stored as a finding.
 Malformed rows are quarantined in mo_source_rows. They are not merged into
 another visit.
@@ -12,6 +14,7 @@ text. A complaint survey does not raise severity by itself.
 Usage:
     python3 scrapers/mo_inspections_ingest.py --excel /path/to/records.xlsx
     python3 scrapers/mo_inspections_ingest.py --excel /path/to/records.xlsx --dry-run
+    python3 scrapers/mo_inspections_ingest.py --excel /path/to/records.xlsx --skip-same-day-duplicates
 """
 from __future__ import annotations
 
@@ -28,6 +31,10 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+try:
+    from scrapers import inspection_dedupe
+except ImportError:  # run as a script from scrapers/
+    import inspection_dedupe
 from mo_records_parse import (
     REASON_UNMATCHED,
     assemble,
@@ -187,7 +194,62 @@ def insert_missing_finding(cur: psycopg.Cursor, inspection_id: str, event: dict[
     return cur.fetchone() is not None
 
 
-def run(excel_path: Path, dry_run: bool) -> None:
+def _load_same_day_rows(
+    cur: psycopg.Cursor[Any],
+    facility_ids: list[str],
+) -> dict[str, list[dict[str, Any]]]:
+    """Read stored visits for the workbook's facilities. Selects only."""
+    if not facility_ids:
+        return {}
+    cur.execute(
+        """
+        SELECT i.id::text AS id,
+               i.facility_id::text AS facility_id,
+               i.inspection_date,
+               i.inspection_type,
+               i.source_event_id,
+               i.raw_data->>'survey_category' AS survey_category,
+               d.code,
+               d.description
+        FROM inspections i
+        LEFT JOIN deficiencies d ON d.inspection_id = i.id
+        WHERE i.facility_id::text = ANY(%s)
+          AND i.source_agency = %s
+        """,
+        (facility_ids, AGENCY),
+    )
+    grouped: dict[str, dict[str, dict[str, Any]]] = {}
+    order: dict[str, list[str]] = {}
+    for row in cur.fetchall():
+        facility_id = row["facility_id"]
+        row_id = row["id"]
+        by_id = grouped.setdefault(facility_id, {})
+        if row_id not in by_id:
+            order.setdefault(facility_id, []).append(row_id)
+            by_id[row_id] = {
+                "id": row_id,
+                "inspection_date": row["inspection_date"],
+                "inspection_type": row["inspection_type"],
+                "source_event_id": row["source_event_id"],
+                "raw_data": {"survey_category": row["survey_category"]},
+                "deficiencies": [],
+            }
+        if row["code"] is not None or row["description"] is not None:
+            by_id[row_id]["deficiencies"].append(
+                {"code": row["code"], "description": row["description"]}
+            )
+    return {
+        facility_id: [grouped[facility_id][row_id] for row_id in ids]
+        for facility_id, ids in order.items()
+    }
+
+
+def run(
+    excel_path: Path,
+    dry_run: bool,
+    skip_same_day_duplicates: bool = False,
+    include_zero_finding_duplicates: bool = False,
+) -> None:
     load_env()
     print(f"Loading Excel: {excel_path}", flush=True)
     rows = load_excel(excel_path)
@@ -241,6 +303,8 @@ def run(excel_path: Path, dry_run: bool) -> None:
     written = 0
     findings_inserted = 0
     failed: list[str] = []
+    skipped_same_day = 0
+    skipped_ids: set[str] = set()
     with psycopg.connect(dsn, row_factory=dict_row, autocommit=True) as conn:
         with conn.cursor() as cur:
             cur.execute(
@@ -252,6 +316,11 @@ def run(excel_path: Path, dry_run: bool) -> None:
                 (AGENCY,),
             )
             existing = {row["source_event_id"]: row["id"] for row in cur.fetchall()}
+
+        rows_by_facility: dict[str, list[dict[str, Any]]] = {}
+        if skip_same_day_duplicates:
+            with conn.cursor() as cur:
+                rows_by_facility = _load_same_day_rows(cur, list(facility_ids.values()))
 
         # Existing visits keep their narratives and ShowMeLTC links. Only the
         # events the old date key dropped are inserted.
@@ -265,6 +334,19 @@ def run(excel_path: Path, dry_run: bool) -> None:
                     item["disposition"] = "quarantined"
                     item["reason"] = "undated"
                 continue
+            if skip_same_day_duplicates:
+                # Same-day copies are skipped only when the flag is on. The
+                # rows were read once, above, for the facilities in this workbook.
+                duplicate = inspection_dedupe.mo_find_duplicate(
+                    event,
+                    rows_by_facility.get(facility_id, []),
+                    skip_same_day=True,
+                    include_zero_findings=include_zero_finding_duplicates,
+                )
+                if duplicate is not None:
+                    skipped_same_day += 1
+                    skipped_ids.add(event["event_id"])
+                    continue
             try:
                 with conn.transaction():
                     with conn.cursor() as cur:
@@ -282,6 +364,11 @@ def run(excel_path: Path, dry_run: bool) -> None:
                 print(f"  EVENT ERROR {event['event_id']}: {exc}", flush=True)
 
         print(f"  inserted {written} missing events, {findings_inserted} findings", flush=True)
+        if skip_same_day_duplicates:
+            print(
+                f"  skipped {skipped_same_day} same-day duplicates (flag on)",
+                flush=True,
+            )
         for start in range(0, len(ledger), 500):
             with conn.transaction():
                 with conn.cursor() as cur:
@@ -289,7 +376,12 @@ def run(excel_path: Path, dry_run: bool) -> None:
             print(f"  ledger {min(start + 500, len(ledger))}/{len(ledger)}", flush=True)
 
         with conn.cursor() as cur:
-            event_ids = [event["event_id"] for event in events if facility_ids.get(event["facility_number"])]
+            event_ids = [
+                event["event_id"]
+                for event in events
+                if facility_ids.get(event["facility_number"])
+                and event["event_id"] not in skipped_ids
+            ]
             cur.execute(
                 """
                 SELECT count(*)::int AS n
@@ -318,19 +410,27 @@ def run(excel_path: Path, dry_run: bool) -> None:
     expected_findings = sum(
         len(event["deficiencies"])
         for event in events
-        if facility_ids.get(event["facility_number"]) and event["event_id"] not in failed
+        if facility_ids.get(event["facility_number"])
+        and event["event_id"] not in failed
+        and event["event_id"] not in skipped_ids
     )
     print(
         f"Done. events written={written} failed={len(failed)} "
         f"new findings={findings_inserted}",
         flush=True,
     )
+    expected_stored = matched - len(skipped_ids)
     print(
-        f"Reconcile: events {stored_events}/{matched} findings {stored_findings}/{expected_findings} "
+        f"Reconcile: events {stored_events}/{expected_stored} findings {stored_findings}/{expected_findings} "
         f"ledger {stored_ledger}/{len(ledger)}",
         flush=True,
     )
-    if failed or stored_events != matched or stored_findings != expected_findings or stored_ledger != len(ledger):
+    if (
+        failed
+        or stored_events != expected_stored
+        or stored_findings != expected_findings
+        or stored_ledger != len(ledger)
+    ):
         sys.exit(1)
 
 
@@ -338,8 +438,30 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Missouri DHSS inspection ingest from the FOIA workbook")
     parser.add_argument("--excel", default=str(EXCEL_DEFAULT))
     parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument(
+        "--skip-same-day-duplicates",
+        action="store_true",
+        help=(
+            "Skip an event when a stored visit for the same facility has the "
+            "same date, type, survey category, and findings. Off unless set."
+        ),
+    )
+    parser.add_argument(
+        "--include-zero-finding-duplicates",
+        action="store_true",
+        help=(
+            "With --skip-same-day-duplicates, also skip a same-day event when "
+            "both sides have no findings and the survey category matches. "
+            "Off unless set."
+        ),
+    )
     args = parser.parse_args()
-    run(Path(args.excel), args.dry_run)
+    run(
+        Path(args.excel),
+        args.dry_run,
+        skip_same_day_duplicates=args.skip_same_day_duplicates,
+        include_zero_finding_duplicates=args.include_zero_finding_duplicates,
+    )
 
 
 if __name__ == "__main__":
