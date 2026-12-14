@@ -75,10 +75,31 @@ export function countsCoverProfileWindow(stateCode: string, hiddenOlderCount: nu
   return hiddenOlderCount > 0;
 }
 
+/** One class after "Of these, ". Zero is "none are", not "0 are". */
+function classCountPhrase(count: number, label: string): string {
+  if (count === 0) return `none are ${label}`;
+  if (count === 1) return `1 is ${label}`;
+  return `${count} are ${label}`;
+}
+
+/**
+ * California class split for the citations already counted in the window.
+ * The sentence always starts "Of these, ".
+ * One uses "is". Two or more use "are". Zero uses "none are",
+ * which names the class and does not call the record clean.
+ * A zero total stays blank: there is no set to split.
+ * A zero "other" count stays off the sentence, as it did before.
+ */
 export function caTypeDistributionSentence(typeA: number, typeB: number, other: number): string {
   if (typeA + typeB + other === 0) return "";
-  if (other > 0) return `Of these, ${typeA} are Type A, ${typeB} are Type B, and ${other} are other.`;
-  return `Of these, ${typeA} are Type A and ${typeB} are Type B.`;
+  const parts = [classCountPhrase(typeA, "Type A"), classCountPhrase(typeB, "Type B")];
+  if (other > 0) parts.push(classCountPhrase(other, "other"));
+  const [first, ...rest] = parts;
+  const body =
+    rest.length === 1
+      ? `${first} and ${rest[0]}`
+      : `${first}, ${rest.slice(0, -1).join(", ")}, and ${rest[rest.length - 1]}`;
+  return `Of these, ${body}.`;
 }
 
 export type CitationInspectionInput = {
