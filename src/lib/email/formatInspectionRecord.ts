@@ -6,7 +6,11 @@
  * boundary and says the remainder is on the profile.
  */
 
-import { isCountableCitationFor } from "@/lib/facility/orHold";
+import {
+  isCountableCitationFor,
+  OR_REPORT_TEXT_NOT_LOADED,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
@@ -185,6 +189,9 @@ function followUpLines(cfg: StateProfileConfig, finding: RecordFinding): string[
 }
 
 function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string {
+  if (orHomeWithholdsCitationClaims({ state: cfg.code })) {
+    return [OR_REPORT_TEXT_NOT_LOADED, ...followUpLines(cfg, finding)].join("\n");
+  }
   const tag = cfg.formatSeverityTag(toDeficiency(finding));
   const regCode = finding.code ? `${cfg.citationPrefix}${finding.code}` : null;
   const head = [tag?.label ?? null, regCode, finding.isRepeat ? "Repeat" : null].filter(

@@ -69,6 +69,7 @@ import { buildStateStatItems } from "@/lib/stateHubConfigs/types";
 import { orStateConfig } from "@/lib/stateHubConfigs/or";
 import { buildFacilityFaqPairs } from "@/lib/seo/schema";
 import type { OrRegulatoryAction, OrViolation } from "@/lib/types";
+import { formatInspectionRecord } from "@/lib/email/formatInspectionRecord";
 import { caProfileConfig } from "@/lib/states/CA/profileConfig";
 import { txProfileConfig } from "@/lib/states/TX/profileConfig";
 import { waProfileConfig } from "@/lib/states/WA/profileConfig";
@@ -920,20 +921,138 @@ const caReport = reportText(caProfileConfig);
 assert.equal(caReport, reportText(caProfileConfig, false));
 assert.equal(caReport.includes("22 CCR §87468"), true);
 assert.equal(caReport.includes("Type A"), true);
+assert.equal(caReport.includes("Verbatim citation text"), true);
+assert.equal(caReport.includes("The inspector wrote a finding."), true);
 const txReport = reportText(txProfileConfig);
 assert.equal(txReport, reportText(txProfileConfig, false));
 assert.equal(txReport.includes("26 TAC §87468"), true);
+assert.equal(txReport.includes("Verbatim citation text"), true);
+assert.equal(txReport.includes("The inspector wrote a finding."), true);
 const waReport = reportText(waProfileConfig);
 assert.equal(waReport, reportText(waProfileConfig, false));
 assert.equal(waReport.includes("WAC §87468"), true);
 assert.equal(waReport.includes("V0142"), true);
+assert.equal(waReport.includes("Verbatim citation text"), true);
+assert.equal(waReport.includes("The inspector wrote a finding."), true);
 
 const orReport = reportText(orProfileConfig, true);
 assert.equal(orReport.includes("OAR"), false);
 assert.equal(orReport.includes("87468"), false);
 assert.equal(orReport.includes("V0142"), false);
 assert.equal(orReport.includes("Cited"), false);
-assert.equal(orReport.includes("The inspector wrote a finding."), true);
+assert.equal(orReport.includes("Verbatim citation text"), false);
+assert.equal(orReport.includes("The inspector wrote a finding."), false);
+assert.equal(orReport.split(OR_REPORT_TEXT_NOT_LOADED).length - 1, 2);
+
+const OREGON_RULE_TEXT = "OAR 411-050-0750(2)(j) Resident Records: Significant Events";
+function oregonRuleReport(textIn: "description" | "inspector_narrative"): string {
+  return html(
+    createElement(InspectionFullText, {
+      insp: visitInsp as InspectionRow,
+      defs: [
+        {
+          id: "d-oar",
+          inspection_id: "visit-1",
+          class: null,
+          code: "411-050-0750(2)(j)",
+          severity: null,
+          description: textIn === "description" ? OREGON_RULE_TEXT : null,
+          inspector_narrative: textIn === "inspector_narrative" ? OREGON_RULE_TEXT : null,
+        },
+      ] as DeficiencyRow[],
+      cfg: orProfileConfig,
+      hideRuleCodes: true,
+    }),
+  );
+}
+for (const markup of [oregonRuleReport("description"), oregonRuleReport("inspector_narrative")]) {
+  assert.equal(markup.includes("OAR"), false);
+  assert.equal(markup.includes("411-"), false);
+  assert.equal(markup.includes("0750"), false);
+  assert.equal(markup.includes("Verbatim citation text"), false);
+  assert.equal(markup.includes("Resident Records"), false);
+  assert.equal(markup.includes("Significant Events"), false);
+  assert.equal(markup.split(OR_REPORT_TEXT_NOT_LOADED).length - 1, 1);
+}
+
+const emailed = formatInspectionRecord({
+  cfg: orProfileConfig,
+  visits: [
+    {
+      id: "visit-1",
+      inspectionDate: "2026-06-01",
+      inspectionType: "routine",
+      isComplaint: false,
+      narrativeSummary: null,
+      sourceUrl: null,
+      raw: null,
+    },
+  ],
+  findings: [
+    {
+      id: "d-oar",
+      inspectionId: "visit-1",
+      class: null,
+      code: "411-050-0750(2)(j)",
+      severity: null,
+      scopeSeverityCode: null,
+      immediateJeopardy: false,
+      description: OREGON_RULE_TEXT,
+      inspectorNarrative: null,
+      stateSeverityRaw: null,
+      isRepeat: false,
+      planOfCorrection: null,
+      civilMoneyPenalty: null,
+      status: null,
+    },
+  ],
+  olderVisitCount: 0,
+  alerts: false,
+  facilityUrl: "https://www.starlynncare.com/oregon/portland/cedar-house",
+});
+assert.equal(emailed.recentEventsText.includes("OAR"), false);
+assert.equal(emailed.recentEventsText.includes("411-"), false);
+assert.equal(emailed.recentEventsText.includes("0750"), false);
+assert.equal(emailed.recentEventsText.includes("Verbatim citation text"), false);
+assert.equal(emailed.recentEventsText.includes(OR_REPORT_TEXT_NOT_LOADED), true);
+const caEmailed = formatInspectionRecord({
+  cfg: caProfileConfig,
+  visits: [
+    {
+      id: "visit-1",
+      inspectionDate: "2026-06-01",
+      inspectionType: "routine",
+      isComplaint: false,
+      narrativeSummary: null,
+      sourceUrl: null,
+      raw: null,
+    },
+  ],
+  findings: [
+    {
+      id: "d1",
+      inspectionId: "visit-1",
+      class: "Type A",
+      code: "87468",
+      severity: null,
+      scopeSeverityCode: null,
+      immediateJeopardy: false,
+      description: "The inspector wrote a finding.",
+      inspectorNarrative: null,
+      stateSeverityRaw: null,
+      isRepeat: false,
+      planOfCorrection: null,
+      civilMoneyPenalty: null,
+      status: null,
+    },
+  ],
+  olderVisitCount: 0,
+  alerts: false,
+  facilityUrl: "https://www.starlynncare.com/california/sacramento/cedar-house",
+});
+assert.equal(caEmailed.recentEventsText.includes("22 CCR §87468"), true);
+assert.equal(caEmailed.recentEventsText.includes("Verbatim citation text"), true);
+assert.equal(caEmailed.recentEventsText.includes("The inspector wrote a finding."), true);
 
 const orVisit = codedVisit({
   stateCode: "OR",

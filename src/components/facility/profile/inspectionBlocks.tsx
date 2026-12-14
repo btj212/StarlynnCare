@@ -1,6 +1,7 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
 import {
   isCountableCitationFor,
+  OR_REPORT_TEXT_NOT_LOADED,
   orHomeWithholdsCitationClaims,
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
@@ -105,42 +106,48 @@ export function DeficiencyBlock({
         )}
       </div>
       )}
-      {(def.inspector_narrative || def.description) && (() => {
-        const narrative = def.inspector_narrative ?? def.description;
-        const isUrl = isPdfUrl(narrative);
-        const isPlaceholder = !isUrl && (
-          (def.description ?? "").startsWith("WA DSHS report:") ||
-          (def.inspector_narrative ?? "").startsWith("WA DSHS report:")
-        );
-        if (isUrl || isPlaceholder) {
-          return (
-            <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 italic">
-              Only the regulator&rsquo;s PDF report is available — open it via the link below.
-            </p>
+      {hideRuleCodes ? (
+        <p className="m-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : (
+        (def.inspector_narrative || def.description) && (() => {
+          const narrative = def.inspector_narrative ?? def.description;
+          const isUrl = isPdfUrl(narrative);
+          const isPlaceholder = !isUrl && (
+            (def.description ?? "").startsWith("WA DSHS report:") ||
+            (def.inspector_narrative ?? "").startsWith("WA DSHS report:")
           );
-        }
-        // For states where `description` carries the cited regulation text
-        // rather than the inspector's finding (e.g. MO), relabel so we don't
-        // imply this paragraph is the specific finding — unless a real
-        // inspector_narrative has since been ingested.
-        const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative && !hideRuleCodes;
-        return (
-          <>
-            <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
-              {ruleOnly ? "Regulation cited" : "Verbatim citation text"}{regCode ? ` · ${regCode}` : ""}
-            </div>
-            <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
-              &ldquo;{narrative}&rdquo;
-            </p>
-            {ruleOnly && (
-              <p className="mt-2 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-3">
-                This is the rule that was cited, not the inspector&rsquo;s specific
-                finding.
+          if (isUrl || isPlaceholder) {
+            return (
+              <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 italic">
+                Only the regulator&rsquo;s PDF report is available — open it via the link below.
               </p>
-            )}
-          </>
-        );
-      })()}
+            );
+          }
+          // For states where `description` carries the cited regulation text
+          // rather than the inspector's finding (e.g. MO), relabel so we don't
+          // imply this paragraph is the specific finding — unless a real
+          // inspector_narrative has since been ingested.
+          const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative;
+          return (
+            <>
+              <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
+                {ruleOnly ? "Regulation cited" : "Verbatim citation text"}{regCode ? ` · ${regCode}` : ""}
+              </div>
+              <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
+                &ldquo;{narrative}&rdquo;
+              </p>
+              {ruleOnly && (
+                <p className="mt-2 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-3">
+                  This is the rule that was cited, not the inspector&rsquo;s specific
+                  finding.
+                </p>
+              )}
+            </>
+          );
+        })()
+      )}
       <FindingFollowUp def={def} cfg={cfg} />
     </div>
   );
