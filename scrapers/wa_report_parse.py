@@ -66,11 +66,17 @@ _INSPECTION_ON = re.compile(
 _LICENSEE_DATE = re.compile(r"Licen\W{0,2}see\s*:.{0,120}?(\d{2}/\d{2}/\d{4})")
 _MMDDYYYY = re.compile(r"\d{2}/\d{2}/\d{4}")
 # "Compliance Determination(s) N (Completion Date D1) and M (Completion Date D2)".
+# OCR may glue "CompletionDate07/21/2026". Whitespace between the words is optional.
 _COMPLIANCE_PAIR = re.compile(
-    r"Compliance\s+Determination(?:\(s\)|s)?"
-    r"\s+\d+\s*\(\s*Completion\s+Date\s+(\d{2}/\d{2}/\d{4})\s*\)"
-    r"\s+and\s+"
-    r"\d+\s*\(\s*Completion\s+Date\s+(\d{2}/\d{2}/\d{4})\s*\)",
+    r"Compliance\s*Determination\s*(?:\(s\)|s)?"
+    r"\s*\d+\s*\(\s*Completion\s*Date\s*(\d{2}/\d{2}/\d{4})\s*\)"
+    r"\s*and\s+"
+    r"\d+\s*\(\s*Completion\s*Date\s*(\d{2}/\d{2}/\d{4})\s*\)",
+    re.IGNORECASE,
+)
+# "388-112A-061 O" is the section 0610. The letter O is the digit zero.
+_SECTION_OH = re.compile(
+    r"(388-(?:112A|78A|7[68])-\d{2,5})[ \t]+O\b",
     re.IGNORECASE,
 )
 _VISIT_ON = re.compile(r"During a visit on (\d{2}/\d{2}/\d{4})", re.IGNORECASE)
@@ -236,7 +242,30 @@ def _fuzzy_end(text: str, phrase: str) -> int | None:
             break
         if matched:
             return end
-    return None
+    return _glued_end(text, phrase)
+
+
+def _glued_end(text: str, phrase: str) -> int | None:
+    """End index of a phrase whose words were printed with no space between them.
+
+    "correctedtheviolations listed intheFull reportdated" still contains
+    the letters of "corrected the violations listed in" and of "full report
+    dated". A phrase shorter than 12 letters is not matched this way.
+    """
+    wanted = re.sub(r"[^a-z]", "", phrase.lower())
+    if len(wanted) < 12:
+        return None
+    scan = _scan_text(text)
+    letters: list[str] = []
+    ends: list[int] = []
+    for index, char in enumerate(scan):
+        if "a" <= char <= "z":
+            letters.append(char)
+            ends.append(index + 1)
+    found = "".join(letters).find(wanted)
+    if found < 0:
+        return None
+    return ends[found + len(wanted) - 1]
 
 
 def _fuzzy_has(text: str, phrase: str) -> bool:
@@ -255,9 +284,9 @@ def is_followup_bundle(text: str) -> bool:
     The letter says it is a follow-up, and that the deficiencies were
     corrected or names the two completion dates. The same file then has
     the statement: "This requirement was not met", or a statement header
-    with a date. A later mention of a follow-up is not this letter. The
-    generic line "May inspect the home to determine if you have corrected
-    all deficiencies" is not this letter.
+    with a date. Words printed without a space still count. A later mention
+    of a follow-up is not this letter. The generic line "May inspect the
+    home to determine if you have corrected all deficiencies" is not this letter.
     """
     body = text or ""
     if not _fuzzy_has(body, "follow-up inspection"):
@@ -514,8 +543,13 @@ def _titles_near(left: str, right: str) -> bool:
     return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b)) <= 2
 
 
+def _repair_section_ocr(text: str) -> str:
+    """Put the digit back when OCR reads the last 0 of a section as the letter O."""
+    return _SECTION_OH.sub(lambda match: match.group(1) + "0", text or "")
+
+
 def _cover_blob(text: str) -> str | None:
-    match = _COVER_LIST.search(text or "")
+    match = _COVER_LIST.search(_repair_section_ocr(text or ""))
     if match is None:
         return None
     # A slash standing in for the 7 of 388-76 ("388-/6") is read back as 7.
@@ -576,8 +610,12 @@ def _headings_before_not_met(
     pending: list[tuple[str, str]] = []
     cited: list[tuple[str, str]] = []
     for raw in (text or "").splitlines():
-        line = raw.strip()
-        match = header.match(line)
+        line = _repair_section_ocr(raw.strip())
+        # "See WAC ..." at the start of a line is a cross-reference, not a heading.
+        if re.match(r"see\b", line, re.IGNORECASE):
+            match = None
+        else:
+            match = header.match(line)
         if match is not None and _is_heading(match):
             parent = _parent_of(match.group("code"))
             if parent is not None:

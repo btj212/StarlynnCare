@@ -25,6 +25,7 @@ if str(ROOT) not in sys.path:
 import scrapers.backfill_wa_inspection_gate as gate  # noqa: E402
 from scrapers.wa_report_parse import (  # noqa: E402
     _fuzzy_has,
+    cross_check_citations,
     followup_full_inspection_date,
     inspection_sentence_date,
     is_clean,
@@ -51,6 +52,7 @@ FIXTURE_MD5 = {
     "P09_noisy_vialations_756412.txt": "bb061e9513d78de08779da1bad83c1aa",
     "P10_noisy_departmen_444400.txt": "9cd4667d62feb919a2d2a4af794332cb",
     "P11_followup_of_followup_752924.txt": "3572b7c6f633f4f2659a81270fc98f0a",
+    "P12_glued_bestadultcare_753704.txt": "40c9519bfecb4ba1dd3fb7dd98b36582",
 }
 
 # name, is a follow-up bundle, sentence day, full inspection day.
@@ -68,6 +70,7 @@ CASES: tuple[tuple[str, bool, date, date | None], ...] = (
     ("P09_noisy_vialations_756412.txt", True, date(2025, 9, 30), date(2025, 5, 21)),
     ("P10_noisy_departmen_444400.txt", True, date(2025, 5, 30), date(2025, 3, 25)),
     ("P11_followup_of_followup_752924.txt", True, date(2024, 2, 15), None),
+    ("P12_glued_bestadultcare_753704.txt", True, date(2026, 7, 21), date(2026, 6, 17)),
     ("C01_clean_full_inspection_756549.txt", False, date(2025, 11, 4), None),
     ("C02_full_report_bundle_0000757390.txt", True, date(2026, 7, 21), date(2026, 6, 23)),
     ("C03_full_letter_with_attached_sod_756792.txt", False, date(2026, 2, 5), None),
@@ -177,6 +180,105 @@ class FollowupOcrTests(unittest.TestCase):
             gate.skipped.clear()
         self.assertIsNone(found)
         self.assertEqual(reason, "followup_date_unresolved")
+
+    def test_scanned_wording_b_stores_the_statement_day(self) -> None:
+        """A scanned wording-B bundle has no "Full report dated". The re-read still keeps the statement day."""
+        text = _letter("P01_wording_B_text_143400.txt")
+        self.assertIsNone(gate.reread_full_report_date(text))
+        self.assertEqual(gate.reread_bundle_date(text), date(2025, 3, 13))
+        found, reason = _load(text, "143400", "2025-05", source="ocr")
+        self.assertIsNone(reason)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2025-03-13")
+        self.assertNotEqual(found["inspection_date"], "2025-05-09")
+        self.assertTrue(found["followup_bundle"])
+
+    def test_glued_followup_never_stores_the_letter_day(self) -> None:
+        """Words printed without spaces are still a follow-up. The letter day is not the visit."""
+        text = _letter("P12_glued_bestadultcare_753704.txt")
+        self.assertEqual(followup_full_inspection_date(text), date(2026, 6, 17))
+        self.assertNotEqual(followup_full_inspection_date(text), date(2026, 7, 21))
+        for source in ("text", "ocr"):
+            with self.subTest(source=source):
+                found, reason = _load(text, "753704", "2026-07", source=source)
+                self.assertIsNone(reason)
+                assert found is not None
+                self.assertEqual(found["inspection_date"], "2026-06-17")
+                self.assertNotEqual(found["inspection_date"], "2026-07-21")
+
+    def test_followup_sentence_outside_a_bundle_never_stores_the_letter_day(self) -> None:
+        """A follow-up sentence with no correction phrase still cannot be stored on the letter day."""
+        text = (
+            "The Department completed a follow-up inspection of your Adult Family Home on 07/21/2026 "
+            "and found problems in the home.\n"
+            "WAC 388-76-10475 Medication Log.\n"
+            "This requirement was not met as evidenced by the morning log.\n"
+            "Statement of Deficiencies License #: 753704\n"
+            "Licensee: Best Adult Care LLC 06/17/2026\n"
+        )
+        self.assertFalse(is_followup_bundle(text))
+        self.assertTrue(sentence_is_followup(text))
+        found, reason = _load(text, "753704", "2026-07")
+        self.assertIsNone(reason)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2026-06-17")
+        self.assertNotEqual(found["inspection_date"], "2026-07-21")
+
+    def test_see_wac_at_line_start_is_not_a_cited_section(self) -> None:
+        """A cross-reference that starts a line is not a deficiency heading."""
+        text = (
+            "WAC 388-76-10475 Medication Log.\n"
+            "This requirement was not met as evidenced by the log.\n"
+            "See WAC 388-112A-0050 for definitions.\n"
+            "This requirement was not met as evidenced by the cross reference.\n"
+        )
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(check.sections, ("388-76-10475",))
+        self.assertNotIn("388-112A-0050", check.sections)
+
+    def test_section_code_letter_o_is_the_digit_zero(self) -> None:
+        """OCR reads the last zero of 0610 as the letter O. The section is still 0610."""
+        text = (
+            "WAC 388-112A-061 O Who in an adult family home is required to complete training.\n"
+            "This requirement was not met as evidenced by the record.\n"
+        )
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(check.sections, ("388-112A-0610",))
+
+
+def _load(
+    text: str,
+    license_number: str,
+    posted_month: str,
+    source: str = "text",
+) -> tuple[dict[str, object] | None, str | None]:
+    """Run the loader on letter text. A scan re-read uses that same text."""
+    gate.skipped.clear()
+    dest = Path(tempfile.mkdtemp()) / "letter.pdf"
+    dest.write_bytes(b"%PDF-1.4 synthetic\n")
+    wrapped = gate.PdfRead(text, source, None, page_count=8, pdf_path=str(dest))
+    url = f"https://example.test/RCSForms/AF/{license_number}/inspections/{posted_month}/letter.pdf"
+
+    def same_text(_path: Path, extract: object) -> object:
+        return extract(text)  # type: ignore[operator]
+
+    try:
+        with mock.patch.object(gate, "download", return_value=(dest, None)), mock.patch.object(
+            gate, "pdf_text", return_value=wrapped
+        ), mock.patch.object(gate, "reread_date", side_effect=same_text):
+            found, reason = gate.read_report_result(
+                {
+                    "license_number": license_number,
+                    "source_url": url,
+                    "doc_type": "inspection",
+                    "posted_month": posted_month,
+                }
+            )
+    finally:
+        gate.skipped.clear()
+    return found, reason
 
 
 if __name__ == "__main__":
