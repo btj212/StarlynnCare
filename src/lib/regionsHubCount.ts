@@ -5,6 +5,7 @@ import { loadCityHubSource, type CityHubSource } from "@/lib/city-hub/loadCityHu
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { facilityListedInSitemap } from "@/lib/seo/indexability";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isHiddenOrAttachedRow, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 /**
  * Exact publishable facility count for a listing region (matches hub page query).
@@ -39,7 +40,8 @@ export async function countPublishableFacilitiesInRegion(
  */
 export type RegionHubSummary = {
   totalCount: number;
-  withDeficiency: number;
+  /** Null when Oregon citation claims are withheld. Not a zero. */
+  withDeficiency: number | null;
   findingsDate: string | null;
   firstPublishedAt: string | null;
   /**
@@ -51,8 +53,8 @@ export type RegionHubSummary = {
   dementiaLicenseCount: number;
   /** Homes in the memory-care list. Titles that name memory care use this count. */
   memoryCareCount: number;
-  /** Of those homes, how many have at least one countable citation. */
-  memoryCareWithCitation: number;
+  /** Of those homes, how many have at least one countable citation. Null when Oregon claims are withheld. */
+  memoryCareWithCitation: number | null;
   /** Set when the facilities query failed — callers must not treat this as an empty hub. */
   fetchError: string | null;
 };
@@ -127,6 +129,7 @@ export function summarizeCityHubSource(source: CityHubSource): RegionHubSummary 
     const fid = inspFacMap.get(deficiency.inspection_id);
     if (!fid) continue;
     facilitiesWithAnyDef.add(fid);
+    if (isHiddenOrAttachedRow(region.state.code, deficiency.code)) continue;
     citByFac.set(fid, (citByFac.get(fid) ?? 0) + 1);
     if (isCountableCitation(deficiency.code)) facilitiesWithCountableDef.add(fid);
   }
@@ -168,15 +171,16 @@ export function summarizeCityHubSource(source: CityHubSource): RegionHubSummary 
     facilitiesWithCountableDef.has(row.id),
   ).length;
 
+  const claimsWithheld = orHomeWithholdsCitationClaims({ state: region.state.code });
   return {
     totalCount,
-    withDeficiency: withDeficiencyListed,
+    withDeficiency: claimsWithheld ? null : withDeficiencyListed,
     findingsDate,
     firstPublishedAt,
     indexableFacilityCount,
     dementiaLicenseCount,
     memoryCareCount,
-    memoryCareWithCitation,
+    memoryCareWithCitation: claimsWithheld ? null : memoryCareWithCitation,
     fetchError: null,
   };
 }

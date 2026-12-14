@@ -1,6 +1,7 @@
 import type { StatItem } from "@/components/editorial/StatBlock";
 import type { StateHubData } from "@/lib/data/stateHub";
 import type { ArticleTag } from "@/lib/content/articleRegistry";
+import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 export type EditorialCard = {
   kind: string;
@@ -104,7 +105,7 @@ export function buildStateStatItems(
       src: inspectionSrc,
       delta: config.inspectionDelta ?? "Updated regularly",
     },
-    ...(hasSevereCitationData
+    ...(hasSevereCitationData && !orHomeWithholdsCitationClaims({ state: config.stateCode })
       ? [
           {
             n: stats.severeCitations > 0 ? stats.severeCitations.toLocaleString() : "0",

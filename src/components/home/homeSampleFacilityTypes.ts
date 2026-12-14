@@ -1,5 +1,6 @@
 import type { CareCategory } from "@/lib/types";
 import { peerPercentileNote } from "@/lib/facility/peerScore";
+import { OR_PEER_COMPARISON_HIDDEN, isOregon } from "@/lib/facility/orHold";
 import { severityFigureSupported } from "@/lib/facility/pageCopy";
 
 /** Homepage rotating sample card (§02) — measured inspection figures only. */
@@ -60,6 +61,7 @@ function asSnapshot(snap: unknown): {
 export function comparisonFieldsFromSnapshot(
   snap: unknown,
   beds?: number | null,
+  state?: string | null,
 ): Pick<
   HomeSampleFacility,
   | "severityValue"
@@ -92,7 +94,7 @@ export function comparisonFieldsFromSnapshot(
     repPct,
     parsed?.metrics?.frequency?.percentile ?? null,
   ].some((value) => peerPercentileNote(value) != null);
-  return {
+  const fields = {
     severityValue: severity.value,
     severityPeerMedian: severity.median,
     repeatsValue: repeats.value,
@@ -101,4 +103,16 @@ export function comparisonFieldsFromSnapshot(
     frequencyPeerMedian: frequency.median,
     peerFigureMissing: figureMissing,
   };
+  if (OR_PEER_COMPARISON_HIDDEN && isOregon(state)) {
+    return {
+      severityValue: null,
+      severityPeerMedian: null,
+      repeatsValue: null,
+      repeatsPeerMedian: null,
+      frequencyValue: null,
+      frequencyPeerMedian: null,
+      peerFigureMissing: true,
+    };
+  }
+  return fields;
 }

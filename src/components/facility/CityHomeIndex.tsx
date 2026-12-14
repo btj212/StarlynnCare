@@ -2,6 +2,7 @@ import Link from "next/link";
 import { SectionHead } from "@/components/editorial/SectionHead";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
+import { OR_CITY_INDEX_DECK, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 type IndexHome = {
   id: string;
@@ -21,8 +22,9 @@ type Props = {
   regionName: string;
 };
 
-function citationLabel(count: number, inspections?: number): string {
+function citationLabel(count: number, inspections: number | undefined, stateSlug: string): string {
   if (inspections === 0) return "No inspection data available";
+  if (orHomeWithholdsCitationClaims({ state: stateSlug })) return "";
   return `${count} ${count === 1 ? "citation" : "citations"} (all years)`;
 }
 
@@ -47,7 +49,11 @@ export function CityHomeIndex({ homes, stateSlug, regionName }: Props) {
               Every home in {regionName}, <em>A to Z.</em>
             </>
           }
-          deck="Each link opens that home's inspection record. Citation counts are all years on file in the state inspection record."
+          deck={
+            orHomeWithholdsCitationClaims({ state: stateSlug })
+              ? OR_CITY_INDEX_DECK
+              : "Each link opens that home's inspection record. Citation counts are all years on file in the state inspection record."
+          }
         />
         <ul className="m-0 grid list-none gap-x-8 gap-y-2.5 p-0 sm:grid-cols-2 lg:grid-cols-3">
           {homes.map((home) => {
@@ -66,8 +72,12 @@ export function CityHomeIndex({ homes, stateSlug, regionName }: Props) {
                 </span>
               ) : null}
               <span className="font-[family-name:var(--font-mono)] text-[11px] tracking-[0.04em] text-ink-3">
-                {home.beds != null ? `${home.beds} beds · ` : ""}
-                {citationLabel(home.total_citations, home.inspections)}
+                {[
+                  home.beds != null ? `${home.beds} beds` : null,
+                  citationLabel(home.total_citations, home.inspections, stateSlug) || null,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
               </span>
             </li>
             );

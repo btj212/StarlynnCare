@@ -3,6 +3,13 @@ import { canonicalFor } from "@/lib/seo/canonical";
 import { regulatorLicensePageFor } from "@/lib/seo/schema";
 import { seriousCitationCutoff } from "@/lib/data/stateMemoryCareStats";
 import { loadLatestInspectionDates } from "@/lib/data/inspectionDates";
+import {
+  OR_COUNTS_WITHHELD_SHORT,
+  countableCitationOrFilterFor,
+  isHiddenOrAttachedRow,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 
 /**
  * One-home lookup for the facility API.
@@ -40,7 +47,7 @@ export type FacilityLookupMatch = {
   city: string | null;
   beds: number | null;
   last_inspection_date: string | null;
-  findings_24_months: number;
+  findings_24_months: number | null;
   serious_findings: number | null;
   serious_note: string | null;
   recent_findings: FacilityLookupFinding[];
@@ -151,6 +158,7 @@ async function findingCounts(
   supabase: SupabaseClient,
   facilityId: string,
   cutoff: string,
+  stateCode: string,
 ): Promise<{ findings: number; serious: number; uncoded: number } | null> {
   const { data, error } = await supabase
     .from("inspections")
@@ -164,25 +172,28 @@ async function findingCounts(
   const ids = ((data ?? []) as { id: string }[]).map((row) => row.id);
   if (ids.length === 0) return { findings: 0, serious: 0, uncoded: 0 };
 
-  const findings = await exactCount(deficiencyCount(supabase, ids));
+  const findings = await exactCount(deficiencyCount(supabase, ids, stateCode));
   const uncoded = await exactCount(
-    deficiencyCount(supabase, ids).is("class", null).is("severity", null),
+    deficiencyCount(supabase, ids, stateCode).is("class", null).is("severity", null),
   );
   const serious = await exactCount(
-    deficiencyCount(supabase, ids).or("class.eq.Type A,severity.gte.3"),
+    deficiencyCount(supabase, ids, stateCode).or("class.eq.Type A,severity.gte.3"),
   );
   if (findings == null || uncoded == null || serious == null) return null;
   return { findings, serious, uncoded };
 }
 
-function deficiencyCount(supabase: SupabaseClient, inspectionIds: string[]) {
-  return supabase
+function deficiencyCount(supabase: SupabaseClient, inspectionIds: string[], stateCode: string) {
+  let query = supabase
     .from("deficiencies")
     .select("id", { count: "exact", head: true })
     .in("inspection_id", inspectionIds);
+  if (isOregon(stateCode)) query = query.or(countableCitationOrFilterFor(stateCode));
+  return query;
 }
 
 type StoredFinding = {
+  code?: string | null;
   description: string | null;
   inspector_narrative: string | null;
   plan_of_correction: string | null;
@@ -204,7 +215,7 @@ async function recentFindings(
   const { data, error } = await supabase
     .from("inspections")
     .select(
-      "inspection_date, source_url, deficiencies(description, inspector_narrative, plan_of_correction, cited_date)",
+      "inspection_date, source_url, deficiencies(description, inspector_narrative, plan_of_correction, cited_date, code)",
     )
     .eq("facility_id", facilityId)
     .gte("inspection_date", cutoff)
@@ -224,6 +235,7 @@ async function recentFindings(
         ? [row.deficiencies]
         : [];
     for (const def of defs) {
+      if (isHiddenOrAttachedRow(stateCode, def.code)) continue;
       flat.push({
         ...def,
         inspection_date: row.inspection_date,
@@ -260,7 +272,7 @@ export async function lookupFacilities(
   const cutoff = seriousCitationCutoff();
   const matches: FacilityLookupMatch[] = [];
   for (const home of homes) {
-    const counts = await findingCounts(supabase, home.id, cutoff);
+    const counts = await findingCounts(supabase, home.id, cutoff, input.stateCode);
     if (!counts) return { ok: false };
     const recent = await recentFindings(supabase, home.id, input.stateCode, cutoff);
     if (!recent) return { ok: false };
@@ -274,10 +286,15 @@ export async function lookupFacilities(
       city: home.city,
       beds: home.beds != null ? Number(home.beds) : null,
       last_inspection_date: lastInspByFac.get(home.id) ?? null,
-      findings_24_months: counts.findings,
-      serious_findings: unmeasured ? null : counts.serious,
-      serious_note: unmeasured ? UNMEASURED_NOTE : null,
-      recent_findings: recent,
+      findings_24_months: orHomeWithholdsCitationClaims({ state: input.stateCode }) ? null : counts.findings,
+      serious_findings:
+        orHomeWithholdsCitationClaims({ state: input.stateCode }) || unmeasured ? null : counts.serious,
+      serious_note: orHomeWithholdsCitationClaims({ state: input.stateCode })
+        ? OR_COUNTS_WITHHELD_SHORT
+        : unmeasured
+          ? UNMEASURED_NOTE
+          : null,
+      recent_findings: orHomeWithholdsCitationClaims({ state: input.stateCode }) ? [] : recent,
     });
   }
   return { ok: true, matches };

@@ -1,5 +1,5 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isCountableCitationFor, OR_COUNTS_WITHHELD_SHORT, orVisitStoredCountLine } from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -39,7 +39,7 @@ function ExpandedRow({
   /** The page that holds every word of this visit's citations. */
   fullReportHref: string;
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
   const { isSubGap, inspector, duration, hasSummary, hasFullCitationBody } = inspectionFacts(insp, cited);
 
   return (
@@ -99,6 +99,7 @@ function InspectionItem({
   defs,
   cfg,
   stateCode,
+  claimsWithheld = false,
   showPremiumAfterSummary,
   facilityId,
   facilityName,
@@ -108,12 +109,13 @@ function InspectionItem({
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
   stateCode: string;
+  claimsWithheld?: boolean;
   showPremiumAfterSummary?: boolean;
   facilityId?: string;
   facilityName?: string;
   fullReportBase: string;
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const cited = defs.filter((row) => isCountableCitationFor(stateCode, row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
@@ -123,10 +125,16 @@ function InspectionItem({
   const worstDef = cited.find((d) => d.class === "Type A") ?? cited[0] ?? null;
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
-  const verdictLabel = isSubGap
+  const absence = visitAbsenceLabel(stateCode);
+  const zeroLabel = claimsWithheld
+    ? orVisitStoredCountLine(insp.total_deficiency_count)
+    : absence ?? (stateWithholdsWindowCitations(stateCode) ? null : "No findings");
+  const verdictLabel = claimsWithheld
+    ? orVisitStoredCountLine(insp.total_deficiency_count)
+    : isSubGap
     ? "Citation on file"
     : cited.length === 0
-    ? visitAbsenceLabel(stateCode)
+    ? zeroLabel
     : tag
     ? `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`
     : `${cited.length} finding${cited.length === 1 ? "" : "s"}`;
@@ -332,7 +340,11 @@ export function FacilityFullInspections({
                 reports on file
               </div>
             </div>
-            {stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
+            {profile.orCitationClaimsWithheld ? (
+              <div className="max-w-[36ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
+                {OR_COUNTS_WITHHELD_SHORT}
+              </div>
+            ) : stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
               <div className="max-w-[28ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
                 HHSC has not published a citation count for this home in the last 3 years.
               </div>
@@ -378,6 +390,7 @@ export function FacilityFullInspections({
                 defs={deficienciesByInspection.get(insp.id) ?? []}
                 cfg={cfg}
                 stateCode={profile.facility.state_code}
+                claimsWithheld={profile.orCitationClaimsWithheld}
                 showPremiumAfterSummary={insp.id === premiumInspectionId}
                 facilityId={profile.facility.id}
                 facilityName={profile.facility.name}
@@ -402,6 +415,7 @@ export function FacilityFullInspections({
                   defs={deficienciesByInspection.get(insp.id) ?? []}
                   cfg={cfg}
                   stateCode={profile.facility.state_code}
+                claimsWithheld={profile.orCitationClaimsWithheld}
                   showPremiumAfterSummary={insp.id === premiumInspectionId}
                   facilityId={profile.facility.id}
                   facilityName={profile.facility.name}

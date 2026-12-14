@@ -17,6 +17,7 @@ import { contentAliasFields } from "@/lib/facility/aliases";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
 import { settleLastGoodNow } from "@/lib/cache/lastGood";
@@ -233,6 +234,7 @@ const loadStateFacilitiesBrowse = cache(async function loadStateFacilitiesBrowse
         for (const d of allDefs) {
           const fid = inspFacMap.get(d.inspection_id);
           if (!fid) continue;
+          if (isHiddenOrAttachedRow(stateCode, d.code)) continue;
           if (isCountableCitation(d.code)) {
             totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
           }

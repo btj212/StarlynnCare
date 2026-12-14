@@ -6,6 +6,10 @@ import {
   texasRecentResultsUnpublished,
 } from "@/lib/facility/texasRecord";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 
 /**
  * Facility-page sentences that name a citation, a license noun, or a peer
@@ -98,6 +102,9 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
     return NO_INSPECTION_DATA_AVAILABLE;
   }
   const state = input.stateCode ?? "";
+  if (orHomeWithholdsCitationClaims({ state })) {
+    return OR_COUNTS_WITHHELD_LONG;
+  }
   if (texasRecentResultsUnpublished(state, input.inspectionCount, input.windowCount)) {
     return TEXAS_RECENT_RESULTS;
   }
@@ -155,7 +162,11 @@ export function utahStoredLicenseNoun(licenseType: string | null | undefined): s
 }
 
 /** Verdict and meta line when every visit we hold is outside the 3-year window. */
-export function emptyWindowSummary(lastInspected: string | null | undefined): string {
+export function emptyWindowSummary(
+  lastInspected: string | null | undefined,
+  stateCode?: string | null,
+): string {
+  if (orHomeWithholdsCitationClaims({ state: stateCode })) return OR_COUNTS_WITHHELD_LONG;
   if (lastInspected) {
     return `No inspections in the last 3 years. Last inspected ${lastInspected}.`;
   }
@@ -392,25 +403,25 @@ export function stateWithholdsWindowCitations(state: string | null | undefined):
 
 /** Visit row with no loaded finding. Null when that state has not published the window. */
 export function visitAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state)) return null;
+  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
   return "No findings";
 }
 
 /** Timeline with no cited month. Null when that state has not published the window. */
 export function timelineAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state)) return null;
+  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
   return "No citation activity in this window.";
 }
 
 /** Scope grid whose cells are all zero. Null when that state has not published the window. */
 export function scopeGridAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state)) return null;
+  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
   return "No findings in the last 36 months.";
 }
 
 /** Listing card whose stored counts are zero. Null when that state has not published them. */
 export function listAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state)) return null;
+  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
   return "No citations on file (all years)";
 }
 

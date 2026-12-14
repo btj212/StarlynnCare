@@ -6,7 +6,7 @@
  * boundary and says the remainder is on the profile.
  */
 
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isCountableCitationFor } from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
@@ -365,7 +365,9 @@ export function formatInspectionRecord(input: {
   const visits = [...input.visits].sort(
     (a, b) => dayKey(b.inspectionDate).localeCompare(dayKey(a.inspectionDate)) || a.id.localeCompare(b.id),
   );
-  const countable = input.findings.filter((finding) => isCountableCitation(finding.code));
+  const countable = input.findings.filter((finding) =>
+    isCountableCitationFor(input.cfg.code, finding.code),
+  );
   const byVisit = new Map<string, RecordFinding[]>();
   for (const finding of countable) {
     const list = byVisit.get(finding.inspectionId) ?? [];

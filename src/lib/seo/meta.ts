@@ -16,6 +16,7 @@ import {
   texasRegulatorRecordUrl,
 } from "@/lib/facility/texasRecord";
 import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
+import { OR_COUNTS_WITHHELD_LONG, isOregon, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 /**
  * Clip meta descriptions for `<meta name="description">` and matching OG/Twitter fields.
@@ -273,7 +274,10 @@ export function buildFacilityTitle(input: {
   const inspected = shortMonthYear(lastInspectionDate);
   // A zero total is not a title claim. Texas still drops the hook and keeps
   // the inspection-record candidates below. Other states use the records title.
-  if (inspections > 0 && citationCount === 0 && input.stateCode !== "TX") {
+  if (
+    inspections > 0 &&
+    (isOregon(input.stateCode) || (citationCount === 0 && input.stateCode !== "TX"))
+  ) {
     return clipTitle(stateRecordsTitle(name, stateName));
   }
   const inspectionHook = citationsMatchNamedInspection(
@@ -399,6 +403,11 @@ export function buildStateHubDescription(input: {
   regulatorAbbr: string;
   facilityCount: number;
   severeCount: number;
+  /**
+   * Oregon pages pass this while citation claims are withheld. The default
+   * stays the severe-count sentence so existing callers are unchanged.
+   */
+  omitSevereCount?: boolean;
 }): string | null {
   const { stateCode, stateName, regulatorAbbr, facilityCount, severeCount } = input;
   if (facilityCount <= 0) return null;
@@ -416,6 +425,9 @@ export function buildStateHubDescription(input: {
   }
   if (stateCode === "PA") {
     return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
+  }
+  if (input.omitSevereCount) {
+    return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${OR_COUNTS_WITHHELD_LONG}${independent}`;
   }
   return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${severe}${independent}`;
 }
@@ -475,7 +487,7 @@ export function buildFacilityRecordSentence(input: {
     return texasRecentResultsSentence(texasRegulatorRecordUrl());
   }
   if (input.recordsHeld === "older" && input.inspectionCount < 1) {
-    const line = emptyWindowSummary(input.lastInspected);
+    const line = emptyWindowSummary(input.lastInspected, input.stateCode);
     return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
   }
   if (input.inspectionCount < 1) {
@@ -553,8 +565,10 @@ export function buildFacilityDescription(f: {
   // Every visit we hold is older than the window: say so, and name the last
   // visit once, instead of "no inspection is in the records we hold".
   const olderOnly = f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas;
-  const citations = olderOnly
-    ? emptyWindowSummary(f.lastInspected).replace(/\.$/, "")
+  const citations = orHomeWithholdsCitationClaims({ state: f.stateCode }) && inspectionCount >= 1
+    ? OR_COUNTS_WITHHELD_LONG.replace(/\.$/, "")
+    : olderOnly
+    ? emptyWindowSummary(f.lastInspected, f.stateCode).replace(/\.$/, "")
     : inspectionCount < 1 && !unpublishedTexas
       ? `No ${f.agency} inspection is in the records we hold`
       : citationRecordPhrase({
@@ -664,9 +678,10 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
   if (variant === "prose") {
-    const lead = citeFrag.includes("records we hold")
-      ? `${facilityName}: ${citeFrag}`
-      : `${facilityName} has ${citeFrag}`;
+    const lead =
+      orHomeWithholdsCitationClaims({ state: stateCode }) || citeFrag.includes("records we hold")
+        ? `${facilityName}: ${citeFrag}`
+        : `${facilityName} has ${citeFrag}`;
     return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.`;
   }
 
@@ -732,6 +747,8 @@ export function buildFacilityDirectAnswer(input: {
     record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
+  } else if (orHomeWithholdsCitationClaims({ state: input.stateCode }) && input.inspectionCount >= 1) {
+    record = OR_COUNTS_WITHHELD_LONG;
   } else if (input.stateCode === "TX" && input.citationCount === 0) {
     record = "HHSC has not published a citation count for this home in the last 3 years.";
   } else if (citeKnown) {

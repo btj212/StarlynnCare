@@ -1,6 +1,7 @@
 import type { FacilityProfile, SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
-import { metricCellDisplay, peerPercentileNote } from "@/lib/facility/peerScore";
+import { metricCellDisplay, NO_PEER_COMPARISON, peerPercentileNote } from "@/lib/facility/peerScore";
+import { OR_PEER_COMPARISON_HIDDEN, isOregon } from "@/lib/facility/orHold";
 import { SectionHead } from "@/components/editorial/SectionHead";
 import {
   COHORT_MIGRATION_NOTE,
@@ -204,6 +205,22 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   // A known empty file has no comparison. An omitted count is not that file.
   if (profile.totals.inspectionRows != null && !hasAnyInspection(profile.totals.inspectionRows)) return null;
   const { facility, snapshot, state, cfg } = profile;
+  const metricsBlank =
+    snapshot?.metrics?.severity?.value == null &&
+    snapshot?.metrics?.repeats?.value == null &&
+    snapshot?.metrics?.frequency?.value == null &&
+    snapshot?.metrics?.trajectory?.value == null;
+  if (OR_PEER_COMPARISON_HIDDEN && isOregon(state.code) && metricsBlank) {
+    return (
+      <section id="peer-comparison" className="border-b border-paper-rule bg-ink py-16 text-paper">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-[60px]">
+          <p className="m-0 font-[family-name:var(--font-mono)] text-[13px] tracking-[0.04em] text-paper/80">
+            {NO_PEER_COMPARISON}
+          </p>
+        </div>
+      </section>
+    );
+  }
   const careLabel =
     state.code === "CO" && facility.care_category === "alf_memory_care"
       ? "assisted living memory care"

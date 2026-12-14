@@ -12,6 +12,7 @@ import { regionsForState, type Region } from "@/lib/regions";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { REGULATOR_ABBR, buildStateHubDescription, buildStateHubTitle, clipMetaDescription } from "@/lib/seo/meta";
+import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 import {
   buildBreadcrumbList,
   buildFaqSchemaFromPairs,
@@ -77,6 +78,7 @@ export async function generateMetadata({
     regulatorAbbr: reg,
     facilityCount: hub.stats.facilities,
     severeCount: hub.stats.severeCitations,
+    omitSevereCount: orHomeWithholdsCitationClaims({ state: state.code }),
   });
 
   const fallbackByCode: Record<string, string> = {

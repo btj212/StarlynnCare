@@ -424,7 +424,7 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
           return {
             ...picked,
             care_category: picked.care_category as CareCategory,
-            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
+            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null, picked.state_code as string),
           } satisfies HomeSampleFacility;
         }),
       )
@@ -563,7 +563,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
           return {
             ...picked,
             care_category: picked.care_category as CareCategory,
-            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
+            ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null, picked.state_code as string),
           } satisfies HomeSampleFacility;
         }),
       )

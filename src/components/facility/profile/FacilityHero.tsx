@@ -243,7 +243,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
       const when = profile.latestInspection
         ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
         : null;
-      return `${beds} ${licType}. ${emptyWindowSummary(when)}`;
+      return `${beds} ${licType}. ${emptyWindowSummary(when, facility.state_code)}`;
     }
     if (facility.state_code === "TX" && totals.deficiencies === 0) {
       return `${beds} ${licType}. HHSC has not published a citation count for this home in the last 3 years.`;

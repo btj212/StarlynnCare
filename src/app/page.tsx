@@ -87,7 +87,7 @@ async function loadGradeCardFacilities(): Promise<HomeSampleFacility[]> {
         return {
           ...picked,
           care_category: picked.care_category as CareCategory,
-          ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null),
+          ...comparisonFieldsFromSnapshot(snap, picked.beds as number | null, picked.state_code as string),
         } satisfies HomeSampleFacility;
       }),
     )

@@ -1,4 +1,4 @@
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isCountableCitationFor } from "@/lib/facility/orHold";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { getServiceClient, tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { listingBucket } from "@/lib/facility/productionAllowList";
@@ -381,7 +381,7 @@ export async function loadDraftCohortCounts(input: {
       hasAnyInspection(home.inspectionCount),
   );
   const counts = draftCohortSizes(homes, band);
-  const scores = await severityByFacility(supabase, members);
+  const scores = await severityByFacility(supabase, members, state);
   const severityValue = input.facilityId ? scores.get(input.facilityId) ?? null : null;
   const asMembers = (rows: GateHome[]) =>
     rows.map((home) => ({
@@ -448,6 +448,7 @@ function bedsForScore(beds: number | null): number {
 async function severityByFacility(
   supabase: NonNullable<ReturnType<typeof tryPublicSupabaseClient>>,
   members: GateHome[],
+  stateCode: string,
 ): Promise<Map<string, number>> {
   const scores = new Map<string, number>();
   const beds = new Map<string, number>();
@@ -493,7 +494,7 @@ async function severityByFacility(
         })),
     );
     for (const row of rows) {
-      if (!isCountableCitation(row.code)) continue;
+      if (!isCountableCitationFor(stateCode, row.code)) continue;
       const facilityId = facilityByVisit.get(row.inspection_id);
       if (!facilityId || !scores.has(facilityId)) continue;
       const weight = severityWeight(effectiveSeverity(row));

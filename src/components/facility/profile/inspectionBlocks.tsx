@@ -1,5 +1,9 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  isCountableCitationFor,
+  orHomeWithholdsCitationClaims,
+  orVisitStoredCountLine,
+} from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -189,8 +193,12 @@ function FindingFollowUp({
 }
 
 /** Values both the profile row and the full-report page derive from one visit. */
-export function inspectionFacts(insp: InspectionRow, defs: DeficiencyRow[]) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+export function inspectionFacts(
+  insp: InspectionRow,
+  defs: DeficiencyRow[],
+  stateCode?: string | null,
+) {
+  const cited = defs.filter((row) => isCountableCitationFor(stateCode, row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
@@ -302,9 +310,11 @@ export function VisitHeading({
         {visitKindLabel(insp)}
       </span>
       <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
-        {findingCount === 0
-          ? visitAbsenceLabel(stateCode)
-          : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
+        {orHomeWithholdsCitationClaims({ state: stateCode })
+          ? orVisitStoredCountLine(insp.total_deficiency_count)
+          : findingCount === 0
+            ? visitAbsenceLabel(stateCode)
+            : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
       </span>
     </>
   );
@@ -363,8 +373,8 @@ export function InspectionFullText({
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
-  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited);
+  const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
+  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited, cfg.code);
   return (
     <div>
       <InspectionMetaRow inspector={inspector} duration={duration} />

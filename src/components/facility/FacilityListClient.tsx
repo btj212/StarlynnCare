@@ -24,6 +24,11 @@ import { listLicenseLabel, listSectionDeck, listSectionTitle } from "@/lib/city-
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
+import {
+  OR_COUNTS_WITHHELD_SHORT,
+  orCitationCountsHidden,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -110,11 +115,13 @@ function gradientFor(name: string): [string, string] {
 
 type TrustSignal =
   | { type: "no_data" }
+  | { type: "withheld" }
   | { type: "clean"; inspections: number }
   | { type: "serious"; count: number }
   | { type: "minor"; count: number };
 
-function trustSignal(f: ListFacility): TrustSignal {
+function trustSignal(f: ListFacility, stateSlug: string): TrustSignal {
+  if (orHomeWithholdsCitationClaims({ state: stateSlug })) return { type: "withheld" };
   if (f.inspections === 0) return { type: "no_data" };
   if (f.serious_citations > 0) return { type: "serious", count: f.serious_citations };
   if (f.total_citations > 0) return { type: "minor", count: f.total_citations };
@@ -122,6 +129,9 @@ function trustSignal(f: ListFacility): TrustSignal {
 }
 
 function TrustBadge({ signal, stateSlug }: { signal: TrustSignal; stateSlug: string }) {
+  if (signal.type === "withheld") {
+    return <span className="text-xs text-ink-3">{OR_COUNTS_WITHHELD_SHORT}</span>;
+  }
   if (signal.type === "no_data")
     return (
       <span className="inline-flex items-center gap-1 text-xs text-muted">
@@ -170,7 +180,7 @@ function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) 
   const href = `/${stateSlug}/${f.city_slug}/${f.slug}`;
   const displayName = facilityDisplayName(f);
   const hideCitationCounts = useContext(HideCitationCounts);
-  const signal = hideCitationCounts ? null : trustSignal(f);
+  const signal = hideCitationCounts ? null : trustSignal(f, stateSlug);
   const [g1, g2] = gradientFor(displayName);
   const typeLabel =
     f.licenseLabel ??
@@ -368,7 +378,7 @@ function FacilityListFromSearchParams(props: FacilityListClientProps) {
   return <FacilityListView {...props} urlQuery={searchParams.get("q") ?? ""} />;
 }
 
-function FacilityListView({
+export function FacilityListView({
   facilities,
   stateSlug,
   regionName,
@@ -385,6 +395,7 @@ function FacilityListView({
   const [showSmall, setShowSmall] = useState(initialShowSmall);
   const [expandSmallHomes, setExpandSmallHomes] = useState(false);
   const [sortBy, setSortBy] = useState<SortBy>(defaultSortBy);
+  const hideCitationChrome = citationCountsUnavailable || orCitationCountsHidden(stateSlug);
 
   // Sync query if the URL param changes (e.g. browser back/forward).
   useEffect(() => {
@@ -413,13 +424,13 @@ function FacilityListView({
       // Chip filters
       if (chip === "large") return f.capacity_tier === "large";
       if (chip === "medium") return f.capacity_tier === "medium" || f.capacity_tier === "unknown";
-      if (chip === "has_citations") return f.total_citations > 0;
-      if (chip === "no_citations") return f.total_citations === 0 && f.inspections > 0;
+      if (!hideCitationChrome && chip === "has_citations") return f.total_citations > 0;
+      if (!hideCitationChrome && chip === "no_citations") return f.total_citations === 0 && f.inspections > 0;
       if (chip === "small") return f.capacity_tier === "small";
       return true;
     });
 
-    if (sortBy === "record" && !citationCountsUnavailable) {
+    if (sortBy === "record" && !hideCitationChrome) {
       // Fewest citations first; ties broken by most inspections (more data = more signal),
       // then alphabetically. Facilities with no inspection data sort last.
       return [...base].sort((a, b) => {
@@ -432,7 +443,7 @@ function FacilityListView({
       });
     }
     return base;
-  }, [facilities, query, chip, showSmall, smallHomesSection, sortBy]);
+  }, [facilities, query, chip, showSmall, smallHomesSection, sortBy, hideCitationChrome]);
 
   const isFiltered = query.trim() !== "" || chip !== "all";
 
@@ -544,7 +555,7 @@ function FacilityListView({
         <div className="flex flex-wrap items-center gap-2">
           {CHIPS.filter(
             (c) =>
-              (!citationCountsUnavailable ||
+              (!hideCitationChrome ||
                 (c.id !== "no_citations" && c.id !== "has_citations")) &&
               (c.id !== "no_citations" || !stateWithholdsWindowCitations(stateSlug)),
           ).map((c) => (
@@ -585,7 +596,7 @@ function FacilityListView({
             >
               A–Z
             </button>
-            {citationCountsUnavailable ? null : (
+            {hideCitationChrome ? null : (
             <button
               onClick={() => setSortBy("record")}
               className={`rounded-full px-2.5 py-1 font-semibold transition-colors ${
@@ -703,7 +714,7 @@ function FacilityListView({
           {smallHomesSection ? null : smallSection}
         </>
       )}
-      {citationCountsUnavailable ? null : (
+      {hideCitationChrome ? null : (
       <p className="mt-10 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-4">
         Citation counts on these cards are all years on file in the state inspection record.
         Facility profiles show the last 3 years.

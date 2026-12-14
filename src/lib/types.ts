@@ -300,6 +300,42 @@ export interface Deficiency {
   created_at: string;
 }
 
+/** A row from or_violations. Shown as its own dated list, never under a visit. */
+export interface OrViolation {
+  facility_id: string;
+  report_number: string | null;
+  violation_date: string | null;
+  violation_type: string | null;
+  level: number | null;
+  level_text: string | null;
+  allegation: string | null;
+  result: string | null;
+  rules_violated: string | null;
+  rule_codes: string | null;
+  findings: string | null;
+  detail_status: string | null;
+  loaded_at: string | null;
+}
+
+/**
+ * A row from or_regulatory_actions. end_date null means the portal shows
+ * no end date. It is not read as ended or as ongoing.
+ */
+export interface OrRegulatoryAction {
+  facility_id: string;
+  reference_number: string | null;
+  sanction_number: string | null;
+  action_type: string | null;
+  allegation: string | null;
+  effective_date: string | null;
+  end_date: string | null;
+  description: string | null;
+  rules_violated: string | null;
+  findings: string | null;
+  detail_status: string | null;
+  loaded_at: string | null;
+}
+
 export type ScrapeRunStatus = "running" | "success" | "partial" | "failed";
 
 export interface ScrapeRun {

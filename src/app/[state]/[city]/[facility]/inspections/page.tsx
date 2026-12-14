@@ -34,6 +34,8 @@ import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { OR_PEER_COMPARISON_HIDDEN, isOregon } from "@/lib/facility/orHold";
+import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 
 export const revalidate = 604800;
 export const maxDuration = 60;
@@ -283,10 +285,24 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               newestYear={profile.hiddenNewestYear}
             />
           ) : null}
+          <OrViolationsList rows={profile.orViolations ?? []} unavailable={profile.orReportsUnavailable} />
+          <OrRegulatoryActionsList
+            rows={profile.orRegulatoryActions ?? []}
+            unavailable={profile.orReportsUnavailable}
+          />
           <aside className="mt-10 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7">
             <p className="m-0 text-[16px] leading-relaxed text-ink-2">
-              This page is the record. The profile for {name} puts it in context: a summary of each
-              visit, how the home compares with its peers, listed costs, and questions to ask on a tour.{" "}
+              {OR_PEER_COMPARISON_HIDDEN && isOregon(facility.state_code) ? (
+                <>
+                  This page is the record. The profile for {name} puts it in context: a summary of each
+                  visit, listed costs, and questions to ask on a tour.{" "}
+                </>
+              ) : (
+                <>
+                  This page is the record. The profile for {name} puts it in context: a summary of each
+                  visit, how the home compares with its peers, listed costs, and questions to ask on a tour.{" "}
+                </>
+              )}
               <Link href={profileHref} className="font-semibold text-teal underline underline-offset-4">
                 Open the {name} profile
               </Link>

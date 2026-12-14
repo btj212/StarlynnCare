@@ -40,6 +40,12 @@ import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordD
 import { licensedCity } from "@/lib/facility/licensedCity";
 import { displayCityName, displayStreetAddress } from "@/lib/resolveListingRegion";
 import { citationRecordPhrase, facilityPageNoun, weightedCitationsPerBedPhrase } from "@/lib/facility/pageCopy";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  OR_PEER_COMPARISON_HIDDEN,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 
 /**
@@ -1239,15 +1245,17 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
       input.severityScope,
       input.classTypeACount,
     );
+    const oregonWithheld = orHomeWithholdsCitationClaims({ state: input.stateCode });
     pairs.push({
       q: `Has ${name} been cited by ${input.regulatorAbbr}?`,
-      a: input.deficiencyCount > 0 && severity ? `${cited} ${severity}` : cited,
+      a: oregonWithheld ? cited : input.deficiencyCount > 0 && severity ? `${cited} ${severity}` : cited,
     });
-    let answer =
-      input.stateCode === "TX" && input.deficiencyCount === 0
+    let answer = oregonWithheld
+      ? OR_COUNTS_WITHHELD_LONG
+      : input.stateCode === "TX" && input.deficiencyCount === 0
         ? "HHSC has not published a citation count for this home in the last 3 years."
         : `${name} has ${input.deficiencyCount} ${defWord} across ${input.inspectionCount} ${inspWord}${complaintPhrase}${window}.`;
-    if (input.deficiencyCount > 0 && severity) answer += ` ${severity}`;
+    if (!oregonWithheld && input.deficiencyCount > 0 && severity) answer += ` ${severity}`;
     pairs.push({
       q: `How many citations does ${name} have?`,
       a: answer,
@@ -1289,7 +1297,8 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
   if (secured) pairs.push(secured);
 
   const peer =
-    input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)
+    (OR_PEER_COMPARISON_HIDDEN && isOregon(input.stateCode)) ||
+    (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows))
       ? null
       : input.peerSentence ??
     weightedCitationsPerBedPhrase({

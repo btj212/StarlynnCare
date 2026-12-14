@@ -12,12 +12,19 @@ import {
   timelineAbsenceLabel,
   visitAbsenceLabel,
 } from "@/lib/facility/pageCopy";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  OR_PEER_COMPARISON_HIDDEN,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+  orVisitStoredCountLine,
+} from "@/lib/facility/orHold";
+import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
 import { OlderVisits } from "./OlderVisits";
-import Link from "next/link";
 
 // ─── Timeline rail ─────────────────────────────────────────────────────────
 
@@ -309,6 +316,7 @@ function ScopeSeverityGrid({
 function recordDeck(profile: FacilityProfile): string {
   const { facility, totals, cfg } = profile;
   if (!hasAnyInspection(totals.inspectionRows)) return NO_INSPECTION_DATA_AVAILABLE;
+  if (orHomeWithholdsCitationClaims({ state: facility.state_code })) return OR_COUNTS_WITHHELD_LONG;
   const phrase = citationRecordPhrase({
     stateCode: facility.state_code,
     regulatorAbbr: cfg.agencyShort,
@@ -346,13 +354,16 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
 
         const worstDef = defs.find((d) => d.class === "Type A") ?? defs[0] ?? null;
         const tag = worstDef ? cfg.formatSeverityTag(worstDef as Parameters<typeof cfg.formatSeverityTag>[0]) : null;
-        const findingLabel = isSubGap
-          ? "Citation on file"
-          : defs.length === 0
-            ? visitAbsenceLabel(profile.facility.state_code)
-            : tag
-              ? `${tag.label} · ${defs.length}`
-              : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;
+        const withheld = orHomeWithholdsCitationClaims({ state: profile.facility.state_code });
+        const findingLabel = withheld
+          ? orVisitStoredCountLine(insp.total_deficiency_count)
+          : isSubGap
+            ? "Citation on file"
+            : defs.length === 0
+              ? visitAbsenceLabel(profile.facility.state_code)
+              : tag
+                ? `${tag.label} · ${defs.length}`
+                : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;
 
         return (
           <a
@@ -443,7 +454,11 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
 
         {!hasAnyInspection(totals.inspectionRows) ? null : (
         <>
-        {/* Top row: timeline rail (left) + scope×severity grid (right) */}
+        {OR_PEER_COMPARISON_HIDDEN && isOregon(profile.facility.state_code) ? (
+          <p className="border border-paper-rule bg-paper-2 p-8 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+            {OR_COUNTS_WITHHELD_LONG}
+          </p>
+        ) : (
         <div className={showSeverityGrid ? "grid gap-7 md:grid-cols-[1.6fr_1fr]" : ""}>
           <div className="border border-paper-rule bg-paper-2 p-8">
             <TimelineRail
@@ -475,6 +490,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
             />
           )}
         </div>
+        )}
 
         {/* Full-width inspection list below */}
         <div className="mt-7">
@@ -498,6 +514,14 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
         </div>
         </>
         )}
+        <OrViolationsList
+          rows={profile.orViolations ?? []}
+          unavailable={profile.orReportsUnavailable}
+        />
+        <OrRegulatoryActionsList
+          rows={profile.orRegulatoryActions ?? []}
+          unavailable={profile.orReportsUnavailable}
+        />
       </div>
     </section>
   );

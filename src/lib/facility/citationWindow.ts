@@ -1,4 +1,8 @@
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  isCountableCitationFor,
+  isOregon,
+} from "@/lib/facility/orHold";
 import { topTierLabel } from "@/lib/states/severityScale";
 
 /**
@@ -25,7 +29,9 @@ export function citationCountPhrase(opts: {
   agencyShort: string;
   window: "profile" | "all-years";
   kind?: "citation" | "serious";
+  stateCode?: string | null;
 }): string {
+  if (isOregon(opts.stateCode)) return OR_COUNTS_WITHHELD_LONG;
   const kind = opts.kind ?? "citation";
   const noun =
     opts.count === 1
@@ -141,9 +147,10 @@ export function summarizeCitationWindow(args: {
     inspectionInProfileWindow(row.inspection_date, args.today),
   );
   const ids = new Set(inWindow.map((row) => row.id));
-  // A header or comment-only code is not a citation. A null code still is.
+  // A header or comment-only code is not a citation. A null code still is,
+  // except an Oregon null-code row, which was attached to the wrong visit.
   const defs = args.deficiencies.filter(
-    (row) => ids.has(row.inspection_id) && isCountableCitation(row.code),
+    (row) => ids.has(row.inspection_id) && isCountableCitationFor(args.stateCode, row.code),
   );
   const typeA = defs.filter((row) => row.class === "Type A").length;
   const typeB = defs.filter((row) => row.class === "Type B").length;
