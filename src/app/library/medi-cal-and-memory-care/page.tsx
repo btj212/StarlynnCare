@@ -33,7 +33,8 @@ const TITLE = "Does Medi-Cal Cover Memory Care? ALW by County";
 const DESC =
   "Medi-Cal doesn't pay RCFE room and board. In participating counties, ALW can pay the services portion. Residents pay room and board, often from SSI/SSP.";
 const DATE_PUBLISHED = "2026-05-25";
-const DATE_UPDATED = "2026-12-13";
+const SOURCES_CHECKED = "2026-12-14";
+const DATE_UPDATED = "2026-12-14";
 const DIRECT_ANSWER =
   "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board, often from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
 
@@ -48,7 +49,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "How long are ALW waitlists?",
-    a: "Variable by county. Historically a few months in some counties, more than two years in others. DHCS is the authoritative source; ask directly when you call.",
+    a: "Wait times vary by county. Ask DHCS or your county's care coordination agency for the current wait.",
   },
   {
     q: "What is share of cost?",
@@ -272,7 +273,7 @@ export default async function MediCalMemoryCarePage() {
           <Prose>
             <p>
               ALW is the closest thing California has to a Medicaid memory care benefit. Understanding how it actually works
-              is the difference between a family that gets enrolled within months and a family that waits two years for a slot
+              is the difference between a family that gets enrolled and a family that waits for a slot
               they didn&apos;t realize they needed to ask for.
             </p>
             <LibraryOfferCta
@@ -289,9 +290,9 @@ export default async function MediCalMemoryCarePage() {
               <strong className="font-medium text-ink">How a family gets in.</strong> A person must first qualify for
               full-scope Medi-Cal — the financial side. They must then meet the level-of-care criteria for nursing facility
               placement, which sounds counterintuitive for memory care but is the federal hoop the waiver structure requires.
-              They are then placed on the ALW waitlist managed by DHCS. Wait times vary by county and have historically ranged
-              from a few months to over two years. Once a slot opens, the resident chooses among participating facilities in
-              their county.
+              They are then placed on the ALW waitlist managed by DHCS. Wait times vary by county; ask DHCS or your
+              county&apos;s care coordination agency for the current wait. Once a slot opens, the resident chooses among
+              participating facilities in their county.
             </p>
             <p>
               <strong className="font-medium text-ink">What ALW pays.</strong> The waiver pays the facility a daily services
@@ -594,7 +595,7 @@ export default async function MediCalMemoryCarePage() {
 
           <DataFootnote
             source="CA W&I Code §14132.26 · DHCS Assisted Living Waiver · PIN 25-19-CCLD (2026 SSI/SSP rates) · Educational overview · consult DHCS, county Medi-Cal, or a certified benefits advisor for eligibility"
-            refreshed="2026-05-25"
+            refreshed={SOURCES_CHECKED}
             note="Policies and county participation change. Verify ALW county lists and rates on the official DHCS site before making financial decisions."
           />
 
@@ -661,7 +662,7 @@ export default async function MediCalMemoryCarePage() {
               </li>
             </ul>
             <p className="mt-8 text-[14px] text-ink-3">
-              Last updated {DATE_UPDATED}. Inspection and DHCS facts on this page were last sourced {DATE_PUBLISHED}. Author bio and credentials at{" "}
+              Last updated {DATE_UPDATED}. The DHCS county list and CDSS SSI/SSP figures on this page were last checked {SOURCES_CHECKED}. Author bio and credentials at{" "}
               <Link href="/about" className="text-teal underline underline-offset-4">
                 About
               </Link>
