@@ -35,12 +35,12 @@ const DESC =
 const DATE_PUBLISHED = "2026-05-25";
 const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
+  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board, often from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
 
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "Will Medi-Cal pay for memory care in California?",
-    a: "Yes, but almost always through one specific program — the Assisted Living Waiver — and only in approximately fifteen participating counties. ALW pays the services portion of memory care; the resident pays room and board from SSI/SSP. Standard Medi-Cal long-term care coverage applies to skilled nursing facilities, not RCFE memory care.",
+    a: "Yes, but almost always through one specific program — the Assisted Living Waiver — and only in approximately fifteen participating counties. ALW pays the services portion of memory care; the resident pays room and board, often from SSI/SSP. Standard Medi-Cal long-term care coverage applies to skilled nursing facilities, not RCFE memory care.",
   },
   {
     q: "What is the Assisted Living Waiver?",
@@ -216,7 +216,7 @@ export default async function MediCalMemoryCarePage() {
               </li>
               <li>
                 ALW pays the <em>services</em> portion of memory care at a state-set rate. The <em>room and board</em>{" "}
-                portion is paid by the resident from SSI/SSP. The all-in cost to a qualifying family is typically a
+                portion is paid by the resident, often from SSI/SSP. The all-in cost to a qualifying family is typically a
                 fraction of private-pay memory care.
               </li>
               <li>
