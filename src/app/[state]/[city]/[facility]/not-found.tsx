@@ -13,8 +13,8 @@ export default function FacilityNotFound() {
           </h1>
           <p className="mt-4 text-slate">
             Either this facility is not in our database yet, or it has not been
-            marked publishable because we do not yet have verified state-agency
-            data for it.
+            marked publishable because we do not yet have state-agency records
+            on file for it.
           </p>
           <Link
             href="/states"

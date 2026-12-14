@@ -31,7 +31,7 @@ const ARTICLE_HEADLINE =
   "Does Medi-Cal pay for memory care in California?";
 const TITLE = "Does Medi-Cal Cover Memory Care? ALW by County";
 const DESC =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay the services portion in participating counties; SSI/SSP covers room and board.";
+  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW) can pay the services portion in participating counties. Residents pay room and board, often from SSI/SSP.";
 const DATE_PUBLISHED = "2026-05-25";
 const DATE_UPDATED = "2026-12-13";
 const DIRECT_ANSWER =
@@ -119,10 +119,19 @@ export default async function MediCalMemoryCarePage() {
   const supabase = tryPublicSupabaseClient();
   const alw = supabase ? await loadCaAlwHomes(supabase) : null;
   const alwOn = caAlwListedOn(alw?.listedAsOf);
-  const sfGroup = alw?.groups.find((group) => group.name === "San Francisco");
+  const sfHomes = alw?.groups.find((group) => group.name === "San Francisco")?.homes ?? [];
+  const sfListedOn = caAlwListedOn(
+    sfHomes
+      .map((home) => home.ca_alw_listed_as_of)
+      .filter((value) => caAlwListedOn(value) !== null)
+      .sort()
+      .at(-1),
+  );
   const sfListSentence =
-    sfGroup && sfGroup.homes.length > 0 && alwOn
-      ? `${sfGroup.homes.length.toLocaleString("en-US")} San Francisco homes with StarlynnCare profiles are on DHCS's published ALW list (dated ${alwOn}).`
+    sfHomes.length > 0 && sfListedOn
+      ? sfHomes.length === 1
+        ? `1 San Francisco home with a StarlynnCare profile is on DHCS's published ALW list (dated ${sfListedOn}).`
+        : `${sfHomes.length.toLocaleString("en-US")} San Francisco homes with StarlynnCare profiles are on DHCS's published ALW list (dated ${sfListedOn}).`
       : null;
   const alwFaq = waiverHomesFaq(alw);
   const faqPairs = alwFaq ? [...FAQ_PAIRS, alwFaq] : FAQ_PAIRS;
@@ -289,14 +298,15 @@ export default async function MediCalMemoryCarePage() {
               <strong className="font-medium text-ink">What ALW pays.</strong> The waiver pays the facility a daily services
               rate set by the state, sorted into tiers based on the resident&apos;s care needs. This covers personal care,
               supervision, medication assistance, and the dementia-specific programming components of memory care. It does{" "}
-              <strong className="font-medium text-ink">not</strong> cover room and board. Room and board is paid by the
-              resident from their SSI/SSP benefit, which is capped at a state-set figure — $1,444 per month in 2026 (per PIN 25-19-CCLD,
+              <strong className="font-medium text-ink">not</strong> cover room and board. Residents pay the facility for
+              room and board, often from SSI/SSP. The SSI/SSP rate is $1,444.07 per month in 2026 (per CDSS PIN 25-19-CCLD,
               effective January 1, 2026), adjusted annually.
             </p>
             <p>
               <strong className="font-medium text-ink">What this means for the family&apos;s actual monthly bill.</strong> A
-              resident on ALW in a participating memory care facility typically pays the SSI room-and-board portion plus a
-              small share-of-cost contribution if their income exceeds the threshold. The total out-of-pocket figure is
+              resident on ALW in a participating memory care facility pays the facility for room and board, often from SSI/SSP.
+              The SSI/SSP rate ($1,444.07 per month in 2026, per CDSS PIN 25-19-CCLD) covers room, board, and basic services.
+              The total out-of-pocket figure is
               usually in the $1,500 to $2,500 per month range — compared to $5,000 to $15,000 per month for the same facility on
               private pay. The state pays the difference directly to the facility.
             </p>
