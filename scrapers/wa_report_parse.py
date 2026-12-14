@@ -284,8 +284,10 @@ def is_followup_bundle(text: str) -> bool:
     The letter says it is a follow-up, and that the deficiencies were
     corrected or names the two completion dates. The same file then has
     the statement: "This requirement was not met", or a statement header
-    with a date. Words printed without a space still count. A later mention
-    of a follow-up is not this letter. The generic line "May inspect the
+    with a date. Words printed without a space still count. The inspection
+    sentence has to be that follow-up, or the letter has to confirm the
+    earlier day. A full inspection whose sentence is the statement date is
+    not this letter. The generic line "May inspect the
     home to determine if you have corrected all deficiencies" is not this letter.
     """
     body = text or ""
@@ -301,9 +303,20 @@ def is_followup_bundle(text: str) -> bool:
     )
     if not corrected:
         return False
-    if _fuzzy_has(body, "This requirement was not met"):
+    if not (
+        _fuzzy_has(body, "This requirement was not met")
+        or statement_header_dates(body)
+    ):
+        return False
+    # Real follow-up letters open on the follow-up sentence, or they confirm
+    # the earlier day. Glued words can match the phrases while the sentence
+    # the parser reads is the full inspection on the statement header.
+    if sentence_is_followup(body) or followup_full_inspection_date(body) is not None:
         return True
-    return bool(statement_header_dates(body))
+    sentence = inspection_sentence_date(body)
+    if sentence is not None and sentence in statement_header_dates(body):
+        return False
+    return True
 
 
 def inspection_sentence_date(text: str) -> date | None:

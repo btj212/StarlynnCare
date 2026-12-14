@@ -53,6 +53,7 @@ FIXTURE_MD5 = {
     "P10_noisy_departmen_444400.txt": "9cd4667d62feb919a2d2a4af794332cb",
     "P11_followup_of_followup_752924.txt": "3572b7c6f633f4f2659a81270fc98f0a",
     "P12_glued_bestadultcare_753704.txt": "40c9519bfecb4ba1dd3fb7dd98b36582",
+    "P13_756416_angelcare.txt": "89e5eeb6ef996734b192b34304c14904",
 }
 
 # name, is a follow-up bundle, sentence day, full inspection day.
@@ -246,6 +247,22 @@ class FollowupOcrTests(unittest.TestCase):
         check = cross_check_citations(text)
         self.assertIsNone(check.reason)
         self.assertEqual(check.sections, ("388-112A-0610",))
+
+    def test_full_inspection_that_mentions_a_followup_keeps_the_statement_day(self) -> None:
+        """Angel Care is the 04/20/2026 inspection. The 04/27 follow-up day is not stored."""
+        text = _letter("P13_756416_angelcare.txt")
+        self.assertFalse(is_followup_bundle(text))
+        self.assertFalse(sentence_is_followup(text))
+        self.assertEqual(inspection_sentence_date(text), date(2026, 4, 20))
+        self.assertIsNone(followup_full_inspection_date(text))
+        found, reason = _load(text, "756416", "2026-04")
+        self.assertIsNone(reason)
+        assert found is not None
+        self.assertEqual(found["inspection_date"], "2026-04-20")
+        self.assertNotEqual(found["inspection_date"], "2026-04-27")
+        self.assertEqual(found["citation_count"], 1)
+        self.assertEqual(len(found["citations"]), 1)
+        self.assertEqual(found["date_source"], "report")
 
 
 def _load(
