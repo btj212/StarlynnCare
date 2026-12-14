@@ -8,6 +8,8 @@ CSVs drift, and emails ADMIN_ALERT_EMAIL + confirmed watchers via Loops.
 
 Oregon sources (Footsteps at Carman Oaks / license 50R398 exemplar):
   - ltclicensing.oregon.gov bulk CSV: Providers, Inspections, Violations, Regulatory Actions
+    (violations and regulatory-action files still raise alerts; re-ingest loads
+    providers and inspections only)
   - Inspection detail pages (or_inspection_narratives.py) — full citation text
   - ODHS Enhanced Oversight list (or_signal_enhanced_oversight.py)
   - ODHS MCE endorsement cross-check (or_signal_mce.py)
@@ -226,16 +228,15 @@ def refresh_or_state_csvs() -> bool:
 
 
 def reingest_or_exports() -> None:
+    """Re-ingest provider and inspection CSVs after a detected change.
+
+    Violations and regulatory actions are not attached to inspections from
+    these CSVs. Those portal rows load separately, by hand.
+    """
     d = date.today().isoformat()
     mapping = [
-        ("providers", f"scrapers/or_providers_ingest.py", f"providers-{d}.csv"),
-        ("inspections", f"scrapers/or_inspections_ingest.py", f"inspections-{d}.csv"),
-        ("violations", f"scrapers/or_violations_ingest.py", f"violations-{d}.csv"),
-        (
-            "regulatory_actions",
-            "scrapers/or_regulatory_actions_ingest.py",
-            f"regulatory_actions-{d}.csv",
-        ),
+        ("providers", "scrapers/or_providers_ingest.py", f"providers-{d}.csv"),
+        ("inspections", "scrapers/or_inspections_ingest.py", f"inspections-{d}.csv"),
     ]
     for _name, script, filename in mapping:
         path = OR_SCRAPE_DIR / filename

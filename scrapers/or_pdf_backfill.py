@@ -134,7 +134,7 @@ def backfill_one(
                 {
                     "inspection_id": inspection_id,
                     "regulation_code": code,
-                    "description": desc[:1000] if desc else None,
+                    "description": desc or None,
                     "severity": sev_int,
                     "immediate_jeopardy": is_ij,
                     "state_severity_raw": sev_raw or "Licensing Violation",

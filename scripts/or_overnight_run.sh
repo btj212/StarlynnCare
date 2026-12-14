@@ -76,25 +76,13 @@ else
   skip "or_inspections.csv not found"
 fi
 
-# ─── Step 5: OR Violations CSV → deficiencies ───────────────────────────────
-step 5 "OR Violations CSV → deficiencies"
-if [[ -f "$DATA_DIR/or_violations.csv" ]]; then
-  python3 scrapers/or_violations_ingest.py --input "$DATA_DIR/or_violations.csv" \
-    || warn "or_violations_ingest failed (continuing)"
-  ok "Violations done"
-else
-  skip "or_violations.csv not found"
-fi
+# ─── Step 5: retired — violations load from the portal, manual run only ────
+step 5 "Retired — Oregon violations now load from the portal (manual run only)"
+echo "  — retired: Oregon violations/actions now load from the portal with scrapers/or_violations_ingest.py / or_regulatory_actions_load.py (manual run only)"
 
-# ─── Step 6: OR Regulatory Actions CSV ──────────────────────────────────────
-step 6 "OR Regulatory Actions CSV — civil penalties + enhanced oversight"
-if [[ -f "$DATA_DIR/or_regulatory_actions.csv" ]]; then
-  python3 scrapers/or_regulatory_actions_ingest.py --input "$DATA_DIR/or_regulatory_actions.csv" \
-    || warn "or_regulatory_actions_ingest failed (continuing)"
-  ok "Regulatory actions done"
-else
-  skip "or_regulatory_actions.csv not found"
-fi
+# ─── Step 6: retired — regulatory actions load from the portal ─────────────
+step 6 "Retired — Oregon regulatory actions now load from the portal (manual run only)"
+echo "  — retired: Oregon violations/actions now load from the portal with scrapers/or_violations_ingest.py / or_regulatory_actions_load.py (manual run only)"
 
 # ─── Step 7: MCE Signal ─────────────────────────────────────────────────────
 step 7 "OR Signal: MCE endorsement (CSS portal + name pattern)"

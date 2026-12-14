@@ -249,7 +249,8 @@ def ingest_or(conn) -> bool:
         print("  OR: source is not newer than the database. Ingest still runs and only writes what changed.")
 
     _python(str(SCRAPERS / "or_inspections_ingest.py"), "--input", str(insp_csv), label="OR inspections ingest")
-    # Violations CSV is 6MB+ and takes >1h — run monthly via or_overnight_run.sh, not weekly.
+    # Violations are not part of the weekly CSV ingest. Portal rows load by hand
+    # with scrapers/or_violations_ingest.py and scrapers/or_regulatory_actions_load.py.
     rc = _python(str(SCRAPERS / "recompute_publishable.py"), "--state", "OR", label="OR recompute publishable")
     return rc == 0
 
