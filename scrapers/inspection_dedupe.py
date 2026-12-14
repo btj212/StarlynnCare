@@ -104,3 +104,50 @@ def ca_find_duplicate(
             continue
         return ("R3_same_day_same_text", existing["id"])
     return None
+
+
+def _mo_findings(items: list[dict[str, Any]] | None, tag_key: str) -> list[tuple[str, str]]:
+    return sorted(
+        (
+            (item.get(tag_key) or "").strip().upper(),
+            norm_text(item.get("description")),
+        )
+        for item in items or []
+    )
+
+
+def mo_find_duplicate(
+    event: dict[str, Any],
+    existing_rows: list[dict[str, Any]],
+    *,
+    skip_same_day: bool = False,
+    include_zero_findings: bool = False,
+) -> tuple[str, Any] | None:
+    """Return (rule, stored id) when an opt-in flag says this Missouri event is a copy.
+
+    The flag is off unless the caller passes skip_same_day. Off means no skip:
+    two event ids on the same day stay two visits, which is what the loader
+    does today. On, skip only when a different event id shares the date, the
+    type, the survey category, and the finding list. An empty finding list
+    counts only when include_zero_findings is also set.
+    """
+    if not skip_same_day:
+        return None
+    new_findings = _mo_findings(event.get("deficiencies"), "tag")
+    for existing in existing_rows:
+        if existing.get("source_event_id") == event.get("event_id"):
+            continue
+        if existing.get("inspection_date") != event.get("event_date"):
+            continue
+        stored_type = (existing.get("inspection_type") or "").lower()
+        if stored_type != (event.get("inspection_type") or "").lower():
+            continue
+        stored_category = _raw(existing).get("survey_category") or ""
+        if stored_category != (event.get("survey_category") or ""):
+            continue
+        if new_findings != _mo_findings(existing.get("deficiencies"), "code"):
+            continue
+        if not new_findings and not include_zero_findings:
+            continue
+        return ("MO_same_day_same_findings", existing["id"])
+    return None

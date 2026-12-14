@@ -1,0 +1,789 @@
+{
+ "generated": "2026-12-14 read-only export from starlynncare (fwvrupjgwvvzqiutwwdg); the 'new event' is the stored Oct-31 row re-expressed in the shape assemble() returns; no secrets",
+ "cases": [
+  {
+   "case_id": "mo_b_f379026d",
+   "audit_class": "B",
+   "facility_id": "58fb25b5-502a-4fb5-a40b-d02b9e58219a",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "4N3L11",
+    "event_date": "2018-05-21",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "16964",
+    "facility_number": "16964",
+    "deficiencies": [
+     {
+      "tag": "2214",
+      "description": "Fire Drills and Emergency Preparedness.\n(A) All facilities shall have a written plan to meet potential emergencies or disasters and shall request consultation and assistance annually from a local fire unit for review of fire and evacuation plans. If the consultation cannot be obtained, the facility shall inform the state fire marshal in writing and request assistance in review of the plan. An up-to-date copy of the facility ' s entire plan shall be provided to the local jurisdiction ' s emergency management director.  II/III"
+     },
+     {
+      "tag": "2250",
+      "description": "Complete Fire Alarm Systems.\n(D) All facilities shall have inspections and written certifications of the complete fire alarm system completed by an approved qualified service representative in accordance with NFPA 72, 1999 edition, at least annually. I/II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "12764165-9ad4-4747-8825-5a5e04049e93",
+    "facility_id": "58fb25b5-502a-4fb5-a40b-d02b9e58219a",
+    "inspection_date": "2018-05-21",
+    "inspection_type": "routine",
+    "source_event_id": "C6NS11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/16964/C6NS11",
+    "created_at": "2026-06-29T02:31:02.633045+00:00",
+    "raw_data": {
+     "event_id": "C6NS11",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2214",
+      "severity": 4,
+      "description": "Fire Drills and Emergency Preparedness.\n(A) All facilities shall have a written plan to meet potential emergencies or disasters and shall request consultation and assistance annually from a local fire unit for review of fire and evacuation plans. If the consultation cannot be obtained, the facility shall inform the state fire marshal in writing and request assistance in review of the plan. An up-to-date copy of the facility ' s entire plan shall be provided to the local jurisdiction ' s emergency management director.  II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "2250",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(D) All facilities shall have inspections and written certifications of the complete fire alarm system completed by an approved qualified service representative in accordance with NFPA 72, 1999 edition, at least annually. I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_e2133b7c",
+   "audit_class": "B",
+   "facility_id": "f7ca94fb-15c7-47fa-a62e-964b7394faa4",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "NO6T11",
+    "event_date": "2018-06-21",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Residential Care Facility* (RCF)",
+    "facility_id_raw": "18157C",
+    "facility_number": "18157",
+    "deficiencies": [
+     {
+      "tag": "2249",
+      "description": "Complete Fire Alarm Systems.\n(C) All facilities shall test and maintain the complete fire alarm system in accordance with NFPA 72, 1999 edition. I/II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "85fefa9d-b1de-4bb4-aae7-8d3951428641",
+    "facility_id": "f7ca94fb-15c7-47fa-a62e-964b7394faa4",
+    "inspection_date": "2018-06-21",
+    "inspection_type": "routine",
+    "source_event_id": "OJ8911",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/18157/OJ8911",
+    "created_at": "2026-06-29T02:34:11.103739+00:00",
+    "raw_data": {
+     "event_id": "OJ8911",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2249",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(C) All facilities shall test and maintain the complete fire alarm system in accordance with NFPA 72, 1999 edition. I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_1f730b6a",
+   "audit_class": "B",
+   "facility_id": "58fb25b5-502a-4fb5-a40b-d02b9e58219a",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "2CV611",
+    "event_date": "2018-08-30",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "16964",
+    "facility_number": "16964",
+    "deficiencies": [
+     {
+      "tag": "5201",
+      "description": "Each resident shall be served food prepared and served under safe, sanitary conditions that is prepared consistent with the preferences of the resident and in accordance with attending physician ' s orders. The nutritional needs of the residents shall be met. Balanced nutritious meals using a variety of foods shall be served. Consideration shall be given to the food habits, preferences, medical needs and physical abilities of the residents. II/III"
+     },
+     {
+      "tag": "8042",
+      "description": "Residents shall not have their personal lives regulated or controlled beyond reasonable adherence to meal schedules and other written policies which may be necessary for the orderly management of the facility and the personal safety of the residents. II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "bc627bb5-fe9b-41ef-a072-24c67aa7f21a",
+    "facility_id": "58fb25b5-502a-4fb5-a40b-d02b9e58219a",
+    "inspection_date": "2018-08-30",
+    "inspection_type": "routine",
+    "source_event_id": "GCBI11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/16964/GCBI11",
+    "created_at": "2026-06-29T02:31:01.915997+00:00",
+    "raw_data": {
+     "event_id": "GCBI11",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "5201",
+      "severity": 2,
+      "description": "Each resident shall be served food prepared and served under safe, sanitary conditions that is prepared consistent with the preferences of the resident and in accordance with attending physician ' s orders. The nutritional needs of the residents shall be met. Balanced nutritious meals using a variety of foods shall be served. Consideration shall be given to the food habits, preferences, medical needs and physical abilities of the residents. II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "8042",
+      "severity": 2,
+      "description": "Residents shall not have their personal lives regulated or controlled beyond reasonable adherence to meal schedules and other written policies which may be necessary for the orderly management of the facility and the personal safety of the residents. II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_1430fb41",
+   "audit_class": "B",
+   "facility_id": "e442baaf-f2b7-4adb-9cf1-f49e12b78b08",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "ILQ611",
+    "event_date": "2018-11-06",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "01200",
+    "facility_number": "01200",
+    "deficiencies": [
+     {
+      "tag": "2253",
+      "description": "Complete Fire Alarm Systems.\n(G) Upon discovery of a fault with the complete fire alarm system, the facility shall correct the fault.  I/II"
+     },
+     {
+      "tag": "2254",
+      "description": "Complete Fire Alarm Systems.\n(H) When a complete fire alarm system is to be out-of- service for more than four (4) hours in a twenty-four- (24-) hour period, the facility shall immediately notify the department and the local fire authority and implement an approved fire watch in accordance with NFPA 101, 2000 edition, until the complete fire alarm system has returned to full service.  I/II"
+     },
+     {
+      "tag": "2268",
+      "description": "Sprinkler Systems.\n(A) Facilities licensed on or after August 28, 2007, or any section of a facility in which a major renovation has been completed on or after August 28, 2007, shall install and maintain a complete sprinkler system in accordance with NFPA 13, 1999 edition.  I/II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "443fb613-bc74-4fe3-b711-6c507c3fba73",
+    "facility_id": "e442baaf-f2b7-4adb-9cf1-f49e12b78b08",
+    "inspection_date": "2018-11-06",
+    "inspection_type": "routine",
+    "source_event_id": "YCDL11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/01200/YCDL11",
+    "created_at": "2026-06-29T02:19:07.263226+00:00",
+    "raw_data": {
+     "event_id": "YCDL11",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2253",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(G) Upon discovery of a fault with the complete fire alarm system, the facility shall correct the fault.  I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "2254",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(H) When a complete fire alarm system is to be out-of- service for more than four (4) hours in a twenty-four- (24-) hour period, the facility shall immediately notify the department and the local fire authority and implement an approved fire watch in accordance with NFPA 101, 2000 edition, until the complete fire alarm system has returned to full service.  I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "2268",
+      "severity": 2,
+      "description": "Sprinkler Systems.\n(A) Facilities licensed on or after August 28, 2007, or any section of a facility in which a major renovation has been completed on or after August 28, 2007, shall install and maintain a complete sprinkler system in accordance with NFPA 13, 1999 edition.  I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_a762deb4",
+   "audit_class": "B",
+   "facility_id": "4652f655-5ab3-4d87-9692-c45f7d9d1564",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "8ZTC11",
+    "event_date": "2019-02-13",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "06794C",
+    "facility_number": "06794",
+    "deficiencies": [
+     {
+      "tag": "2251",
+      "description": "Complete Fire Alarm Systems.\n(E) Facilities shall test by activating the complete fire alarm system at least once a month.  I/II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "77114bce-9c30-4424-bac7-f32add5f1dd9",
+    "facility_id": "4652f655-5ab3-4d87-9692-c45f7d9d1564",
+    "inspection_date": "2019-02-13",
+    "inspection_type": "routine",
+    "source_event_id": "OMFD11",
+    "source_url": "https://healthapps.dhss.mo.gov/ShowMeLTC/inspection_detail.aspx?insid=8ZTC11",
+    "created_at": "2026-06-29T02:37:20.978699+00:00",
+    "raw_data": {
+     "event_id": "OMFD11",
+     "narrative": "PRINTED: 02/14/2019\nFORM APPROVED\n\nSTATEMENT OF DEFICIENCIES (%1) PROVIDER/SUPPLIER/CLIA (X2) MULTIPLE CONSTRUCTION (X23) OATE SURVEY\nAND PLAN OF CORRECTION . IDENTIFICATION NUMBER: A. BUILDING: COMPLETED\n\no6794C B. WING 02/13/2019\nNAME OF PROVIDER OR SUPPLIER STREET ADDRESS, CITY, STATE, ZIP CODE\n\nP 4235 LOCUST STREET, PO BOX 5930\nROCKHILL MANOR ASSISTED LIVING KANSAS CITY, MO 64110\n\n(X4) iD SUMMARY STATEMENT OF DEFICIENCIES 1D PROVIDER'S PLAN OF CORRECTION\n_ PREFIX (EACH DEFICIENCY MUST BE PRECEDED BY FULL (EACH GORRECTIVE ACTION SHOULD BE\nTAG REGULATORY OR LSC IDENTIFYING INFORMATION} TAG CROSS-REFERENCED TO THE APPROPRIATE\nDEFICIENCY)\n\n19 CSR 30-86.022(9)(E) Fire Alarm System\nMonthly Test\n\nComplete Fire Alarm Systems. ;\n(E) Facilities shall test by activating the complete 19 CSR 30-86.022(9){E)\nfire alarm system atleast once a month. Hill\n\nThe following actlon was taken ta correct\nThis regulation is not met as evidenced by: the deficient practice:\nSurveyor: U6073 a) The fire drills performed monthly will\nInclude the alarm company verifying\nClass Il they received the fire alarm activation.\n\nBased on record review and an interview, during The following steps were taken to see if\nthe fire safety portion of the licensure inspection other areas were affected by this practice:\non 2/8/19 this facility failed to provide a) Through a faellity inspection no other\ndocumantation the fire alarm system was reas were found to be affected\nactivated at least once a month as required The areas n \"\n\nfacility census was 122. This affected 122 of 122 .\nresidents. The faliowing systemle change was\n\nimplemented to ensure that the identified\n\nRecord review on 2/8/19 at 3:19 P.M. showed a deficient practice does not occur.\ndocumented fire drill dated August 29, 2018 fire .a} At the conclusion of each fire drill a\ndrill that indicated the fire alarm system was call will be placed to Alarm Central to\nactivated as required. Further review of the verify they recelved the alarm signal\nCustomer Activity Report from the monitoring and a note of thts call will be an the\ncompany showed no fire alarm activation from fire drill documentation.\n\nAug 20-31, 2018 .\n\nDuring an interview on 2/8/19 at 3:19 P.M. with The following plsn was Implemented to\nthe Administrator he/she said he/she would Ensure the corrections are sustained:\ndiscuss this with the person in charge of doing\nthe fire drills to determine they are setting off the\nalarm and make sure the monitoring company Is This plan of correction was implemented on\nreceiving their signals during fire drills. .\n\na) The Administrator or designee will\nmonitor for compliance.\n\n2-25-2019\n\neens ore\n\nMissour Department of Health and Senior Services\nATORY DIRECTOR'S OR PROVIDER/SUPPLIER REPRESENTATIVE\u2019 s SIGNATURE TITLE (x6) DATE\nCc .\n\nif continuation sheet 1 of 1\n\nFEB 27 2019 = wR aH\nNSPECTION UNIT\nReceived Time Feb. 27. 2019 11:05AM No. 0125,\n\narn nmnennnrsy",
+     "sod_source": "ShowMeLTC",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2251",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(E) Facilities shall test by activating the complete fire alarm system at least once a month.  I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_c45f7bea",
+   "audit_class": "B",
+   "facility_id": "b877f7aa-8f0f-4092-a4d8-59e1784f44f8",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "HEW011",
+    "event_date": "2021-10-14",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "22664N",
+    "facility_number": "22664",
+    "deficiencies": [
+     {
+      "tag": "8004",
+      "description": "Each resident admitted to the facility, or his or her next of kin, legally authorized representative or designee, shall be fully informed of the individual's rights and responsibilities as a resident.  These rights shall be reviewed annually with each resident, and/or his or her next of kin, legally authorized representative or designee, either in a group session or individually. II/III"
+     },
+     {
+      "tag": "8010",
+      "description": "Prior to or upon admission and at least annually after that, each resident or his or her next of kin, legally authorized representatives or designees shall be informed of facility policies regarding provision of emergency and life-sustaining care, of an individual's right to make treatment decisions for himself or herself and of state laws related to advance directives for health-care decision making. The annual discussion may be handled either on a group or on an individual basis. Residents' next of kin, legally authorized representatives or designees shall be informed, upon request, regarding state laws related to advance directives for health-care decision making as well as the facility's policies regarding the provision of emergency or life-sustaining medical care or treatment. If a resident has a written advance health-care directive, a copy shall be placed in the resident's medical record and reviewed annually with the resident unless, in the interval, he or she has been determined incapacitated, in accordance with section 475.075 or 404.825, RSMo. Residents' next of kin, legally authorized representatives or designees shall be contacted annually to assure their accessibility and understanding of the facility policies regarding emergency and life-sustaining care. II/III"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "41270e5b-d276-4bc0-b8ff-8d0a02412259",
+    "facility_id": "b877f7aa-8f0f-4092-a4d8-59e1784f44f8",
+    "inspection_date": "2021-10-14",
+    "inspection_type": "routine",
+    "source_event_id": "JEU511",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/22664/JEU511",
+    "created_at": "2026-06-29T02:39:51.642163+00:00",
+    "raw_data": {
+     "event_id": "JEU511",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "8004",
+      "severity": 2,
+      "description": "Each resident admitted to the facility, or his or her next of kin, legally authorized representative or designee, shall be fully informed of the individual's rights and responsibilities as a resident.  These rights shall be reviewed annually with each resident, and/or his or her next of kin, legally authorized representative or designee, either in a group session or individually. II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "8010",
+      "severity": 2,
+      "description": "Prior to or upon admission and at least annually after that, each resident or his or her next of kin, legally authorized representatives or designees shall be informed of facility policies regarding provision of emergency and life-sustaining care, of an individual's right to make treatment decisions for himself or herself and of state laws related to advance directives for health-care decision making. The annual discussion may be handled either on a group or on an individual basis. Residents' next of kin, legally authorized representatives or designees shall be informed, upon request, regarding state laws related to advance directives for health-care decision making as well as the facility's policies regarding the provision of emergency or life-sustaining medical care or treatment. If a resident has a written advance health-care directive, a copy shall be placed in the resident's medical record and reviewed annually with the resident unless, in the interval, he or she has been determined incapacitated, in accordance with section 475.075 or 404.825, RSMo. Residents' next of kin, legally authorized representatives or designees shall be contacted annually to assure their accessibility and understanding of the facility policies regarding emergency and life-sustaining care. II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_279a936a",
+   "audit_class": "B",
+   "facility_id": "c1d029a2-0f69-41ea-ba38-e2486ec296ee",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "94TT11",
+    "event_date": "2021-12-14",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "23774",
+    "facility_number": "23774",
+    "deficiencies": [
+     {
+      "tag": "2264",
+      "description": "Protection from Hazards.\n(I) In facilities whose plans were approved or which were initially licensed after December 31, 1987, for more than twenty (20) beds and all facilities licensed after August 28, 2007, each smoke section shall be separated by one- (1-) hour fire-rated smoke partitions.  The smoke partitions shall be continuous from outside wall-to-outside wall and from floor-to-floor or floor-to-roof deck.  All doors in this wall shall be at least twenty- (20-) minute fire-rated or its equivalent, self-closing, and may be held open only if the door closes automatically upon activation of the complete fire alarm system.  II"
+     },
+     {
+      "tag": "2276",
+      "description": "Emergency Lighting.\n(A) Emergency lighting of sufficient intensity shall be provided for exits, stairs, resident corridors, and required attendants '  station.  II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "2ae2b35c-46ed-4c8d-a469-cd807d6b6d9a",
+    "facility_id": "c1d029a2-0f69-41ea-ba38-e2486ec296ee",
+    "inspection_date": "2021-12-14",
+    "inspection_type": "routine",
+    "source_event_id": "KVES11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/23774/KVES11",
+    "created_at": "2026-06-29T02:23:41.100193+00:00",
+    "raw_data": {
+     "event_id": "KVES11",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2264",
+      "severity": 2,
+      "description": "Protection from Hazards.\n(I) In facilities whose plans were approved or which were initially licensed after December 31, 1987, for more than twenty (20) beds and all facilities licensed after August 28, 2007, each smoke section shall be separated by one- (1-) hour fire-rated smoke partitions.  The smoke partitions shall be continuous from outside wall-to-outside wall and from floor-to-floor or floor-to-roof deck.  All doors in this wall shall be at least twenty- (20-) minute fire-rated or its equivalent, self-closing, and may be held open only if the door closes automatically upon activation of the complete fire alarm system.  II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "2276",
+      "severity": 2,
+      "description": "Emergency Lighting.\n(A) Emergency lighting of sufficient intensity shall be provided for exits, stairs, resident corridors, and required attendants '  station.  II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_355240d8",
+   "audit_class": "B",
+   "facility_id": "b968c201-016e-4c7f-bafd-1c0ecfe47704",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "N2H611",
+    "event_date": "2024-01-24",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Residential Care Facility* (RCF)",
+    "facility_id_raw": "21512C",
+    "facility_number": "21512",
+    "deficiencies": [
+     {
+      "tag": "2254",
+      "description": "Complete Fire Alarm Systems.\n(H) When a complete fire alarm system is to be out-of- service for more than four (4) hours in a twenty-four- (24-) hour period, the facility shall immediately notify the department and the local fire authority and implement an approved fire watch in accordance with NFPA 101, 2000 edition, until the complete fire alarm system has returned to full service.  I/II"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "368ed00b-be05-46b8-892d-07e0b58cd9c2",
+    "facility_id": "b968c201-016e-4c7f-bafd-1c0ecfe47704",
+    "inspection_date": "2024-01-24",
+    "inspection_type": "routine",
+    "source_event_id": "X2P311",
+    "source_url": "https://healthapps.dhss.mo.gov/ShowMeLTC/inspection_detail.aspx?insid=N2H611",
+    "created_at": "2026-06-29T02:39:47.973257+00:00",
+    "raw_data": {
+     "event_id": "X2P311",
+     "narrative": "PRINTED: 02/06/2024\nFORM APPROVED\n\n{X1) PROVIDER/SUPPLIERCLIA {X2) MULTIPLE CONSTRUCTION (%3) DATE SURVEY\nAND PLAN OF CORRECTION IDENTIFICATION NUMBER: A. BUILDING: COMPLETED\n\n246126 8. WING 01/24/2024\n\nNAME OF PROVIDER OR SUPPLIER STREET ADDRESS, CITY, STATE, ZiP CODE\n1180 OLD JACKSON ROAD\nFARMINGTON, MO 83640\n{X4) 10 SUMMARY STATEMENT OF DEFICIENCIES PROVIDER'S PLAN OF CORRECTION\nPREFIX (EACH DEFICIENCY MUST BE PRECEDED BY FULL (EACH CORRECTIVE ACTION SHOULD BE\n\nTAG REGULATORY OR LSC IDENTIFYING INFORMATION) CROSS-REFERENCED TO THE APPROPRIATE\nOEFICIENCY)\n\n8T FRANCOIS MANOR\n\n18 CSR 30-86.022(9)(H) Fire Alarm System Out\nof Service > than 4hre\n\nComplete Fire Alarm Systems.\n\n(H) When a complete fire alarm system is to be\nout-of- service for more than four (4) hours in a\ntwenty-four- (24-) hour period, the facility shall\nimmediately notify the department and the local\nfire authority and implement an approved fire\nwatch in accordance with NFPA 101, 2000\nedition, until the complete fire alarm system has\nreturned to full service. I/l\n\nThis regulation is not met as evidenced by:\nClass I*\n\nBased on observation, interview, and record\nreview, the facility failed to implement an\napproved fire watch in accordance with NFPA 101\nwhen the complete fire alarm system was out of\nservice for more than four (4) hours, and failed to\nnotify the Department of Health & Senior\nServices. This affected all residents, staff, and\noccupants in the event of a fire. The facility's\ncensus was 16.\n\nReview of the facility's policy and procedure\nentitled Facility Fire Walk Log, instructed staff to\ndo the following if the sprinkler or alarm systern is\ndown for four continuous hours OR the trouble\nlight is showing on the fire panet:\n\n- Notify the corporate office, your local Fire\nDepartment, and the State Regional Office;\n\n- Contact the fire alarm servica company;\n\n- Assign appropriately trained employee to\nconduct a fire walk twice hourly and fog same;\n\n- Notify ail staff of the fire walk in progress;\n\n~ Should a fire be discovered, employees must\ncall 911, alert staff, and evacuate the immediate\narea:\n\n- Upon cancellation of the fire walk, notify the\n\nMissouri Department of Heatth and Senior Services\nLABORATORY DIRECTOR'S OR PROVIDER/SUPPLIER REPRESENTATIVE'S SIGNATURE\n\na N2H611 tf continuaiion sheet 1 of 4\n\nPRINTED: 02/05/2024\nFORM APPROVED\nMissouri Department of Health and Senior Services\nSTATEMENT OF DEFICIENCIES (X1) PROVIDER/SUPPLIER/CLIA (X2) MULTIPLE CONSTRUCTION (X3) DATE SURVEY\n\nAND PLAN OF CORRECTION IDENTIFICATION NUMBER: A. BUILDING: COMPLETED\n\n21512C \u2014 01/24/2024\n\nNAME OF PROVIDER OR SUPPLIER STREET ADDRESS, CITY, STATE, ZIP CODE\n1180 OLD JACKSON ROAD\nFARMINGTON, MO 63640\n\n(X4) ID SUMMARY STATEMENT OF DEFICIENCIES PROVIDER'S PLAN OF CORRECTION (X5)\nPREFIX (EACH DEFICIENCY MUST BE PRECEDED BY FULL (EACH CORRECTIVE ACTION SHOULD BE COMPLETE\nTAG REGULATORY OR LSC IDENTIFYING INFORMATION) CROSS-REFERENCED TO THE APPROPRIATE DATE\n\nDEFICIENCY)\n\nST FRANCOIS MANOR\n\nContinued From page 1\n\ncorporate, the local Fire Department and the\nRegional Office.\n\nThe facility had no policy on the fire alarm\nsystem.\n\nObservation on 01/24/24 at 8:50 A.M., showed\nthe fire alarm panel indicated \"Trouble\" and\n\"Silenced\" with two orange lights. The panel's\nread out said \"Silenced\".\n\nReview of the alarm company's Monitoring Logs\n(a printout of daily communications between the\nfacility's alarm and the company's monitoring\nsystem) showed the first trouble transmission\nwas received on 01/18/24 at 12:44 P.M. The log\nshowed the alarm company continued to receive\na trouble signal on 01/19/24, 01/20/24, 01/21/24,\n01/22/24, 01/23/24 and the morning of 01/24/24.\nThe log noted on 01/21/24 and 01/22/24 the\nalarm company made contact with the facility and\nthe facility acknowledged the trouble signal.\n\nDuring interviews on 01/24/24 between 8:51 A.M.\nand 8:55 A.M., the Administrator and Director of\nBehavioral Health said they were unaware of the\nfire panel showing trouble or being silenced. The\nAdministrator said the fire alarm/sprinkler service\ncompany worked on the system last week, but\nthey had received no notice that there was trouble\nwith the system. The Administrator said he/she\nhad no idea who would have silenced the alarm\nsystem because it requires a password to silence\nit. The Administrator said a fire watch would be\nstarted immediately.\n\nDuring an interview on 01/24/24 at 9:06 A.M., the\nMaintenance Supervisor said they were having\ntrouble with the smoke detector in the dining\nroom, but all the other smoke detectors in the\nMissouri Department of Health and Senior Services\n\nSTATE FORM 6899 N2H611 If continuation sheet 2 of 4\n\nPRINTED: 02/05/2024\nFORM APPROVED\nMissouri Department of Health and Senior Services\nSTATEMENT OF DEFICIENCIES (X1) PROVIDER/SUPPLIER/CLIA (X2) MULTIPLE CONSTRUCTION (X3) DATE SURVEY\n\nAND PLAN OF CORRECTION IDENTIFICATION NUMBER: A. BUILDING: COMPLETED\n\n21512C \u2014 01/24/2024\n\nNAME OF PROVIDER OR SUPPLIER STREET ADDRESS, CITY, STATE, ZIP CODE\n1180 OLD JACKSON ROAD\nFARMINGTON, MO 63640\n\n(X4) ID SUMMARY STATEMENT OF DEFICIENCIES PROVIDER'S PLAN OF CORRECTION (X5)\nPREFIX (EACH DEFICIENCY MUST BE PRECEDED BY FULL (EACH CORRECTIVE ACTION SHOULD BE COMPLETE\nTAG REGULATORY OR LSC IDENTIFYING INFORMATION) CROSS-REFERENCED TO THE APPROPRIATE DATE\n\nDEFICIENCY)\n\nST FRANCOIS MANOR\n\nContinued From page 2\n\nfacility were still functioning. He/she said staff\nwere supposed to be on a fire watch since last\nweek. He/she said that he/she did not silence the\nfire alarm system, and did not know who did.\n\nDuring telephone interviews on 01/24/24 between\n9:24 A.M., the fire alarm monitoring company\nrepresentative said their staff had been onsite for\nsprinkler repair on 01/18/24. The representative\nsaid when they left on 01/18/24, they had\ninformed the Maintenance Supervisor a heat\ndetector in the dining room needed replacing, but\ndue to the height of the ceiling, the facility would\nneed to provide an appropriately sized ladder.\nThe representative said the malfunctioning heat\ndetector would have shown a trouble signal.\nHe/She did not know who or when the alarm had\nbeen silenced. The representative said he/she\ncalled again on 01/22/24 and asked the\nMaintenance Supervisor if he had located a taller\nladder yet, as that was all they were waiting on for\nrepair. The facility staff responded no and no\nindication of when a ladder might be found.\n\nDuring an interview on 01/24/24 at 2:30 P.M., the\nAdministrator said no one communicated the\nissue to her or the facility manager on 01/18/24.\nShe thought any repairs needed had been\ncompleted on 01/18/24 when the alarm company\nleft. The Administrator said the Maintenance\nSupervisor did not follow the policy and\nprocedures of reporting a trouble signal to her,\nthe corporate office, the local Fire Department or\nthe State Regional Office.\n\nNFPA Standard: When a required fire alarm\nsystem is out of service for more than 4 hours in\na 24-hour period, the AHJ shall be notified, and\nthe building shall be evacuated or an approved\nfire watch shall be provided for all parties until the\nMissouri Department of Health and Senior Services\n\nSTATE FORM 6899 N2H611 If continuation sheet 3 of 4\n\nMissouri Department of Health and Senior Services\n\nSTATEMENT OF DEFICIENCIES (X1) PROVIDER/SUPPLIER/CLIA\nAND PLAN OF CORRECTION IDENTIFICATION NUMBER:\n\n21512C\n\nNAME OF PROVIDER OR SUPPLIER\n\n(X2) MULTIPLE CONSTRUCTION\nA. BUILDING:\n\n1180 OLD JACKSON ROAD\nFARMINGTON, MO 63640\n\nST FRANCOIS MANOR\n\n(X4) ID SUMMARY STATEMENT OF DEFICIENCIES\nPREFIX (EACH DEFICIENCY MUST BE PRECEDED BY FULL\nTAG REGULATORY OR LSC IDENTIFYING INFORMATION)\n\nContinued From page 3\n\nfire alarm system has been returned to service. A\nfire watch should consist of trained personnel\nwho continuously patrol the affected area, with\nready access to fire extinguishers and the ability\nto promptly notify the fire department. During the\npatrol of the area, the person should look for fire,\nand that other fire protection features of the\nbuilding such as egress routes and alarm\nsystems are available and functioning properly.\n2000 NFPA 101, 9.6.1.8\n\n*The higher classification merited due to the\nextent of the violation.\n\nNOTE: At the time of the investigation, the\nviolation was determined to be at the imminent\ndanger Class | level. Based on observation,\ninterview, and record review completed during the\non-site visit, it was determined the facility had\nimplemented corrective action to address and\nlower the violation at the time. During the on-site\nvisit, the facility administrator completed\nin-services with staff that included review of the\nFire Walk Log and when to enact a fire watch.\nStaffing was increased to immediately enact the\nfire watch and continued until the fire alarm\nsystem was fully functional throughout the\nbuilding. A final revisit will be conducted to\ndetermine if the facility is in substantial\ncompliance with participation requirements.\n\nAt the time of exit, the severity of the deficiency\nwas lowered to the Class II level.\n\nMissouri Department of Health and Senior Services\nSTATE FORM\n\n6899\n\nN2H611\n\nPRINTED: 02/05/2024\nFORM APPROVED\n\n(X3) DATE SURVEY\nCOMPLETED\n\n01/24/2024\n\nSTREET ADDRESS, CITY, STATE, ZIP CODE\n\nPROVIDER'S PLAN OF CORRECTION (X5)\n(EACH CORRECTIVE ACTION SHOULD BE COMPLETE\nCROSS-REFERENCED TO THE APPROPRIATE DATE\nDEFICIENCY)\n\nIf continuation sheet 4 of 4\n\nPLAN OF CORRECTION\nProvider/Supplier St. Francois Manor RCF 2\nName:\nStreet Address, 1198 Old Jackson Road\nCity, Zip: Farmington, MO 63640\nDate of Survey: 01/24/2024\n\n1D PREFIX TAG PROVIDER'S PLAN OF CORRECTION: (EACH CORRECTIVE ACTION COMPLETION\nDATE\n\nSHOULD BE CROSS-REFERENCED TO THE APPROPRIATE DEFICIENCY)\n|\n\nThis Plan of Correction (POC) is submitted as required under\nState and Federal Law. The submission of this POC does not\nconstitute an admission on the part of St. Francois Manor as to\n01/24/2024\n\nPp\nAll residents are potentially at risk for this alleged deficient\npractice.\n\nPe\nFire watch was started immediately upon Administrator being 01/24/2024\ninformed of the fire alarm panel being silenced and will continue\n\nthe accuracy of the surveyor\u2019s findings, nor the conclusion\ndrawn there from. The facility's submission of this POC does\nuntil the system is fixed and fully functional.\n| sd\n01/24/2024\n\nnot constitute an admission on the part of the facility that the\nfindings cited are accurate, that the scope and severity\nregarding the deficiencies cited are correctly applied.\n\nThis POC is intended to constitute the facility's credible letter\nalleging compliance. Compliance has been and will be achieved\nno later than January 24, 2024.\n\nThe facility will ensure that when the fire alarm system js out-of-\nservice for more than four (4) hours in a twenty-four (24) hour\nperiod, the department and local fire authority will be notified\nand an approved fire watch will be started immediately.\n\nA2254\n\nThe Administrator or Designee has started in-serviced all RCF\nemployees on the fire panel/procedures including imptementing\nfire watch and notifying DHSS if the system is out of service for\nmore than four hours. All RCF staff will be in-serviced before\n\n01/25/2024,\n\n| sd\nThe Fire Alarm company (MARMIC) on site and has repaired 01/24/2024\nthe system. The fire system is fully functional at this time.\nThe Administrator or Designee will monitor functioning of fire\npanel and staff response at least weekly x3 months.\n\nAny concerns identified will be corrected immediately and\nreviewed at the Quarterly QA meeting.\n\nThe Administrator signing and dating the first page of the CMS-2567/State Form [s indicating their approval of\nthe plan of correction belng submitted on this form.",
+     "sod_source": "ShowMeLTC",
+     "facility_type": "Residential Care Facility (RCF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2254",
+      "severity": 2,
+      "description": "Complete Fire Alarm Systems.\n(H) When a complete fire alarm system is to be out-of- service for more than four (4) hours in a twenty-four- (24-) hour period, the facility shall immediately notify the department and the local fire authority and implement an approved fire watch in accordance with NFPA 101, 2000 edition, until the complete fire alarm system has returned to full service.  I/II",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_5dfd72ca",
+   "audit_class": "B",
+   "facility_id": "f90a04fb-1869-4413-8779-2e5bc3d72db1",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "SBNS11",
+    "event_date": "2025-07-18",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "survey_category": "COMPLAINT INVESTIGATION",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "18442D",
+    "facility_number": "18442",
+    "deficiencies": [
+     {
+      "tag": "1227",
+      "description": "Home-Like Requirements with Respect to Construction Standards.\n(A) Any assisted living facility formerly licensed as a residential care facility shall be more home-like than institutional with respect to construction and physical plant standards. II"
+     },
+     {
+      "tag": "3234",
+      "description": "All assisted living facilities and all residential care facilities whose plans are approved or which are initially licensed for more than twelve (12) residents after December 31, 1987 shall be equipped with a call system consisting of an electrical intercommunication system, a wireless pager system, buzzer system or hand bells. An acceptable mechanism for calling attendants shall be located in each toilet room and resident bedroom. Call systems for facilities whose plans are approved or which are initially licensed after December 31, 1987 shall be audible in the attendant ' s work area. II/III"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "da406d33-ca13-4095-818f-f7aef008bb1d",
+    "facility_id": "f90a04fb-1869-4413-8779-2e5bc3d72db1",
+    "inspection_date": "2025-07-18",
+    "inspection_type": "complaint",
+    "source_event_id": "YBPI11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/18442/YBPI11",
+    "created_at": "2026-06-29T02:51:57.071057+00:00",
+    "raw_data": {
+     "event_id": "YBPI11",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "COMPLAINT INVESTIGATION"
+    },
+    "deficiencies": [
+     {
+      "code": "1227",
+      "severity": 2,
+      "description": "Home-Like Requirements with Respect to Construction Standards.\n(A) Any assisted living facility formerly licensed as a residential care facility shall be more home-like than institutional with respect to construction and physical plant standards. II",
+      "state_severity_raw": "COMPLAINT INVESTIGATION"
+     },
+     {
+      "code": "3234",
+      "severity": 2,
+      "description": "All assisted living facilities and all residential care facilities whose plans are approved or which are initially licensed for more than twelve (12) residents after December 31, 1987 shall be equipped with a call system consisting of an electrical intercommunication system, a wireless pager system, buzzer system or hand bells. An acceptable mechanism for calling attendants shall be located in each toilet room and resident bedroom. Call systems for facilities whose plans are approved or which are initially licensed after December 31, 1987 shall be audible in the attendant ' s work area. II/III",
+      "state_severity_raw": "COMPLAINT INVESTIGATION"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_b_b8ef68e0",
+   "audit_class": "B",
+   "facility_id": "b877f7aa-8f0f-4092-a4d8-59e1784f44f8",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "skip: same facility, date, type, survey category and identical non-empty finding set",
+   "expected_zero_finding_flag_on": "skip",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "EQFQ11",
+    "event_date": "2025-09-18",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "22664C",
+    "facility_number": "22664",
+    "deficiencies": [
+     {
+      "tag": "2210",
+      "description": "Fire Extinguishers.\n(D) All fire extinguishers shall bear the label of the Underwriters '  Laboratories (UL) or the Factory Mutual (FM) Laboratories and shall be installed and maintained in accordance with NFPA 10, 1998 edition. This includes the documentation and dating of a monthly pressure check. II/III"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "53c6e007-836a-4fc5-afeb-d46937813640",
+    "facility_id": "b877f7aa-8f0f-4092-a4d8-59e1784f44f8",
+    "inspection_date": "2025-09-18",
+    "inspection_type": "routine",
+    "source_event_id": "NJI111",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/22664/NJI111",
+    "created_at": "2026-06-29T02:52:47.503748+00:00",
+    "raw_data": {
+     "event_id": "NJI111",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "2210",
+      "severity": 2,
+      "description": "Fire Extinguishers.\n(D) All fire extinguishers shall bear the label of the Underwriters '  Laboratories (UL) or the Factory Mutual (FM) Laboratories and shall be installed and maintained in accordance with NFPA 10, 1998 edition. This includes the documentation and dating of a monthly pressure check. II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_c_unclear_6a8fc48a",
+   "audit_class": "C_unclear",
+   "facility_id": "dd2e3331-6e56-41e4-b4f2-23867a1be018",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "insert (not proven a copy)",
+   "expected_zero_finding_flag_on": "insert",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "06IX11",
+    "event_date": "2018-02-08",
+    "inspection_type": "complaint",
+    "is_complaint": true,
+    "survey_category": "COMPLAINT INVESTIGATION",
+    "facility_type": "Residential Care Facility (RCF)",
+    "facility_id_raw": "19954D",
+    "facility_number": "19954",
+    "deficiencies": [
+     {
+      "tag": "2201",
+      "description": "General Requirements.\n(C) All facilities shall notify the department immediately after the emergency is addressed if there is a fire in the facility or premises and shall submit a complete written fire report to the department within seven (7) days of the fire, regardless of the size of the fire or the loss involved. II/III"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "a9ee870b-6684-4943-81f2-c080c07bea87",
+    "facility_id": "dd2e3331-6e56-41e4-b4f2-23867a1be018",
+    "inspection_date": "2018-02-08",
+    "inspection_type": "complaint",
+    "source_event_id": "9C7511",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/19954/9C7511",
+    "created_at": "2026-06-29T02:15:47.835088+00:00",
+    "raw_data": {
+     "event_id": "9C7511",
+     "facility_type": "Residential Care Facility (RCF)",
+     "survey_category": "COMPLAINT INVESTIGATION"
+    },
+    "deficiencies": [
+     {
+      "code": "2275",
+      "severity": 2,
+      "description": "Sprinkler Systems.\n(G) When a sprinkler system is to be out-of-service for more than four (4) hours in a twenty-four- (24-) hour period, the facility shall immediately notify the department and implement an approved fire watch in accordance with NFPA 101, 2000 edition, until the sprinkler system has been returned to full service.  I/II",
+      "state_severity_raw": "COMPLAINT INVESTIGATION"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_c_unclear_3a709596",
+   "audit_class": "C_unclear",
+   "facility_id": "33279ebd-e56a-44b1-bea6-2d2f1b08bd09",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "insert (not proven a copy)",
+   "expected_zero_finding_flag_on": "insert",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "1HRI11",
+    "event_date": "2018-03-14",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "22959",
+    "facility_number": "22959",
+    "deficiencies": [
+     {
+      "tag": "4714",
+      "description": "Prior to allowing any person who has been hired in a full-time, part-time, or temporary position to have contact with any resident, the facility shall, or in the case of temporary employees hired through or contracted from an employment agency, the employment agency shall, prior to sending a temporary employee to a facility:\n(B) Make an inquiry to the department, as provided in section 660.315, RSMo, as to whether the person is listed on the EDL.  Each facility shall maintain documents verifying that the EDL checks were requested, the date of each such request, and the nature of the response received for each such request. The inquiry may be made through the department ' s website;  II/III"
+     },
+     {
+      "tag": "4733",
+      "description": "The administrator shall maintain on the premises an individual personnel record on each facility employee, which shall include the following:\n(I) Written statement signed by a licensed physician or physician ' s designee indicating the person can work in a long-term care facility and indicating any limitations; III"
+     },
+     {
+      "tag": "4750",
+      "description": "The facility may admit or retain an individual for residency in an assisted living facility only if the individual does not require hospitalization or skilled nursing placement as defined in this rule, and only if the facility:\n(F) Completes a community based assessment conducted by an appropriately trained and qualified individual as defined in section (4) of this rule:\n1. Time frame requirements for assessment shall be:\nB. At least semiannually; II"
+     },
+     {
+      "tag": "4753",
+      "description": "The facility may admit or retain an individual for residency in an assisted living facility only if the individual does not require hospitalization or skilled nursing placement as defined in this rule, and only if the facility:\n(F) Completes a community based assessment conducted by an appropriately trained and qualified individual as defined in section (4) of this rule:\n3. The facility may use another assessment form if approved in advance by the department;  II"
+     },
+     {
+      "tag": "4756",
+      "description": "The facility may admit or retain an individual for residency in an assisted living facility only if the individual does not require hospitalization or skilled nursing placement as defined in this rule, and only if the facility:\n(I) Includes the signatures of an authorized representative of the facility and the resident or the resident ' s legal representative in the individualized service plan to acknowledge that the service plan has been reviewed and understood by the resident or legal representative;  II"
+     },
+     {
+      "tag": "4837",
+      "description": "The facility shall maintain a record in the facility for each resident, which shall include the following:\n(B) A review monthly or more frequently, if indicated, of the resident ' s general condition and needs; a monthly review of medication consumption of any resident controlling his or her own medication, noting if prescription medications are being used in appropriate quantities; a daily record of administration of medication; a logging of the medication regimen review process; a monthly weight; a record of each referral of a resident for services from an outside service; and a record of any resident incidents including  behaviors that present a reasonable likelihood of serious harm to himself or herself or others and accidents that potentially could result in injury or did result in injuries involving the resident; III"
+     }
+    ]
+   },
+   "existing_jun29_row": {
+    "id": "fe58dc69-4557-4bdd-83f9-4e5f7e68aaae",
+    "facility_id": "33279ebd-e56a-44b1-bea6-2d2f1b08bd09",
+    "inspection_date": "2018-03-14",
+    "inspection_type": "routine",
+    "source_event_id": "5YHE11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/22959/5YHE11",
+    "created_at": "2026-06-29T02:43:20.42075+00:00",
+    "raw_data": {
+     "event_id": "5YHE11",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": [
+     {
+      "code": "4505",
+      "severity": 4,
+      "description": "General Requirements.\n(A) If the facility admits or retains any individual needing more than minimal assistance due to having a physical, cognitive or other impairment that prevents the individual from safely evacuating the facility, the facility shall:\n5. Include an individualized evacuation plan in the resident ' s individual service plan; II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "4714",
+      "severity": 2,
+      "description": "Prior to allowing any person who has been hired in a full-time, part-time, or temporary position to have contact with any resident, the facility shall, or in the case of temporary employees hired through or contracted from an employment agency, the employment agency shall, prior to sending a temporary employee to a facility:\n(B) Make an inquiry to the department, as provided in section 660.315, RSMo, as to whether the person is listed on the EDL.  Each facility shall maintain documents verifying that the EDL checks were requested, the date of each such request, and the nature of the response received for each such request. The inquiry may be made through the department ' s website;  II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "4733",
+      "severity": 2,
+      "description": "The administrator shall maintain on the premises an individual personnel record on each facility employee, which shall include the following:\n(I) Written statement signed by a licensed physician or physician ' s designee indicating the person can work in a long-term care facility and indicating any limitations; III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "4750",
+      "severity": 2,
+      "description": "The facility may admit or retain an individual for residency in an assisted living facility only if the individual does not require hospitalization or skilled nursing placement as defined in this rule, and only if the facility:\n(F) Completes a community based assessment conducted by an appropriately trained and qualified individual as defined in section (4) of this rule:\n1. Time frame requirements for assessment shall be:\nB. At least semiannually; II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "4753",
+      "severity": 2,
+      "description": "The facility may admit or retain an individual for residency in an assisted living facility only if the individual does not require hospitalization or skilled nursing placement as defined in this rule, and only if the facility:\n(F) Completes a community based assessment conducted by an appropriately trained and qualified individual as defined in section (4) of this rule:\n3. The facility may use another assessment form if approved in advance by the department;  II",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "4837",
+      "severity": 2,
+      "description": "The facility shall maintain a record in the facility for each resident, which shall include the following:\n(B) A review monthly or more frequently, if indicated, of the resident ' s general condition and needs; a monthly review of medication consumption of any resident controlling his or her own medication, noting if prescription medications are being used in appropriate quantities; a daily record of administration of medication; a logging of the medication regimen review process; a monthly weight; a record of each referral of a resident for services from an outside service; and a record of any resident incidents including  behaviors that present a reasonable likelihood of serious harm to himself or herself or others and accidents that potentially could result in injury or did result in injuries involving the resident; III",
+      "state_severity_raw": "STATE LICENSURE"
+     },
+     {
+      "code": "8004",
+      "severity": 2,
+      "description": "Each resident admitted to the facility, or his or her next of kin, legally authorized representative or designee, shall be fully informed of the individual's rights and responsibilities as a resident.  These rights shall be reviewed annually with each resident, and/or his or her next of kin, legally authorized representative or designee, either in a group session or individually. II/III",
+      "state_severity_raw": "STATE LICENSURE"
+     }
+    ]
+   }
+  },
+  {
+   "case_id": "mo_c_weak_zero_findings_5faf0ece",
+   "audit_class": "C_weak_zero_findings",
+   "facility_id": "e45132ab-93ed-4942-9ab5-14da15a540f4",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "insert (not proven a copy)",
+   "expected_zero_finding_flag_on": "insert: survey category differs between the two rows",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "BXSR11",
+    "event_date": "2018-05-03",
+    "inspection_type": "routine",
+    "is_complaint": true,
+    "survey_category": "COMPLAINT INVESTIGATION, STATE LICENSURE",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "08354C",
+    "facility_number": "08354",
+    "deficiencies": []
+   },
+   "existing_jun29_row": {
+    "id": "ad2b9eb9-75cb-47fa-9a0b-6f5a02f0f523",
+    "facility_id": "e45132ab-93ed-4942-9ab5-14da15a540f4",
+    "inspection_date": "2018-05-03",
+    "inspection_type": "routine",
+    "source_event_id": "ZPC811",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/08354/ZPC811",
+    "created_at": "2026-06-29T02:43:42.663122+00:00",
+    "raw_data": {
+     "event_id": "ZPC811",
+     "facility_type": "Assisted Living Facility (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": []
+   }
+  },
+  {
+   "case_id": "mo_c_weak_zero_findings_e465a41a",
+   "audit_class": "C_weak_zero_findings",
+   "facility_id": "997ad6f1-9105-4f9f-a2fd-51b0ca2004e5",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "insert (not proven a copy)",
+   "expected_zero_finding_flag_on": "skip: same facility, date, type, category, both have no findings",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "TSG211",
+    "event_date": "2018-02-22",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility** (ALF)",
+    "facility_id_raw": "23234C",
+    "facility_number": "23234",
+    "deficiencies": []
+   },
+   "existing_jun29_row": {
+    "id": "c560dade-8ddf-4071-8caa-1e9db55e2930",
+    "facility_id": "997ad6f1-9105-4f9f-a2fd-51b0ca2004e5",
+    "inspection_date": "2018-02-22",
+    "inspection_type": "routine",
+    "source_event_id": "V67V11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/23234/V67V11",
+    "created_at": "2026-06-29T02:35:24.693054+00:00",
+    "raw_data": {
+     "event_id": "V67V11",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": []
+   }
+  },
+  {
+   "case_id": "mo_c_weak_zero_findings_61127dd7",
+   "audit_class": "C_weak_zero_findings",
+   "facility_id": "e442baaf-f2b7-4adb-9cf1-f49e12b78b08",
+   "expected_flag_off": "insert (today's behaviour, unchanged)",
+   "expected_flag_on": "insert (not proven a copy)",
+   "expected_zero_finding_flag_on": "skip: same facility, date, type, category, both have no findings",
+   "new_event_from_oct31_workbook_row": {
+    "event_id": "5F4U11",
+    "event_date": "2018-02-28",
+    "inspection_type": "routine",
+    "is_complaint": false,
+    "survey_category": "STATE LICENSURE",
+    "facility_type": "Assisted Living Facility (ALF)",
+    "facility_id_raw": "01200C",
+    "facility_number": "01200",
+    "deficiencies": []
+   },
+   "existing_jun29_row": {
+    "id": "e1513d45-e596-4219-a7f7-3761833589d5",
+    "facility_id": "e442baaf-f2b7-4adb-9cf1-f49e12b78b08",
+    "inspection_date": "2018-02-28",
+    "inspection_type": "routine",
+    "source_event_id": "MHNS11",
+    "source_url": "https://health.mo.gov/seniors/ltcregulation/inspection/01200/MHNS11",
+    "created_at": "2026-06-29T02:19:04.637122+00:00",
+    "raw_data": {
+     "event_id": "MHNS11",
+     "facility_type": "Assisted Living Facility** (ALF)",
+     "survey_category": "STATE LICENSURE"
+    },
+    "deficiencies": []
+   }
+  }
+ ]
+}
