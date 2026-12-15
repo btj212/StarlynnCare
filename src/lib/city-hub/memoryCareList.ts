@@ -8,12 +8,14 @@ import { listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
  * searches for memory care lands on a page that is only memory care.
  *
  * Launch states are the ones where the hub already says "including N with
- * memory care" and the label is sound. Oregon waits on its label fix.
+ * memory care" and the label is sound. Oregon joined on 2026-12-15, after its
+ * endorsement label was corrected from the state roster and put on a weekly
+ * sync (scrapers/or_mce_sync.py).
  * Illinois is excluded because every published home there is labeled, so the
  * hub already is that list. AZ, WA, PA and TX keep the memory care clause off
  * their hubs (MEMORY.md), so they get no list page either.
  */
-export const MEMORY_CARE_LIST_STATES: ReadonlySet<string> = new Set(["CA", "MN", "MO", "CO", "UT"]);
+export const MEMORY_CARE_LIST_STATES: ReadonlySet<string> = new Set(["CA", "MN", "MO", "CO", "UT", "OR"]);
 
 /** A place page exists only with at least this many labeled homes. Below it the route 404s. */
 export const MEMORY_CARE_LIST_MIN_HOMES = 3;

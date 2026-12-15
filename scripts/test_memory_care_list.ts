@@ -45,14 +45,15 @@ assert.equal(
   false,
 );
 
-// 2. Launch states and the minimum. Oregon waits on its label fix; Illinois is
-// all memory care already; AZ, WA, PA and TX keep the clause off their hubs.
-for (const code of ["CA", "MN", "MO", "CO", "UT"]) assert.equal(memoryCareListEnabled(code), true, code);
-for (const code of ["OR", "IL", "AZ", "WA", "PA", "TX"]) assert.equal(memoryCareListEnabled(code), false, code);
+// 2. Launch states and the minimum. Oregon joined after its label was fixed
+// (2026-12-15); Illinois is all memory care already; AZ, WA, PA and TX keep
+// the clause off their hubs.
+for (const code of ["CA", "MN", "MO", "CO", "UT", "OR"]) assert.equal(memoryCareListEnabled(code), true, code);
+for (const code of ["IL", "AZ", "WA", "PA", "TX"]) assert.equal(memoryCareListEnabled(code), false, code);
 assert.equal(MEMORY_CARE_LIST_MIN_HOMES, 3);
 assert.equal(memoryCareListPageExists("CA", 2), false, "a thin page 404s");
 assert.equal(memoryCareListPageExists("CA", 3), true);
-assert.equal(memoryCareListPageExists("OR", 50), false);
+assert.equal(memoryCareListPageExists("WA", 50), false);
 assert.equal(memoryCareListPath("california", "camarillo"), "/california/camarillo/memory-care");
 assert.equal(memoryCareListPath("minnesota"), "/minnesota/memory-care");
 
