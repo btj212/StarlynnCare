@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — Arizona weekly inspect rewrote hand-corrected visits
+
+**What went wrong:** `--mode inspect` upserted on the unkeyed inspection key and, on conflict, set `total_deficiency_count`, `narrative_summary`, and `raw_data` from the Care Check page. Status lives in `raw_data`. Every Sunday put the page's count and status back over hand-corrected rows, and put page comments back into `narrative_summary`.
+
+**What worked instead:** Insert new visits only (`ON CONFLICT DO NOTHING`) and log how many existing rows were skipped. New visits store `narrative_summary` as NULL. `--mode deficiencies` stays a manual delete-and-rewrite and refuses to run without `--apply`.
+
+**Source:** `scrapers/az_adhs_inspections_ingest.py`, called by `scripts/weekly_inspection_ingest.py` for the Sunday Arizona matrix.
+
+---
+
 ## 2026-12-15 — A duplicated Washington page is not a second citation, and it is not a reason to drop the visit
 
 **What went wrong:** Skipping the whole report when one finding block repeated (`citation_repeat_identical_block`) dropped Bright View. Its scan prints a fax page and a clean page of the same statement, and the cover list is seven sections. An exact match of 80 characters or more missed those pairs, because the fax text is not the clean text. One similarity cutoff on the whole finding could not separate Bright View's worst fax pairs from Harbor Place's three different `WAC 388-78A-2474` findings, which share a title and a lot of boilerplate. `pdftotext -layout` also split a wrapped line so "Facility cited. WAC 388-78A-2600" looked like its own heading. The cover-list rows were built without the finding, so the duplicate check on that path never saw it. `supplement_missing_sections` then rebuilt every carried row as ordinal 1.
