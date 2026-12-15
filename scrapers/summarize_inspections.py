@@ -204,6 +204,9 @@ def gate_row(record: dict, written_by: str = "model") -> dict:
         "inspector_narratives": [
             row.get("inspector_narrative") or "" for row in record.get("deficiencies") or []
         ],
+        "deficiency_rules": [
+            (row.get("code"), row.get("description")) for row in record.get("deficiencies") or []
+        ],
         "written_by": written_by,
     }
 

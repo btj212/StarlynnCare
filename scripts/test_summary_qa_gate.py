@@ -46,6 +46,7 @@ import summarize_inspections as si  # noqa: E402
 FIXTURES = ROOT / "scrapers" / "fixtures" / "summary_gate"
 WA_ROWS = json.loads((FIXTURES / "wa_dec13_pattern.json").read_text())["rows"]
 F600 = json.loads((FIXTURES / "rule_only_f600.json").read_text())
+VERBS = json.loads((FIXTURES / "rule_only_verbs.json").read_text())
 
 
 def _record(raw: dict) -> dict:
@@ -252,6 +253,103 @@ def test_empty_and_length() -> None:
     assert "LENGTH" in gate.check("The facility did not label medications. " * 40, _row()).codes
 
 
+def test_date_without_a_year_or_off_the_record_is_held() -> None:
+    """A bare "September 4" has no year a family can trust; any other date is not this visit."""
+    row = _row(inspection_date="2026-09-04")
+    for text in (
+        "On September 4 the facility did not label two medications.",
+        "On the 4th of September the facility did not label two medications.",
+        "On September 5, 2026 the facility did not label two medications.",
+        "In October 2026 the facility did not label two medications.",
+        "On 9/5/2026 the facility did not label two medications.",
+    ):
+        assert "DATE" in gate.check(text, row).codes, text
+    stored = "This inspection is dated September 4, 2026. The facility did not label two medications."
+    assert "DATE" not in gate.check(stored, row).codes
+    in_source = _row(source_text="On August 1, 2026 a resident fell in the dining room.")
+    assert "DATE" in gate.check("On August 1, 2026 a resident fell in the dining room.", in_source).codes
+
+
+def test_visit_type_synonyms_are_held_when_no_type_is_on_record() -> None:
+    """With inspection_type NULL, no word may name a kind of visit, even one the narrative uses."""
+    row = _row(inspection_type=None, source_text="A complaint was received about a follow-up survey.")
+    for phrase in (
+        "a regular visit", "a standard survey", "an annual inspection", "a scheduled inspection",
+        "a follow-up visit", "a complaint visit", "a recertification survey",
+        "an unannounced inspection", "a revisit", "an abbreviated survey", "a survey type",
+    ):
+        text = f"During {phrase} the facility did not label two medications."
+        assert "TYPE" in gate.check(text, row).codes, phrase
+    plain = "The facility did not follow the standard of care for scheduled medications or a regular diet."
+    assert "TYPE" not in gate.check(plain, row).codes
+
+
+def test_counts_in_words_must_match_the_record() -> None:
+    for text, total in (
+        ("The inspector found two problems with how medications were labeled.", 1),
+        ("The record shows three deficiencies in how medications were labeled.", 2),
+        ("Inspectors noted four issues in how medications were labeled.", 1),
+    ):
+        assert "COUNT" in gate.check(text, _row(total_deficiency_count=total)).codes, text
+    match = "The inspector found two problems with how medications were labeled."
+    assert "COUNT" not in gate.check(match, _row(total_deficiency_count=2)).codes
+
+
+def test_title_and_surname_is_a_name() -> None:
+    for text in (
+        "Nurse Smith did not label two medications for a resident.",
+        "Dr. Lee did not review a resident's medications after a fall.",
+        "Administrator Jones did not post the weekly menu for residents.",
+        "A resident said nurse Garcia did not chart the resident's fall.",
+    ):
+        assert "NAMES" in gate.check(text, _row()).codes, text
+    for text in (
+        "A nurse aide did not label two medications for a resident.",
+        "The Director of Nursing did not review a resident's medications.",
+    ):
+        assert "NAMES" not in gate.check(text, _row()).codes, text
+
+
+def test_missing_data_never_reads_as_reassurance() -> None:
+    """Texas and Oregon files with nothing published prove nothing; no state may say 'no issues'."""
+    for state in ("TX", "OR", "WA", "CA"):
+        row = _row(state_code=state, total_deficiency_count=0, source_text="")
+        for text in (
+            "The inspection found no issues with medication storage at the home.",
+            "There were no problems noted during this inspection of the home.",
+            "Nothing was found during this inspection of the home's kitchen.",
+            "Inspectors found nothing wrong with the care at the home.",
+            "No citations were published for this home during the visit.",
+            "The record shows 0 cited violations for this inspection.",
+            "The home was free of deficiencies during this inspection.",
+        ):
+            assert "REASSURANCE" in gate.check(text, row).codes, (state, text)
+
+
+def test_ranks_and_ratings_are_banned() -> None:
+    for text in (
+        "This home is in the top 10% of homes in the county for care.",
+        "This home is one of the top 5 homes in the county for care.",
+        "This home has 4 stars from families who reviewed its care.",
+        "The home has a five-star record for medication care.",
+        "The home is in the 90th percentile for medication care.",
+        "The home earned a grade of B for medication care.",
+        "The home is rated highly by residents for its meals.",
+        "The home is ranked first in the county for its care.",
+    ):
+        assert "BANNED" in gate.check(text, _row()).codes, text
+
+
+def test_cms_record_is_not_the_state() -> None:
+    for text in (
+        "The state found that the facility did not label two medications.",
+        "State inspectors found the facility did not label two medications.",
+        "The state agency found the facility did not label two medications.",
+    ):
+        assert "AGENCY" in gate.check(text, _row(source_agency="CMS")).codes, text
+        assert "AGENCY" not in gate.check(text, _row(source_agency="WA-DSHS")).codes, text
+
+
 def test_wa_dec13_pattern_fails_with_expected_reasons() -> None:
     for row in WA_ROWS:
         rec = _record(row["record"])
@@ -346,8 +444,44 @@ def test_rule_only_abuse_rule_is_a_deterministic_line() -> None:
     assert si.draft_for(rec, FakeClient(), dry_run=False)["summary"] == draft["summary"]
 
 
+def test_rule_sentences_with_finding_verbs_are_still_rule_only() -> None:
+    """CMS rule text says "Observe ..." and "based on ...". Structure decides, not wording."""
+    for key, codes in (("cms_f0730", ["F0730"]), ("cms_f0851_f0609", ["F0609", "F0851"])):
+        rec = _record(VERBS[key])
+        client = FakeClient()
+        draft = si.draft_for(rec, client, dry_run=False)
+        assert client.calls == [], key
+        assert draft["path"] == "rule_only", key
+        assert draft["gate"]["passed"], (key, draft["gate"]["reasons"])
+        assert all(code in draft["summary"] for code in codes), draft["summary"]
+        assert draft["summary"].endswith(si.RULE_ONLY_CLOSING)
+
+
+def test_cms_text_beyond_the_stored_rule_is_not_rule_only() -> None:
+    extra = _record(VERBS["cms_f0730"])
+    extra["narrative"] += " Two aides were not observed at any time during the year."
+    assert not si.is_rule_only(extra)
+    noted = _record(VERBS["cms_f0730"])
+    noted["deficiencies"][0]["inspector_narrative"] = "An aide was not observed for twelve months."
+    assert not si.is_rule_only(noted)
+    cut = _record(VERBS["cms_f0730"])
+    cut["narrative"] = cut["narrative"][:40]
+    assert si.is_rule_only(cut)
+
+
+def test_dshs_row_with_findings_never_gets_the_rule_only_template() -> None:
+    """A DSHS description can be a finding; 'does not describe what the inspector saw' would be false."""
+    rec = _record(VERBS["dshs_with_findings"])
+    client = FakeClient("The facility did not store medications in a locked cart for one of three residents.")
+    draft = si.draft_for(rec, client, dry_run=False)
+    assert draft["path"] == "observations" and len(client.calls) == 1
+    assert si.RULE_ONLY_CLOSING not in (draft["summary"] or "")
+    assert si.is_rule_only({**rec, "source_agency": "CMS"})
+
+
 def test_rule_only_rows_get_zero_model_calls_in_main(tmp_path) -> None:
     cms = [copy.deepcopy(WA_ROWS[4]["record"]), copy.deepcopy(F600["record"])]
+    cms += [copy.deepcopy(VERBS["cms_f0730"]), copy.deepcopy(VERBS["cms_f0851_f0609"])]
     db, client = FakeDB(cms), FakeClient()
     out = tmp_path / "drafts.jsonl"
     si.main(["--state", "WA", "--out", str(out)], connect=db.connect, client=client)

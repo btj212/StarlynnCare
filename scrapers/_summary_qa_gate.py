@@ -14,6 +14,7 @@ row keys:
     facility_name          optional; its words are not names and its own
                            wording is not a banned word ("Best Choice")
     inspector_narratives   optional; one entry per deficiency row
+    deficiency_rules       optional; (code, stored description) per deficiency row
     narrative              optional; the report text alone, when source_text
                            also carries the deficiency rows' text
     written_by             optional; "template" for code-written summaries,
@@ -70,6 +71,8 @@ _DATE_PATTERNS = (
     ("numeric", re.compile(r"\b(\d{1,2})/(\d{1,2})/(\d{4}|\d{2})\b")),
     ("iso", re.compile(r"\b(\d{4})-(\d{2})-(\d{2})\b")),
     ("my", re.compile(rf"\b({_MONTH})\.?,?\s+(\d{{4}})\b", re.I)),
+    ("md", re.compile(rf"\b({_MONTH})\.?\s+(\d{{1,2}})(?:st|nd|rd|th)?\b", re.I)),
+    ("dm", re.compile(rf"\b(\d{{1,2}})(?:st|nd|rd|th)?\s+(?:of\s+)?({_MONTH})\b", re.I)),
 )
 
 
@@ -84,7 +87,8 @@ def _as_date(value: object) -> date | None:
 
 
 def _stated_dates(summary: str) -> list[tuple[str, date | tuple[int, int] | None]]:
-    """(text as written, parsed value). Month-year mentions parse to (year, month)."""
+    """(text as written, parsed value). Month-year mentions parse to (year, month).
+    A month and day with no year parse to None: the year is unknown."""
     found: list[tuple[str, date | tuple[int, int] | None]] = []
     taken: list[tuple[int, int]] = []
     for kind, pattern in _DATE_PATTERNS:
@@ -104,8 +108,10 @@ def _stated_dates(summary: str) -> list[tuple[str, date | tuple[int, int] | None
                     value = date(year + 2000 if year < 100 else year, int(groups[0]), int(groups[1]))
                 elif kind == "iso":
                     value = date(int(groups[0]), int(groups[1]), int(groups[2]))
-                else:
+                elif kind == "my":
                     value = (int(groups[1]), _MONTHS[groups[0].lower()])
+                else:
+                    value = None
             except ValueError:
                 value = None
             found.append((match.group(0), value))
@@ -114,23 +120,24 @@ def _stated_dates(summary: str) -> list[tuple[str, date | tuple[int, int] | None
 
 def _date_reasons(summary: str, row: dict) -> list[str]:
     inspected = _as_date(row.get("inspection_date"))
-    source = _flat(row.get("source_text")).lower()
     reasons: list[str] = []
     for written, value in _stated_dates(summary):
+        if value is None:
+            reasons.append(f"DATE: {written!r} has no year or is not a real date")
+            continue
         if inspected is not None:
             if isinstance(value, date) and value == inspected:
                 continue
             if isinstance(value, tuple) and value == (inspected.year, inspected.month):
                 continue
-        if _flat(written).lower() in source:
-            continue
-        reasons.append(f"DATE: {written!r} is not the inspection date and is not in the source")
+        reasons.append(f"DATE: {written!r} is not the stored inspection date")
     return reasons
 
 
 # --- TYPE -------------------------------------------------------------------
 
-# Summary word -> stem that must appear in inspection_type or the source text.
+# Summary word -> stem that must appear in the stored inspection_type. With no
+# type on record, every one of these is held.
 VISIT_TYPE_WORDS = {
     r"routine(?:ly)?": r"routin",
     r"annual(?:ly)?": r"annual",
@@ -139,16 +146,30 @@ VISIT_TYPE_WORDS = {
     r"investigations?": r"investigat",
     r"licensing": r"licens",
     r"renewals?": r"renew",
+    r"re-?certifications?": r"certif",
+    r"re-?visits?": r"re-?visit",
+    r"re-?inspections?": r"re-?inspect",
+    r"survey type": r"survey",
 }
+# Words that only name a visit type next to a visit noun: "a standard survey"
+# is a type, "the standard of care" and "scheduled medications" are not.
+_TYPE_ADJECTIVES = (
+    "regular", "standard", "scheduled", "unscheduled", "periodic", "unannounced", "announced",
+    "initial", "abbreviated", "focused", "comprehensive", "full", "health", "life safety",
+)
+for _adjective in _TYPE_ADJECTIVES:
+    VISIT_TYPE_WORDS[
+        _adjective.replace(" ", r"\s+") + r"\s+(?:visits?|inspections?|surveys?|reviews?|checks?)"
+    ] = _adjective.replace(" ", r"\s+")
 
 
 def _type_reasons(summary: str, row: dict) -> list[str]:
-    evidence = f"{row.get('inspection_type') or ''}\n{row.get('source_text') or ''}"
+    stored = row.get("inspection_type") or ""
     reasons: list[str] = []
     for word, stem in VISIT_TYPE_WORDS.items():
         hit = re.search(_bounded(word), summary, re.I)
-        if hit and not re.search(stem, evidence, re.I):
-            reasons.append(f"TYPE: {hit.group(0)!r} is not in the inspection type or the source")
+        if hit and not re.search(stem, stored, re.I):
+            reasons.append(f"TYPE: {hit.group(0)!r} is not the inspection type on record")
     return reasons
 
 
@@ -160,7 +181,10 @@ _NUMBER_WORDS = {
     "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
     "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20,
 }
-_COUNT_NOUN = r"(?:citations?|deficienc(?:y|ies)|violations?|correction\s+orders?)"
+_COUNT_NOUN = (
+    r"(?:citations?|deficienc(?:y|ies)|violations?|correction\s+orders?"
+    r"|problems?|issues?|findings?|concerns?)"
+)
 _COUNT_RE = re.compile(
     r"(?<![\w$.,-])((?!(?:19|20)\d{2}\b)\d+|" + "|".join(_NUMBER_WORDS) + r")\s+"
     r"((?:[A-Za-z][\w-]*\s+){0,2}?)" + _COUNT_NOUN + r"\b",
@@ -237,17 +261,35 @@ BANNED_PHRASES = (
     "alarming",
     "excellent",
     "safe",
-    "no problems",
     "passed",
     "percentiles?",
     "rank(?:s|ed|ing)?",
     "grade[sd]?",
+    "rated",
+    "ratings?",
     "star rating",
-    r"\d+-star",
+    r"top\s+(?:\d+(?:\.\d+)?\s*%|\d+|ten|five|three|twenty|fifty|hundred)",
+    r"(?:\d+(?:\.\d+)?|one|two|three|four|five)[- ]?stars?",
 )
-# Texas and Oregon files do not prove a zero count.
-BANNED_ZERO_CITATION_STATES = frozenset({"TX", "OR"})
-_ZERO_CITATIONS = r"(?:0|zero|no)\s+citations?"
+# Missing data must never read as reassurance. A summary is written only for a
+# record with a report, and a state file with nothing published (Texas, Oregon)
+# proves nothing, so none of these is ever a fact we can state.
+_CITED = r"(?:cited |reported |recorded |published |documented )?"
+_FINDING_NOUN = (
+    r"(?:issues?|problems?|concerns?|findings?|deficienc(?:y|ies)|violations?|citations?"
+    r"|correction orders?)"
+)
+REASSURANCE_PHRASES = (
+    rf"(?:no|zero|0)\s+(?:major |significant |serious |real |other |new )?{_CITED}{_FINDING_NOUN}",
+    r"nothing (?:was |were )?(?:found|cited|wrong|noted|reported|of concern|to report|concerning)",
+    r"(?:found|identified|noted|cited|reported) nothing",
+    r"none (?:were |was )?(?:found|cited|reported|noted|on record|on file)",
+    rf"without (?:any )?{_FINDING_NOUN}",
+    rf"free (?:of|from) (?:any )?{_FINDING_NOUN}",
+    rf"no (?:record|history) of (?:any )?{_FINDING_NOUN}",
+    r"(?:has|have|was|were) (?:not|never) been cited",
+    r"(?:fully compliant|in full compliance|in good standing|all clear|spotless|flawless)",
+)
 _QUOTED = re.compile(r"\"([^\"]+)\"|\u201c([^\u201d]+)\u201d")
 
 
@@ -269,16 +311,16 @@ def _unquote_source(summary: str, source: str) -> str:
 
 
 def _banned_reasons(summary: str, row: dict) -> list[str]:
-    text = _unquote_source(summary, row.get("source_text") or "")
-    text = _without(text, row.get("facility_name"))
-    phrases = list(BANNED_PHRASES)
-    if (row.get("state_code") or "").upper() in BANNED_ZERO_CITATION_STATES:
-        phrases.append(_ZERO_CITATIONS)
+    text = _without(summary, row.get("facility_name"))
     reasons: list[str] = []
-    for phrase in phrases:
+    for phrase in BANNED_PHRASES:
         hit = re.search(_bounded(phrase), text, re.I)
         if hit:
             reasons.append(f"BANNED: {hit.group(0)!r}")
+    for phrase in REASSURANCE_PHRASES:
+        hit = re.search(_bounded(phrase), text, re.I)
+        if hit:
+            reasons.append(f"REASSURANCE: {hit.group(0)!r}")
     return reasons
 
 
@@ -287,7 +329,8 @@ def _banned_reasons(summary: str, row: dict) -> list[str]:
 _STATE_ATTRIBUTION = re.compile(
     r"\bDSHS\b|Department of Social and Health Services|Residential Care Services"
     r"|\bstate\s+(?:licensing|licensure|inspectors?|surveyors?|agency|regulators?|rules?"
-    r"|regulations?|requirements?|inspection|report)\b"
+    r"|regulations?|requirements?|inspection|report|officials?|staff|team|reviewers?|surveys?)\b"
+    r"|\b(?:the|a)\s+state\b|\bstate-(?:level|run|issued)\b"
     r"|Community Care Licensing|\bCDSS\b|Department of Social Services|\bHHSC\b|\bLTCR\b"
     r"|Health and Human Services Commission|\bMDH\b|Minnesota Department of Health"
     r"|\bDLBC\b|\bIDPH\b|\bCDPHE\b|Oregon (?:DHS|Department of Human Services)|\bADHS\b",
@@ -298,13 +341,7 @@ _CODE_LINE = re.compile(
     r"\s*[:.\-\u2013]?\s+\S",
     re.I,
 )
-# Finding verbs; the second line is #278's _FINDING_ACT.
-_OBSERVATION = re.compile(
-    r"\bfailed to\b|\bdid not\b|\bwas not\b|\bwere not\b|\bobserv|\binterview|\brecord review"
-    r"|\bbased on\b|\bevidenced by\b|\bstaff (?:said|stated|reported)\b"
-    r"|\bit was determined\b|\bwere found\b|\bwas found\b",
-    re.I,
-)
+_RULE_PARAGRAPH = re.compile(r"^\s*F?-?\s?(\d{1,4})\s*:\s*(\S.*)$", re.S | re.I)
 
 
 def _is_cms(row: dict) -> bool:
@@ -312,13 +349,35 @@ def _is_cms(row: dict) -> bool:
 
 
 def rule_text_only(row: dict) -> bool:
-    """Every source paragraph is a code and a rule sentence, and no row has inspector words."""
+    """A CMS record whose text is nothing but the stored rule descriptions of its F-tags.
+
+    Decided by structure, never by wording: CMS rule sentences use finding verbs
+    ("Observe each nurse aide's job performance", "based on payroll"). Each
+    paragraph must be a stored code, a colon, and that code's stored description
+    (a cut-off last paragraph may be a prefix of it), and no deficiency row may
+    carry inspector text. Other agencies' descriptions can hold findings, so
+    only CMS rows qualify.
+    """
+    if not _is_cms(row):
+        return False
     if any(_flat(text) for text in row.get("inspector_narratives") or []):
         return False
-    lines = [line for line in (row.get("narrative") or row.get("source_text") or "").splitlines() if line.strip()]
-    if not lines:
+    stored: dict[int, set[str]] = {}
+    for code, description in row.get("deficiency_rules") or []:
+        tag = re.fullmatch(r"F?-?\s?(\d{1,4})", _flat(code), re.I)
+        if tag and _flat(description):
+            stored.setdefault(int(tag.group(1)), set()).add(_flat(description).lower())
+    paragraphs = [p for p in re.split(r"\n\s*\n", row.get("narrative") or "") if p.strip()]
+    if not stored or not paragraphs:
         return False
-    return all(_CODE_LINE.match(line) and not _OBSERVATION.search(line) for line in lines)
+    for paragraph in paragraphs:
+        match = _RULE_PARAGRAPH.match(paragraph)
+        if not match:
+            return False
+        text = _flat(match.group(2)).lower()
+        if not any(text == rule or rule.startswith(text) for rule in stored.get(int(match.group(1)), ())):
+            return False
+    return True
 
 
 def _agency_reasons(summary: str, row: dict) -> list[str]:
@@ -361,7 +420,9 @@ _COMMON_WORDS = (
     "Deficiency Deficiencies Citation Citations Violation Violations Order Orders Finding Findings "
     "Inspection Inspections Visit Visits Report Reports Requirement Requirements Rule Rules "
     "Substantiated Unsubstantiated Inconclusive Unfounded Registered Licensed Practical Certified "
-    "Medication Medications Water Food Kitchen Dining"
+    "Medication Medications Water Food Kitchen Dining Aide Aides Assistant Assistants "
+    "Practitioner Practitioners Supervisor Supervisors Director Directors Coordinator "
+    "Coordinators Training General Designee"
 )
 NAME_ALLOWED_WORDS = frozenset(
     word.lower()
@@ -385,6 +446,12 @@ def _heading_words(source: str) -> set[str]:
 _INSPECTOR_TITLE_NAME = re.compile(
     r"(?:Licensing Program Analyst \(LPA\)|LPA|Evaluator|Investigator|Surveyor|Inspector)\s+([A-Z][a-z]+)"
 )
+# A title or role followed by one capitalised surname ("Nurse Smith", "Dr. Lee").
+_TITLE_SURNAME = re.compile(
+    r"\b(?i:dr|mr|mrs|ms|mx|miss|nurse|rn|lpn|cna|administrator|director|manager|supervisor"
+    r"|surveyor|inspector|investigator|evaluator|analyst|caregiver|aide|officer|chef|cook"
+    rf"|coordinator|resident)\.?[ \t]+({_TITLE_WORD})\b"
+)
 
 
 def _name_reasons(summary: str, row: dict) -> list[str]:
@@ -396,6 +463,9 @@ def _name_reasons(summary: str, row: dict) -> list[str]:
         first, second = match.group(1), match.group(2)
         if first.lower() not in allowed and second.lower() not in allowed:
             return [f"NAMES: {first} {second!s}"]
+    for match in _TITLE_SURNAME.finditer(summary):
+        if match.group(1).lower() not in allowed:
+            return [f"NAMES: {match.group(0)}"]
     for match in _INSPECTOR_TITLE_NAME.finditer(row.get("source_text") or ""):
         name = match.group(1)
         if (
@@ -454,16 +524,19 @@ def check(summary: str, row: dict) -> GateResult:
     length = len(text.strip())
     if length < MIN_CHARS or length > MAX_CHARS:
         reasons.append(f"LENGTH: {length} characters (allowed {MIN_CHARS}-{MAX_CHARS})")
-    reasons += _date_reasons(text, row)
-    reasons += _type_reasons(text, row)
-    reasons += _count_reasons(text, row)
-    reasons += _banned_reasons(text, row)
+    # A quote the source states word for word (a CMS rule title) is the
+    # regulator's wording, not a claim, so the checks below skip it.
+    own = _unquote_source(text, row.get("source_text") or "")
+    reasons += _date_reasons(own, row)
+    reasons += _type_reasons(own, row)
+    reasons += _count_reasons(own, row)
+    reasons += _banned_reasons(own, row)
     if reject_false_clean_visit(
         text,
         deficiency_count=int(row.get("total_deficiency_count") or 0),
         source_text=row.get("source_text"),
     ):
         reasons.append("CLEAN_CLAIM: says the visit was clean but the record or source cites a rule")
-    reasons += _agency_reasons(text, row)
-    reasons += _name_reasons(text, row)
+    reasons += _agency_reasons(own, row)
+    reasons += _name_reasons(own, row)
     return GateResult(not reasons, reasons)
