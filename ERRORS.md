@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — A Sunday smoke of HTTP 429s looked green, and a Washington flag update locked the facilities table
+
+**What went wrong:** The weekly workflow ran `smoke_test.py --env production || true`. A run that got HTTP 429 on every page still showed a green step. `fetch_page` returns the status code, so 429 was a failed check, and `|| true` hid the exit code. Separately, `tag_afh_residential_flag` ran `ALTER TABLE facilities ADD COLUMN IF NOT EXISTS` on every Washington run. The column already existed. The lock waited 120 seconds (manual run 49160669865, December 13) and blocked about 110 site reads. Washington PDF backfill also counted enforcement letters and fire inspections as errors. `wa_signal_sdcp.py` printed "No licenses found" and returned 0, so an empty page looked like success and the rest of the state still ran.
+
+**What worked instead:** Retry a 429 once inside the smoke script. A second 429 is a failed check. Any failed check exits 1. Remove `|| true`. Drop the runtime ALTER. Update the flag only where it is not already true, with a 5 second lock timeout and 3 tries. Count non-inspection documents as skips before matching, and do not write that skip onto `wa_pdf_inventory`. Exit 1 when SDCP returns zero licenses, and keep that step optional so later Washington steps still run. The weekly process then exits 1 and the ledger is partial, which skips that state's snapshot refresh and the normal success-path alert.
+
+**Source:** Data Pipeline weekly-run diagnosis, December 14 2026. Orchestrator branch from `ca7c7cad`.
+
+---
+
 ## 2026-12-15 — Arizona weekly inspect rewrote hand-corrected visits
 
 **What went wrong:** `--mode inspect` upserted on the unkeyed inspection key and, on conflict, set `total_deficiency_count`, `narrative_summary`, and `raw_data` from the Care Check page. Status lives in `raw_data`. Every Sunday put the page's count and status back over hand-corrected rows, and put page comments back into `narrative_summary`.

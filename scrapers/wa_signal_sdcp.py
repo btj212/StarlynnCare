@@ -201,8 +201,9 @@ def main(argv: list[str] | None = None) -> None:
 
     if not licenses:
         print("  No licenses found — nothing to update.")
+        print("  Scraped 0 licenses from a source that normally returns rows.")
         conn.close()
-        return
+        raise SystemExit(1)
 
     n = stamp_sdcp(conn, licenses, dry_run=args.dry_run)
     print(f"  Updated: {n}")

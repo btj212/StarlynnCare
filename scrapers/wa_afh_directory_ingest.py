@@ -11,7 +11,8 @@ so we set `wa_afh_residential_flag = true` for privacy-aware display.
 Note: The universe is pulled via wa_geo_directory_ingest.py with --type AFH.
 This script is a thin wrapper that:
   1. Calls wa_geo_directory_ingest with AFH filter
-  2. Tags all AFHs with wa_afh_residential_flag = true (migration column)
+  2. Sets wa_afh_residential_flag on AFH rows that are not already true.
+     The column comes from the migration. This script does not alter the table.
 
 The ASP.NET AFHAdvLookup specialty stamp is not called. That script is
 type-blind and matched nothing. Geo ingest already stores ArcGIS Speciality
@@ -51,30 +52,41 @@ def load_env() -> None:
             return
 
 
+_AFH_FLAG_SQL = """
+UPDATE facilities
+SET wa_afh_residential_flag = true
+WHERE state_code = 'WA'
+  AND wa_facility_type = 'AFH'
+  AND wa_afh_residential_flag IS DISTINCT FROM true
+"""
+_LOCK_TIMEOUT = "5s"
+_LOCK_ATTEMPTS = 3
+
+
 def tag_afh_residential_flag(conn: psycopg.Connection, *, dry_run: bool = False) -> int:
-    """Set wa_afh_residential_flag=true for all WA AFH facilities."""
+    """Set wa_afh_residential_flag=true for WA AFH rows that are not already flagged.
+
+    The column is created by migration. This statement does not change the table.
+    A lock wait is retried, then raised.
+    """
     if dry_run:
         print("  DRY-RUN: would tag AFHs with residential flag")
         return 0
-    with conn.cursor() as cur:
-        # Conditionally add column if not yet present (idempotent)
-        cur.execute(
-            """
-            ALTER TABLE facilities
-            ADD COLUMN IF NOT EXISTS wa_afh_residential_flag boolean NOT NULL DEFAULT false
-            """
-        )
-        cur.execute(
-            """
-            UPDATE facilities
-            SET wa_afh_residential_flag = true
-            WHERE state_code = 'WA'
-              AND wa_facility_type = 'AFH'
-            """
-        )
-        count = cur.rowcount
-    conn.commit()
-    return count
+    last_error: Exception | None = None
+    for _attempt in range(_LOCK_ATTEMPTS):
+        try:
+            with conn.cursor() as cur:
+                cur.execute("SET lock_timeout = '5s'")
+                cur.execute(_AFH_FLAG_SQL)
+                count = cur.rowcount
+            conn.commit()
+            return count
+        except Exception as exc:
+            last_error = exc
+            conn.rollback()
+    if last_error is None:
+        raise RuntimeError("AFH residential flag was not written")
+    raise last_error
 
 
 def main(argv: list[str] | None = None) -> None:

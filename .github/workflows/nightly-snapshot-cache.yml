@@ -9,6 +9,12 @@
 # does not run that check.
 name: Nightly snapshot cache
 
+# This job updates facilities while it refreshes the snapshot store.
+# A manual run waits for the nightly run, and the other way around.
+concurrency:
+  group: nightly-snapshot-cache
+  cancel-in-progress: false
+
 on:
   schedule:
     # 07:00 UTC = 11:00pm Pacific during standard time

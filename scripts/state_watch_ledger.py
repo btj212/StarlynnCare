@@ -306,6 +306,7 @@ def complete_scan(
     counts: StateCounts,
     *,
     source_failures: list[str],
+    status: str | None = None,
 ) -> int:
     changes = 0
     with conn.cursor() as cur:
@@ -360,7 +361,10 @@ def complete_scan(
             )
             changes += cur.rowcount
 
-        status = "partial" if source_failures else "completed"
+        if status is None:
+            status = "partial" if source_failures else "completed"
+        elif status not in ("completed", "partial"):
+            raise ValueError(f"complete_scan status must be completed or partial, not {status}")
         cur.execute(
             """
             UPDATE state_scan_runs
@@ -387,6 +391,45 @@ def complete_scan(
     return changes
 
 
+STALE_RUNNING_SQL = """
+SELECT id::text AS id, state_code, started_at, status
+FROM state_scan_runs
+WHERE status = 'running'
+  AND started_at < now() - interval '12 hours'
+ORDER BY started_at
+""".strip()
+
+
+def select_stale_running(conn: psycopg.Connection) -> list[dict[str, Any]]:
+    """Print scan rows left running for more than 12 hours. Does not update them."""
+    with conn.cursor(row_factory=dict_row) as cur:
+        cur.execute(STALE_RUNNING_SQL)
+        rows = [dict(row) for row in cur.fetchall()]
+    for row in rows:
+        print(f"stale running\t{row['id']}\t{row['state_code']}\t{row['started_at']}")
+    print(f"stale running rows: {len(rows)}")
+    return rows
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+
+    parser = argparse.ArgumentParser(description="State scan ledger helpers")
+    parser.add_argument(
+        "--close-stale-dry-run",
+        action="store_true",
+        help="Print state_scan_runs still running after 12 hours. Does not update them.",
+    )
+    args = parser.parse_args(argv)
+    if not args.close_stale_dry_run:
+        parser.error("pass --close-stale-dry-run")
+    from validate._lib import get_conn
+
+    with get_conn() as conn:
+        select_stale_running(conn)
+    return 0
+
+
 def fail_scan(conn: psycopg.Connection, scan_run_id: str, error: str) -> None:
     with conn.cursor() as cur:
         cur.execute(
@@ -398,3 +441,7 @@ def fail_scan(conn: psycopg.Connection, scan_run_id: str, error: str) -> None:
             (error[:2000], scan_run_id),
         )
     conn.commit()
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

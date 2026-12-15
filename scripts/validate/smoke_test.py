@@ -19,10 +19,23 @@ import argparse
 import random
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from validate._lib import check, fetch_page, get_conn, run_all_checks  # noqa: E402
+
+# One retry. A second 429 is a failed check, same as any other failed check.
+SMOKE_429_BACKOFF_SECONDS = 2.0
+
+
+def fetch_smoke_page(url: str) -> tuple[int, str]:
+    """Fetch a page. HTTP 429 is retried once, and a second 429 is not a pass."""
+    status, body = fetch_page(url)
+    if status != 429:
+        return status, body
+    time.sleep(SMOKE_429_BACKOFF_SECONDS)
+    return fetch_page(url)
 
 PRODUCTION_URL = "https://www.starlynncare.com"
 PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO")
@@ -82,7 +95,7 @@ def _check_facility_profiles(base_url: str) -> None:
 
     for state, city_slug, slug, name in facilities:
         url = f"{base_url}/{state}/{city_slug}/{slug}"
-        status, body = fetch_page(url)
+        status, body = fetch_smoke_page(url)
         label = f"{state.upper()} / {slug}"
 
         # 1. HTTP 200
@@ -132,7 +145,7 @@ def _check_report_page(base_url: str) -> None:
     """Fetch the CA repeat citations report page and assert rendering invariants."""
     print("\n[CA repeat citations report page]")
     url = f"{base_url}/reports/california-rcfe-repeat-citations-2026"
-    status, body = fetch_page(url)
+    status, body = fetch_smoke_page(url)
 
     ok_200 = check("Report page: HTTP 200", status == 200, f"got {status}")
     if not ok_200:
@@ -182,7 +195,7 @@ def _check_opal_care_regression(base_url: str) -> None:
     """
     print("\n[Opal Care regression — specific bug check]")
     url = f"{base_url}/{OPAL_CARE_STATE}/{OPAL_CARE_CITY}/{OPAL_CARE_SLUG}"
-    status, body = fetch_page(url)
+    status, body = fetch_smoke_page(url)
 
     ok_200 = check("Opal Care: HTTP 200", status == 200, f"got {status}")
     if not ok_200:

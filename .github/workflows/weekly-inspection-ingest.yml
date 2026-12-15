@@ -8,6 +8,12 @@
 # take the longest. Requires secrets: DATABASE_URL, ANTHROPIC_API_KEY.
 name: Weekly state source scan
 
+# A hand-started run waits for the scheduled run, and the other way around.
+# In-progress work is not cancelled: killing it leaves state_scan_runs as running.
+concurrency:
+  group: weekly-inspection-ingest
+  cancel-in-progress: false
+
 # Family mail goes out only from the Sunday schedule, and only after the data
 # check passes. A merge does not start a scan. A hand-started run sends mail
 # only when its alert box is checked. Pushing the ingest script used to start
@@ -260,4 +266,4 @@ jobs:
         timeout-minutes: 10
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python3 scripts/validate/smoke_test.py --env production || true
+        run: python3 scripts/validate/smoke_test.py --env production

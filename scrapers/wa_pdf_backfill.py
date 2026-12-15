@@ -174,6 +174,27 @@ def find_inspection_for_pdf(
 
 
 _VISIT_TYPE = {"inspection": "standard", "investigation": "complaint"}
+
+
+def is_non_inspection_document(row: dict[str, Any]) -> bool:
+    """Enforcement letters and fire inspections can never become a visit."""
+    return (row.get("doc_type") or "") not in _VISIT_TYPE
+
+
+def run_backfill_counts(rows: list[dict[str, Any]], process, on_skip=None) -> dict[str, int]:
+    """Count skips before matching. A skip is not an error. process() sees inspection rows only."""
+    done = errors = skipped = 0
+    for row in rows:
+        if is_non_inspection_document(row):
+            skipped += 1
+            if on_skip is not None:
+                on_skip(row)
+            continue
+        if process(row):
+            done += 1
+        else:
+            errors += 1
+    return {"done": done, "skipped": skipped, "errors": errors}
 _SOURCE_AGENCY = "WA DSHS ADSA"
 
 
@@ -576,18 +597,19 @@ def main(argv: list[str] | None = None) -> None:
     )
     print(f"  {len(pending)} inventory rows to backfill")
 
-    done = 0
-    errors = 0
     affected_inspections: set[str] = set()
 
-    for row in pending:
-        success = backfill_one(conn, row, dry_run=args.dry_run)
-        if success:
-            done += 1
-        else:
-            errors += 1
+    # Count non-inspection documents as skips. Do not write that status:
+    # this change is the count only.
+    counts = run_backfill_counts(
+        pending,
+        lambda row: backfill_one(conn, row, dry_run=args.dry_run),
+    )
+    done = counts["done"]
+    skipped = counts["skipped"]
+    errors = counts["errors"]
 
-    print(f"\nDone: {done}  Errors: {errors}")
+    print(f"\nDone: {done}  Skipped: {skipped}  Errors: {errors}")
 
     if args.rescore and done > 0 and not args.dry_run:
         print("\nRe-running summarize_inspections.py --state WA --refetch …")
