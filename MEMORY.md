@@ -2217,4 +2217,12 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** StarlynnCare Reviewer send-back on PR #343, 2026-12-15. Still no `--apply`.
 
+## 2026-12-15 — The two Washington row builders have to agree
+
+**Decided:** `parse_wa_report` and `citation_check` store the same code multiset on the four checked statements. A line such as "with WAC 388-78A-2600" is a wrapped sentence, not a heading. OCR junk in front of a heading is still a heading when it is not a word. On La Conner (`b676c5ed`) both builders are 6. A stored Skyline or Blue Skies visit has to be the true license and date. An OCR engine that misreads the license or disagrees with its own date re-read skips the visit.
+
+**Rejected:** Skipping every report where the strict walk and the OCR walk differ. That dropped Blessings, whose 300 dpi re-read supplies a heading the first pass missed, and Blue Horizon, whose 10705 heading is not at the start of the line and whose cover list confirms it.
+
+**Source:** Second send-back on draft pull request 343, December 15 2026. Still no `--apply`.
+
 <!-- New session summaries go above this line -->

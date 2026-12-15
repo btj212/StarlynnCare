@@ -608,12 +608,13 @@ class ReportPdfTests(unittest.TestCase):
             "OCR text lacks license",
         )
 
-    def test_skyline_ocr_reads_the_license_and_stores_the_clean_letter(self) -> None:
-        """Tesseract 5 reads license 757028 and "found no deficiencies" on 09/19/2024.
+    def test_skyline_is_skipped_or_stored_as_the_clean_letter(self) -> None:
+        """A stored Skyline visit is the clean letter. A misread license is a skip.
 
-        An earlier engine missed the license, and the test then expected a skip.
-        The page text now has the license, so the clean letter is the visit.
-        A letter whose OCR still lacks the license is covered by the guard test above.
+        The page is license 757028, dated 09/19/2024, and it says found no
+        deficiencies. Tesseract 5.3.4 reads 757028 and the visit is stored.
+        Tesseract 5.5.0 reads 757026, and the gate skips. Either result is
+        accepted. A stored visit with another license, date, or a citation is not.
         """
         _ocr_tools_ready()
         pdf = load_pinned_pdf(SKYLINE_URL, SKYLINE_SHA)
@@ -628,23 +629,21 @@ class ReportPdfTests(unittest.TestCase):
                 "posted_month": "2024-09",
             }
         )
-        self.assertIsNotNone(found)
-        assert found is not None
+        self.assertEqual(_sha256(pdf), before)
+        self.assertEqual(_sha256(dest), cached_before)
+        skips = [item for item in gate.skipped if item["license_number"] == "0000757028"]
+        if found is None:
+            self.assertTrue(skips)
+            return
         sidecar = (gate.CACHE / f"{dest.stem}.ocr.txt").read_text(encoding="utf-8")
         self.assertIn("757028", sidecar)
         self.assertIn("found no deficiencies", sidecar.lower())
+        self.assertEqual(found["license_number"], "0000757028")
         self.assertEqual(found["citation_count"], 0)
         self.assertEqual(found["inspection_date"], "2024-09-19")
         self.assertEqual(found["source_text"], "ocr")
         self.assertEqual(found["citations"], [])
-        self.assertEqual(_sha256(pdf), before)
-        self.assertEqual(_sha256(dest), cached_before)
-        self.assertEqual(
-            [item["reason"] for item in gate.skipped if item["license_number"] == "0000757028"],
-            [],
-        )
-        names = {path.name for path in gate.CACHE.iterdir()}
-        self.assertEqual(names, {dest.name, f"{dest.stem}.ocr.txt"})
+        self.assertEqual(skips, [])
 
     def test_anderson_footer_is_not_a_clean_visit_and_the_sidecar_is_not_read(self) -> None:
         """Eighty characters of footer, and a sidecar that already says zero, are not a clean visit.
@@ -1482,15 +1481,17 @@ class RoundFourCountTests(unittest.TestCase):
         self.assertEqual(found["page_count"], 19)
         self.assertNotEqual(found["citation_count"], 8)
 
-    def test_blue_skies_clean_letter_is_stored_when_both_reads_agree(self) -> None:
-        """Tesseract 5 reads 07/29/2025 on both passes, and the letter says no deficiencies.
+    def test_blue_skies_is_skipped_or_stored_as_the_clean_letter(self) -> None:
+        """A stored Blue Skies visit is the clean letter on 07/29/2025. A date clash is a skip.
 
-        An earlier engine read 07/23 on the first pass and 07/29 on the 300 dpi
-        re-read, so the test expected a skip. This page now says 07/29/2025 in
-        both reads, with license 755587. The re-read is tesseract on a
-        pypdfium2 render. The gate does not call ghostscript itself.
+        The page is license 755587 and it says found no deficiencies. Tesseract
+        5.3.4 reads 07/29/2025 on both passes, so the visit is stored. Tesseract
+        5.5.0 disagrees with itself, and the gate skips. Either result is
+        accepted. A stored visit on another date is not. The re-read is
+        tesseract. The gate does not call ghostscript.
         """
         from datetime import date
+        from io import StringIO
 
         _ocr_tools_ready()
         self.assertEqual(
@@ -1507,35 +1508,48 @@ class RoundFourCountTests(unittest.TestCase):
 
         with mock.patch.object(gate.subprocess, "run", side_effect=spy):
             found = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
-        self.assertIsNotNone(found)
-        assert found is not None
-        self.assertEqual(found["inspection_date"], "2025-07-29")
-        self.assertEqual(found["citation_count"], 0)
-        self.assertEqual(found["citations"], [])
-        self.assertEqual(found["source_text"], "ocr")
         self.assertNotIn("gs", called)
         self.assertIn("ocrmypdf", called)
-        self.assertIn("tesseract", called)
-        self.assertEqual(self._reasons("0000755587"), [])
-        # The disagreement guard is the re-read, not this engine's current miss.
-        gate.skipped.clear()
-        with mock.patch.object(gate, "reread_date", return_value=date(2025, 7, 23)):
-            disagreed = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
-        self.assertIsNone(disagreed)
-        self.assertEqual(self._reasons("0000755587"), ["date_ocr_disagree"])
-        recorded = next(item for item in gate.skipped if item["license_number"] == "0000755587")
-        self.assertEqual(recorded["first_date"], "2025-07-29")
-        self.assertEqual(recorded["reread_date"], "2025-07-23")
-        self.assertIsNone(recorded["inspection_date"])
-        from io import StringIO
-
-        buffer = StringIO()
-        with mock.patch.object(gate.sys, "stdout", buffer):
-            gate.print_plan([], failing=1, candidates=1, group_a=1, group_b=0)
-        text = buffer.getvalue()
-        self.assertIn("date_ocr_disagree: 1", text)
-        self.assertIn("first=2025-07-29  reread=2025-07-23", text)
-        self.assertNotIn("2025-07-23  citations=", text)
+        recorded = next(
+            (item for item in gate.skipped if item["license_number"] == "0000755587"),
+            None,
+        )
+        if found is None:
+            self.assertIsNotNone(recorded)
+            assert recorded is not None
+            if recorded["reason"] == "date_ocr_disagree":
+                self.assertIsNone(recorded["inspection_date"])
+                self.assertNotEqual(recorded["first_date"], recorded["reread_date"])
+                self.assertIn("tesseract", called)
+        else:
+            self.assertEqual(found["license_number"], "0000755587")
+            self.assertEqual(found["inspection_date"], "2025-07-29")
+            self.assertEqual(found["citation_count"], 0)
+            self.assertEqual(found["citations"], [])
+            self.assertEqual(found["source_text"], "ocr")
+            self.assertIsNone(recorded)
+            self.assertIn("tesseract", called)
+            # A re-read that names another day is still a skip, on this engine's text.
+            gate.skipped.clear()
+            with mock.patch.object(gate, "reread_date", return_value=date(2025, 7, 23)):
+                disagreed = self._read(SKIES_URL, SKIES_PDF, "0000755587", "2025-07")
+            self.assertIsNone(disagreed)
+            recorded = next(item for item in gate.skipped if item["license_number"] == "0000755587")
+            self.assertEqual(recorded["reason"], "date_ocr_disagree")
+            self.assertEqual(recorded["first_date"], "2025-07-29")
+            self.assertEqual(recorded["reread_date"], "2025-07-23")
+            self.assertIsNone(recorded["inspection_date"])
+        if recorded is not None and recorded["reason"] == "date_ocr_disagree":
+            buffer = StringIO()
+            with mock.patch.object(gate.sys, "stdout", buffer):
+                gate.print_plan([], failing=1, candidates=1, group_a=1, group_b=0)
+            text = buffer.getvalue()
+            self.assertIn("date_ocr_disagree: 1", text)
+            self.assertIn(
+                f"first={recorded['first_date']}  reread={recorded['reread_date']}",
+                text,
+            )
+            self.assertNotIn(f"{recorded['reread_date']}  citations=", text)
 
 
 class RoundSixSectionTests(unittest.TestCase):

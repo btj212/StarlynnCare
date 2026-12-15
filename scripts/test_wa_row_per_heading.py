@@ -512,6 +512,30 @@ class Fix3CountTests(unittest.TestCase):
         self.assertIn("WAC 246-215-06505", codes)
         self.assertEqual(sum(code.endswith("2305") for code in codes), 2)
 
+    def test_both_builders_match_the_live_counts(self) -> None:
+        """citation_check stores the same codes as parse_wa_report on these four.
+
+        A scan and a cover-list letter are stored from citation_check. On La
+        Conner that walk used to count "with WAC 388-78A-2600" as a heading
+        and return 7. The live count is 6. The two builders have to agree, or
+        the loader skips and writes neither count.
+        """
+        expected = {
+            "68d6fbb3.txt": 5,
+            "9787b3b6.txt": 11,
+            "b676c5ed.txt": 6,
+            "c4c4d239.txt": 9,
+        }
+        for name, count in expected.items():
+            text = (self.FIXTURES / name).read_text(encoding="utf-8")
+            parsed = [row.code for row in rows_to_store(parse_wa_report(text).rows)]
+            check = gate.citation_check(text, source="text", path=None)
+            checked = [row.code for row in rows_to_store(check.rows)]
+            self.assertIsNone(check.reason, name)
+            self.assertEqual(len(parsed), count, name)
+            self.assertEqual(len(checked), count, name)
+            self.assertEqual(sorted(parsed), sorted(checked), name)
+
     def test_c4c4d239_is_nine(self) -> None:
         codes = self._stored("c4c4d239.txt")
         self.assertEqual(len(codes), 9)

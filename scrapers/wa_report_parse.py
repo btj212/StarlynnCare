@@ -688,6 +688,12 @@ def _heading_from_line(
     match = header.match(line)
     if match is None or not _is_heading(match):
         return None
+    # A wrapped sentence ("with WAC 388-78A-2600") is not a heading. OCR
+    # junk in front of a real heading is symbols and one- or two-letter
+    # scraps ("@ ", "(3)", "aD ", "G)me "), not a word.
+    prefix = match.groupdict().get("prefix") or ""
+    if re.search(r"[A-Za-z]{4,}", prefix):
+        return None
     parent = _parent_of(match.group("code"))
     if parent is None:
         return None
