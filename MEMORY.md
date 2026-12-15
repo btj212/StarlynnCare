@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Oregon's endorsement label follows the state roster every week
+
+**Decided:** `mce_endorsed` for Oregon comes from the state's Memory Care roster (`or_csv_export.py --providers`), refreshed weekly by `scrapers/or_mce_sync.py` before `recompute_publishable.py --state OR`. The sync only adds a label and clears `unendorsed_mc_violation` for a home on the roster. A labeled home missing from the roster is printed for review, not changed. A file that is short (under 150 IDs), not all Memory Care = Yes, or under 90 percent matched writes nothing. On December 15 2026 the 122 stale rows were corrected by hand from that day's roster after a backup to `backup.or_mce_20261215` (columns before the change), and `serves_memory_care` was set for the same 122 with the recompute's own expression. Publishability was not recomputed then; 12 open endorsed homes stay unpublished.
+
+**Rejected:** Taking a label from the home's name. Removing `mce_endorsed` from `PRESERVE_ON_UPDATE` in the providers ingest (that ingest is not in the weekly run). Unlabeling homes that drop off one export.
+
+**Source:** Blake, December 15 2026 ("let's do it" on the Oregon correction).
+
+---
+
 ## 2026-12-15 — Memory care has its own list pages; state hubs say licensed care homes
 
 **Decided:** `/{state}/memory-care` and `/{state}/{place}/memory-care` list only homes in the hub's memory care group whose record has `serves_memory_care` true (`isMemoryCareListHome`). Launch states are CA, MN, MO, CO and UT (`MEMORY_CARE_LIST_STATES`). A page exists only with at least 3 such homes (`MEMORY_CARE_LIST_MIN_HOMES`); below that, or in any other state, the route 404s. A failed read throws; it never renders a short list. The title, H1, lede and list share one count. The state hub title, H1 and `/california` title now say care homes, and keep memory care only when every published home in the state is labeled (`stateHubIsAllMemoryCare`, Illinois and Texas today). The state hub and each qualifying city or county hub link to the list. The hub sitemap adds the list URLs by the same rule. The city hub's card builder moved unchanged to `src/lib/city-hub/hubListFacility.ts`, and the state browse loader to `src/lib/facility/loadStateFacilitiesBrowse.ts`, so both list pages build cards and counts the way their hubs do.

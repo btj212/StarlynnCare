@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — Oregon's memory care label froze at import and 117 endorsed homes were called unendorsed
+
+**What went wrong:** `or_providers_ingest.py` keeps `mce_endorsed` as first inserted (`PRESERVE_ON_UPDATE`), and the weekly scan exported only inspections, never the roster. The label stayed at its May 16 2026 value. By December the state's Memory Care roster listed 253 open homes; 122 endorsed homes had no label (111 published), and `or_flag_unendorsed_mc.py` had flagged 117 of them under ORS 443.886(6), so 110 live profiles showed a red "Unendorsed Memory Care" badge about homes the state lists as endorsed. Every one of the 117 flags was wrong.
+
+**What worked instead:** Compare against the state's own roster by license ID before trusting a stored label. `or_csv_export.py --providers` downloads it (the export is filtered to Memory Care = Yes). The 122 rows were backed up to `backup.or_mce_20261215` and corrected from that roster. The weekly scan now runs `scrapers/or_mce_sync.py` before the recompute; it refuses a short, unfiltered or unmatched file and never removes a label on its own.
+
+**Source:** Positioning audit follow-up, Blake, December 15 2026.
+
+---
+
 ## 2026-12-15 — An unknown citation count became "+0 citations", and a dry run wrote the ledger
 
 **What went wrong:** The stored citation total used `COALESCE(SUM(...), 0)`. An all-null sum became 0, and the note could say "+0 citations". The same-day rule also printed "+0 citations" when the stored count really was 0. A family can read either phrase as "this home has no citations." Oregon notes included rows with no code, which the site hides, and Oregon and Texas notes still carried a citation count. `--dry-run` and the Sunday preview expired an 8-day-old scan before the dry-run check, so they updated `state_scan_runs`. Expiry also applied to non-California hand re-sends. The would-send log and the manifest printed the full subscriber email. The failure line dropped the Loops reason. The deferred facility-watch sender mailed California even when `CA_ALERTS_SEND` was 0.

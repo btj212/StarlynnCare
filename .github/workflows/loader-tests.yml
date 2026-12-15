@@ -26,5 +26,6 @@ jobs:
         run: >
           python3 -m pytest -q
           scripts/test_run_manifest.py
+          scripts/test_or_mce_sync.py
           scripts/test_state_watch_automation.py
           scripts/test_post_ingest_gate.py
