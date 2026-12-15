@@ -19,9 +19,13 @@ import { HOW_TO_CHECK } from "@/lib/content/howToCheckArticles";
 type Props = {
   data: StateHubData;
   config: StateHubConfig;
+  /** "Licensed care homes", or "Memory care" only when every published home is labeled. */
+  headlineTopic?: string;
+  /** The state's memory care list page, when it exists. */
+  memoryCareLink?: { count: number; href: string } | null;
 };
 
-export function MobileStateHubView({ data, config }: Props) {
+export function MobileStateHubView({ data, config, headlineTopic = "Licensed care homes", memoryCareLink = null }: Props) {
   const { season, year } = getSeasonAndYear();
   const { stateName, stateSlug, stateCode, edition, showZipSearch } = config;
   const statItems = buildStateStatItems(data.stats, config);
@@ -49,12 +53,19 @@ export function MobileStateHubView({ data, config }: Props) {
           {stateName} Edition · {edition} · {season} {year}
         </div>
         <h1>
-          Memory care in {stateName},{" "}
+          {headlineTopic} in {stateName},{" "}
           <span className="ul">built from state inspection records.</span>
         </h1>
         <p className="deck">
           No sales calls. Every claim sourced and dated to a public state record.
         </p>
+        {memoryCareLink && (
+          <p className="mt-3">
+            <Link href={memoryCareLink.href} className="text-[15px] font-semibold text-teal underline underline-offset-4">
+              See the {memoryCareLink.count} {stateName} homes with the memory care label
+            </Link>
+          </p>
+        )}
         {showZipSearch && (
           <div className="mt-4">
             <ZipSearch variant="mobileShell" />

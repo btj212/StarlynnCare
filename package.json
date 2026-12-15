@@ -30,6 +30,7 @@
     "test:reports-offer": "tsx scripts/test_reports_page_offer.ts",
     "test:ca-alw": "tsx scripts/test_ca_alw.ts",
     "test:legacy-profile": "tsx scripts/test_legacy_profile_path.ts",
+    "test:memory-care-list": "tsx scripts/test_memory_care_list.ts",
     "test:offer-label": "tsx scripts/test_offer_label_test.ts",
     "test:or-hold": "tsx src/lib/facility/orHold.test.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"

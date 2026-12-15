@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { getSeasonAndYear } from "@/lib/data/stateHub";
 import type { StateHubData } from "@/lib/data/stateHub";
 import type { StateHubConfig } from "@/lib/stateHubConfigs/types";
@@ -15,9 +16,18 @@ import { StateHubRegulatorLookup } from "./StateHubRegulatorLookup";
 type Props = {
   data: StateHubData;
   config: StateHubConfig;
+  /** "Licensed care homes", or "Memory care" only when every published home is labeled. */
+  headlineTopic?: string;
+  /** The state's memory care list page, when it exists. */
+  memoryCareLink?: { count: number; href: string } | null;
 };
 
-export function StateHubSections({ data, config }: Props) {
+export function StateHubSections({
+  data,
+  config,
+  headlineTopic = "Licensed care homes",
+  memoryCareLink = null,
+}: Props) {
   const { year } = getSeasonAndYear();
   const { stateSlug, stateName, stateCode } = config;
   const statItems = buildStateStatItems(data.stats, config);
@@ -32,7 +42,7 @@ export function StateHubSections({ data, config }: Props) {
       <StateHubHero
         title={
           <>
-            Memory care in {stateName},{" "}
+            {headlineTopic} in {stateName},{" "}
             <span
               className="px-1"
               style={{ backgroundImage: "linear-gradient(transparent 70%, var(--color-gold-soft) 70%)" }}
@@ -52,6 +62,17 @@ export function StateHubSections({ data, config }: Props) {
         stateName={stateName}
         facilityCount={stats.facilities}
       />
+
+      {memoryCareLink && (
+        <div className="mx-auto max-w-[1280px] px-4 pt-8 sm:px-6 md:px-[60px]">
+          <Link
+            href={memoryCareLink.href}
+            className="font-[family-name:var(--font-sans)] text-[15px] font-semibold text-teal underline underline-offset-4"
+          >
+            See the {memoryCareLink.count} {stateName} homes with the memory care label
+          </Link>
+        </div>
+      )}
 
       <StateHubStats
         title={<>The {stateName} facility data you need, <em>curated + analyzed for you.</em></>}

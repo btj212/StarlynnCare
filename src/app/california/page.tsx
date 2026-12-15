@@ -15,6 +15,9 @@ import {
   SampleFacilityRotationProvider,
 } from "@/components/home/SampleFacilityRotation";
 import { loadStateHubData } from "@/lib/data/stateHub";
+import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { loadStateMemoryCareCounts } from "@/lib/city-hub/memoryCareCounts";
+import { memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { caStateConfig } from "@/lib/stateHubConfigs/ca";
 import { StateHubSections } from "@/components/state-hub/StateHubSections";
 import { MobileStateHubView } from "@/components/mobile/MobileStateHubView";
@@ -23,9 +26,9 @@ import { MobileStickyCtaBar } from "@/components/mobile/MobileStickyCtaBar";
 export const revalidate = 3600;
 
 const pageCanonical = canonicalFor("/california");
-const PAGE_TITLE = "California Memory Care Inspection Reports | CDSS Lookup";
+const PAGE_TITLE = "California Care Home Inspection Reports | CDSS Lookup";
 const PAGE_DESC =
-  "State inspection records for California memory care facilities — CDSS citations, county figures, and family-ready profiles. Refreshed weekly.";
+  "CDSS inspection records and citations for California's licensed care homes, with memory care labeled where the state file supports it. Refreshed weekly.";
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -49,11 +52,16 @@ export const metadata: Metadata = {
 export default async function CaliforniaHubPage() {
   const data = await loadStateHubData("CA");
   const state = stateFromSlug("california")!;
+  const memoryCareCounts = await loadStateMemoryCareCounts("CA");
+  const memoryCareLink =
+    memoryCareCounts && memoryCareListPageExists("CA", memoryCareCounts.memoryCare)
+      ? { count: memoryCareCounts.memoryCare, href: memoryCareListPath("california") }
+      : null;
 
   const stateJsonLd = [
     buildBreadcrumbList([
       { name: "Home", url: canonicalFor("/") },
-      { name: `${state.name} memory care`, url: pageCanonical },
+      { name: careSettingCopy("CA").collectionName(state.name), url: pageCanonical },
     ]),
     buildWebPageWithReviewer({
       name: PAGE_TITLE,
@@ -63,7 +71,7 @@ export default async function CaliforniaHubPage() {
       dateModified: data.stats.lastRefreshed,
     }),
     buildStateHubCollectionPage({
-      name: `Memory care in ${state.name}`,
+      name: careSettingCopy("CA").collectionName(state.name),
       url: pageCanonical,
       state,
       datePublished: data.stats.firstPublishedAt,
@@ -78,7 +86,7 @@ export default async function CaliforniaHubPage() {
 
       <SampleFacilityRotationProvider facilities={data.gradeCardFacilities}>
         <div className="m-app md:hidden">
-          <MobileStateHubView data={data} config={caStateConfig} />
+          <MobileStateHubView data={data} config={caStateConfig} memoryCareLink={memoryCareLink} />
         </div>
         <MobileStickyCtaBar />
 
@@ -87,7 +95,7 @@ export default async function CaliforniaHubPage() {
           <SiteNav countStateCode="CA" badge="California" ctaHref="/california/facilities" ctaLabel="Browse California facilities" hideStateLink />
 
           <main>
-            <StateHubSections data={data} config={caStateConfig} />
+            <StateHubSections data={data} config={caStateConfig} memoryCareLink={memoryCareLink} />
           </main>
 
           <SiteFooter />

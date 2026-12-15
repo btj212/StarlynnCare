@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { loadStateMemoryCareCounts, stateHubIsAllMemoryCare } from "@/lib/city-hub/memoryCareCounts";
+import { memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -94,7 +96,8 @@ export async function generateMetadata({
       fallbackByCode[state.code] ??
       `Inspection records and citation history for licensed care homes in ${state.name}.`,
   );
-  const title = buildStateHubTitle(state.name, reg, state.code);
+  const memoryCareCounts = await loadStateMemoryCareCounts(state.code);
+  const title = buildStateHubTitle(state.name, reg, state.code, stateHubIsAllMemoryCare(memoryCareCounts));
   return {
     title,
     description: desc,
@@ -109,6 +112,15 @@ export default async function StatePage({ params }: PageProps) {
   const state = stateFromSlug(stateSlug);
   if (!state) notFound();
 
+  const memoryCareCounts = await loadStateMemoryCareCounts(state.code);
+  const allHomesMemoryCare = stateHubIsAllMemoryCare(memoryCareCounts);
+  const headlineTopic = allHomesMemoryCare ? "Memory care" : "Licensed care homes";
+  const memoryCareLink =
+    memoryCareCounts && memoryCareListPageExists(state.code, memoryCareCounts.memoryCare)
+      ? { count: memoryCareCounts.memoryCare, href: memoryCareListPath(state.slug) }
+      : null;
+  const hubTitle = buildStateHubTitle(state.name, REGULATOR_ABBR[state.code] ?? "state", state.code, allHomesMemoryCare);
+
   // Rich hub: if a per-state config exists, render the full state hub UI.
   const richConfig = getStateHubConfig(stateSlug);
   if (richConfig) {
@@ -120,7 +132,7 @@ export default async function StatePage({ params }: PageProps) {
         { name: careSettingCopy(state.code).collectionName(state.name), url: canonicalFor(`/${state.slug}`) },
       ]),
       buildWebPageWithReviewer({
-        name: buildStateHubTitle(state.name, REGULATOR_ABBR[state.code] ?? "state", state.code),
+        name: hubTitle,
         url: canonicalFor(`/${state.slug}`),
         description: `Inspection-backed ${careSettingCopy(state.code).hubNoun} across ${state.name}, built from state inspection records.`,
         datePublished: data.stats.firstPublishedAt,
@@ -141,7 +153,12 @@ export default async function StatePage({ params }: PageProps) {
         <SampleFacilityRotationProvider facilities={data.gradeCardFacilities}>
           <div className="m-app md:hidden">
             <main>
-              <MobileStateHubView data={data} config={richConfig} />
+              <MobileStateHubView
+                data={data}
+                config={richConfig}
+                headlineTopic={headlineTopic}
+                memoryCareLink={memoryCareLink}
+              />
             </main>
           </div>
           <MobileStickyCtaBar />
@@ -152,7 +169,7 @@ export default async function StatePage({ params }: PageProps) {
               badge={state.name}
               ctaHref={`/${state.slug}/facilities`}
               ctaLabel={
-                state.code === "CO" ? `${state.name} licensed homes` : `${state.name} memory care facilities`
+                state.code === "CO" ? `${state.name} licensed homes` : `Browse ${state.name} facilities`
               }
               stateNavHref={`/${state.slug}`}
             />
@@ -160,7 +177,12 @@ export default async function StatePage({ params }: PageProps) {
               <AreaWatchModal areaName={state.name} areaSlug={state.slug} stateCode={state.code} source="state_modal" delayMs={20000} />
             )}
             <main>
-              <StateHubSections data={data} config={richConfig} />
+              <StateHubSections
+                data={data}
+                config={richConfig}
+                headlineTopic={headlineTopic}
+                memoryCareLink={memoryCareLink}
+              />
             </main>
             <SiteFooter />
           </div>
@@ -291,7 +313,7 @@ export default async function StatePage({ params }: PageProps) {
   };
 
   const statePageUrl = canonicalFor(`/${state.slug}`);
-  const statePageTitle = buildStateHubTitle(state.name, REGULATOR_ABBR[state.code] ?? "state", state.code);
+  const statePageTitle = hubTitle;
   const stateSetting = careSettingCopy(state.code);
   const statePageDesc = `${stateSetting.hubNoun.charAt(0).toUpperCase()}${stateSetting.hubNoun.slice(1)} in ${state.name}, built from state and federal primary sources.`;
 

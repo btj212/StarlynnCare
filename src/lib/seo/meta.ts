@@ -364,10 +364,33 @@ export function buildFacilityTitle(input: {
   return clipTitle(candidates.find((candidate) => candidate.length <= MAX_TITLE) ?? name);
 }
 
-/** State hub title that answers regulator-lookup queries. */
-export function buildStateHubTitle(stateName: string, regulatorAbbr: string, stateCode?: string): string {
+/**
+ * Title for /{state}/memory-care. The state hub held this title while it was
+ * the memory care page; the hub now lists every licensed home.
+ */
+export function buildStateMemoryCareTitle(stateName: string, regulatorAbbr: string): string {
+  const candidates = [
+    `${stateName} Memory Care Inspection Reports | ${regulatorAbbr} Lookup`,
+    `Memory Care Inspection Reports in ${stateName}`,
+    `Memory Care in ${stateName} - Inspection Data`,
+  ];
+  return clipTitle(candidates.find((candidate) => candidate.length <= MAX_TITLE) ?? candidates[candidates.length - 1]!);
+}
+
+/**
+ * State hub title that answers regulator-lookup queries. The hub lists every
+ * licensed home, so the default title says care homes. `allHomesMemoryCare`
+ * keeps the memory care title only where every published home is labeled
+ * (Illinois, Texas today).
+ */
+export function buildStateHubTitle(
+  stateName: string,
+  regulatorAbbr: string,
+  stateCode?: string,
+  allHomesMemoryCare = false,
+): string {
   const setting = stateCode ? careSettingCopy(stateCode) : null;
-  const topic = setting?.h1Topic ?? "Memory Care";
+  const topic = setting?.h1Topic ?? "Licensed homes";
   const candidates =
     stateCode === "AZ"
       ? [
@@ -389,11 +412,17 @@ export function buildStateHubTitle(stateName: string, regulatorAbbr: string, sta
               `Personal Care Inspection Reports in ${stateName}`,
               `${topic} in ${stateName} - Inspection Data`,
             ]
-          : [
-              `${stateName} Memory Care Inspection Reports | ${regulatorAbbr} Lookup`,
-              `Memory Care Inspection Reports in ${stateName}`,
-              `Memory Care in ${stateName} - Inspection Data`,
-            ];
+          : allHomesMemoryCare
+            ? [
+                `${stateName} Memory Care Inspection Reports | ${regulatorAbbr} Lookup`,
+                `Memory Care Inspection Reports in ${stateName}`,
+                `Memory Care in ${stateName} - Inspection Data`,
+              ]
+            : [
+                `${stateName} Care Home Inspection Reports | ${regulatorAbbr} Lookup`,
+                `Care Home Inspection Reports in ${stateName}`,
+                `Licensed Care Homes in ${stateName} - Inspection Data`,
+              ];
   return clipTitle(candidates.find((candidate) => candidate.length <= MAX_TITLE) ?? candidates[candidates.length - 1]!);
 }
 

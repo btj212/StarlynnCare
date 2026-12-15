@@ -1,3 +1,4 @@
+import { memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { SITE_ORIGIN } from "@/lib/seo/canonical";
 import { cityHubPageExists } from "@/lib/seo/indexability";
@@ -286,13 +287,14 @@ export async function collectHubEntriesForState(
   type HubFacilityRow = {
     city_slug: string;
     updated_at: string | null;
+    serves_memory_care: boolean | null;
   };
 
   const rows: HubFacilityRow[] = [];
   for (let from = 0; ; from += SITEMAP_QUERY_PAGE_SIZE) {
     const { data, error } = await supabase
       .from("facilities")
-      .select("city_slug, updated_at")
+      .select("city_slug, updated_at, serves_memory_care")
       .eq("state_code", stateCode)
       .eq("publishable", true)
       .order("id")
@@ -308,11 +310,15 @@ export async function collectHubEntriesForState(
   }
 
   const countBySlug = new Map<string, number>();
+  const memoryCareBySlug = new Map<string, number>();
   const lastmodBySlug = new Map<string, string>();
   for (const r of rows) {
     const slug = r.city_slug;
     if (!slug) continue;
     countBySlug.set(slug, (countBySlug.get(slug) ?? 0) + 1);
+    if (r.serves_memory_care === true) {
+      memoryCareBySlug.set(slug, (memoryCareBySlug.get(slug) ?? 0) + 1);
+    }
     const updated = r.updated_at?.split("T")[0];
     if (updated && updated > (lastmodBySlug.get(slug) ?? "")) {
       lastmodBySlug.set(slug, updated);
@@ -320,11 +326,15 @@ export async function collectHubEntriesForState(
   }
 
   const hubLastmod = new Map<string, string>();
+  // Hubs whose /memory-care page passes the same rule as the page itself.
+  const memoryCareHubs = new Set<string>();
 
   for (const region of regionsForState(stateCode)) {
     if (region.kind !== "county") continue;
     const n = region.citySlugs.reduce((acc, s) => acc + (countBySlug.get(s) ?? 0), 0);
     if (!cityHubPageExists(n)) continue;
+    const mc = region.citySlugs.reduce((acc, s) => acc + (memoryCareBySlug.get(s) ?? 0), 0);
+    if (memoryCareListPageExists(stateCode, mc)) memoryCareHubs.add(region.slug);
 
     const latest = region.citySlugs.reduce(
       (max, slug) => {
@@ -339,13 +349,14 @@ export async function collectHubEntriesForState(
   for (const [slug, listed] of countBySlug) {
     // Same bar as the page: no home to list means no hub URL.
     if (!cityHubPageExists(listed)) continue;
+    if (memoryCareListPageExists(stateCode, memoryCareBySlug.get(slug) ?? 0)) memoryCareHubs.add(slug);
     hubLastmod.set(
       slug,
       withTemplateFloor(lastmodBySlug.get(slug), TEMPLATE_CHANGED.hub),
     );
   }
 
-  return [...hubLastmod]
+  const entries: SitemapUrlRow[] = [...hubLastmod]
     .sort()
     .flatMap(([slug, lastmod]) => {
       const dated = lastmod ? { lastmod } : {};
@@ -357,8 +368,27 @@ export async function collectHubEntriesForState(
       };
       // Unfiltered /{city}/facilities 308s to the hub (which lists every home
       // A to Z), so only the hub is listed. Filtered browse URLs stay noindex.
-      return [hub];
+      if (!memoryCareHubs.has(slug)) return [hub];
+      const memoryCare: SitemapUrlRow = {
+        loc: `${SITE_ORIGIN}${memoryCareListPath(stateSlug, slug)}`,
+        priority: "0.8",
+        changefreq: "weekly",
+        ...dated,
+      };
+      return [hub, memoryCare];
     });
+
+  const stateMemoryCare = [...memoryCareBySlug.values()].reduce((a, b) => a + b, 0);
+  if (memoryCareListPageExists(stateCode, stateMemoryCare)) {
+    const latest = [...lastmodBySlug.values()].reduce((max, d) => (d > max ? d : max), "");
+    entries.unshift({
+      loc: `${SITE_ORIGIN}${memoryCareListPath(stateSlug)}`,
+      priority: "0.85",
+      changefreq: "weekly",
+      ...(latest ? { lastmod: withTemplateFloor(latest, TEMPLATE_CHANGED.hub) } : {}),
+    });
+  }
+  return entries;
 }
 
 /**
