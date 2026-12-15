@@ -651,7 +651,7 @@ class CaliforniaIncrementalScanTests(unittest.TestCase):
         )
 
     def test_new_bulk_change_without_a_new_report_stays_unresolved(self) -> None:
-        """A statewide row that changed today still blocks a completed claim."""
+        """A statewide row that changed before the report list stays pending and does not fail the run."""
         page = (
             "/WebReports/ABC.nsf/0/"
             "1FDE0D06FF9530AE88258E79000019DE?OpenDocument"
@@ -685,7 +685,8 @@ class CaliforniaIncrementalScanTests(unittest.TestCase):
             )
 
         fetch_html.assert_not_called()
-        self.assertEqual(result["errors"], 1)
+        self.assertEqual(result["errors"], 0)
+        self.assertEqual(result["warnings"], 1)
         self.assertTrue(result["_snapshot_update"][1].startswith("pending:"))
         self.assertEqual(result["_snapshot_update"][2]["reconciliation"], "pending")
         self.assertTrue(result["_snapshot_update"][2]["unresolved_bulk_visit_dates"])

@@ -6,6 +6,46 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — A citation number is mailed only when the counts confirm it
+
+**Decided:** This narrows the fallback in the entry below. If the saved before count or the saved after count is missing, the whole citation clause is left off, including a saved "+3 citations". The sentence's number is mailed only when those counts confirm a positive change, and the mailed number is the one the counts show. A code that is not a real two-letter US state, such as XX, is unknown and the clause is left off. Oregon and Texas still never include one. The visit email still goes out.
+
+**Rejected:** Keeping a positive citation number from the saved sentence when the counts were not stored. Treating an unrecognized state code as a state that may name a citation count.
+
+**Source:** Re-review of draft pull request 347 at `d6c3370`, December 15 2026.
+
+---
+
+## 2026-12-15 — A positive citation change prints for every state except Oregon and Texas
+
+**Decided:** This corrects the sentence in the entry below that said a positive change prints "+N citations" only for California. A positive change prints "+N citations" for every state except Oregon and Texas. Notes saved at scan time are rewritten when they are mailed. The citation clause is rebuilt from the saved before and after counts, and the state comes from the scan run or the facility. The saved sentence is not the source of the state. If those counts are missing, zero-citation phrases are removed from the saved sentence, and the whole citation clause is removed for Oregon, Texas, and an unknown state. An unknown state is treated like Oregon and Texas. The visit email still goes out.
+
+**Rejected:** Mailing the summary text that was stored when the scan ran. Reading the state out of that sentence. Keeping a positive citation count when the state cannot be determined.
+
+**Source:** Re-review of draft pull request 347 at `c196b91`, December 15 2026.
+
+---
+
+## 2026-12-15 — Family notes never print a zero-citation phrase, and expiry is California-only
+
+**Decided:** This narrows the entry below from the same day. A family note never prints "+0 citations", "0 citations", "no citations", or "no new citations", even when the stored count is truly 0. A count that was not measured stays null. `SUM(total_deficiency_count)` is not wrapped in `COALESCE`, so an all-null sum stays unknown and the citation clause is left off. A positive California change still prints "+N citations". Oregon and Texas notes never include a citation-count clause. Oregon rows with no code are left out of the alert count, the same rows the site hides. The visit email still goes out. That keeps the October 2026 decision that the email itself is not dropped. Expiry of an unsent note older than 7 days runs only for California, and only when that run is actually sending. A dry run and a Sunday preview write nothing. An old Oregon or other non-California scan is not expired. Would-send lines and the manifest redact the subscriber address. The failure line on stderr names the reason, such as "Loops 401 Unauthorized", and does not print a key. The deferred facility-watch path uses the same `CA_ALERTS_SEND` switch, default 0, and leaves the event pending when the switch is off.
+
+**Rejected:** Printing "+0 citations" when the rows were loaded and the stored count was 0. Coercing an unknown sum to 0. Counting Oregon rows that have no code. Expiring a scan during `--dry-run` or a preview, or expiring a non-California scan on a hand re-send. Logging the full subscriber email. Sending the deferred facility-watch note while California mail is paused.
+
+**Source:** Review of draft pull request 347, December 15 2026. The earlier same-day entry allowed "+0 citations" when the stored count was 0. That wording is superseded here. The email still sends.
+
+---
+
+## 2026-12-15 — Family alerts count real record changes, and California mail stays off
+
+**Decided:** An area alert counts only homes with a new inspection or new citation rows. A publish or unpublish flip is not an update, and the number in the note is the number of homes listed. The note prints "+0 citations" only when the citation rows were loaded and the stored cited count is 0. If the rows are missing, or the stored count is above 0 and did not change, the citation clause is left off and the visit note still goes out. This narrows the October 2026 decision that the note should say the citation count stayed put, including the words "+0 citations". That decision still stands on the point that the email itself is not dropped. Alert citation counts follow the site rule: a blank code counts, and C0010, M9999, and a code shaped like C0000 do not. A California bulk-file change with no new report id is a warning. The snapshot stays pending so the next run retries it. Real errors still exit 1. A Loops 401 exits non-zero, writes `alert_send_error` on the scan and a failed manifest, and is not counted as sent. An unsent alert older than 7 days is expired and is not mailed later as a backlog. `CA_ALERTS_SEND` defaults to 0. The Mac job does not pass `--send` unless that value is 1. With 0, the would-send list is printed and written to the manifest.
+
+**Rejected:** Counting every area delta, including publication flips, and then listing only the first 20 lines. Printing "+0 citations" when the stored count is above 0 or the rows were not loaded. Treating the bulk-file gap as a fatal error. Letting the Mac wrapper exit 0 after a Loops 401. Sending every held note once mail is turned back on. Leaving `--send` hardcoded, which a git pull would turn back on.
+
+**Source:** Phase 2 addendum items 6, 7, 7b, and 7c. Branched from `0446a2c`. California family alerts were paused on 2026-12-14.
+
+---
+
 ## 2026-12-15 — Weekly ingest classifies steps and stops recompute when a required loader fails
 
 **Decided:** Each step in `scripts/weekly_inspection_ingest.py` is required, optional, or recompute, in one table. A required failure marks that state failed, skips the rest of that state's steps including `recompute_publishable`, prints `recompute skipped: required step failed`, closes the ledger as failed, and exits non-zero. An optional failure is recorded, later steps including recompute still run, the ledger status is `partial`, and the process exits 1. That exit skips that state's snapshot refresh and the normal success-path alert. Washington SDCP is optional: zero licenses exits 1, later Washington steps still run, and the state exits 1 with a partial ledger. Missouri's directory ingest is required, so a failure skips Missouri's recompute. California's county roster stays optional. Illinois and Texas have no loader that can sensibly be required. The row-drop guard fails the state when inspections or deficiencies fall by more than the smaller of 0.5% and 50 rows. The fingerprint is read-only SQL with a bound state code. Its hash is id, inspection date, and total deficiency count, so `narrative_summary_version` is not in it. California county recompute stays before citations, so a later citation failure cannot un-run it. Washington's AFH flag update skips rows already set and does not alter the table at runtime. The smoke step fails if any check fails. HTTP 429 is retried once, and a second 429 is a failed check. Per-step row counters (read, inserted, updated, skipped) are null on real runs because only `STEP_REPORTS` fills them; they are planned as a follow-up, and the manifest currently records exit codes, failed-step counts, and input file hashes.
