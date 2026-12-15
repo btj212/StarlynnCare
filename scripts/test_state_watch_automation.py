@@ -54,9 +54,10 @@ from _alert_rules import (  # noqa: E402
     deliver_alert,
     flush_alert_ledger,
     partition_by_age,
+    prepare_family_summary,
     redact_email,
 )
-from ca_sunday_alerts import apply_expiry  # noqa: E402
+from ca_sunday_alerts import apply_expiry, summary_for_send  # noqa: E402
 import dispatch_watch_alerts  # noqa: E402
 import facility_watch_scan  # noqa: E402
 from _watch_alert import build_area_payload  # noqa: E402
@@ -568,6 +569,52 @@ class AlertContentTests(unittest.TestCase):
             )
         )
 
+    def test_a_saved_summary_is_rewritten_before_it_is_mailed(self) -> None:
+        """Notes saved before this change still go out, without a zero or an Oregon or Texas count."""
+        def old(clause: str) -> str:
+            return f"Rose Home: inspection record changed (+1 inspections, {clause})"
+
+        ca_zero = prepare_family_summary(old("+0 citations"), state_code="CA")
+        self.assertIn("+1 inspections", ca_zero)
+        self.assertNotIn("citation", ca_zero.lower())
+        ca_three = prepare_family_summary(old("+3 citations"), state_code="CA")
+        self.assertIn("+3 citations", ca_three)
+        self.assertIn("+3 citations", summary_for_send(old("+3 citations")))
+        self.assertNotIn("citation", summary_for_send(old("+0 citations")).lower())
+
+        for state in ("OR", "TX", None, ""):
+            for clause in ("+0 citations", "+2 citations"):
+                text = prepare_family_summary(old(clause), state_code=state)
+                self.assertIn("+1 inspections", text)
+                self.assertNotIn("citation", text.lower())
+
+        rebuilt = prepare_family_summary(
+            old("+0 citations"),
+            state_code="CA",
+            before={"deficiency_count": 1},
+            after={"deficiency_count": 4},
+        )
+        self.assertIn("+3 citations", rebuilt)
+        self.assertNotIn("+0", rebuilt)
+        unknown_counts = prepare_family_summary(
+            old("+2 citations"),
+            state_code=None,
+            before={"deficiency_count": 1},
+            after={"deficiency_count": 3},
+        )
+        self.assertNotIn("citation", unknown_counts.lower())
+        self.assertIn(
+            "+2 citations",
+            prepare_family_summary(old("+2 citations"), state_code="WA"),
+        )
+        self.assertIn(
+            "+10 citations",
+            prepare_family_summary(
+                "Rose Home: inspection record changed (+10 citations)",
+                state_code="CA",
+            ),
+        )
+
     def test_expiry_is_california_only_and_a_dry_run_does_not_qualify(self) -> None:
         """A hand re-send of an old Oregon scan is not expired. A dry run writes nothing."""
         now = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
@@ -820,6 +867,56 @@ class DispatchSendTests(unittest.TestCase):
         self.assertEqual(code, 0)
         self.assertEqual(self.client.payloads, [self._expected_area_payload("CA")])
 
+    def test_an_old_saved_summary_is_scrubbed_in_the_payload(self) -> None:
+        """Dispatch mails the counts and the scan's state, not the sentence saved at crawl time."""
+        os.environ["CA_ALERTS_SEND"] = "1"
+
+        def old_delta(summary: str, before_count: int, after_count: int) -> dict:
+            delta = _rose_delta()
+            delta["summary"] = summary
+            delta["before_payload"] = {
+                "inspection_count": 1,
+                "deficiency_count": before_count,
+                "name": "Rose Home",
+            }
+            delta["after_payload"] = {
+                "inspection_count": 2,
+                "deficiency_count": after_count,
+                "name": "Rose Home",
+            }
+            return delta
+
+        california = self._conn("CA", age_days=1)
+        california.deltas = [
+            old_delta(
+                "Rose Home: inspection record changed (+1 inspections, +0 citations)",
+                1,
+                4,
+            )
+        ]
+        code, _out, _err = self._main(california, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 0)
+        self.assertEqual(len(self.client.payloads), 1)
+        mailed = json.dumps(self.client.payloads[0])
+        self.assertIn("+3 citations", mailed)
+        self.assertNotIn("+0 citations", mailed)
+        self.assertNotIn("0 citations", mailed)
+
+        self.client.payloads.clear()
+        oregon = self._conn("OR", age_days=1)
+        oregon.deltas = [
+            old_delta(
+                "Rose Home: inspection record changed (+1 inspections, +2 citations)",
+                1,
+                3,
+            )
+        ]
+        code, _out, _err = self._main(oregon, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 0)
+        mailed = json.dumps(self.client.payloads[0])
+        self.assertNotIn("citation", mailed.lower())
+        self.assertIn("+1 inspections", mailed)
+
     def test_loops_401_from_main_exits_nonzero_with_a_failed_manifest(self) -> None:
         """A rejected post fails the process, names the 401, and does not count as sent."""
         os.environ["CA_ALERTS_SEND"] = "1"
@@ -910,6 +1007,84 @@ class FacilityWatchGateTests(unittest.TestCase):
                 oregon = Conn("OR")
                 facility_watch_scan.send_pending_alerts(oregon, dry_run=False)
                 self.assertEqual(sent, ["family@example.com"])
+        finally:
+            if prior_send is None:
+                os.environ.pop("CA_ALERTS_SEND", None)
+            else:
+                os.environ["CA_ALERTS_SEND"] = prior_send
+            if prior_admin is None:
+                os.environ.pop("ADMIN_ALERT_EMAIL", None)
+            else:
+                os.environ["ADMIN_ALERT_EMAIL"] = prior_admin
+
+    def test_facility_watch_scrubs_a_saved_citation_clause(self) -> None:
+        """The deferred path uses the facility's state, not the sentence stored on the event."""
+        prior_send = os.environ.get("CA_ALERTS_SEND")
+        os.environ["CA_ALERTS_SEND"] = "1"
+        prior_admin = os.environ.pop("ADMIN_ALERT_EMAIL", None)
+        notes: list[str] = []
+
+        def fake_send(**kwargs: object) -> None:
+            notes.append(str(kwargs.get("summary")))
+
+        event = (
+            "evt-1",
+            "Rose Home: inspection record changed (+1 inspections, +0 citations)",
+            {"kind": "visit"},
+            datetime.now(timezone.utc),
+            "Rose Home",
+            "rose-home",
+            "Oakland",
+            "CA",
+            "fac-1",
+            "oakland",
+        )
+
+        class Conn:
+            def __init__(self, state: str, summary: str) -> None:
+                self.state = state
+                self.summary = summary
+
+            def cursor(self) -> "Conn":
+                return self
+
+            def __enter__(self) -> "Conn":
+                return self
+
+            def __exit__(self, *args: object) -> bool:
+                return False
+
+            def execute(self, sql: str, params: object = None) -> None:
+                self._sql = " ".join(sql.split()).lower()
+
+            def fetchall(self) -> list[object]:
+                if "from facility_watch_events" in self._sql:
+                    row = list(event)
+                    row[1] = self.summary
+                    row[7] = self.state
+                    return [tuple(row)]
+                if "from facility_watchers" in self._sql:
+                    return [("family@example.com",)]
+                return []
+
+            def commit(self) -> None:
+                return None
+
+        try:
+            with patch.object(facility_watch_scan, "send_watch_change_alert", fake_send):
+                facility_watch_scan.send_pending_alerts(Conn("CA", event[1]), dry_run=False)
+                self.assertEqual(len(notes), 1)
+                self.assertNotIn("citation", notes[0].lower())
+                notes.clear()
+                facility_watch_scan.send_pending_alerts(
+                    Conn(
+                        "OR",
+                        "Rose Home: inspection record changed (+1 inspections, +2 citations)",
+                    ),
+                    dry_run=False,
+                )
+                self.assertNotIn("citation", notes[0].lower())
+                self.assertIn("+1 inspections", notes[0])
         finally:
             if prior_send is None:
                 os.environ.pop("CA_ALERTS_SEND", None)

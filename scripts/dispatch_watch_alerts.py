@@ -27,6 +27,7 @@ from _alert_rules import (  # noqa: E402
     ca_alerts_send_enabled,
     deliver_alert,
     flush_alert_ledger,
+    prepare_family_summary,
     redact_email,
 )
 from _watch_alert import (  # noqa: E402
@@ -155,13 +156,27 @@ def counts_as_area_update(delta: dict[str, Any]) -> bool:
     return facility_delta_has_new_record(delta)
 
 
+def family_summary_for_delta(delta: dict[str, Any], state_code: str | None) -> str:
+    """The note mailed for one home. The state is the scan's, not the saved sentence."""
+    before = delta.get("before_payload")
+    after = delta.get("after_payload")
+    return prepare_family_summary(
+        str(delta.get("summary") or ""),
+        state_code=state_code,
+        before=before if isinstance(before, dict) else None,
+        after=after if isinstance(after, dict) else None,
+    )
+
+
 def render_area_alert(
     area_name: str,
     deltas: list[dict[str, Any]],
+    *,
+    state_code: str | None = None,
 ) -> tuple[str, str, int]:
     """Summary count equals the homes whose lines fit in the alert body."""
     homes = [delta for delta in deltas if counts_as_area_update(delta)]
-    lines = [f"• {delta['summary']}" for delta in homes]
+    lines = [f"• {family_summary_for_delta(delta, state_code)}" for delta in homes]
     kept: list[str] = []
     for line in lines:
         candidate = "\n".join([*kept, line])
@@ -465,7 +480,11 @@ def _send_area_alerts(
         if recipient_only and watcher["email"].lower() != recipient_only.lower():
             continue
         in_area = [delta for delta in deltas if _delta_in_area(watcher, delta)]
-        summary, details, counted = render_area_alert(watcher["area_name"], in_area)
+        summary, details, counted = render_area_alert(
+            watcher["area_name"],
+            in_area,
+            state_code=str(run.get("state_code") or ""),
+        )
         is_requested_no_change = (
             counted == 0
             and no_change_email is not None
@@ -578,18 +597,19 @@ def _send_facility_alerts(
                 delta["city_slug"],
                 delta["slug"],
             )
+            note = family_summary_for_delta(delta, str(run.get("state_code") or ""))
             payload = build_facility_payload(
                 to=watcher["email"],
                 facility_name=str(after.get("name") or "Watched facility"),
                 facility_url=facility_url,
-                summary=str(delta["summary"]),
-                details=str(delta["summary"]),
+                summary=note,
+                details=note,
                 detected_at=str(run["completed_at"]),
                 unsubscribe_url=f"{SITE_URL}/watch/unsubscribe/{watcher['unsubscribe_token']}",
             )
             if dry_run and not paused:
                 print(
-                    f"[dry-run] facility alert → {redact_email(watcher['email'])}: {delta['summary']}"
+                    f"[dry-run] facility alert → {redact_email(watcher['email'])}: {note}"
                 )
                 continue
             delivery_id = None

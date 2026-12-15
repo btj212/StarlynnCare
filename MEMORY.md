@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — A positive citation change prints for every state except Oregon and Texas
+
+**Decided:** This corrects the sentence in the entry below that said a positive change prints "+N citations" only for California. A positive change prints "+N citations" for every state except Oregon and Texas. Notes saved at scan time are rewritten when they are mailed. The citation clause is rebuilt from the saved before and after counts, and the state comes from the scan run or the facility. The saved sentence is not the source of the state. If those counts are missing, zero-citation phrases are removed from the saved sentence, and the whole citation clause is removed for Oregon, Texas, and an unknown state. An unknown state is treated like Oregon and Texas. The visit email still goes out.
+
+**Rejected:** Mailing the summary text that was stored when the scan ran. Reading the state out of that sentence. Keeping a positive citation count when the state cannot be determined.
+
+**Source:** Re-review of draft pull request 347 at `c196b91`, December 15 2026.
+
+---
+
 ## 2026-12-15 — Family notes never print a zero-citation phrase, and expiry is California-only
 
 **Decided:** This narrows the entry below from the same day. A family note never prints "+0 citations", "0 citations", "no citations", or "no new citations", even when the stored count is truly 0. A count that was not measured stays null. `SUM(total_deficiency_count)` is not wrapped in `COALESCE`, so an all-null sum stays unknown and the citation clause is left off. A positive California change still prints "+N citations". Oregon and Texas notes never include a citation-count clause. Oregon rows with no code are left out of the alert count, the same rows the site hides. The visit email still goes out. That keeps the October 2026 decision that the email itself is not dropped. Expiry of an unsent note older than 7 days runs only for California, and only when that run is actually sending. A dry run and a Sunday preview write nothing. An old Oregon or other non-California scan is not expired. Would-send lines and the manifest redact the subscriber address. The failure line on stderr names the reason, such as "Loops 401 Unauthorized", and does not print a key. The deferred facility-watch path uses the same `CA_ALERTS_SEND` switch, default 0, and leaves the event pending when the switch is off.

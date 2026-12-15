@@ -7,6 +7,7 @@ failed ledger entry, never a sent one. Unsent notes older than seven days expire
 from __future__ import annotations
 
 import os
+import re
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
@@ -14,6 +15,16 @@ from typing import Any
 from _run_manifest import RunManifest
 
 ALERT_MAX_AGE = timedelta(days=7)
+_STATES_WITHOUT_CITATION_CLAUSE = frozenset({"OR", "OREGON", "TX", "TEXAS"})
+_CITATION_TOKEN = (
+    r"\+\d+\s+citations|-\d+\s+citations|(?<!\d)0\s+citations|no new citations|no citations"
+)
+_CITATION_IN_TEXT = re.compile(
+    rf",\s*(?:{_CITATION_TOKEN})|(?:{_CITATION_TOKEN})\s*,\s*|(?:{_CITATION_TOKEN})",
+    re.IGNORECASE,
+)
+_CITATION_PHRASE = re.compile(_CITATION_TOKEN, re.IGNORECASE)
+_POSITIVE_CITATION = re.compile(r"\+(\d+)\s+citations\Z", re.IGNORECASE)
 
 
 def redact_email(email: str) -> str:
@@ -41,6 +52,131 @@ class LoopsHTTPError(RuntimeError):
         self.status_code = status_code
         self.body = (body or "")[:300]
         super().__init__(public_loops_failure(status_code, self.body))
+
+
+def _known_count(payload: dict[str, Any] | None, key: str) -> int | None:
+    if not isinstance(payload, dict) or key not in payload:
+        return None
+    value = payload[key]
+    if isinstance(value, bool) or value is None:
+        return None
+    if isinstance(value, int):
+        return value
+    if isinstance(value, str) and value.strip().lstrip("-").isdigit():
+        return int(value.strip())
+    return None
+
+
+def citation_clause_omitted(state_code: str | None) -> bool:
+    """Oregon, Texas, and an unknown state never carry a citation count.
+
+    A blank state is unknown. Doubt leaves the clause off.
+    """
+    state = str(state_code or "").strip().upper()
+    if not state:
+        return True
+    return state in _STATES_WITHOUT_CITATION_CLAUSE
+
+
+def _positive_citation(phrase: str) -> bool:
+    match = _POSITIVE_CITATION.fullmatch(phrase.strip())
+    return match is not None and int(match.group(1)) > 0
+
+
+def _tidy_summary(text: str) -> str:
+    cleaned = re.sub(r"\(\s*,\s*", "(", text)
+    cleaned = re.sub(r",\s*\)", ")", cleaned)
+    cleaned = re.sub(r"\(\s*\)", "", cleaned)
+    cleaned = re.sub(r"[ \t]{2,}", " ", cleaned)
+    cleaned = re.sub(r"\s+\)", ")", cleaned)
+    cleaned = re.sub(r"\(\s+", "(", cleaned)
+    return cleaned.strip()
+
+
+def _strip_citation_clauses(text: str, *, omit_all: bool) -> str:
+    def replace(match: re.Match[str]) -> str:
+        token = _CITATION_PHRASE.search(match.group(0))
+        phrase = token.group(0) if token else match.group(0)
+        if not omit_all and _positive_citation(phrase):
+            return match.group(0)
+        return ""
+
+    return _tidy_summary(_CITATION_IN_TEXT.sub(replace, text))
+
+
+def _as_payload(value: object) -> dict[str, Any] | None:
+    if isinstance(value, dict):
+        return value
+    return None
+
+
+def _citation_from_counts(
+    before: object,
+    after: object,
+    state_code: str | None,
+) -> str | None:
+    """A positive citation change, or nothing. The state is the caller's, not the text."""
+    before_payload = _as_payload(before)
+    after_payload = _as_payload(after)
+    if citation_clause_omitted(state_code):
+        return None
+    if after_payload is None:
+        return None
+    if after_payload.get("citations_loaded") is False:
+        return None
+    for side in (before_payload, after_payload):
+        if side is not None and "stored_cited_count" in side and side.get("stored_cited_count") is None:
+            return None
+    before_count = _known_count(before_payload, "deficiency_count")
+    after_count = _known_count(after_payload, "deficiency_count")
+    if before_count is None or after_count is None:
+        return None
+    delta = after_count - before_count
+    if delta <= 0:
+        return None
+    return f"+{delta} citations"
+
+
+def _insert_citation(text: str, clause: str) -> str:
+    if "(" in text and ")" in text:
+        close = text.rfind(")")
+        open_at = text.rfind("(", 0, close)
+        inner = text[open_at + 1:close].strip()
+        if inner:
+            return _tidy_summary(f"{text[:close].rstrip()}, {clause}{text[close:]}")
+        return _tidy_summary(f"{text[:open_at]}({clause}){text[close + 1:]}")
+    return _tidy_summary(f"{text} ({clause})")
+
+
+def prepare_family_summary(
+    saved: str,
+    *,
+    state_code: str | None,
+    before: object = None,
+    after: object = None,
+) -> str:
+    """Wording that is safe to mail.
+
+    When the saved before and after counts are present, the citation clause is
+    rebuilt from those counts and from the scan or facility state. The saved
+    sentence is not trusted for the count or the state. Without counts, zero
+    citation phrases are removed, and the whole citation clause is removed for
+    Oregon, Texas, and an unknown state.
+    """
+    text = str(saved or "")
+    before_payload = _as_payload(before)
+    after_payload = _as_payload(after)
+    have_counts = (
+        _known_count(before_payload, "deficiency_count") is not None
+        and _known_count(after_payload, "deficiency_count") is not None
+    )
+    if have_counts:
+        clause = _citation_from_counts(before_payload, after_payload, state_code)
+        scrubbed = _strip_citation_clauses(text, omit_all=True)
+        if clause:
+            return _insert_citation(scrubbed, clause)
+        return scrubbed
+    return _strip_citation_clauses(text, omit_all=citation_clause_omitted(state_code))
 
 
 def ca_alerts_send_enabled() -> bool:

@@ -52,7 +52,7 @@ SCRAPERS_DIR = Path(__file__).resolve().parent
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
-from _alert_rules import ca_alerts_send_enabled, redact_email  # noqa: E402
+from _alert_rules import ca_alerts_send_enabled, prepare_family_summary, redact_email  # noqa: E402
 from _watch_alert import send_watch_change_alert  # noqa: E402
 
 SITE_URL = os.environ.get("NEXT_PUBLIC_SITE_URL", "https://www.starlynncare.com").rstrip("/")
@@ -578,6 +578,20 @@ def send_pending_alerts(conn: psycopg.Connection, dry_run: bool) -> int:
             )
             continue
 
+        before = payload.get("before_payload") if isinstance(payload, dict) else None
+        after = payload.get("after_payload") if isinstance(payload, dict) else None
+        note = prepare_family_summary(
+            str(summary),
+            state_code=str(state_code or ""),
+            before=before,
+            after=after,
+        )
+        details = prepare_family_summary(
+            details,
+            state_code=str(state_code or ""),
+            before=before,
+            after=after,
+        )
         err: str | None = None
         for email in unique_recipients:
             try:
@@ -585,7 +599,7 @@ def send_pending_alerts(conn: psycopg.Connection, dry_run: bool) -> int:
                     to=email,
                     facility_name=name,
                     facility_url=url,
-                    summary=summary,
+                    summary=note,
                     details=details,
                     detected_at=ts,
                 )

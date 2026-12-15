@@ -28,7 +28,7 @@ SCRAPERS_DIR = REPO_ROOT / "scrapers"
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
-from _alert_rules import partition_by_age  # noqa: E402
+from _alert_rules import partition_by_age, prepare_family_summary  # noqa: E402
 
 PACIFIC = ZoneInfo("America/Los_Angeles")
 HOLD_DAYS = 7
@@ -84,6 +84,16 @@ def layer5_passes() -> bool:
         check=False,
     )
     return result.returncode == 0
+
+
+def summary_for_send(
+    summary: str,
+    *,
+    before: dict[str, object] | None = None,
+    after: dict[str, object] | None = None,
+) -> str:
+    """Sunday mail is California. The wording is the same function every send uses."""
+    return prepare_family_summary(summary, state_code="CA", before=before, after=after)
 
 
 def dispatch_scan(scan_id: str, *, dry_run: bool, recipient_only: str | None) -> tuple[int, str]:
