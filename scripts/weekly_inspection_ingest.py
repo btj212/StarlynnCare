@@ -371,20 +371,29 @@ def ingest_wa(conn) -> bool:
                 label="WA PDF backfill",
                 allow_fail=True,
             ),
+        ]
+    )
+    # Disabled by default per Blake's decision 2026-12-14: WA summaries must go through the QA checking step first.
+    if os.environ.get("WA_RUN_SUMMARIES") == "1":
+        steps.append(
             _python(
                 str(SCRAPERS / "summarize_inspections.py"),
                 "--state", "WA",
                 "--limit", os.environ.get("WA_SUMMARY_LIMIT", "80"),
                 label="WA new inspection summaries",
                 allow_fail=True,
-            ),
-            _python(
-                str(SCRAPERS / "recompute_publishable.py"),
-                "--state", "WA",
-                label="WA recompute publishable",
-                allow_fail=True,
-            ),
-        ]
+            )
+        )
+    else:
+        print("  [WA] inspection summaries skipped (set WA_RUN_SUMMARIES=1 to run)")
+        _SOURCE_RESULTS.append(("WA new inspection summaries skipped", 0))
+    steps.append(
+        _python(
+            str(SCRAPERS / "recompute_publishable.py"),
+            "--state", "WA",
+            label="WA recompute publishable",
+            allow_fail=True,
+        )
     )
     return all(rc == 0 for rc in steps)
 
