@@ -27,6 +27,7 @@ import {
   buildWebPageWithReviewer,
 } from "@/lib/seo/schema";
 import { finalizeJsonLd } from "@/lib/quality/gate";
+import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { MemoryCareListView, type MemoryCareCrumb } from "@/components/city-hub/MemoryCareListView";
 import type { ListFacility } from "@/components/facility/FacilityListClient";
@@ -102,9 +103,12 @@ async function loadMemoryCareList(stateSlug: string, regionSlug: string): Promis
     const card = toHubListFacility(row, stateCode, counts);
     return { ...card, city: card.city ?? displayCityName(card.city, card.city_slug) };
   });
-  const withCitation = citationReadsFailed
-    ? null
-    : facilities.filter((f) => f.total_citations > 0).length;
+  // Oregon citation claims are withheld site-wide (orHold); the lede then has
+  // no citation sentence, the same as a failed read.
+  const withCitation =
+    citationReadsFailed || orHomeWithholdsCitationClaims({ state: stateCode })
+      ? null
+      : facilities.filter((f) => f.total_citations > 0).length;
 
   return {
     source,

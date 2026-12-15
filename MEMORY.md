@@ -6,6 +6,14 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Oregon joins the memory care list pages
+
+**Decided:** OR is added to `MEMORY_CARE_LIST_STATES` after its endorsement label was corrected and put on the weekly sync. Oregon list pages print no citation sentence while `orHomeWithholdsCitationClaims` holds, the same as a failed citation read; the cards already withhold Oregon citations.
+
+**Source:** Blake, December 15 2026.
+
+---
+
 ## 2026-12-15 — Oregon's endorsement label follows the state roster every week
 
 **Decided:** `mce_endorsed` for Oregon comes from the state's Memory Care roster (`or_csv_export.py --providers`), refreshed weekly by `scrapers/or_mce_sync.py` before `recompute_publishable.py --state OR`. The sync only adds a label and clears `unendorsed_mc_violation` for a home on the roster. A labeled home missing from the roster is printed for review, not changed. A file that is short (under 150 IDs), not all Memory Care = Yes, or under 90 percent matched writes nothing. On December 15 2026 the 122 stale rows were corrected by hand from that day's roster after a backup to `backup.or_mce_20261215` (columns before the change), and `serves_memory_care` was set for the same 122 with the recompute's own expression. Publishability was not recomputed then; 12 open endorsed homes stay unpublished.

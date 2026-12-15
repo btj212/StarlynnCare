@@ -20,6 +20,7 @@ import {
   buildWebPageWithReviewer,
 } from "@/lib/seo/schema";
 import { stateFacilitiesRobots } from "@/lib/facility/recordAvailability";
+import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 import { MemoryCareListView, type MemoryCareCrumb } from "@/components/city-hub/MemoryCareListView";
 
 // Same caching as /{state}/facilities, which loads the same list.
@@ -46,9 +47,11 @@ async function loadStateMemoryCareList(stateSlug: string) {
   if (browse.skipStore) await connection();
   const facilities = browse.facilities.filter((f) => isMemoryCareListHome(state.slug, f));
   if (!memoryCareListPageExists(state.code, facilities.length)) notFound();
-  const withCitation = browse.citationCountsUnavailable
-    ? null
-    : facilities.filter((f) => f.total_citations > 0).length;
+  // Oregon citation claims are withheld site-wide (orHold); no citation sentence.
+  const withCitation =
+    browse.citationCountsUnavailable || orHomeWithholdsCitationClaims({ state: state.code })
+      ? null
+      : facilities.filter((f) => f.total_citations > 0).length;
   return { state, browse, facilities, withCitation };
 }
 
