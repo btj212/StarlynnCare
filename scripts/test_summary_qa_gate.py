@@ -21,6 +21,8 @@ import sys
 import types
 from pathlib import Path
 
+import pytest
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scrapers"))
 
@@ -92,20 +94,35 @@ class FakeClient:
 # --- fake database ------------------------------------------------------------
 
 
-class FakeDB:
-    """Answers the summarizer's SELECTs from fixture records and logs every write."""
+class _UndefinedTable(Exception):
+    sqlstate = "42P01"
 
-    def __init__(self, records: list[dict], *, drafts: list[tuple] | None = None, versioned: bool = False):
+
+class FakeDB:
+    """Answers the summarizer's SELECTs from fixture records and logs every write.
+
+    table="missing" raises like Postgres on a missing inspection_summary_drafts;
+    table="down" lets the first connection (the read) succeed and refuses the rest.
+    """
+
+    def __init__(self, records: list[dict], *, drafts: list[tuple] | None = None, table: str = "ok"):
         self.records = {r["id"]: r for r in records}
         self.drafts = drafts or []
-        self.versioned = versioned
+        self.table = table
+        self.connections = 0
         self.statements: list[tuple[str, object]] = []
         self.commits = 0
 
     def writes(self, prefix: str) -> list[tuple[str, object]]:
         return [(sql, p) for sql, p in self.statements if sql.lstrip().upper().startswith(prefix)]
 
+    def live_writes(self) -> list[tuple[str, object]]:
+        return [(sql, p) for sql, p in self.statements if re.match(r"\s*UPDATE\s+inspections\s", sql, re.I)]
+
     def connect(self, _url):
+        self.connections += 1
+        if self.table == "down" and self.connections > 1:
+            raise ConnectionError("database unreachable")
         return _Conn(self)
 
 
@@ -143,11 +160,11 @@ class _Cursor:
                 self.rowcount = 1
             return
         if flat.startswith(("UPDATE inspection_summary_drafts", "INSERT INTO inspection_summary_drafts")):
+            if self.db.table == "missing":
+                raise _UndefinedTable('relation "inspection_summary_drafts" does not exist')
             self.rowcount = 1
             return
-        if "information_schema.columns" in flat:
-            self.result = [(1,)] if self.db.versioned else []
-        elif "FROM inspection_summary_drafts" in flat:
+        if "FROM inspection_summary_drafts" in flat:
             self.result = [d for d in self.db.drafts if d[3] == params[0]]
         elif flat.startswith("SELECT inspection_id, COALESCE(code, ftag)"):
             wanted = {str(i) for i in params[0]}
@@ -613,16 +630,46 @@ def test_observation_row_with_rule_heading_still_goes_to_the_model() -> None:
 # --- drafts, apply, promote, undo -----------------------------------------------------
 
 
-def test_draft_mode_writes_jsonl_and_no_update(tmp_path) -> None:
+def test_default_run_writes_the_holding_table_and_no_live_row(tmp_path, monkeypatch) -> None:
+    """Blake 2026-12-14: drafts go to inspection_summary_drafts by default, never to the live column."""
+    monkeypatch.chdir(tmp_path)
+    db = FakeDB(_wa_records())
+    si.main(["--state", "WA"], connect=db.connect, client=FakeClient())
+    inserts = db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")
+    assert len(inserts) == len(WA_ROWS) and db.commits == 1
+    assert {p[0] for _, p in inserts} == {r["record"]["id"] for r in WA_ROWS}
+    assert all(re.fullmatch(r"obs-1\.tmpl-2@[^/]+/\d{8}T\d{6}Z", p[2]) for _, p in inserts)
+    assert db.live_writes() == []
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_out_also_writes_a_drafts_file(tmp_path) -> None:
     db = FakeDB(_wa_records())
     out = tmp_path / "wa.jsonl"
     si.main(["--state", "WA", "--out", str(out)], connect=db.connect, client=FakeClient())
-    assert db.writes("UPDATE") == [] and db.writes("INSERT") == []
+    assert len(db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")) == len(WA_ROWS)
+    assert db.live_writes() == []
     lines = [json.loads(line) for line in out.read_text().splitlines()]
     assert len(lines) == len(WA_ROWS)
     for d in lines:
         assert set(d) >= {"inspection_id", "summary", "gate", "model", "cost", "generator_version", "input_sha256"}
-        assert re.fullmatch(r"obs-1\.tmpl-2@[^/]+/\d{8}T\d{6}Z", d["generator_version"])
+
+
+def test_unwritable_table_falls_back_to_a_file_and_exits_non_zero(tmp_path, monkeypatch, capsys) -> None:
+    """Fail closed: a run that cannot reach the holding table keeps its drafts and says so."""
+    monkeypatch.chdir(tmp_path)
+    for table, said in (("missing", "migration 0097"), ("down", "unreachable")):
+        db = FakeDB(_wa_records(), table=table)
+        with pytest.raises(SystemExit) as stop:
+            si.main(["--state", "WA"], connect=db.connect, client=FakeClient())
+        assert stop.value.code == 1
+        printed = capsys.readouterr().out
+        assert said in printed and "Nothing was written to inspections.narrative_summary" in printed
+        assert db.live_writes() == []
+        files = list((tmp_path / "summary_drafts").glob("WA_*.jsonl"))
+        assert len(files) == 1
+        assert len(files[0].read_text().splitlines()) == len(WA_ROWS)
+        files[0].unlink()
 
 
 def test_dry_run_selects_and_writes_nothing(tmp_path, monkeypatch, capsys) -> None:
@@ -637,13 +684,6 @@ def test_dry_run_selects_and_writes_nothing(tmp_path, monkeypatch, capsys) -> No
     assert "would ask the model" in printed and "code-written" in printed
 
 
-def test_to_table_inserts_drafts_and_no_live_update(tmp_path) -> None:
-    db = FakeDB(_wa_records())
-    si.main(["--state", "WA", "--out", str(tmp_path / "d.jsonl"), "--to-table"], connect=db.connect, client=FakeClient())
-    assert len(db.writes("INSERT")) == len(WA_ROWS)
-    assert db.writes("UPDATE") == []
-
-
 def _drafts_file(tmp_path, records: list[dict]) -> Path:
     db = FakeDB(copy.deepcopy(records))
     out = tmp_path / "drafts.jsonl"
@@ -651,38 +691,80 @@ def _drafts_file(tmp_path, records: list[dict]) -> Path:
     return out
 
 
-def test_apply_from_writes_only_passing_unchanged_rows(tmp_path, capsys) -> None:
-    records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
-    out = _drafts_file(tmp_path, records)
-    lines = [json.loads(line) for line in out.read_text().splitlines()]
-    by_id = {d["inspection_id"]: d for d in lines}
-    passing, failing, changed = records[0]["id"], records[1]["id"], records[2]["id"]
-    by_id[failing]["gate"] = {"passed": False, "reasons": ["DATE: test"]}
-    assert by_id[passing]["gate"]["passed"] and by_id[changed]["gate"]["passed"]
-    out.write_text("".join(json.dumps(by_id[r["id"]]) + "\n" for r in records))
+def test_apply_from_loads_the_table_and_writes_no_live_row(tmp_path, capsys) -> None:
+    out = _drafts_file(tmp_path, [copy.deepcopy(WA_ROWS[0]["record"])])
+    db = FakeDB([copy.deepcopy(WA_ROWS[0]["record"])])
+    si.main(["--state", "WA", "--apply-from", str(out)], connect=db.connect)
+    assert len(db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")) == 1
+    assert db.live_writes() == []
+    assert "--promote 'obs-1.tmpl-2@" in capsys.readouterr().out
 
+
+def _table_drafts(records: list[dict], version: str, *, failing: tuple[int, ...] = ()) -> list[tuple]:
+    rows = []
+    for n, raw in enumerate(records):
+        d = si.draft_for(_record(raw), FakeClient(WA_ROWS[0]["model_text"]), dry_run=False)
+        passed = n not in failing
+        rows.append((
+            f"10000000-0000-4000-8000-00000000000{n}", raw["id"], "WA", version, d["input_sha256"],
+            d["path"], d["summary"], passed, [] if passed else ["DATE: test"],
+        ))
+    return rows
+
+
+def test_promote_writes_only_passing_unchanged_rows(capsys) -> None:
+    records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
+    version = "obs-1.tmpl-2@abc1234/20261215T040000Z"
+    drafts = _table_drafts(records, version, failing=(1,))
     live = copy.deepcopy(records)
     live[2]["raw_narrative"] += "\n\n0880: Provide and implement an infection prevention and control program."
-    db = FakeDB(live)
-    si.main(["--state", "WA", "--apply-from", str(out)], connect=db.connect)
-    updates = db.writes("UPDATE INSPECTIONS")
-    assert len(updates) == 1 and updates[0][1]["id"] == passing
+    db = FakeDB(live, drafts=drafts)
+    si.main(["--state", "WA", "--promote", version], connect=db.connect)
+    updates = db.live_writes()
+    assert len(updates) == 1 and updates[0][1]["id"] == records[0]["id"]
     assert "narrative_summary IS NULL" in updates[0][0]
     assert db.commits == 1
     assert "read=3 passed=2 written=1 skipped_changed_text=1" in capsys.readouterr().out
 
 
-def test_apply_from_skips_rows_that_already_have_a_summary(tmp_path) -> None:
+def test_promote_skips_rows_that_already_have_a_summary() -> None:
     records = [copy.deepcopy(WA_ROWS[0]["record"])]
-    out = _drafts_file(tmp_path, records)
+    version = "obs-1.tmpl-2@abc1234/20261215T040000Z"
     live = copy.deepcopy(records)
     live[0]["current_summary"] = "An older summary that a person already reviewed."
-    db = FakeDB(live)
-    counts = si.apply_from_file(str(out), si._parse_args(["--state", "WA"]), db.connect)
+    db = FakeDB(live, drafts=_table_drafts(records, version))
+    counts = si.promote_from_table(version, si._parse_args(["--state", "WA"]), db.connect)
     assert counts["skipped_not_null"] == 1 and counts["written"] == 0
-    db = FakeDB(copy.deepcopy(live))
-    counts = si.apply_from_file(str(out), si._parse_args(["--state", "WA", "--refetch"]), db.connect)
+    db = FakeDB(copy.deepcopy(live), drafts=_table_drafts(records, version))
+    counts = si.promote_from_table(version, si._parse_args(["--state", "WA", "--refetch"]), db.connect)
     assert counts["written"] == 1
+
+
+def test_no_path_writes_narrative_summary_except_promote(tmp_path, monkeypatch) -> None:
+    """Only --promote may touch the live column; every other mode, including failures, leaves it alone."""
+    monkeypatch.chdir(tmp_path)
+    out = _drafts_file(tmp_path, _wa_records())
+    runs = (
+        (["--state", "WA"], "ok"),
+        (["--state", "WA", "--out", str(tmp_path / "x.jsonl")], "ok"),
+        (["--state", "WA", "--refetch"], "ok"),
+        (["--state", "WA", "--dry-run"], "ok"),
+        (["--state", "WA", "--apply-from", str(out)], "ok"),
+        (["--state", "WA"], "missing"),
+        (["--state", "WA", "--apply-from", str(out)], "missing"),
+    )
+    for argv, table in runs:
+        db = FakeDB(_wa_records(), table=table)
+        try:
+            si.main(argv, connect=db.connect, client=FakeClient(WA_ROWS[0]["model_text"]))
+        except SystemExit:
+            pass
+        assert db.live_writes() == [], argv
+    source = (ROOT / "scrapers" / "summarize_inspections.py").read_text()
+    assert len(re.findall(r"UPDATE inspections\b", source)) == 2
+    assert source.count("PROMOTE_SQL") == 2 and source.count("UNDO_LIVE_SQL") == 1
+    promote_body = source[source.index("def promote("):source.index("def _print_counts")]
+    assert "PROMOTE_SQL" in promote_body
 
 
 def test_promote_moves_only_passing_rows_and_stamps_the_version() -> None:

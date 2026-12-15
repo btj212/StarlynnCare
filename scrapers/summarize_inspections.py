@@ -8,16 +8,17 @@ model is asked only to describe what the inspector observed. A record whose
 source is only rule text (a code plus a rule sentence, no inspector narrative)
 gets a code-written summary and no model call.
 
-Every result passes the QA gate in _summary_qa_gate.py. Nothing is written to
-inspections.narrative_summary until a reviewed draft is applied or promoted.
+Every result passes the QA gate in _summary_qa_gate.py and lands in the holding
+table inspection_summary_drafts (migration 0097). Nothing is written to
+inspections.narrative_summary except by --promote VERSION. If the holding table
+cannot be written, the drafts go to a file and the run exits non-zero.
 
 Usage:
-    python summarize_inspections.py --state WA              # drafts to summary_drafts/WA_<UTC>.jsonl
+    python summarize_inspections.py --state WA              # drafts to inspection_summary_drafts
     python summarize_inspections.py --state WA --dry-run    # no model calls, prints the selection
-    python summarize_inspections.py --state WA --out F      # drafts to F
-    python summarize_inspections.py --state WA --to-table   # drafts also go to inspection_summary_drafts
-    python summarize_inspections.py --state WA --apply-from F       # write reviewed passing drafts
-    python summarize_inspections.py --state WA --promote VERSION    # same, from the holding table
+    python summarize_inspections.py --state WA --out F      # drafts to the table and to file F
+    python summarize_inspections.py --state WA --apply-from F       # load drafts file F into the table
+    python summarize_inspections.py --state WA --promote VERSION    # write passing drafts of one batch
     python summarize_inspections.py --smoke         # first 3 records only
     python summarize_inspections.py --refetch       # also select rows that already have a summary
     python summarize_inspections.py --facility-id X # one facility only
@@ -579,11 +580,6 @@ UPDATE inspections
 SET narrative_summary = %(summary)s, narrative_summary_version = %(version)s
 WHERE id = %(id)s
 """
-PROMOTE_UNVERSIONED_SQL = """
-UPDATE inspections
-SET narrative_summary = %(summary)s
-WHERE id = %(id)s
-"""
 _ONLY_NULL = "  AND narrative_summary IS NULL\n"
 
 MARK_PROMOTED_SQL = """
@@ -609,12 +605,6 @@ SET undone_at = CURRENT_TIMESTAMP
 WHERE generator_version = %(version)s AND promoted_at IS NOT NULL
 """
 
-_HAS_VERSION_COLUMN_SQL = """
-SELECT 1 FROM information_schema.columns
-WHERE table_name = 'inspections' AND column_name = 'narrative_summary_version'
-"""
-
-
 def _git_sha() -> str:
     sha = os.environ.get("GITHUB_SHA", "").strip()
     if sha:
@@ -638,11 +628,12 @@ def generator_version(batch: str) -> str:
     return f"{OBSERVE_PROMPT_VERSION}.{TEMPLATE_VERSION}@{_git_sha()}/{batch}"
 
 
-def promote(records: list[dict], args, conn, *, stamp: bool | None = None) -> dict:
-    """Write passing drafts whose input is unchanged. One transaction.
+def promote(records: list[dict], args, conn) -> dict:
+    """Write passing drafts whose input is unchanged, stamped with their version. One transaction.
 
-    records: dicts with inspection_id, summary, gate {passed}, input_sha256,
-    generator_version, path, and draft_id when they came from the holding table.
+    The only code that writes inspections.narrative_summary. records: holding-table
+    drafts with draft_id, inspection_id, summary, gate {passed}, input_sha256,
+    generator_version, and path.
     """
     counts = {
         "read": len(records), "passed": 0, "written": 0,
@@ -652,14 +643,11 @@ def promote(records: list[dict], args, conn, *, stamp: bool | None = None) -> di
     counts["passed"] = len(passing)
     now = datetime.now(timezone.utc).isoformat()
     with conn.cursor() as cur:
-        if stamp is None:
-            cur.execute(_HAS_VERSION_COLUMN_SQL)
-            stamp = bool(cur.fetchall())
         current = {
             rec["id"]: rec
             for rec in _select_records(cur, args, ids=[str(r["inspection_id"]) for r in passing])
         } if passing else {}
-        sql = PROMOTE_SQL if stamp else PROMOTE_UNVERSIONED_SQL
+        sql = PROMOTE_SQL
         if not args.refetch:
             sql = sql.rstrip() + "\n" + _ONLY_NULL
         for draft in passing:
@@ -679,11 +667,10 @@ def promote(records: list[dict], args, conn, *, stamp: bool | None = None) -> di
                 counts["skipped_not_null"] += 1
                 continue
             counts["written"] += 1
-            if draft.get("draft_id"):
-                cur.execute(
-                    MARK_PROMOTED_SQL,
-                    {"at": now, "replaced": rec.get("current_summary"), "draft_id": draft["draft_id"]},
-                )
+            cur.execute(
+                MARK_PROMOTED_SQL,
+                {"at": now, "replaced": rec.get("current_summary"), "draft_id": draft["draft_id"]},
+            )
     conn.commit()
     return counts
 
@@ -703,14 +690,22 @@ def _check_state(records: list[dict], state: str) -> None:
         sys.exit(1)
 
 
-def apply_from_file(path: str, args, connect) -> dict:
+def apply_from_file(path: str, args, connect) -> int:
+    """Load a drafts file into the holding table. Writes no live row; promote with --promote."""
     with open(path, encoding="utf-8") as fh:
         records = [json.loads(line) for line in fh if line.strip()]
     _check_state(records, args.state.upper())
-    with connect(DATABASE_URL) as conn:
-        counts = promote(records, args, conn)
-    _print_counts(counts)
-    return counts
+    try:
+        with connect(DATABASE_URL) as conn:
+            insert_drafts(records, conn)
+    except Exception as e:
+        print(f"ERROR: {_table_error(e)} Nothing was loaded and nothing was written to inspections.narrative_summary.")
+        sys.exit(1)
+    versions = sorted({str(r.get("generator_version")) for r in records})
+    print(f"Loaded {len(records)} drafts from {path} into inspection_summary_drafts. Nothing was written to inspections.narrative_summary.")
+    for version in versions:
+        print(f"  python3 scrapers/summarize_inspections.py --state {args.state.upper()} --promote '{version}'")
+    return len(records)
 
 
 def promote_from_table(version: str, args, connect) -> dict:
@@ -726,7 +721,7 @@ def promote_from_table(version: str, args, connect) -> dict:
                 for draft_id, insp_id, state, gen, sha, path, summary, passed, reasons in cur.fetchall()
             ]
         _check_state(records, args.state.upper())
-        counts = promote(records, args, conn, stamp=True)
+        counts = promote(records, args, conn)
     _print_counts(counts)
     return counts
 
@@ -740,6 +735,21 @@ def insert_drafts(drafts: list[dict], conn) -> int:
             ))
     conn.commit()
     return len(drafts)
+
+
+def _table_error(e: Exception) -> str:
+    """Plain reason the holding table could not be written. Never echoes the driver message."""
+    if getattr(e, "sqlstate", None) == "42P01":
+        return "the inspection_summary_drafts table is missing (migration 0097 is not applied here)."
+    return f"could not write to inspection_summary_drafts ({type(e).__name__}); the database was unreachable or refused the write."
+
+
+def _write_file(path: str, drafts: list[dict]) -> None:
+    if os.path.dirname(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        for draft in drafts:
+            fh.write(json.dumps(draft, ensure_ascii=False, default=str) + "\n")
 
 
 # ---------------------------------------------------------------------------
@@ -775,9 +785,12 @@ def _parse_args(argv):
         default=None,
         help="Max inspections to summarize this run.",
     )
-    parser.add_argument("--out", help="Drafts JSONL path (default summary_drafts/<state>_<UTC>.jsonl)")
-    parser.add_argument("--to-table", action="store_true", help="Also write drafts to inspection_summary_drafts")
-    parser.add_argument("--apply-from", help="Write passing, unchanged drafts from this reviewed JSONL file")
+    parser.add_argument(
+        "--out",
+        help="Also write the drafts to this JSONL file. The holding table is always written; "
+        "if it cannot be, drafts go to this file (default summary_drafts/<state>_<UTC>.jsonl).",
+    )
+    parser.add_argument("--apply-from", help="Load a drafts JSONL file into inspection_summary_drafts; then --promote")
     parser.add_argument("--promote", metavar="VERSION", help="Write passing, unchanged drafts of one batch from the holding table")
     return parser.parse_args(argv)
 
@@ -788,7 +801,7 @@ def main(argv=None, *, connect=None, client=None) -> None:
         print("ERROR: use --apply-from or --promote, not both.")
         sys.exit(2)
     if (args.apply_from or args.promote) and args.dry_run:
-        print("ERROR: --dry-run does not apply drafts. Read the drafts file instead.")
+        print("ERROR: --dry-run does not load or promote drafts.")
         sys.exit(2)
     if not DATABASE_URL and connect is None:
         print("ERROR: DATABASE_URL not set in .env.local")
@@ -868,22 +881,27 @@ def main(argv=None, *, connect=None, client=None) -> None:
         return
 
     out = args.out or os.path.join("summary_drafts", f"{args.state.upper()}_{batch}.jsonl")
-    if os.path.dirname(out):
-        os.makedirs(os.path.dirname(out), exist_ok=True)
-    with open(out, "w", encoding="utf-8") as fh:
-        for draft in drafts:
-            fh.write(json.dumps(draft, ensure_ascii=False, default=str) + "\n")
-    if args.to_table:
+    if args.out:
+        _write_file(out, drafts)
+    passed = sum(1 for d in drafts if d["gate"]["passed"])
+    try:
         with connect(DATABASE_URL) as conn:
             insert_drafts(drafts, conn)
-    passed = sum(1 for d in drafts if d["gate"]["passed"])
+    except Exception as e:
+        if not args.out:
+            _write_file(out, drafts)
+        print(
+            f"\nERROR: {_table_error(e)}\n"
+            f"{len(drafts)} drafts ({passed} passed the gate) were saved to {out} instead. "
+            "Nothing was written to inspections.narrative_summary.\n"
+            f"When the table is reachable, load them with --apply-from {out}, then --promote '{version}'."
+        )
+        sys.exit(1)
     print(
         f"\nDone. {len(drafts)} drafted: {passed} passed the gate, {len(drafts) - passed} held. "
-        f"Version {version}.\nDrafts: {out}"
-        + (" and inspection_summary_drafts" if args.to_table else "")
+        f"Version {version}.\nDrafts: inspection_summary_drafts" + (f" and {out}" if args.out else "")
         + "\nNothing was written to inspections.narrative_summary. After review run:\n"
-        f"  python3 scrapers/summarize_inspections.py --state {args.state.upper()} "
-        + (f"--promote '{version}'" if args.to_table else f"--apply-from {out}")
+        f"  python3 scrapers/summarize_inspections.py --state {args.state.upper()} --promote '{version}'"
         + (" --refetch" if args.refetch else "")
     )
 
