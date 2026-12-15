@@ -3,13 +3,17 @@
 
 from __future__ import annotations
 
+import inspect
 import json
 import os
 import sys
 import tempfile
 import unittest
-from datetime import datetime, timedelta
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import datetime, timedelta, timezone
+from io import StringIO
 from pathlib import Path
+from unittest.mock import patch
 from zoneinfo import ZoneInfo
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
@@ -22,13 +26,18 @@ from dispatch_watch_alerts import (  # noqa: E402
     facility_delta_has_new_record,
     facility_watch_is_sendable,
     family_alerts_allowed,
+    main as dispatch_main,
     render_area_alert,
     scan_is_dispatchable,
+    should_expire_unsent,
 )
 from state_watch_ledger import (  # noqa: E402
     COUNTABLE_CITATION_SQL,
+    OREGON_COUNTABLE_CITATION_SQL,
     _citation_clause,
     _delta_summary,
+    capture_facility_state,
+    countable_citation_sql,
     fingerprint,
     is_countable_citation,
     is_family_facing_delta,
@@ -45,7 +54,11 @@ from _alert_rules import (  # noqa: E402
     deliver_alert,
     flush_alert_ledger,
     partition_by_age,
+    redact_email,
 )
+from ca_sunday_alerts import apply_expiry  # noqa: E402
+import dispatch_watch_alerts  # noqa: E402
+import facility_watch_scan  # noqa: E402
 from _watch_alert import build_area_payload  # noqa: E402
 from ccld_citations_ingest import note_unexplained_bulk_change  # noqa: E402
 
@@ -279,7 +292,7 @@ class FakeLoops:
 
     def send(self, payload: dict) -> None:
         if self.status_code == 401:
-            raise LoopsHTTPError(401, "unauthorized")
+            raise LoopsHTTPError(401, "Unauthorized")
         self.payloads.append(payload)
 
 
@@ -353,7 +366,7 @@ class AlertContentTests(unittest.TestCase):
             "record_fingerprint": "old",
         }
         _change, loaded_summary = _delta_summary(prior, loaded)
-        self.assertIn("+0 citations", loaded_summary)
+        self.assertNotIn("citation", loaded_summary.lower())
 
     def test_area_count_skips_publish_flips_and_matches_the_listed_homes(self) -> None:
         """Publish flips are not updates, and the number in the note is the number of lines."""
@@ -421,8 +434,9 @@ class AlertContentTests(unittest.TestCase):
         self.assertEqual(manifest["status"], "ok")
         self.assertEqual(
             manifest["sources"][0]["url_or_file"],
-            "would-send:family@example.com:We found 1 public-record update in Multnomah County.",
+            "would-send:f***@example.com:We found 1 public-record update in Multnomah County.",
         )
+        self.assertNotIn("family@example.com", manifest["sources"][0]["url_or_file"])
         script = (SCRIPTS_DIR / "run_ca_watch_local.sh").read_text()
         self.assertIn('os.environ.get("CA_ALERTS_SEND", "0")', script)
         self.assertIn("sys.exit(alert_code)", script)
@@ -496,6 +510,415 @@ class AlertContentTests(unittest.TestCase):
         note_unexplained_bulk_change(stats, "Rose Home")
         self.assertEqual(stats["errors"], 0)
         self.assertEqual(stats["warnings"], 1)
+
+    def test_oregon_null_codes_are_not_counted_and_other_states_still_count_them(self) -> None:
+        """Oregon hides rows with no code. California still counts those rows."""
+        self.assertFalse(is_countable_citation(None, "OR"))
+        self.assertFalse(is_countable_citation("   ", "OR"))
+        self.assertTrue(is_countable_citation(None, "CA"))
+        self.assertTrue(is_countable_citation("", "CA"))
+        self.assertFalse(is_countable_citation("C0000", "OR"))
+        self.assertIn("IS NOT NULL", OREGON_COUNTABLE_CITATION_SQL)
+        self.assertIn("IS NOT NULL", countable_citation_sql("OR"))
+        self.assertIn("d.code IS NULL", countable_citation_sql("CA"))
+        self.assertIn("d.code IS NULL", COUNTABLE_CITATION_SQL)
+        capture_sql = inspect.getsource(capture_facility_state)
+        self.assertIn("SUM(i2.total_deficiency_count)::int", capture_sql)
+        self.assertNotIn("COALESCE(SUM(i2.total_deficiency_count)", capture_sql)
+
+    def test_citation_clause_follows_the_state_and_never_prints_a_zero(self) -> None:
+        """Oregon and Texas omit citation counts. California prints only a positive change."""
+        def note(state: str, before_count: int, after_count: int, stored: int | None) -> str:
+            before = {
+                "name": "Rose Home",
+                "inspection_count": 2,
+                "deficiency_count": before_count,
+                "stored_cited_count": stored,
+                "citations_loaded": stored is not None,
+                "state_code": state,
+                "record_fingerprint": "old",
+            }
+            after = {
+                "name": "Rose Home",
+                "inspection_count": 3,
+                "deficiency_count": after_count,
+                "stored_cited_count": stored,
+                "citations_loaded": stored is not None,
+                "state_code": state,
+                "record_fingerprint": "new",
+            }
+            _kind, summary = _delta_summary(before, after)
+            return summary
+
+        for state in ("OR", "TX"):
+            summary = note(state, 1, 4, 4)
+            self.assertIn("+1 inspections", summary)
+            self.assertNotIn("citation", summary.lower())
+        self.assertIn("+3 citations", note("CA", 1, 4, 4))
+        for stored in (0, None):
+            summary = note("CA", 2, 2, stored)
+            self.assertIn("+1 inspections", summary)
+            self.assertNotIn("citation", summary.lower())
+        unknown_rise = note("CA", 1, 4, None)
+        self.assertNotIn("citation", unknown_rise.lower())
+        self.assertIsNone(
+            _citation_clause(
+                {"deficiency_count": 0, "stored_cited_count": None},
+                {"deficiency_count": 0, "stored_cited_count": None, "state_code": "CA"},
+            )
+        )
+
+    def test_expiry_is_california_only_and_a_dry_run_does_not_qualify(self) -> None:
+        """A hand re-send of an old Oregon scan is not expired. A dry run writes nothing."""
+        now = datetime(2026, 12, 15, 12, 0, tzinfo=timezone.utc)
+        old = now - timedelta(days=8)
+        self.assertFalse(
+            should_expire_unsent(
+                state_code="OR",
+                started_at=old,
+                now=now,
+                dry_run=False,
+                sending=True,
+            )
+        )
+        self.assertFalse(
+            should_expire_unsent(
+                state_code="CA",
+                started_at=old,
+                now=now,
+                dry_run=True,
+                sending=True,
+            )
+        )
+        self.assertFalse(
+            should_expire_unsent(
+                state_code="CA",
+                started_at=old,
+                now=now,
+                dry_run=False,
+                sending=False,
+            )
+        )
+        self.assertTrue(
+            should_expire_unsent(
+                state_code="CA",
+                started_at=old,
+                now=now,
+                dry_run=False,
+                sending=True,
+            )
+        )
+
+    def test_preview_expiry_does_not_write(self) -> None:
+        """A Sunday preview may name an old California note and must not update the ledger."""
+        class Conn:
+            def __init__(self) -> None:
+                self.statements: list[str] = []
+
+            def cursor(self) -> "Conn":
+                return self
+
+            def __enter__(self) -> "Conn":
+                return self
+
+            def __exit__(self, *args: object) -> bool:
+                return False
+
+            def execute(self, sql: str, params: object = None) -> None:
+                self.statements.append(sql)
+
+            def commit(self) -> None:
+                self.statements.append("COMMIT")
+
+        conn = Conn()
+        apply_expiry(conn, [{"id": "old-scan"}], write=False)
+        self.assertEqual(conn.statements, [])
+        apply_expiry(conn, [{"id": "old-scan"}], write=True)
+        self.assertTrue(any("alert_expired_at" in sql for sql in conn.statements))
+
+
+def _rose_delta() -> dict:
+    return {
+        "id": "delta-1",
+        "facility_id": "fac-1",
+        "fingerprint": "fp-1",
+        "change_type": "inspection_record_changed",
+        "summary": "Rose Home: inspection record changed (+1 inspections)",
+        "slug": "rose-home",
+        "city_slug": "oakland",
+        "before_payload": {
+            "inspection_count": 1,
+            "deficiency_count": 2,
+            "city_slug": "oakland",
+            "name": "Rose Home",
+        },
+        "after_payload": {
+            "inspection_count": 2,
+            "deficiency_count": 2,
+            "city_slug": "oakland",
+            "name": "Rose Home",
+            "state_code": "CA",
+        },
+    }
+
+
+def _area_watcher(state: str) -> dict:
+    return {
+        "id": "watcher-1",
+        "email": "family@example.com",
+        "state_code": state,
+        "area_name": "Alameda County",
+        "area_slug": "alameda-county",
+        "source": "state_modal",
+        "unsubscribe_token": "token",
+        "active": True,
+    }
+
+
+class _DispatchConn:
+    def __init__(self, run: dict, deltas: list[dict], watchers: list[dict]) -> None:
+        self.run = run
+        self.deltas = deltas
+        self.area_watchers = watchers
+        self.facility_watchers: list[dict] = []
+        self.statements: list[str] = []
+        self.writes: list[str] = []
+        self.closed = False
+
+    def cursor(self, row_factory: object = None) -> "_DispatchCursor":
+        return _DispatchCursor(self)
+
+    def commit(self) -> None:
+        self.statements.append("COMMIT")
+
+    def close(self) -> None:
+        self.closed = True
+
+
+class _DispatchCursor:
+    def __init__(self, conn: _DispatchConn) -> None:
+        self.conn = conn
+        self.rows: list[object] = []
+
+    def __enter__(self) -> "_DispatchCursor":
+        return self
+
+    def __exit__(self, *args: object) -> bool:
+        return False
+
+    def execute(self, sql: str, params: object = None) -> None:
+        compact = " ".join(sql.split())
+        lowered = compact.lower()
+        self.conn.statements.append(compact)
+        if lowered.startswith("update") or lowered.startswith("insert"):
+            self.conn.writes.append(compact)
+        if "from state_scan_runs" in lowered:
+            self.rows = [self.conn.run]
+        elif "state_scan_facility_deltas" in lowered:
+            self.rows = list(self.conn.deltas)
+        elif "from area_watchers" in lowered:
+            self.rows = list(self.conn.area_watchers)
+        elif "from facility_watchers" in lowered:
+            self.rows = list(self.conn.facility_watchers)
+        elif lowered.startswith("insert into watch_alert_deliveries"):
+            self.rows = [("delivery-1",)]
+        else:
+            self.rows = []
+
+    def fetchone(self) -> object:
+        return self.rows[0] if self.rows else None
+
+    def fetchall(self) -> list[object]:
+        return list(self.rows)
+
+
+class DispatchSendTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._prior = os.environ.get("CA_ALERTS_SEND")
+        os.environ.pop("CA_ALERTS_SEND", None)
+        self.client = FakeLoops()
+        dispatch_watch_alerts._loops_client = self.client
+
+    def tearDown(self) -> None:
+        dispatch_watch_alerts._loops_client = None
+        if self._prior is None:
+            os.environ.pop("CA_ALERTS_SEND", None)
+        else:
+            os.environ["CA_ALERTS_SEND"] = self._prior
+
+    def _run(self, state: str, *, age_days: int) -> dict:
+        started = datetime.now(timezone.utc) - timedelta(days=age_days)
+        return {
+            "id": "scan-1",
+            "state_code": state,
+            "status": "completed",
+            "started_at": started,
+            "completed_at": started,
+        }
+
+    def _conn(self, state: str, *, age_days: int) -> _DispatchConn:
+        return _DispatchConn(self._run(state, age_days=age_days), [_rose_delta()], [_area_watcher(state)])
+
+    def _expected_area_payload(self, state: str) -> dict:
+        slug = dispatch_watch_alerts.STATE_SLUGS[state]
+        return {
+            "to": "family@example.com",
+            "template_env": "LOOPS_AREA_WATCH_CHANGE_ID",
+            "data_variables": {
+                "areaName": "Alameda County",
+                "summary": "We found 1 public-record update in Alameda County.",
+                "details": "• Rose Home: inspection record changed (+1 inspections)",
+                "areaUrl": f"{dispatch_watch_alerts.SITE_URL}/{slug}",
+                "unsubscribeUrl": f"{dispatch_watch_alerts.SITE_URL}/watch/area/unsubscribe/token",
+            },
+        }
+
+    def _main(self, conn: _DispatchConn, *args: str) -> tuple[int, str, str]:
+        stdout, stderr = StringIO(), StringIO()
+        with (
+            patch.object(dispatch_watch_alerts, "load_env", lambda: None),
+            patch.object(dispatch_watch_alerts, "get_conn", lambda: conn),
+            patch.object(sys, "argv", ["dispatch_watch_alerts.py", *args]),
+            redirect_stdout(stdout),
+            redirect_stderr(stderr),
+        ):
+            code = dispatch_main()
+        return code, stdout.getvalue(), stderr.getvalue()
+
+    def test_dry_run_of_an_old_scan_writes_nothing(self) -> None:
+        """--dry-run must not expire or update any row, including an 8-day-old Oregon scan."""
+        conn = self._conn("OR", age_days=8)
+        code, _out, _err = self._main(conn, "--scan-run-id", "scan-1", "--dry-run")
+        self.assertEqual(code, 0)
+        self.assertEqual(conn.writes, [])
+        self.assertEqual(self.client.payloads, [])
+        self.assertNotIn("family@example.com", _out)
+        self.assertIn(redact_email("family@example.com"), _out)
+
+    def test_an_old_non_california_scan_is_not_expired(self) -> None:
+        """The Orange County catch-up and other hand re-sends still go out."""
+        conn = self._conn("OR", age_days=8)
+        code, _out, _err = self._main(conn, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.client.payloads, [self._expected_area_payload("OR")])
+        self.assertFalse(any("alert_expired_at" in sql for sql in conn.writes))
+
+    def test_default_switch_sends_nothing_and_switch_on_posts_the_expected_body(self) -> None:
+        """main() holds California mail at the default and posts one exact body when the switch is 1."""
+        held = self._conn("CA", age_days=1)
+        code, out, _err = self._main(held, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.client.payloads, [])
+        self.assertNotIn("family@example.com", out)
+        self.assertIn("would send to f***@example.com", out)
+        self.assertEqual(held.writes, [])
+
+        os.environ["CA_ALERTS_SEND"] = "1"
+        self.client.payloads.clear()
+        sending = self._conn("CA", age_days=1)
+        code, _out, _err = self._main(sending, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 0)
+        self.assertEqual(self.client.payloads, [self._expected_area_payload("CA")])
+
+    def test_loops_401_from_main_exits_nonzero_with_a_failed_manifest(self) -> None:
+        """A rejected post fails the process, names the 401, and does not count as sent."""
+        os.environ["CA_ALERTS_SEND"] = "1"
+        self.client.status_code = 401
+        conn = self._conn("CA", age_days=1)
+        code, out, err = self._main(conn, "--scan-run-id", "scan-1")
+        self.assertEqual(code, 1)
+        self.assertEqual(self.client.payloads, [])
+        self.assertIn("Loops 401 Unauthorized", err)
+        self.assertNotIn("family@example.com", err)
+        self.assertNotIn("family@example.com", out)
+        manifest_line = next(line for line in out.splitlines() if line.startswith("alert manifest: "))
+        manifest = json.loads(Path(manifest_line.split(": ", 1)[1]).read_text())
+        self.assertEqual(manifest["status"], "failed")
+        self.assertEqual(manifest["counters"]["errors"], 1)
+        self.assertEqual(manifest["sources"][0]["url_or_file"], "loops-failed:401")
+
+
+class FacilityWatchGateTests(unittest.TestCase):
+    def test_california_facility_watch_stays_unsent_unless_the_switch_is_on(self) -> None:
+        """The deferred daily path uses the same pause as the Sunday sender."""
+        prior_send = os.environ.pop("CA_ALERTS_SEND", None)
+        prior_admin = os.environ.pop("ADMIN_ALERT_EMAIL", None)
+        sent: list[str] = []
+
+        def fake_send(**kwargs: object) -> None:
+            sent.append(str(kwargs.get("to")))
+
+        event = (
+            "evt-1",
+            "Rose Home changed",
+            {"kind": "visit"},
+            datetime.now(timezone.utc),
+            "Rose Home",
+            "rose-home",
+            "Oakland",
+            "CA",
+            "fac-1",
+            "oakland",
+        )
+
+        class Conn:
+            def __init__(self, state: str) -> None:
+                self.state = state
+                self.writes: list[str] = []
+
+            def cursor(self) -> "Conn":
+                return self
+
+            def __enter__(self) -> "Conn":
+                return self
+
+            def __exit__(self, *args: object) -> bool:
+                return False
+
+            def execute(self, sql: str, params: object = None) -> None:
+                lowered = " ".join(sql.split()).lower()
+                if lowered.startswith("update") or lowered.startswith("insert"):
+                    self.writes.append(sql)
+                self._sql = lowered
+
+            def fetchall(self) -> list[object]:
+                if "from facility_watch_events" in self._sql:
+                    row = list(event)
+                    row[7] = self.state
+                    return [tuple(row)]
+                if "from facility_watchers" in self._sql:
+                    return [("family@example.com",)]
+                return []
+
+            def commit(self) -> None:
+                return None
+
+        try:
+            with patch.object(facility_watch_scan, "send_watch_change_alert", fake_send):
+                paused = Conn("CA")
+                facility_watch_scan.send_pending_alerts(paused, dry_run=False)
+                self.assertEqual(sent, [])
+                self.assertEqual(paused.writes, [])
+
+                os.environ["CA_ALERTS_SEND"] = "1"
+                live = Conn("CA")
+                facility_watch_scan.send_pending_alerts(live, dry_run=False)
+                self.assertEqual(sent, ["family@example.com"])
+
+                os.environ.pop("CA_ALERTS_SEND", None)
+                sent.clear()
+                oregon = Conn("OR")
+                facility_watch_scan.send_pending_alerts(oregon, dry_run=False)
+                self.assertEqual(sent, ["family@example.com"])
+        finally:
+            if prior_send is None:
+                os.environ.pop("CA_ALERTS_SEND", None)
+            else:
+                os.environ["CA_ALERTS_SEND"] = prior_send
+            if prior_admin is None:
+                os.environ.pop("ADMIN_ALERT_EMAIL", None)
+            else:
+                os.environ["ADMIN_ALERT_EMAIL"] = prior_admin
 
 
 if __name__ == "__main__":

@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — An unknown citation count became "+0 citations", and a dry run wrote the ledger
+
+**What went wrong:** The stored citation total used `COALESCE(SUM(...), 0)`. An all-null sum became 0, and the note could say "+0 citations". The same-day rule also printed "+0 citations" when the stored count really was 0. A family can read either phrase as "this home has no citations." Oregon notes included rows with no code, which the site hides, and Oregon and Texas notes still carried a citation count. `--dry-run` and the Sunday preview expired an 8-day-old scan before the dry-run check, so they updated `state_scan_runs`. Expiry also applied to non-California hand re-sends. The would-send log and the manifest printed the full subscriber email. The failure line dropped the Loops reason. The deferred facility-watch sender mailed California even when `CA_ALERTS_SEND` was 0.
+
+**What worked instead:** Leave the sum null when it was not measured, and omit the citation clause when the count is 0 or unknown. Omit it entirely for Oregon and Texas. Leave Oregon no-code rows out of the count. Move expiry to after the dry-run and preview gate, and run it only for California when the run is sending. Redact the email in the log and the manifest. Put the reason back on stderr without a key. Gate the deferred facility-watch send on the same switch and leave the event pending when it is off.
+
+**Source:** Review of draft pull request 347 at `090f91f`, December 15 2026.
+
+---
+
 ## 2026-12-15 — Area alerts counted the wrong homes, and a Loops 401 looked like success
 
 **What went wrong:** The December 13 Oregon area note counted 92 updates, and 10 of those were only publish or unpublish flips. The December 6 Orange County note said 61 updates and listed 20, because the count used every delta and the body kept the first 20 lines. Oregon and Arizona notes printed "+0 citations" on homes whose stored cited count was above 0 while the citation rows were not loaded. The alert count included header rows such as C0000 and C0010. The California citation ingest treated "bulk compliance changed without a new report id" as an error, so the Mac watch exited 1 on December 1, December 7, and December 14 while the report list was still catching up. The Mac wrapper logged a failed Sunday alert and then exited with the crawl's code, so a Loops 401 did not fail the job. Taking `--send` off the Mac job was only a local edit, so a pull would have turned California mail back on.

@@ -52,6 +52,7 @@ SCRAPERS_DIR = Path(__file__).resolve().parent
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
+from _alert_rules import ca_alerts_send_enabled, redact_email  # noqa: E402
 from _watch_alert import send_watch_change_alert  # noqa: E402
 
 SITE_URL = os.environ.get("NEXT_PUBLIC_SITE_URL", "https://www.starlynncare.com").rstrip("/")
@@ -570,6 +571,13 @@ def send_pending_alerts(conn: psycopg.Connection, dry_run: bool) -> int:
                 conn.commit()
             continue
 
+        if str(state_code or "").upper() == "CA" and not ca_alerts_send_enabled():
+            print(
+                f"CA_ALERTS_SEND is 0. Would send a facility note for {name}. Nothing was sent.",
+                flush=True,
+            )
+            continue
+
         err: str | None = None
         for email in unique_recipients:
             try:
@@ -584,7 +592,10 @@ def send_pending_alerts(conn: psycopg.Connection, dry_run: bool) -> int:
                 sent += 1
             except Exception as exc:  # noqa: BLE001
                 err = str(exc)
-                print(f"  ⚠ alert to {email} failed: {exc}", file=sys.stderr)
+                print(
+                    f"  ⚠ alert to {redact_email(email)} failed: {exc}",
+                    file=sys.stderr,
+                )
 
         with conn.cursor() as cur:
             if err:

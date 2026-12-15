@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Family notes never print a zero-citation phrase, and expiry is California-only
+
+**Decided:** This narrows the entry below from the same day. A family note never prints "+0 citations", "0 citations", "no citations", or "no new citations", even when the stored count is truly 0. A count that was not measured stays null. `SUM(total_deficiency_count)` is not wrapped in `COALESCE`, so an all-null sum stays unknown and the citation clause is left off. A positive California change still prints "+N citations". Oregon and Texas notes never include a citation-count clause. Oregon rows with no code are left out of the alert count, the same rows the site hides. The visit email still goes out. That keeps the October 2026 decision that the email itself is not dropped. Expiry of an unsent note older than 7 days runs only for California, and only when that run is actually sending. A dry run and a Sunday preview write nothing. An old Oregon or other non-California scan is not expired. Would-send lines and the manifest redact the subscriber address. The failure line on stderr names the reason, such as "Loops 401 Unauthorized", and does not print a key. The deferred facility-watch path uses the same `CA_ALERTS_SEND` switch, default 0, and leaves the event pending when the switch is off.
+
+**Rejected:** Printing "+0 citations" when the rows were loaded and the stored count was 0. Coercing an unknown sum to 0. Counting Oregon rows that have no code. Expiring a scan during `--dry-run` or a preview, or expiring a non-California scan on a hand re-send. Logging the full subscriber email. Sending the deferred facility-watch note while California mail is paused.
+
+**Source:** Review of draft pull request 347, December 15 2026. The earlier same-day entry allowed "+0 citations" when the stored count was 0. That wording is superseded here. The email still sends.
+
+---
+
 ## 2026-12-15 — Family alerts count real record changes, and California mail stays off
 
 **Decided:** An area alert counts only homes with a new inspection or new citation rows. A publish or unpublish flip is not an update, and the number in the note is the number of homes listed. The note prints "+0 citations" only when the citation rows were loaded and the stored cited count is 0. If the rows are missing, or the stored count is above 0 and did not change, the citation clause is left off and the visit note still goes out. This narrows the October 2026 decision that the note should say the citation count stayed put, including the words "+0 citations". That decision still stands on the point that the email itself is not dropped. Alert citation counts follow the site rule: a blank code counts, and C0010, M9999, and a code shaped like C0000 do not. A California bulk-file change with no new report id is a warning. The snapshot stays pending so the next run retries it. Real errors still exit 1. A Loops 401 exits non-zero, writes `alert_send_error` on the scan and a failed manifest, and is not counted as sent. An unsent alert older than 7 days is expired and is not mailed later as a backlog. `CA_ALERTS_SEND` defaults to 0. The Mac job does not pass `--send` unless that value is 1. With 0, the would-send list is printed and written to the manifest.

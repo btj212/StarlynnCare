@@ -16,10 +16,31 @@ from _run_manifest import RunManifest
 ALERT_MAX_AGE = timedelta(days=7)
 
 
+def redact_email(email: str) -> str:
+    """Keep the domain and the first letter. The rest of the local part stays out of logs."""
+    text = str(email or "").strip()
+    local, sep, domain = text.partition("@")
+    if not sep or not local or not domain:
+        return "***"
+    return f"{local[0]}***@{domain}"
+
+
+def public_loops_failure(status_code: int, body: str) -> str:
+    """A stderr line a person can read. It never includes a key or a token."""
+    cleaned = " ".join((body or "").split())[:120]
+    lowered = cleaned.lower()
+    if "bearer " in lowered or "api_key" in lowered or "secret" in lowered:
+        cleaned = ""
+    if status_code:
+        return f"Loops {status_code} {cleaned}".strip()
+    return cleaned or "send failed"
+
+
 class LoopsHTTPError(RuntimeError):
     def __init__(self, status_code: int, body: str) -> None:
         self.status_code = status_code
-        super().__init__(f"Loops API error {status_code}: {(body or '')[:300]}")
+        self.body = (body or "")[:300]
+        super().__init__(public_loops_failure(status_code, self.body))
 
 
 def ca_alerts_send_enabled() -> bool:
@@ -64,7 +85,7 @@ def deliver_alert(
     """Send, hold, or record a failure. Never marks a hold or a failure as sent."""
     if state_code == "CA" and not ca_alerts_send_enabled():
         summary = str((payload.get("data_variables") or {}).get("summary") or "")
-        print(f"would send to {payload.get('to')}: {summary}")
+        print(f"would send to {redact_email(str(payload.get('to') or ''))}: {summary}")
         ledger.append(
             {
                 "action": "would-send",
@@ -128,7 +149,7 @@ def flush_alert_ledger(
             payload = item.get("payload") or {}
             summary = str((payload.get("data_variables") or {}).get("summary") or "")
             manifest.add_source(
-                f"would-send:{payload.get('to')}:{summary}",
+                f"would-send:{redact_email(str(payload.get('to') or ''))}:{summary}",
                 None,
                 None,
             )

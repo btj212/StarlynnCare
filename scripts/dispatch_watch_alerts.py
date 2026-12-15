@@ -27,6 +27,7 @@ from _alert_rules import (  # noqa: E402
     ca_alerts_send_enabled,
     deliver_alert,
     flush_alert_ledger,
+    redact_email,
 )
 from _watch_alert import (  # noqa: E402
     RequestsLoopsClient,
@@ -35,6 +36,7 @@ from _watch_alert import (  # noqa: E402
 )
 
 SITE_URL = os.environ.get("NEXT_PUBLIC_SITE_URL", "https://www.starlynncare.com").rstrip("/")
+_loops_client: Any | None = None
 STATE_SLUGS = {
     "AZ": "arizona",
     "CA": "california",
@@ -185,6 +187,35 @@ def record_alert_failure(conn: psycopg.Connection, scan_id: str, error: str) -> 
             (error[:500], scan_id),
         )
     conn.commit()
+
+
+def active_loops_client(passed: Any = None) -> Any:
+    if passed is not None:
+        return passed
+    if _loops_client is not None:
+        return _loops_client
+    return RequestsLoopsClient()
+
+
+def should_expire_unsent(
+    *,
+    state_code: str,
+    started_at: datetime | None,
+    now: datetime,
+    dry_run: bool,
+    sending: bool,
+) -> bool:
+    """Expire only a California note that this run is actually about to send.
+
+    A dry run, a preview, and every other state leave the ledger alone.
+    """
+    if dry_run or not sending:
+        return False
+    if str(state_code or "").upper() != "CA":
+        return False
+    if not isinstance(started_at, datetime):
+        return False
+    return alert_is_expired(started_at, now)
 
 
 def record_alert_expired(conn: psycopg.Connection, scan_id: str) -> None:
@@ -429,7 +460,7 @@ def _send_area_alerts(
     sent = 0
     failed = 0
     notes = ledger if ledger is not None else []
-    mailer = client or RequestsLoopsClient()
+    mailer = active_loops_client(client)
     for watcher in watchers:
         if recipient_only and watcher["email"].lower() != recipient_only.lower():
             continue
@@ -466,7 +497,7 @@ def _send_area_alerts(
             unsubscribe_url=unsubscribe_url,
         )
         if dry_run and not paused:
-            print(f"[dry-run] area alert → {watcher['email']}: {summary}")
+            print(f"[dry-run] area alert → {redact_email(watcher['email'])}: {summary}")
             continue
         delivery_id = None
         if not paused:
@@ -494,7 +525,11 @@ def _send_area_alerts(
             sent += 1
         elif outcome == "failed":
             failed += 1
-            print(f"Area alert failed for {watcher['email']}", file=sys.stderr)
+            reason = str(notes[-1].get("error") or "send failed") if notes else "send failed"
+            print(
+                f"Area alert failed for {redact_email(watcher['email'])}: {reason}",
+                file=sys.stderr,
+            )
     return sent, failed
 
 
@@ -512,7 +547,7 @@ def _send_facility_alerts(
     sent = 0
     failed = 0
     notes = ledger if ledger is not None else []
-    mailer = client or RequestsLoopsClient()
+    mailer = active_loops_client(client)
     for delta in deltas:
         if not delta.get("facility_id"):
             continue
@@ -553,7 +588,9 @@ def _send_facility_alerts(
                 unsubscribe_url=f"{SITE_URL}/watch/unsubscribe/{watcher['unsubscribe_token']}",
             )
             if dry_run and not paused:
-                print(f"[dry-run] facility alert → {watcher['email']}: {delta['summary']}")
+                print(
+                    f"[dry-run] facility alert → {redact_email(watcher['email'])}: {delta['summary']}"
+                )
                 continue
             delivery_id = None
             if not paused:
@@ -581,7 +618,11 @@ def _send_facility_alerts(
                 sent += 1
             elif outcome == "failed":
                 failed += 1
-                print(f"Facility alert failed for {watcher['email']}", file=sys.stderr)
+                reason = str(notes[-1].get("error") or "send failed") if notes else "send failed"
+                print(
+                    f"Facility alert failed for {redact_email(watcher['email'])}: {reason}",
+                    file=sys.stderr,
+                )
     return sent, failed
 
 
@@ -630,8 +671,16 @@ def main() -> int:
         )
         return 0
 
+    paused = str(run["state_code"]) == "CA" and not ca_alerts_send_enabled()
+    sending = not args.dry_run and not paused
     started = run.get("started_at")
-    if isinstance(started, datetime) and alert_is_expired(started, datetime.now(timezone.utc)):
+    if should_expire_unsent(
+        state_code=str(run["state_code"]),
+        started_at=started if isinstance(started, datetime) else None,
+        now=datetime.now(timezone.utc),
+        dry_run=bool(args.dry_run),
+        sending=sending,
+    ):
         print(f"expiring unsent alert {run['id']}: older than 7 days")
         record_alert_expired(conn, str(run["id"]))
         expired_ledger = [{"action": "expired", "counted_as_sent": False}]
@@ -644,7 +693,6 @@ def main() -> int:
         conn.close()
         return 0
 
-    paused = str(run["state_code"]) == "CA" and not ca_alerts_send_enabled()
     if paused:
         print("CA_ALERTS_SEND is 0. California alerts stay paused. Nothing will be sent.")
     ledger: list[dict[str, Any]] = []

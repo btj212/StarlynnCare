@@ -156,6 +156,16 @@ def load_recent_scans(conn: psycopg.Connection, start: datetime) -> list[dict[st
         return [dict(row) for row in cur.fetchall()]
 
 
+def apply_expiry(conn: psycopg.Connection, expired: list[dict[str, object]], *, write: bool) -> None:
+    """Record expiry only when this run is sending. Preview prints and does not write."""
+    for scan in expired:
+        if write:
+            print(f"expiring unsent alert {scan['id']}: older than 7 days")
+            mark_expired(conn, str(scan["id"]))
+        else:
+            print(f"would expire unsent alert {scan['id']}: older than 7 days")
+
+
 def mark_expired(conn: psycopg.Connection, scan_id: str) -> None:
     """Drop an unsent note older than seven days. This does not mark it sent."""
     with conn.cursor() as cur:
@@ -240,9 +250,7 @@ def main() -> int:
             )
         ]
         fresh, expired = partition_by_age(sendable, moment)
-        for scan in expired:
-            print(f"expiring unsent alert {scan['id']}: older than 7 days")
-            mark_expired(conn, str(scan["id"]))
+        apply_expiry(conn, expired, write=send_enabled and not preview)
         sendable = fresh
         print(f"California scans that can email a watched home: {len(sendable)}")
         if not sendable:

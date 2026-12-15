@@ -76,9 +76,15 @@ def state_counts(conn: psycopg.Connection, state_code: str) -> StateCounts:
 
 _HEADER_CITATION = re.compile(r"^[A-Z]0000$")
 _EXCLUDED_CITATION_CODES = frozenset({"C0010", "M9999"})
+_ZERO_CITATION_PHRASE = re.compile(
+    r"(\+0 citations|(?<!\d)0 citations|no citations|no new citations)",
+    re.IGNORECASE,
+)
+_STATES_WITHOUT_CITATION_CLAUSE = frozenset({"OR", "OREGON", "TX", "TEXAS"})
 
-# Same rule as the site helper isCountableCitation. Blank codes still count.
-# Header rows (C0000 and the like) and C0010 / M9999 do not.
+# Same rule as the site helper isCountableCitation. A blank code counts,
+# except in Oregon, where a missing code is an old attached row the site hides.
+# Header rows (C0000 and the like) and C0010 / M9999 do not count.
 COUNTABLE_CITATION_SQL = """
 d.code IS NULL
 OR btrim(d.code) = ''
@@ -89,9 +95,28 @@ OR (
 )
 """
 
+# Oregon null-code rows are not citations. Mirrors isCountableCitationFor.
+OREGON_COUNTABLE_CITATION_SQL = """
+d.code IS NOT NULL
+AND btrim(d.code) <> ''
+AND upper(btrim(d.code)) <> 'C0010'
+AND upper(btrim(d.code)) <> 'M9999'
+AND upper(btrim(d.code)) !~ '^[A-Z]0000$'
+"""
 
-def is_countable_citation(code: str | None) -> bool:
+
+def countable_citation_sql(state_code: str | None) -> str:
+    """The SQL predicate for one state's alert citation count."""
+    if str(state_code or "").strip().upper() in {"OR", "OREGON"}:
+        return OREGON_COUNTABLE_CITATION_SQL
+    return COUNTABLE_CITATION_SQL
+
+
+def is_countable_citation(code: str | None, state_code: str | None = None) -> bool:
     """True when a deficiency row belongs in a family-alert citation count."""
+    if str(state_code or "").strip().upper() in {"OR", "OREGON"}:
+        if code is None or str(code).strip() == "":
+            return False
     if code is None:
         return True
     cleaned = str(code).strip().upper()
@@ -108,13 +133,14 @@ def capture_facility_state(
 ) -> dict[str, dict[str, Any]]:
     """Return one stable, public-record fingerprint payload per facility."""
     with conn.cursor(row_factory=dict_row) as cur:
+        citation_sql = countable_citation_sql(state_code)
         cur.execute(
             """
             WITH inspection_rollup AS (
               SELECT
                 i.facility_id,
                 COUNT(DISTINCT i.id)::int AS inspection_count,
-                COUNT(d.id) FILTER (WHERE """ + COUNTABLE_CITATION_SQL + """)::int AS deficiency_count,
+                COUNT(d.id) FILTER (WHERE """ + citation_sql + """)::int AS deficiency_count,
                 COUNT(d.id)::int AS deficiency_rows,
                 MAX(i.inspection_date) AS latest_inspection_date,
                 md5(
@@ -192,7 +218,7 @@ def capture_facility_state(
               COALESCE(r.deficiency_count, 0) AS deficiency_count,
               COALESCE(r.deficiency_rows, 0) AS deficiency_rows,
               (
-                SELECT COALESCE(SUM(i2.total_deficiency_count), 0)::int
+                SELECT SUM(i2.total_deficiency_count)::int
                 FROM inspections i2
                 WHERE i2.facility_id = f.id
               ) AS stored_cited_count,
@@ -210,8 +236,15 @@ def capture_facility_state(
     for row in rows:
         payload = dict(row)
         deficiency_rows = int(payload.pop("deficiency_rows", 0) or 0)
-        stored_cited = int(payload.get("stored_cited_count") or 0)
-        payload["citations_loaded"] = deficiency_rows > 0 or stored_cited == 0
+        raw_stored = payload.get("stored_cited_count")
+        if raw_stored is None:
+            payload["stored_cited_count"] = None
+            payload["citations_loaded"] = False
+        else:
+            stored_cited = int(raw_stored)
+            payload["stored_cited_count"] = stored_cited
+            payload["citations_loaded"] = deficiency_rows > 0 or stored_cited == 0
+        payload["state_code"] = str(state_code or "").strip().upper()
         facility_id = payload.pop("facility_id")
         facility_payload = {
             key: payload[key]
@@ -316,28 +349,46 @@ def record_source(
     conn.commit()
 
 
+def _known_count(value: Any) -> int | None:
+    if value is None:
+        return None
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _stored_count_unknown(before: dict[str, Any] | None, after: dict[str, Any]) -> bool:
+    """True when a side names a stored count and that count was not measured."""
+    for side in (before, after):
+        if side is not None and "stored_cited_count" in side and side.get("stored_cited_count") is None:
+            return True
+    return False
+
+
 def _citation_clause(before: dict[str, Any] | None, after: dict[str, Any]) -> str | None:
     """The citation half of a family note.
 
-    ``+0 citations`` is printed only when the citation rows were loaded and the
-    stored cited count is 0. A missing row set, or a stored count above 0 with
-    no new rows, drops the clause. The visit itself still alerts.
+    Oregon and Texas notes never include a citation count. A count of 0, or a
+    count that was not measured, is left off entirely. A positive change is
+    the only citation phrase a family note may print.
     """
-    if after.get("citations_loaded") is False:
+    state = str(after.get("state_code") or "").strip().upper()
+    if state in _STATES_WITHOUT_CITATION_CLAUSE:
         return None
-    before_count = int((before or {}).get("deficiency_count") or 0)
-    after_count = int(after.get("deficiency_count") or 0)
+    if after.get("citations_loaded") is False or _stored_count_unknown(before, after):
+        return None
+    before_count = _known_count((before or {}).get("deficiency_count"))
+    after_count = _known_count(after.get("deficiency_count"))
+    if before_count is None or after_count is None:
+        return None
     delta = after_count - before_count
-    stored_values = [before_count, after_count]
-    for side in (before, after):
-        if side and side.get("stored_cited_count") is not None:
-            stored_values.append(int(side["stored_cited_count"]))
-    stored = max(stored_values)
-    if delta == 0:
-        if stored == 0:
-            return "+0 citations"
+    if delta <= 0:
         return None
-    return f"{delta:+d} citations"
+    clause = f"{delta:+d} citations"
+    if _ZERO_CITATION_PHRASE.search(clause):
+        return None
+    return clause
 
 
 def _delta_summary(before: dict[str, Any] | None, after: dict[str, Any]) -> tuple[str, str]:
