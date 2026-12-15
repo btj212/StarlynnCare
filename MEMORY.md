@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Arizona weekly inspect inserts new visits and does not rewrite stored ones
+
+**Decided:** `scrapers/az_adhs_inspections_ingest.py --mode inspect` inserts a visit only when the unkeyed conflict key is new. `ON CONFLICT DO NOTHING` leaves `total_deficiency_count`, `narrative_summary`, `narrative_summary_version`, and `raw_data` (where the Care Check status lives) as stored. A new visit still records the parsed count and raw payload, and writes `narrative_summary` as SQL NULL. `--mode deficiencies` does not run unless `--apply` is passed. The Sunday workflow calls `--mode inspect` only.
+
+**Rejected:** Keeping the weekly `DO UPDATE` of count, summary, and raw payload. Updating only `source_url` on conflict. Letting `--mode deficiencies` delete and rewrite findings from a scheduled or accidental run.
+
+**Source:** Sunday inspect run overwrote hand-corrected counts, statuses, and held summaries. Next scheduled run is 2026-12-20 08:00 UTC.
+
+---
+
 ## 2026-12-14 — Chart "Last citation" stays on the stored trajectory
 
 **Decided:** The profile chart's "Last citation" month stays the newest `trajectory_series` month whose `facility_score` is above zero. That series is the JSON in `facility_snapshot_store`, read in `deriveTimeline`. The header's last visit and the Type A / Type B sentence stay on the live inspection and deficiency rows. A chart that lags a visit ingested after `computed_at` is a stale store row, not a filter in the page. Do not recompute the chart label from the live rows, and do not change the snapshot function to close that gap.

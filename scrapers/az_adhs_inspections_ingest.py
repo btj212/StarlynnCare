@@ -27,17 +27,19 @@ MODES:
 
   --mode inspect
     For each AZ facility with az_sf_account_id, calls
-    getFacilityOrLicenseInspections, upserts into the inspections table,
-    and sets has_inspection_text where initialComments is present.
+    getFacilityOrLicenseInspections and inserts visits that are not already
+    stored. An existing visit (same conflict key) is left unchanged: count,
+    status, narrative_summary, narrative_summary_version, and raw_data stay
+    as they are. New visits store narrative_summary as NULL.
     Rate-limited: ~2 req/s.
 
   --mode deficiencies
-    For each AZ inspection with a sf_inspection_id, renders the
-    inspection-details page with Playwright, parses the deficiency table,
-    and upserts rows into the deficiencies table.
-    Resumable: skips inspections that already have deficiency rows.
-    Rate-limited by page render time (~5s/page, ~3 concurrent workers).
-    Use --limit and --offset to run in chunks.
+    Refuses to run unless --apply is passed. With --apply, for each AZ
+    inspection with a sf_inspection_id, renders the inspection-details page
+    with Playwright, parses the deficiency table, and replaces rows in the
+    deficiencies table. Resumable: skips inspections that already have
+    deficiency rows. Rate-limited by page render time (~5s/page, ~3
+    concurrent workers). Use --limit and --offset to run in chunks.
 
   --mode poc
     For each AZ inspection that still has plan_of_correction = 'View', opens
@@ -53,9 +55,9 @@ Usage:
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode discover
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode inspect --dry-run
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode inspect
-    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies --dry-run --limit 20
-    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies
-    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies --offset 1000
+    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies --apply --dry-run --limit 20
+    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies --apply
+    python3 -u scrapers/az_adhs_inspections_ingest.py --mode deficiencies --apply --offset 1000
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode poc --dry-run --limit 10
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode poc
     python3 -u scrapers/az_adhs_inspections_ingest.py --mode publish
@@ -325,7 +327,11 @@ def discover(dry_run: bool = False, limit: int | None = None) -> None:
 
 # ── Mode: inspect ─────────────────────────────────────────────────────────────
 
-_INSP_UPSERT = """
+# Insert only. The conflict target is the unkeyed unique index. DO NOTHING
+# leaves a stored visit alone, including total_deficiency_count, the status
+# inside raw_data, narrative_summary, narrative_summary_version, and raw_data.
+# narrative_summary is SQL NULL on purpose: the page comment is not written live.
+_INSP_INSERT = """
 INSERT INTO inspections (
     facility_id,
     inspection_date,
@@ -347,18 +353,12 @@ VALUES (
     %(total_deficiency_count)s,
     %(source_url)s,
     'AZ-ADHS',
-    %(narrative_summary)s,
+    NULL,
     %(raw_data)s::jsonb
 )
 ON CONFLICT (facility_id, inspection_date, inspection_type, COALESCE(source_agency, ''), COALESCE(complaint_id, ''))
 WHERE source_event_id IS NULL
-DO UPDATE SET
-    total_deficiency_count = EXCLUDED.total_deficiency_count,
-    narrative_summary      = EXCLUDED.narrative_summary,
-    raw_data               = EXCLUDED.raw_data,
-    is_complaint           = EXCLUDED.is_complaint,
-    complaint_id           = EXCLUDED.complaint_id,
-    source_url             = EXCLUDED.source_url
+DO NOTHING
 RETURNING id
 """
 
@@ -433,14 +433,19 @@ def inspect_mode(dry_run: bool = False, limit: int | None = None) -> None:
     print(f"Facilities with SF Account ID: {len(rows)}", flush=True)
 
     ok = err = skip = 0
-    insp_total = 0
+    inserted_count = 0
+    skipped_existing = 0
 
-    # autocommit=True so each upsert is immediately visible and durable;
-    # idempotent ON CONFLICT means re-runs are safe.
+    # autocommit=True so each insert is immediately visible and durable.
+    # A conflict inserts nothing: the stored visit is not updated.
     with psycopg.connect(DATABASE_URL, autocommit=True) as conn:
         for i, (fac_id, name, sf_id) in enumerate(rows, 1):
             if i % 50 == 0:
-                print(f"  {i}/{len(rows)}  ok={ok} err={err} skip={skip} insp={insp_total}", flush=True)
+                print(
+                    f"  {i}/{len(rows)}  ok={ok} err={err} skip={skip} "
+                    f"inserted={inserted_count} skipped_existing={skipped_existing}",
+                    flush=True,
+                )
             try:
                 records = _aura_post(
                     "AZCCInspectionHistoryController",
@@ -473,7 +478,6 @@ def inspect_mode(dry_run: bool = False, limit: int | None = None) -> None:
                         "complaint_id": rec.get("inspectionName") if insp_type == "complaint" else None,
                         "total_deficiency_count": deficiency_count,
                         "source_url": f"https://azcarecheck.azdhs.gov/s/facility-details?facilityId={sf_id}&activeTab=Inspections",
-                        "narrative_summary": narrative if narrative else None,
                         "raw_data": json.dumps({
                             "sf_inspection_id": rec.get("Id"),
                             "inspection_name": rec.get("inspectionName"),
@@ -485,13 +489,19 @@ def inspect_mode(dry_run: bool = False, limit: int | None = None) -> None:
                         }),
                     }
 
-                    if not dry_run:
-                        try:
-                            conn.execute(_INSP_UPSERT, row_data)
-                        except Exception as e:
-                            insp_name = rec.get("inspectionName") or rec.get("Id")
-                            print(f"  Upsert error for {name} / {insp_name}: {e}", flush=True)
-                    insp_total += 1
+                    if dry_run:
+                        inserted_count += 1
+                        continue
+                    try:
+                        inserted = conn.execute(_INSP_INSERT, row_data).fetchone()
+                    except Exception as e:
+                        insp_name = rec.get("inspectionName") or rec.get("Id")
+                        print(f"  Insert error for {name} / {insp_name}: {e}", flush=True)
+                        continue
+                    if inserted is None:
+                        skipped_existing += 1
+                        continue
+                    inserted_count += 1
 
                 ok += 1
             except Exception as e:
@@ -499,7 +509,12 @@ def inspect_mode(dry_run: bool = False, limit: int | None = None) -> None:
                 err += 1
                 time.sleep(2)
 
-    print(f"\nDone. facilities ok={ok} err={err} skip={skip}  inspections={insp_total}", flush=True)
+    print(
+        f"\nDone. facilities ok={ok} err={err} skip={skip}  "
+        f"inspections_inserted={inserted_count} skipped_existing={skipped_existing}",
+        flush=True,
+    )
+    print(f"Skipped existing inspections: {skipped_existing}", flush=True)
     if err and not dry_run:
         print(
             f"FAIL: {err} Arizona facility calls failed.",
@@ -687,9 +702,26 @@ def deficiencies_mode(
     limit: int | None = None,
     offset: int = 0,
     workers: int = 3,
+    apply: bool = False,
 ) -> None:
-    """Backfill per-deficiency rows for all AZ inspections."""
+    """Backfill per-deficiency rows for all AZ inspections.
+
+    Without --apply this prints the plan and returns. The delete-and-rewrite
+    path runs only when apply is true.
+    """
     import json, math
+
+    if not apply:
+        print(
+            "MODE: deficiencies refused without --apply. "
+            "It would delete deficiency rows for Arizona inspections that have "
+            "none yet, insert the rows scraped from the Care Check page, and "
+            "set total_deficiency_count from that scrape. "
+            f"offset={offset} limit={limit} workers={workers} dry_run={dry_run}. "
+            "No writes.",
+            flush=True,
+        )
+        return
 
     print(
         f"MODE: deficiencies  offset={offset} limit={limit} workers={workers} dry_run={dry_run}",
@@ -1076,7 +1108,7 @@ def publish_mode() -> None:
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description="AZ Care Check inspection ingest")
     parser.add_argument(
         "--mode", required=True,
@@ -1087,7 +1119,12 @@ def main() -> None:
     parser.add_argument("--offset", type=int, default=0)
     parser.add_argument("--workers", type=int, default=3,
                         help="Parallel Playwright workers (deficiencies and poc modes)")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--apply",
+        action="store_true",
+        help="Required for --mode deficiencies, which deletes and rewrites findings.",
+    )
+    args = parser.parse_args(argv)
 
     if args.mode == "discover":
         discover(dry_run=args.dry_run, limit=args.limit)
@@ -1099,6 +1136,7 @@ def main() -> None:
             limit=args.limit,
             offset=args.offset,
             workers=args.workers,
+            apply=args.apply,
         )
     elif args.mode == "poc":
         poc_mode(
