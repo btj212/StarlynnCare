@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Weekly ingest classifies steps and stops recompute when a required loader fails
+
+**Decided:** Each step in `scripts/weekly_inspection_ingest.py` is required, optional, or recompute, in one table. A required failure marks that state failed, skips the rest of the state's steps including `recompute_publishable`, and prints `recompute skipped: required step failed`. An optional failure is partial, the run continues, and recompute still runs. The exit code is non-zero only for a required failure, a row drop, or a recompute failure. A successful run keeps the previous subprocess order. Washington SDCP is required: zero licenses is exit 1, and that stops the later Washington steps. The row-drop guard fails the state when inspections or deficiencies fall by more than the smaller of 0.5% and 50 rows. The fingerprint is read-only SQL with a bound state code. Its hash is id, inspection date, and total deficiency count, so `narrative_summary_version` is not in it. California county recompute stays before citations, so a later citation failure cannot un-run it. Missouri's directory and California's county roster are optional, so a failure there is partial instead of a failed state. Washington's AFH flag update skips rows already set and does not alter the table at runtime. A smoke pass share under 0.8, including a run of HTTP 429s, exits 1 and prints `degraded`.
+
+**Rejected:** Leaving every non-zero step as a state failure, which hid a required loader failure inside a long optional list and still refreshed publish flags. One shared concurrency group for the weekly ingest and the nightly snapshot. Cancelling an in-progress ingest. Changing what `recompute_publishable` does. Putting the Arizona inspect overwrite fix on this branch. That is draft pull request 345.
+
+**Source:** Phase 2 orchestrator brief, branched from `ca7c7cad`, December 15 2026. The Washington AFH `ALTER TABLE` waited 120 seconds on manual run 49160669865 (December 13) and blocked site reads.
+
+---
+
 ## 2026-12-15 — Arizona weekly inspect inserts new visits and does not rewrite stored ones
 
 **Decided:** `scrapers/az_adhs_inspections_ingest.py --mode inspect` inserts a visit only when the unkeyed conflict key is new. `ON CONFLICT DO NOTHING` leaves `total_deficiency_count`, `narrative_summary`, `narrative_summary_version`, and `raw_data` (where the Care Check status lives) as stored. A new visit still records the parsed count and raw payload, and writes `narrative_summary` as SQL NULL. `--mode deficiencies` does not run unless `--apply` is passed. The Sunday workflow calls `--mode inspect` only.

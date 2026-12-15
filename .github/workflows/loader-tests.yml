@@ -1,0 +1,30 @@
+# Unit tests for the loader scripts. No database and no secrets.
+# Runs only when a pull request touches a scraper or a scripts/test_*.py file.
+name: Loader unit tests
+
+on:
+  pull_request:
+    paths:
+      - "scrapers/**"
+      - "scripts/test_*.py"
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install Python dependencies
+        run: pip install -r scrapers/requirements.txt pytest
+
+      - name: Loader unit tests
+        run: >
+          python3 -m pytest -q
+          scripts/test_run_manifest.py
+          scripts/test_state_watch_automation.py
+          scripts/test_post_ingest_gate.py

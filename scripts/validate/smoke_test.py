@@ -19,10 +19,44 @@ import argparse
 import random
 import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from validate._lib import check, fetch_page, get_conn, run_all_checks  # noqa: E402
+from validate._lib import _failures, _passes, check, fetch_page, get_conn  # noqa: E402
+
+# A weekly smoke that is mostly rate-limited is not a pass.
+MIN_SMOKE_PASS_SHARE = 0.8
+SMOKE_429_BACKOFF_SECONDS = 2.0
+
+
+def fetch_smoke_page(url: str) -> tuple[int, str]:
+    """Fetch a page. HTTP 429 is retried once, and a second 429 is not a pass."""
+    status, body = fetch_page(url)
+    if status != 429:
+        return status, body
+    time.sleep(SMOKE_429_BACKOFF_SECONDS)
+    return fetch_page(url)
+
+
+def finish_smoke(label: str = "Layer 3 (smoke tests)") -> None:
+    """Exit 1 when the pass share is under MIN_SMOKE_PASS_SHARE, and say so."""
+    passed = len(_passes)
+    failed = len(_failures)
+    total = passed + failed
+    share = (passed / total) if total else 0.0
+    print()
+    print(f"{'─' * 60}")
+    print(f"{label} summary: {passed}/{total} passed")
+    if failed:
+        print(f"  Failed checks ({failed}):")
+        for name in _failures:
+            print(f"    • {name}")
+    if total == 0 or share < MIN_SMOKE_PASS_SHARE:
+        print(f"degraded: smoke pass share {passed}/{total}")
+        print(f"{'─' * 60}")
+        sys.exit(1)
+    print(f"{'─' * 60}")
 
 PRODUCTION_URL = "https://www.starlynncare.com"
 PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO")
@@ -82,7 +116,7 @@ def _check_facility_profiles(base_url: str) -> None:
 
     for state, city_slug, slug, name in facilities:
         url = f"{base_url}/{state}/{city_slug}/{slug}"
-        status, body = fetch_page(url)
+        status, body = fetch_smoke_page(url)
         label = f"{state.upper()} / {slug}"
 
         # 1. HTTP 200
@@ -132,7 +166,7 @@ def _check_report_page(base_url: str) -> None:
     """Fetch the CA repeat citations report page and assert rendering invariants."""
     print("\n[CA repeat citations report page]")
     url = f"{base_url}/reports/california-rcfe-repeat-citations-2026"
-    status, body = fetch_page(url)
+    status, body = fetch_smoke_page(url)
 
     ok_200 = check("Report page: HTTP 200", status == 200, f"got {status}")
     if not ok_200:
@@ -182,7 +216,7 @@ def _check_opal_care_regression(base_url: str) -> None:
     """
     print("\n[Opal Care regression — specific bug check]")
     url = f"{base_url}/{OPAL_CARE_STATE}/{OPAL_CARE_CITY}/{OPAL_CARE_SLUG}"
-    status, body = fetch_page(url)
+    status, body = fetch_smoke_page(url)
 
     ok_200 = check("Opal Care: HTTP 200", status == 200, f"got {status}")
     if not ok_200:
@@ -233,7 +267,7 @@ def main() -> None:
     _check_report_page(base_url)
     _check_opal_care_regression(base_url)
 
-    run_all_checks("Layer 3 (smoke tests)")
+    finish_smoke("Layer 3 (smoke tests)")
 
 
 if __name__ == "__main__":
