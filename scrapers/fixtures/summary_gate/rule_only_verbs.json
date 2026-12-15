@@ -1,0 +1,61 @@
+{
+  "_note": "Synthetic records. The CMS rule sentences are modeled on CMS's short F-tag descriptions and use finding words ('Observe', 'based on', 'investigation') that the old wording test mistook for inspector findings. The DSHS row has the same code-colon-text shape but its text is a real finding, so it must never get the rule-only template. Its code is shaped like an F-tag on purpose: the agency is the only thing that separates it from a CMS rule-only row. Ids and facility names are invented.",
+  "cms_f0730": {
+    "id": "00000000-0000-4000-8000-000000000730",
+    "facility_id": "00000000-0000-4000-9000-000000000730",
+    "facility_name": "Fixture Care Center",
+    "state_code": "WA",
+    "source_agency": "CMS",
+    "inspection_date": "2026-07-21",
+    "inspection_type": null,
+    "is_complaint": false,
+    "outcome": null,
+    "holds_sdc": false,
+    "total_deficiency_count": 1,
+    "penalty": null,
+    "current_summary": null,
+    "raw_narrative": "0730: Observe each nurse aide's job performance and give regular training.",
+    "deficiencies": [
+      {"code": "F0730", "description": "Observe each nurse aide's job performance and give regular training.", "inspector_narrative": null}
+    ]
+  },
+  "cms_f0851_f0609": {
+    "id": "00000000-0000-4000-8000-000000000851",
+    "facility_id": "00000000-0000-4000-9000-000000000851",
+    "facility_name": "Fixture Health and Rehabilitation",
+    "state_code": "WA",
+    "source_agency": "CMS",
+    "inspection_date": "2026-06-30",
+    "inspection_type": null,
+    "is_complaint": false,
+    "outcome": null,
+    "holds_sdc": false,
+    "total_deficiency_count": 2,
+    "penalty": null,
+    "current_summary": null,
+    "raw_narrative": "0851: Electronically submit to CMS complete and accurate direct care staffing information, based on payroll and other verifiable and auditable data.\n\n0609: Timely report suspected abuse, neglect, or theft and report the results of the investigation to proper authorities.",
+    "deficiencies": [
+      {"code": "F0609", "description": "Timely report suspected abuse, neglect, or theft and report the results of the investigation to proper authorities.", "inspector_narrative": null},
+      {"code": "F0851", "description": "Electronically submit to CMS complete and accurate direct care staffing information, based on payroll and other verifiable and auditable data.", "inspector_narrative": null}
+    ]
+  },
+  "dshs_with_findings": {
+    "id": "00000000-0000-4000-8000-000000002210",
+    "facility_id": "00000000-0000-4000-9000-000000002210",
+    "facility_name": "Fixture Assisted Living",
+    "state_code": "WA",
+    "source_agency": "WA-DSHS",
+    "inspection_date": "2026-08-05",
+    "inspection_type": null,
+    "is_complaint": false,
+    "outcome": null,
+    "holds_sdc": false,
+    "total_deficiency_count": 1,
+    "penalty": null,
+    "current_summary": null,
+    "raw_narrative": "2210: Based on observation and interview, the facility failed to store medications in a locked cart for one of three residents reviewed.",
+    "deficiencies": [
+      {"code": "F2210", "description": "Based on observation and interview, the facility failed to store medications in a locked cart for one of three residents reviewed.", "inspector_narrative": null}
+    ]
+  }
+}

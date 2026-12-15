@@ -52,6 +52,8 @@ next-env.d.ts
 
 # scraper run logs
 /logs/
+# summarize_inspections.py draft files (reviewed, then applied with --apply-from)
+/summary_drafts/
 
 # WA skipped PDFs — 367MB of binary files, tracked via ocr_wa_image_pdfs.py instead
 scrapers/wa-skipped-pdfs/

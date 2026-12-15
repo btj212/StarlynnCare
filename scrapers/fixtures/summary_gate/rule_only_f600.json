@@ -1,0 +1,23 @@
+{
+  "_note": "Synthetic CMS nursing-home record: one citation under the federal abuse-protection rule (F600), rule text only, no inspector narrative, no visit type on record. Ids and facility name are invented.",
+  "record": {
+    "id": "00000000-0000-4000-8000-000000000600",
+    "facility_id": "00000000-0000-4000-9000-000000000600",
+    "facility_name": "Fixture Nursing Center",
+    "state_code": "WA",
+    "source_agency": "CMS",
+    "inspection_date": "2026-09-04",
+    "inspection_type": null,
+    "is_complaint": false,
+    "outcome": null,
+    "holds_sdc": false,
+    "total_deficiency_count": 1,
+    "penalty": null,
+    "current_summary": null,
+    "raw_narrative": "0600: Protect each resident from all types of abuse such as physical, mental, sexual abuse, physical punishment, and neglect by anybody.",
+    "deficiencies": [
+      {"code": "F0600", "description": "Protect each resident from all types of abuse such as physical, mental, sexual abuse, physical punishment, and neglect by anybody.", "inspector_narrative": null}
+    ]
+  },
+  "expected_summary": "This inspection is dated September 4, 2026. The record shows 1 cited deficiency. Rules cited: F0600 (\"Protect each resident from all types of abuse such as physical, mental, sexual abuse, physical punishment, and neglect by anybody.\"). The record lists the rules cited and does not describe what the inspector saw."
+}

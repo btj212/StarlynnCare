@@ -82,7 +82,7 @@ jobs:
           failed=0
           for id in "${IDS[@]}"; do
             echo "Refetching $id"
-            if ! python3 scrapers/summarize_inspections.py --state "$STATE" --refetch --facility-id "$id"; then
+            if ! python3 scrapers/summarize_inspections.py --state "$STATE" --refetch --facility-id "$id" --out "summary_drafts/${STATE}_${id}.jsonl"; then
               echo "Failed: $id" >&2
               failed=1
             fi
@@ -90,3 +90,12 @@ jobs:
           if [ "$failed" -ne 0 ]; then
             exit 1
           fi
+
+      - name: Upload summary drafts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: summary-drafts
+          path: summary_drafts/*.jsonl
+          if-no-files-found: ignore
+          retention-days: 7

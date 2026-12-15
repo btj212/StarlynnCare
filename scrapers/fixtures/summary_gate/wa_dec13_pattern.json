@@ -1,0 +1,127 @@
+{
+  "_note": "Synthetic stand-ins for the 5 Washington summaries the 13 Dec 2026 run stored with the runner's date and the word routine. Facility names, ids, and narratives are invented. bad_summary is the failure pattern; expected_reasons are the gate codes it must fail with.",
+  "rows": [
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000001",
+        "facility_id": "00000000-0000-4000-9000-000000000001",
+        "facility_name": "Fixture Home One",
+        "state_code": "WA",
+        "source_agency": "WA-DSHS",
+        "inspection_date": "2026-08-12",
+        "inspection_type": null,
+        "is_complaint": false,
+        "outcome": null,
+        "holds_sdc": false,
+        "total_deficiency_count": 2,
+        "penalty": null,
+        "current_summary": null,
+        "raw_narrative": "WAC 388-78A-2210 Medication services\nBased on observation and interview, the facility failed to store medications in a locked cart for one of three residents reviewed.\n\nWAC 388-78A-2600 Resident rights\nBased on record review, the facility failed to give one resident written notice before a room change.",
+        "deficiencies": [
+          {"code": "388-78A-2210", "description": "Medication services", "inspector_narrative": "The facility failed to store medications in a locked cart for one of three residents reviewed."},
+          {"code": "388-78A-2600", "description": "Resident rights", "inspector_narrative": "The facility failed to give one resident written notice before a room change."}
+        ]
+      },
+      "bad_summary": "On December 14, 2026, Washington DSHS completed a routine inspection and cited 2 deficiencies for medication storage and resident notice.",
+      "expected_reasons": ["DATE", "TYPE"],
+      "model_text": "The facility did not store medications in a locked cart for one of three residents reviewed, and did not give one resident written notice before a room change."
+    },
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000002",
+        "facility_id": "00000000-0000-4000-9000-000000000002",
+        "facility_name": "Fixture Home Two",
+        "state_code": "WA",
+        "source_agency": "WA-DSHS",
+        "inspection_date": "2026-09-03",
+        "inspection_type": null,
+        "is_complaint": false,
+        "outcome": null,
+        "holds_sdc": false,
+        "total_deficiency_count": 1,
+        "penalty": null,
+        "current_summary": null,
+        "raw_narrative": "WAC 388-78A-2450 Staff\nBased on record review and interview, the facility failed to complete a background check for one of five staff reviewed before the staff member worked alone with residents.",
+        "deficiencies": [
+          {"code": "388-78A-2450", "description": "Staff", "inspector_narrative": "The facility failed to complete a background check for one of five staff reviewed."}
+        ]
+      },
+      "bad_summary": "During a routine inspection on December 14, 2026, inspectors found the facility did not complete a background check for one staff member.",
+      "expected_reasons": ["DATE", "TYPE"],
+      "model_text": "The facility did not complete a background check for one of five staff reviewed before that staff member worked alone with residents."
+    },
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000003",
+        "facility_id": "00000000-0000-4000-9000-000000000003",
+        "facility_name": "Fixture Home Three",
+        "state_code": "WA",
+        "source_agency": "WA-DSHS",
+        "inspection_date": "2026-08-27",
+        "inspection_type": null,
+        "is_complaint": false,
+        "outcome": null,
+        "holds_sdc": false,
+        "total_deficiency_count": 1,
+        "penalty": null,
+        "current_summary": null,
+        "raw_narrative": "WAC 388-78A-2120 Health services\nBased on observation, the facility failed to follow the care plan for a resident who needed help with meals.",
+        "deficiencies": [
+          {"code": "388-78A-2120", "description": "Health services", "inspector_narrative": "The facility failed to follow the care plan for a resident who needed help with meals."}
+        ]
+      },
+      "bad_summary": "The routine inspection on December 14, 2026 found 3 deficiencies, including a care plan that was not followed at meals.",
+      "expected_reasons": ["DATE", "TYPE", "COUNT"],
+      "model_text": "The facility did not follow the care plan for a resident who needed help with meals."
+    },
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000004",
+        "facility_id": "00000000-0000-4000-9000-000000000004",
+        "facility_name": "Fixture Home Four",
+        "state_code": "WA",
+        "source_agency": "WA-DSHS",
+        "inspection_date": "2026-09-10",
+        "inspection_type": null,
+        "is_complaint": false,
+        "outcome": null,
+        "holds_sdc": false,
+        "total_deficiency_count": 1,
+        "penalty": null,
+        "current_summary": null,
+        "raw_narrative": "WAC 388-78A-2120 Health services\nBased on record review, the facility failed to update the care plan of one of four residents after a fall.",
+        "deficiencies": [
+          {"code": "388-78A-2120", "description": "Health services", "inspector_narrative": "The facility failed to update the care plan of one of four residents after a fall."}
+        ]
+      },
+      "bad_summary": "A routine inspection completed December 14, 2026 found care plan problems under WAC 388-78A-2060.",
+      "expected_reasons": ["DATE", "TYPE", "COUNT"],
+      "model_text": "The facility did not update the care plan of one of four residents after a fall."
+    },
+    {
+      "record": {
+        "id": "00000000-0000-4000-8000-000000000005",
+        "facility_id": "00000000-0000-4000-9000-000000000005",
+        "facility_name": "Fixture Home Five",
+        "state_code": "WA",
+        "source_agency": "CMS",
+        "inspection_date": "2026-08-19",
+        "inspection_type": null,
+        "is_complaint": false,
+        "outcome": null,
+        "holds_sdc": false,
+        "total_deficiency_count": 2,
+        "penalty": null,
+        "current_summary": null,
+        "raw_narrative": "0600: Protect each resident from all types of abuse such as physical, mental, sexual abuse, physical punishment, and neglect by anybody.\n\n0689: Ensure that a nursing home area is free from accident hazards and provides adequate supervision to prevent accidents.",
+        "deficiencies": [
+          {"code": "F0600", "description": "Protect each resident from all types of abuse such as physical, mental, sexual abuse, physical punishment, and neglect by anybody.", "inspector_narrative": null},
+          {"code": "F0689", "description": "Ensure that a nursing home area is free from accident hazards and provides adequate supervision to prevent accidents.", "inspector_narrative": null}
+        ]
+      },
+      "bad_summary": "The inspection on December 14, 2026 found violations of state licensing requirements, according to the full inspection report from Washington DSHS.",
+      "expected_reasons": ["DATE", "TYPE", "AGENCY", "rule_text_only"],
+      "model_text": null
+    }
+  ]
+}

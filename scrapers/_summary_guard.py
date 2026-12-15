@@ -28,6 +28,7 @@ CLEAN_VISIT_CLAIM_RE = re.compile(
     r"|met all requirements"
     r"|found to be in compliance"
     r"|(?:facility|home|visit|inspection)\s+(?:was\s+)?(?:found\s+)?(?:to be\s+)?in compliance"
+    r"|\bclean (?:record|inspection)\b"
     r")",
     re.I,
 )
@@ -77,7 +78,7 @@ AUDIT_CLAIM_PATTERN = (
     r"(no deficiencies|no deficiency|no citations?|no violations?"
     r"|found no (deficienc|citation|violation)"
     r"|none specified|does not specify whether"
-    r"|found to be in compliance|met all requirements)"
+    r"|found to be in compliance|met all requirements|clean (record|inspection))"
 )
 
 

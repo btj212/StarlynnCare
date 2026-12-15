@@ -34,7 +34,7 @@ PYTHONUNBUFFERED=1 python3 -u scrapers/geocode_facilities.py --state OR 2>&1 | t
 PYTHONUNBUFFERED=1 python3 -u scrapers/recompute_publishable.py 2>&1 | tee -a "$LOG_FILE"
 
 # 3) AI inspection summaries (OR system prompt; idempotent)
-PYTHONUNBUFFERED=1 python3 -u scrapers/summarize_inspections.py --state OR 2>&1 | tee -a "$LOG_FILE"
+PYTHONUNBUFFERED=1 python3 -u scrapers/summarize_inspections.py --state OR --out "${LOG_DIR}/summary-drafts-OR-${TS}.jsonl" 2>&1 | tee -a "$LOG_FILE"
 
 # 4) AI tour questions + facility content (OR system prompt; idempotent)
 PYTHONUNBUFFERED=1 python3 -u scrapers/generate_content.py --state OR 2>&1 | tee -a "$LOG_FILE"

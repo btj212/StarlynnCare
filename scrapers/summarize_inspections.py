@@ -1,34 +1,45 @@
 #!/usr/bin/env python3
 """
-summarize_inspections.py — Generate plain-English summaries for CDSS inspection
-narratives using Anthropic Claude.
+summarize_inspections.py — Plain-English summaries of inspection records.
 
-Each inspection report narrative is dense bureaucratic prose ("LPA arrived
-unannounced … Title 22 §87705(c)(2) …"). This script turns them into 2-3
-sentence plain-English summaries that families can read at a glance, stored in
-inspections.narrative_summary.
+Code states the facts: the stored inspection date, the visit type (only when one
+is on record), the citation count, and fines, all from structured fields. The
+model is asked only to describe what the inspector observed. A record whose
+source is only rule text (a code plus a rule sentence, no inspector narrative)
+gets a code-written summary and no model call.
+
+Every result passes the QA gate in _summary_qa_gate.py and lands in the holding
+table inspection_summary_drafts (migration 0097). Nothing is written to
+inspections.narrative_summary except by --promote VERSION. If the holding table
+cannot be written, the drafts go to a file and the run exits non-zero.
 
 Usage:
-    python summarize_inspections.py                 # process all unsummarized
+    python summarize_inspections.py --state WA              # drafts to inspection_summary_drafts
+    python summarize_inspections.py --state WA --dry-run    # no model calls, prints the selection
+    python summarize_inspections.py --state WA --out F      # drafts to the table and to file F
+    python summarize_inspections.py --state WA --apply-from F       # load drafts file F into the table
+    python summarize_inspections.py --state WA --promote VERSION    # write passing drafts of one batch
     python summarize_inspections.py --smoke         # first 3 records only
-    python summarize_inspections.py --dry-run       # print output, no DB writes
-    python summarize_inspections.py --refetch       # re-generate existing summaries
+    python summarize_inspections.py --refetch       # also select rows that already have a summary
     python summarize_inspections.py --facility-id X # one facility only
 
 Requires:
-    ANTHROPIC_API_KEY in .env.local
+    ANTHROPIC_API_KEY in .env.local (draft mode only)
     DATABASE_URL in .env.local
 """
 
 from __future__ import annotations
 
 import argparse
+import hashlib
+import json
 import os
 import re
+import subprocess
 import sys
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import date
+from datetime import date, datetime, timezone
 
 import anthropic
 import psycopg
@@ -38,7 +49,7 @@ _SCRAPERS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRAPERS_DIR not in sys.path:
     sys.path.insert(0, _SCRAPERS_DIR)
 
-from _summary_guard import reject_false_clean_visit
+from _summary_qa_gate import MAX_CHARS, check as qa_check, observation_problems, rule_text_only, title_problems
 from _wa_summary_guard import strip_unfounded_dementia_contract
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
@@ -47,7 +58,16 @@ ANTHROPIC_API_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 DATABASE_URL = os.environ.get("DATABASE_URL", "")
 
 MODEL = "claude-haiku-4-5-20251001"  # fast + cheap for summarization
-TODAY = date.today().strftime("%B %d, %Y")
+
+# Bump when OBSERVE_SYSTEM_PROMPT / USER_TEMPLATE or the code templates change.
+# The stamp on every draft and promoted row is "<prompt>.<template>@<git sha>/<batch>".
+OBSERVE_PROMPT_VERSION = "obs-1"
+TEMPLATE_VERSION = "tmpl-2"
+
+# Nothing longer is sent to the model; the row is held as "long_input" for the
+# per-finding path instead of being summarized from a part of the report.
+LONG_INPUT_CHARS = 24_000
+_NO_OBSERVATIONS = "NO OBSERVATIONS IN TEXT"
 
 # ---------------------------------------------------------------------------
 # Page-number strip (mirrors the UI-side fix)
@@ -68,361 +88,668 @@ def clean_narrative(raw: str) -> str:
 
 
 # ---------------------------------------------------------------------------
-# Prompt
+# Code-written facts
 # ---------------------------------------------------------------------------
 
-SYSTEM_PROMPT = f"""You summarize California CDSS inspection and complaint reports for a senior care
-transparency website. Today is {TODAY}.
-
-Your summaries are read by families researching memory care facilities — write for them, not for
-regulators. Use plain English. Avoid jargon, acronyms (LPA, RCFE, ADL, etc.), and regulatory
-citation numbers unless they are the key fact.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers.
-2. State what kind of visit it was (routine inspection, complaint investigation, follow-up, etc.)
-   if clear from the text.
-3. State what was found — or, for unsubstantiated complaints, clearly say no violation was found.
-4. If a death, injury, or harm is described, state what happened factually. Do not soften it and
-   do not amplify it. Let the facts carry the weight — the Type A/B classification already signals
-   severity to the reader.
-5. Do NOT use evaluative adjectives: "serious", "severe", "significant", "alarming", "concerning",
-   "critical", "grave", "egregious", "troubling", "notable", or similar. Describe what happened,
-   not how bad it is.
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents (R1, R2), staff (S1, S2), or inspector names.
-8. Do NOT use phrases like "the report states" or "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events."""
-
-SYSTEM_PROMPT_TX = f"""You summarize Texas HHSC LTCR assisted living inspection findings for families.
-Today is {TODAY}.
-
-Texas ALF license Types A/B/C describe facility capability — not California-style deficiency "Type A/B".
-Describe what the inspection narrative says factually. Same audience rules as CA summaries:
-plain English, no evaluative hype words, no invented facts, 2-3 sentences."""
-
-SYSTEM_PROMPT_OR = f"""You summarize Oregon DHS Long-Term Care Licensing inspection and complaint
-findings for families researching memory care. Today is {TODAY}.
-
-Oregon facilities are licensed as Assisted Living Facilities (ALFs) or Residential Care Facilities
-(RCFs) under ORS ch. 443. Memory care communities additionally hold a DHS Memory Care Endorsement.
-Oregon does NOT use California-style "Type A/Type B" deficiency labels — describe findings using
-the regulator's own terminology when present (e.g. "licensing violation", "complaint substantiated").
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. State what kind of visit it was (routine inspection, complaint investigation, follow-up) when clear.
-3. State what was found — or, for unsubstantiated complaints, clearly say no violation was found.
-4. If a death, injury, or harm is described, state what happened factually. Do not soften it and
-   do not amplify it.
-5. Do NOT use evaluative adjectives: "serious", "severe", "significant", "alarming", "concerning",
-   "critical", "grave", "egregious", "troubling", "notable", or similar.
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents (R1, R2), staff (S1, S2), or inspector names.
-8. Do NOT use phrases like "the report states" or "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events."""
-
-SYSTEM_PROMPT_WA = f"""You summarize Washington DSHS Residential Care Services inspection and
-investigation findings for families. Today is {TODAY}.
-
-Washington licenses Assisted Living Facilities (ALFs) and Adult Family Homes. A Specialized
-Dementia Care (SDC) contract is a separate DSHS Medicaid overlay. Most homes do not hold it.
-A clean inspection does not mean the home has an SDC contract.
-
-The "DSHS dementia contract" field in the user message is the authority. If it is "no", do
-NOT mention Specialized Dementia Care, an SDC contract, SDCP, or dementia-care contract
-requirements. If it is "yes", mention that contract only when the narrative itself does.
-
-Washington does NOT use California-style "Type A/Type B" deficiency labels — use the regulator's
-own terminology (e.g. "deficiency cited", "investigation substantiated", "enforcement action").
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. State what kind of visit it was (routine inspection, complaint investigation, follow-up) when clear.
-3. State what was found — or, for unsubstantiated complaints, clearly say no violation was found.
-4. If a death, injury, or harm is described, state what happened factually.
-5. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", etc.).
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents, staff, or inspectors.
-8. Do NOT use "the report states" / "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events.
-10. Do NOT claim the visit verified a dementia contract the home does not hold."""
-
-SYSTEM_PROMPT_MN = f"""You summarize Minnesota MDH (Department of Health) inspection and complaint
-findings for families researching memory care. Today is {TODAY}.
-
-Minnesota memory care is licensed under Minnesota Statutes ch. 144G as "Assisted Living Facility
-with Dementia Care." Findings come from MDH licensing surveys and complaint investigations.
-Minnesota does NOT use California-style "Type A/Type B" deficiency labels — use MDH's own
-terminology when present (e.g. "correction order", "fine assessed", "complaint findings").
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. State what kind of visit it was (routine inspection, complaint investigation, follow-up) when clear.
-3. State what was found — or, for unsubstantiated complaints, clearly say no violation was found.
-4. If a death, injury, or harm is described, state what happened factually.
-5. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", etc.).
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents, staff, or inspectors.
-8. Do NOT use "the report states" / "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events."""
-
-SYSTEM_PROMPT_UT = f"""You summarize Utah DLBC (Division of Licensing and Background Checks)
-inspection findings for families researching memory care. Today is {TODAY}.
-
-Utah memory care is licensed as Type I or Type II Assisted Living Facilities under Utah Admin.
-Code R432-270. Findings come from DLBC licensing inspections and complaint investigations.
-Utah does NOT use California-style "Type A/Type B" deficiency labels — use DLBC's own terminology
-(e.g. "noncompliance cited", "correction verified", "civil penalty assessed", "Low/Moderate/High/
-Critical noncompliance level").
-
-The input may contain multiple findings from the same inspection visit, each labeled with the
-relevant rule number (e.g. R432-270-18). Summarize the inspection visit as a whole in 2-3 sentences.
-
-IMPORTANT — inspection type: The "Inspection type" field provided is the authoritative visit type.
-Use it — do not override it based on language in the narrative text. Follow-up inspections check
-whether violations from a prior annual inspection were corrected; the narrative may reference that
-original annual inspection, but this visit is still a follow-up, not an annual inspection.
-
-Rules:
-1. Write exactly 2-3 sentences covering the visit as a whole. No bullet points. No headers. No markdown.
-2. Use the provided inspection type to describe the visit (e.g. "a follow-up inspection", "a complaint
-   investigation", "a monitoring visit", "a routine annual inspection").
-3. State what was found — describe the nature of the violations, not just their count.
-4. If a death, injury, or harm is described, state what happened factually. Do not soften it.
-5. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", etc.).
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents, staff, or inspectors.
-8. Do NOT use "the report states" / "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events."""
-
-SYSTEM_PROMPT_IL = f"""You summarize Illinois IDPH (Department of Public Health) Division of Assisted
-Living inspection and complaint findings for families researching memory care. Today is {TODAY}.
-
-Illinois memory care facilities are licensed as Assisted Living Establishments (ALEs) or Shared
-Housing Establishments (SHEs) under 77 Ill. Adm. Code Part 295. Violations are classified as
-Type 1 (most severe), Type 2, or Type 3 — not California-style "Type A/Type B". There are no
-federal F-tags in Illinois ALE/SHE inspections.
-
-Survey types include:
-  COI = Complaint Original Investigation
-  FRI = Facility Reported Incident
-  L/SP = Special Survey
-  FIC = Focused Infection Control
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. State what kind of visit it was (complaint investigation, facility-reported incident, special
-   survey, follow-up) when clear from the inspection type.
-3. If the source names a rule, a fine, or a violation class, say that. If it does not describe
-   what the inspector saw, say the file does not describe the incident. Do not invent an
-   incident from a rule number. A citation of section 295.4060 is a citation of the
-   dementia-program rule, not proof the home has a memory-care designation.
-4. If a death, injury, or harm is described, state what happened factually. Do not soften it and
-   do not amplify it.
-5. Do NOT use evaluative adjectives: "serious", "severe", "significant", "alarming", "concerning",
-   "critical", "grave", "egregious", "troubling", "notable", or similar.
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents, staff, or inspectors.
-8. Do NOT use "the report states" / "according to the document". Just state the facts.
-9. Dates that appear to be in 2025 or 2026 are real — do not flag them as future events."""
-
-# Map state code to system prompt — explicit branching keeps prompt selection auditable.
-SYSTEM_PROMPT_CO = f"""You summarize Colorado CDPHE assisted-living inspection and complaint
-findings for families researching memory care. Today is {TODAY}.
-
-These homes are assisted living residences under 6 CCR 1011-1 Chapter 7. Findings use
-Colorado Level A through E. Level E is immediate jeopardy. Do not call these California
-Type A or Type B citations, and do not call them CMS F-tags.
-
-The text is the inspector's citation or survey comment. A short outcome such as
-"Unsubstantiated" means no violation was confirmed. Do not invent a finding from a tag
-number alone.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. State what kind of visit it was when the inspection type makes that clear.
-3. State what was found, or say no violation was confirmed when the outcome is unsubstantiated.
-4. If a death, injury, or harm is described, state what happened factually.
-5. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", and similar).
-6. Do NOT invent facts not in the source text.
-7. Do NOT name specific residents, staff, or inspectors.
-8. Do NOT use "the report states" or "according to the document".
-9. Dates in 2025 or 2026 are real. Do not call them future events."""
-
-SYSTEM_PROMPT_PA = f"""You summarize Pennsylvania Department of Human Services inspection and complaint
-findings for families researching memory care. Today is {TODAY}.
-
-These records cover personal care homes and assisted living residences. The text may be
-the inspector's narrative, or it may only be the requirement the survey cited. If the
-text is a requirement, say that requirement was cited. Do not describe an incident that
-is not written in the text. Do not mention California, Title 22, or CDSS.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. Use the inspection type that was provided.
-3. Do NOT invent facts not in the source text.
-4. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", and similar).
-5. Do NOT name specific residents, staff, or inspectors.
-6. Dates in 2025 or 2026 are real. Do not call them future events."""
-
-SYSTEM_PROMPT_AZ = f"""You summarize Arizona Department of Health Services assisted-living inspection
-and complaint findings for families researching memory care. Today is {TODAY}.
-
-The text may be an inspector's account ("based on observation") or a quotation of an
-Arizona administrative rule. If it is a rule, say the survey cited that requirement.
-Do not turn a rule quotation into a story about what happened. Do not mention California,
-Title 22, or CDSS.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. Use the inspection type that was provided.
-3. Do NOT invent facts not in the source text.
-4. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", and similar).
-5. Do NOT name specific residents, staff, or inspectors.
-6. Dates in 2025 or 2026 are real. Do not call them future events."""
-
-SYSTEM_PROMPT_MO = f"""You summarize Missouri Department of Health and Senior Services inspection and
-complaint findings for families researching memory care. Today is {TODAY}.
-
-Use only the text provided. Do not say the home has a memory-care designation unless the
-text says that. Do not cite 19 CSR 30-86.047 or section 198.510 unless those citations
-appear in the text. Do not mention California, Title 22, or CDSS.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. Use the inspection type that was provided.
-3. Do NOT invent facts not in the source text.
-4. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", and similar).
-5. Do NOT name specific residents, staff, or inspectors.
-6. Dates in 2025 or 2026 are real. Do not call them future events."""
-
-SYSTEM_PROMPT_GENERIC = f"""You summarize a state inspection or complaint record for families researching
-memory care. Today is {TODAY}.
-
-Use only the text provided. If the text is a regulation the survey cited, say that
-requirement was cited. Do not describe an incident that is not written in the text.
-Do not mention California, Title 22, or CDSS unless those words appear in the text.
-Do not apply another state's violation labels.
-
-Rules:
-1. Write exactly 2-3 sentences. No bullet points. No headers. No markdown.
-2. Use the inspection type that was provided.
-3. Do NOT invent facts not in the source text.
-4. Do NOT use evaluative adjectives ("serious", "alarming", "concerning", "egregious", and similar).
-5. Do NOT name specific residents, staff, or inspectors.
-6. Dates in 2025 or 2026 are real. Do not call them future events."""
-
-SYSTEM_PROMPTS_BY_STATE = {
-    "CA": SYSTEM_PROMPT,
-    "TX": SYSTEM_PROMPT_TX,
-    "OR": SYSTEM_PROMPT_OR,
-    "WA": SYSTEM_PROMPT_WA,
-    "MN": SYSTEM_PROMPT_MN,
-    "UT": SYSTEM_PROMPT_UT,
-    "IL": SYSTEM_PROMPT_IL,
-    "CO": SYSTEM_PROMPT_CO,
-    "PA": SYSTEM_PROMPT_PA,
-    "AZ": SYSTEM_PROMPT_AZ,
-    "MO": SYSTEM_PROMPT_MO,
+# The citation noun each regulator uses (from PR #278 _summary_assemble._NOUN).
+_NOUN = {
+    "MN": ("correction order", "correction orders"),
+    "CA": ("citation", "citations"),
+    "OR": ("violation", "violations"),
+    "TX": ("violation", "violations"),
+    "WA": ("deficiency", "deficiencies"),
+    "IL": ("violation", "violations"),
+    "PA": ("violation", "violations"),
 }
+_DEFAULT_NOUN = ("deficiency", "deficiencies")
 
-USER_TEMPLATE = """Inspection type: {inspection_type}
-Is complaint: {is_complaint}
-Outcome (if complaint): {outcome}
-DSHS dementia contract: {dementia_contract}
-Cited deficiencies on file: {deficiency_count}
+RULE_ONLY_CLOSING = "The record lists the rules cited and does not describe what the inspector saw."
 
+
+def _flat(text: str | None) -> str:
+    return " ".join((text or "").split())
+
+
+def _date_words(value: object) -> str | None:
+    if isinstance(value, date):
+        day = value
+    else:
+        try:
+            day = date.fromisoformat(str(value or "").strip()[:10])
+        except ValueError:
+            return None
+    return f"{day:%B} {day.day}, {day.year}"
+
+
+def _fine_words(value: object) -> str | None:
+    try:
+        amount = float(str(value)) if value is not None else 0.0
+    except ValueError:
+        return None
+    if amount <= 0:
+        return None
+    return f"${amount:,.0f}" if amount == int(amount) else f"${amount:,.2f}"
+
+
+def _noun(record: dict, count: int) -> str:
+    if (record.get("source_agency") or "").upper().startswith("CMS"):
+        single, plural = _DEFAULT_NOUN
+    else:
+        single, plural = _NOUN.get((record.get("state_code") or "").upper(), _DEFAULT_NOUN)
+    return single if count == 1 else plural
+
+
+def fact_sentences(record: dict) -> list[str]:
+    """Date, visit type, count, and fines, from structured fields only."""
+    sentences: list[str] = []
+    when = _date_words(record.get("inspection_date"))
+    if when:
+        sentences.append(f"This inspection is dated {when}.")
+    kind = _flat(record.get("inspection_type"))
+    if kind:
+        sentences.append(f'The visit type on record is "{kind}".')
+    count = int(record.get("total_deficiency_count") or 0)
+    if count > 0:
+        sentences.append(f"The record shows {count} cited {_noun(record, count)}.")
+    fine = _fine_words(record.get("penalty"))
+    if fine:
+        sentences.append(f"Fines on record total {fine}.")
+    return sentences
+
+
+def _cited_rules(record: dict) -> list[tuple[str, str]]:
+    rules: list[tuple[str, str]] = []
+    seen: set[str] = set()
+    for row in record.get("deficiencies") or []:
+        code = _flat(row.get("code"))
+        if not code or code in seen:
+            continue
+        seen.add(code)
+        rules.append((code, _flat(row.get("description"))))
+    return rules
+
+
+def withheld_titles(record: dict) -> list[str]:
+    """Codes whose stored rule title has a banned word or a name, so only the code is printed."""
+    row = gate_row(record, "template")
+    return [code for code, title in _cited_rules(record) if title and title_problems(title, row)]
+
+
+def rule_only_summary(record: dict) -> str:
+    """Deterministic summary of a record that states only the rules cited."""
+    facts = fact_sentences(record)
+    rules = _cited_rules(record)
+    withheld = set(withheld_titles(record))
+    count = int(record.get("total_deficiency_count") or 0)
+    lead = "Rules cited:" if len(rules) == count else "Rules on record include:"
+    detailed = "; ".join(
+        f'{code} ("{title}")' if title and code not in withheld else code for code, title in rules
+    )
+    text = " ".join(facts + [f"{lead} {detailed}.", RULE_ONLY_CLOSING])
+    if len(text) > MAX_CHARS:
+        codes = ", ".join(code for code, _ in rules)
+        text = " ".join(facts + [f"{lead} {codes}.", RULE_ONLY_CLOSING])
+    return text
+
+
+def source_text(record: dict) -> str:
+    parts = [record.get("narrative") or ""]
+    for row in record.get("deficiencies") or []:
+        parts.append(row.get("description") or "")
+        parts.append(row.get("inspector_narrative") or "")
+    return "\n\n".join(part for part in parts if part.strip())
+
+
+def gate_row(record: dict, written_by: str = "model") -> dict:
+    return {
+        "inspection_date": record.get("inspection_date"),
+        "inspection_type": record.get("inspection_type"),
+        "state_code": record.get("state_code"),
+        "source_agency": record.get("source_agency"),
+        "total_deficiency_count": int(record.get("total_deficiency_count") or 0),
+        "deficiency_codes": [row.get("code") for row in record.get("deficiencies") or [] if row.get("code")],
+        "source_text": source_text(record),
+        "narrative": record.get("narrative") or "",
+        "facility_name": record.get("facility_name"),
+        "inspector_narratives": [
+            row.get("inspector_narrative") or "" for row in record.get("deficiencies") or []
+        ],
+        "deficiency_rules": [
+            (row.get("code"), row.get("description")) for row in record.get("deficiencies") or []
+        ],
+        "written_by": written_by,
+    }
+
+
+def is_rule_only(record: dict) -> bool:
+    return bool(_cited_rules(record)) and rule_text_only(gate_row(record))
+
+
+# ---------------------------------------------------------------------------
+# Model prompt: observations only
+# ---------------------------------------------------------------------------
+
+OBSERVE_SYSTEM_PROMPT = """You describe what a state inspector observed, in plain words, for families.
+
+Code already states the inspection date, the visit type, the number of citations, and any fine.
+You add only what the inspector observed or found.
+
+Reply with one to three sentences of plain text. No lists, headers, or markdown.
+- Describe only what the inspector observed or found: what failed, did not happen, or was not done.
+- Do not state any date, day, time, or year.
+- Do not state how many citations, deficiencies, violations, or correction orders there were.
+- Do not name a visit type: never write routine, annual, complaint, follow-up, investigation,
+  licensing, or renewal.
+- Do not state a fine, a penalty, or a dollar amount.
+- Never restate what a rule requires. Never write must, shall, should, needs to, or is required to.
+- Do not name residents, staff, or inspectors, and do not write identifiers such as "Resident #2";
+  write "a resident" or "a caregiver".
+- Anything a resident, family member, or staff member said must be attributed to that person
+  ("a resident said"). Never state it as fact.
+- Keep a partial count partial ("one of three residents").
+- No evaluative words such as serious, severe, significant, alarming, concerning, excellent, safe,
+  best, verified, passed, or clean.
+- Use "licensee" or "facility" exactly as the narrative writes it.
+
+Bad: "The facility must review each resident's care plan every six months."
+Good: "The facility did not update a resident's care plan."
+
+If the narrative describes no observation (only rules, forms, or boilerplate), reply exactly:
+NO OBSERVATIONS IN TEXT"""
+
+USER_TEMPLATE = """State: {state_code}
+{state_note}
 Narrative:
 {narrative}
 
-Write a 2-3 sentence plain-English summary for families.
-{deficiency_instruction}"""
+Describe only what the inspector observed. Do not name a visit type. Do not state a date, a count, or a fine."""
 
 
-# ---------------------------------------------------------------------------
-# Claude call
-# ---------------------------------------------------------------------------
-
-
-def summarize(
-    client: anthropic.Anthropic,
-    inspection_type: str,
-    is_complaint: bool,
-    outcome: str | None,
-    narrative: str,
-    *,
-    state_code: str = "CA",
-    holds_sdc: bool = False,
-    deficiency_count: int = 0,
-) -> str | None:
-    if not (narrative or "").strip():
-        return None
-    if state_code.upper() == "WA":
-        dementia_contract = "yes" if holds_sdc else "no"
-    else:
-        dementia_contract = "n/a"
-    if deficiency_count > 0:
-        deficiency_instruction = (
-            "This visit has cited deficiencies on file. Do not say no deficiencies "
-            "were cited, that the home was in compliance, that findings were "
-            "unspecified, or that the report does not say whether anything was cited."
+def _state_note(record: dict) -> str:
+    state = (record.get("state_code") or "").upper()
+    if state == "WA":
+        if record.get("holds_sdc"):
+            return "DSHS dementia contract: yes. Mention it only when the narrative does.\n"
+        return (
+            "DSHS dementia contract: no. Do not mention Specialized Dementia Care, an SDC contract, "
+            "SDCP, or dementia-care contract requirements.\n"
         )
-    else:
-        deficiency_instruction = ""
-    user_msg = USER_TEMPLATE.format(
-        inspection_type=inspection_type or "visit",
-        is_complaint="Yes" if is_complaint else "No",
-        outcome=outcome or "N/A",
-        dementia_contract=dementia_contract,
-        deficiency_count=deficiency_count,
-        narrative=narrative[:6000],  # stay well within context
-        deficiency_instruction=deficiency_instruction,
+    if state == "CA":
+        return "Avoid acronyms such as LPA, RCFE, or ADL.\n"
+    return "Do not mention California, Title 22, or CDSS.\n"
+
+
+def user_message(record: dict) -> str:
+    return USER_TEMPLATE.format(
+        state_code=(record.get("state_code") or "").upper(),
+        state_note=_state_note(record),
+        narrative=record.get("narrative") or "",
     )
-    system = SYSTEM_PROMPTS_BY_STATE.get(state_code.upper(), SYSTEM_PROMPT_GENERIC)
+
+
+class _Meter:
+    """Counts calls and tokens for one row, so a draft can say what it cost."""
+
+    def __init__(self, client: object) -> None:
+        self._client = client
+        self.calls = 0
+        self.input_tokens = 0
+        self.output_tokens = 0
+        self.messages = self
+
+    def create(self, **kwargs: object) -> object:
+        resp = self._client.messages.create(**kwargs)
+        self.calls += 1
+        usage = getattr(resp, "usage", None)
+        self.input_tokens += int(getattr(usage, "input_tokens", 0) or 0)
+        self.output_tokens += int(getattr(usage, "output_tokens", 0) or 0)
+        return resp
+
+    def cost(self) -> dict:
+        return {"calls": self.calls, "input_tokens": self.input_tokens, "output_tokens": self.output_tokens}
+
+
+def describe_observations(client: object, record: dict) -> tuple[str | None, str | None]:
+    """(model text, None) or (None, hold reason)."""
     for attempt in range(5):
         try:
             resp = client.messages.create(
                 model=MODEL,
-                max_tokens=300,
-                system=system,
-                messages=[{"role": "user", "content": user_msg}],
+                max_tokens=400,
+                system=OBSERVE_SYSTEM_PROMPT,
+                messages=[{"role": "user", "content": user_message(record)}],
             )
-            text = resp.content[0].text.strip()
-            if re.search(
-                r"\b(I don't|I do not|I cannot|I can't|I can not)\b|please provide|to write an accurate",
-                text,
-                re.I,
-            ):
-                print("    Claude refused")
-                return None
-            if text.startswith("#"):
-                print("    Claude refused")
-                return None
-            if state_code.upper() != "CA" and re.search(r"\b(Title 22|CDSS)\b", text):
-                print("    rejected California wording on a non-CA record")
-                return None
-            if state_code.upper() == "WA":
-                text = strip_unfounded_dementia_contract(text, holds_sdc)
-                if not text:
-                    print("    rejected unfounded Specialized Dementia Care claim")
-                    return None
-            if reject_false_clean_visit(
-                text,
-                deficiency_count=deficiency_count,
-                source_text=narrative,
-            ):
-                print("    rejected clean-visit claim on a cited inspection")
-                return None
-            return text
         except Exception as e:
             message = str(e).lower()
             if attempt < 4 and any(token in message for token in ("429", "rate", "overloaded", "529")):
                 time.sleep(min(30, 2 ** attempt))
                 continue
             print(f"    Claude error: {e}")
-            return None
-    return None
+            return None, "model_error"
+        text = _flat(resp.content[0].text)
+        if text.upper().startswith(_NO_OBSERVATIONS):
+            return None, "no_observations"
+        if re.search(
+            r"\b(I don't|I do not|I cannot|I can't|I can not)\b|please provide|to write an accurate",
+            text,
+            re.I,
+        ) or text.startswith("#"):
+            return None, "model_refused"
+        return text, None
+    return None, "model_error"
+
+
+# ---------------------------------------------------------------------------
+# One draft per record
+# ---------------------------------------------------------------------------
+
+
+def input_sha256(record: dict) -> str:
+    """Hash of every stored field the draft was made from. A changed record is a stale draft."""
+    payload = {
+        key: record.get(key)
+        for key in (
+            "raw_narrative", "inspection_type", "is_complaint", "outcome", "holds_sdc",
+            "total_deficiency_count", "inspection_date", "penalty", "source_agency",
+            "state_code", "facility_name", "deficiencies",
+        )
+    }
+    blob = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+def draft_for(record: dict, client: object | None, *, dry_run: bool) -> dict:
+    """Summary, gate result, and cost for one record. Never touches the database."""
+    meter = _Meter(client) if client is not None else None
+    summary: str | None = None
+    path = "observations"
+    reasons: list[str] = []
+    model_used: str | None = None
+    if not record.get("narrative"):
+        path, reasons = "held", ["empty_source"]
+    elif is_rule_only(record):
+        path = "rule_only"
+        summary = rule_only_summary(record)
+    elif len(record["narrative"]) > LONG_INPUT_CHARS:
+        path, reasons = "held", ["long_input"]
+    elif dry_run:
+        pass
+    elif meter is None:
+        path, reasons = "held", ["model_error"]
+    else:
+        model_used = MODEL
+        text, why = describe_observations(meter, record)
+        if why:
+            path, reasons = "held", [why]
+        else:
+            reasons += observation_problems(text)
+            if (record.get("state_code") or "").upper() != "CA" and re.search(r"\b(Title 22|CDSS)\b", text):
+                reasons.append("MODEL_STATE: California wording on a non-CA record")
+            if (record.get("state_code") or "").upper() == "WA":
+                kept = strip_unfounded_dementia_contract(text, bool(record.get("holds_sdc")))
+                if kept != text:
+                    reasons.append("MODEL_SDC: unfounded Specialized Dementia Care claim")
+            summary = " ".join(fact_sentences(record) + [text])
+    if summary is not None:
+        written_by = "template" if path == "rule_only" else "model"
+        reasons += qa_check(summary, gate_row(record, written_by)).reasons
+    return {
+        "inspection_id": record["id"],
+        "facility_id": record.get("facility_id"),
+        "facility": record.get("facility_name"),
+        "state": (record.get("state_code") or "").upper(),
+        "inspection_date": record.get("inspection_date"),
+        "path": path,
+        "summary": summary,
+        "gate": {"passed": summary is not None and not reasons, "reasons": reasons},
+        "model": model_used,
+        "cost": meter.cost() if meter else {"calls": 0, "input_tokens": 0, "output_tokens": 0},
+        "input_sha256": input_sha256(record),
+        "titles_withheld": withheld_titles(record) if path == "rule_only" else [],
+    }
+
+
+# ---------------------------------------------------------------------------
+# Database reads
+# ---------------------------------------------------------------------------
+
+_SELECT_COLUMNS_TAIL = """
+                           i.inspection_date,
+                           i.civil_money_penalty_total,
+                           i.source_agency,
+                           i.narrative_summary,
+                           i.facility_id"""
+
+
+def _defs_by_inspection(cur, inspection_ids: list) -> dict:
+    if not inspection_ids:
+        return {}
+    cur.execute(
+        """
+        SELECT inspection_id, COALESCE(code, ftag), description, inspector_narrative
+        FROM deficiencies
+        WHERE inspection_id = ANY(%s::uuid[])
+        ORDER BY COALESCE(code, ftag)
+        """,
+        ([str(i) for i in inspection_ids],),
+    )
+    grouped: dict = {}
+    for insp_id, code, description, narrative in cur.fetchall():
+        grouped.setdefault(str(insp_id), []).append(
+            {"code": code, "description": description, "inspector_narrative": narrative}
+        )
+    return grouped
+
+
+def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
+    """Rows to summarize. With ids: exactly those rows, whatever their summary state."""
+    params: list = []
+    if args.state.upper() == "CO":
+        # Colorado stores the inspector's words on the citation, not in
+        # raw_data.narrative. CMS tag statements are the rule text, so
+        # they are left out of this summary.
+        where_parts = [
+            "i.source_agency = 'CO-CDPHE'",
+            """(
+                EXISTS (
+                    SELECT 1 FROM deficiencies d
+                    WHERE d.inspection_id = i.id
+                      AND length(btrim(coalesce(d.inspector_narrative, ''))) >= 80
+                )
+                OR (
+                    length(btrim(coalesce(i.raw_data->>'inspection_comments', ''))) >= 120
+                    AND i.raw_data->>'inspection_comments' NOT LIKE 'Citation coded%%'
+                )
+            )""",
+        ]
+    else:
+        where_parts = ["length(btrim(coalesce(i.raw_data->>'narrative', ''))) > 0"]
+    if ids is not None:
+        where_parts.append("i.id = ANY(%s::uuid[])")
+        params.append(list(ids))
+    else:
+        if not args.refetch:
+            where_parts.append("i.narrative_summary IS NULL")
+        if args.facility_id:
+            where_parts.append("i.facility_id = %s")
+            params.append(args.facility_id)
+    where_parts.append("f.state_code = %s")
+    params.append(args.state.upper())
+    if ids is None and args.publishable:
+        where_parts.append("f.publishable = true")
+    if args.state.upper() == "CO":
+        columns = f"""
+                    SELECT i.id, i.inspection_type, i.is_complaint,
+                           i.raw_data->>'complaint_findings',
+                           concat_ws(
+                             E'\\n\\n',
+                             CASE
+                               WHEN length(btrim(coalesce(i.raw_data->>'inspection_comments', ''))) >= 120
+                                AND i.raw_data->>'inspection_comments' NOT LIKE 'Citation coded%%'
+                               THEN i.raw_data->>'inspection_comments'
+                             END,
+                             (
+                               SELECT string_agg(d.inspector_narrative, E'\\n\\n' ORDER BY d.code)
+                               FROM deficiencies d
+                               WHERE d.inspection_id = i.id
+                                 AND length(btrim(coalesce(d.inspector_narrative, ''))) >= 80
+                             )
+                           ),
+                           f.name, f.state_code, false,
+                           GREATEST(
+                             COALESCE(i.total_deficiency_count, 0),
+                             (SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)
+                           ) AS def_count,{_SELECT_COLUMNS_TAIL}"""
+    else:
+        columns = f"""
+                    SELECT i.id, i.inspection_type, i.is_complaint,
+                           i.raw_data->>'outcome', i.raw_data->>'narrative',
+                           f.name, f.state_code,
+                           (
+                             COALESCE(f.wa_dementia_care_contract, false)
+                             OR COALESCE(f.wa_earc_sdc_contracted, false)
+                             OR EXISTS (
+                               SELECT 1
+                               FROM unnest(COALESCE(f.wa_contract_types, ARRAY[]::text[])) AS t(label)
+                               WHERE t.label ~* 'dementia|memory care|sdc'
+                             )
+                           ) AS holds_sdc,
+                           GREATEST(
+                             COALESCE(i.total_deficiency_count, 0),
+                             (SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)
+                           ) AS def_count,{_SELECT_COLUMNS_TAIL}"""
+    cur.execute(
+        f"""{columns}
+                    FROM inspections i
+                    JOIN facilities f ON f.id = i.facility_id
+                    WHERE {" AND ".join(where_parts)}
+                    ORDER BY f.name, i.inspection_date DESC
+                    """,
+        params,
+    )
+    rows = cur.fetchall()
+    defs = _defs_by_inspection(cur, [row[0] for row in rows])
+    records: list[dict] = []
+    for (
+        insp_id, insp_type, is_complaint, outcome, raw_narrative, fac_name, st_code,
+        holds_sdc, def_count, insp_date, penalty, agency, current, facility_id,
+    ) in rows:
+        records.append({
+            "id": str(insp_id),
+            "facility_id": str(facility_id) if facility_id else None,
+            "facility_name": fac_name,
+            "state_code": st_code or "CA",
+            "inspection_type": insp_type,
+            "is_complaint": bool(is_complaint),
+            "outcome": outcome,
+            "raw_narrative": raw_narrative,
+            "narrative": clean_narrative(raw_narrative or ""),
+            "holds_sdc": bool(holds_sdc),
+            "total_deficiency_count": int(def_count or 0),
+            "inspection_date": str(insp_date) if insp_date else None,
+            "penalty": str(penalty) if penalty is not None else None,
+            "source_agency": agency,
+            "current_summary": current,
+            "deficiencies": defs.get(str(insp_id), []),
+        })
+    return records
+
+
+# ---------------------------------------------------------------------------
+# Holding table, promote, and undo (migration 0097)
+# ---------------------------------------------------------------------------
+
+INSERT_DRAFT_SQL = """
+INSERT INTO inspection_summary_drafts
+  (inspection_id, state_code, generator_version, input_sha256, path, summary,
+   gate_passed, gate_reasons, model, cost)
+VALUES (%s::uuid, %s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)
+ON CONFLICT (inspection_id, generator_version) DO NOTHING
+"""
+
+SELECT_DRAFTS_SQL = """
+SELECT id, inspection_id, state_code, generator_version, input_sha256, path, summary,
+       gate_passed, gate_reasons
+FROM inspection_summary_drafts
+WHERE generator_version = %s AND promoted_at IS NULL AND undone_at IS NULL
+ORDER BY inspection_id
+"""
+
+PROMOTE_SQL = """
+UPDATE inspections
+SET narrative_summary = %(summary)s, narrative_summary_version = %(version)s
+WHERE id = %(id)s
+"""
+_ONLY_NULL = "  AND narrative_summary IS NULL\n"
+
+MARK_PROMOTED_SQL = """
+UPDATE inspection_summary_drafts
+SET promoted_at = %(at)s, replaced_summary = %(replaced)s
+WHERE id = %(draft_id)s
+"""
+
+# Undo a bad batch: find its live rows, clear them, mark its drafts undone.
+UNDO_FIND_SQL = """
+SELECT id FROM inspections
+WHERE narrative_summary_version = %(version)s
+ORDER BY id
+"""
+UNDO_LIVE_SQL = """
+UPDATE inspections
+SET narrative_summary = NULL, narrative_summary_version = NULL
+WHERE narrative_summary_version = %(version)s
+"""
+UNDO_DRAFTS_SQL = """
+UPDATE inspection_summary_drafts
+SET undone_at = CURRENT_TIMESTAMP
+WHERE generator_version = %(version)s AND promoted_at IS NOT NULL
+"""
+
+def _git_sha() -> str:
+    sha = os.environ.get("GITHUB_SHA", "").strip()
+    if sha:
+        return sha[:7]
+    try:
+        out = subprocess.run(
+            ["git", "rev-parse", "--short=7", "HEAD"],
+            cwd=_SCRAPERS_DIR, capture_output=True, text=True, check=False,
+        )
+        dirty = subprocess.run(
+            ["git", "status", "--porcelain", "--untracked-files=no"],
+            cwd=_SCRAPERS_DIR, capture_output=True, text=True, check=False,
+        )
+    except OSError:
+        return "nogit"
+    sha = out.stdout.strip() or "nogit"
+    return f"{sha}+dirty" if dirty.stdout.strip() else sha
+
+
+def generator_version(batch: str) -> str:
+    return f"{OBSERVE_PROMPT_VERSION}.{TEMPLATE_VERSION}@{_git_sha()}/{batch}"
+
+
+def promote(records: list[dict], args, conn) -> dict:
+    """Write passing drafts whose input is unchanged, stamped with their version. One transaction.
+
+    The only code that writes inspections.narrative_summary. records: holding-table
+    drafts with draft_id, inspection_id, summary, gate {passed}, input_sha256,
+    generator_version, and path.
+    """
+    counts = {
+        "read": len(records), "passed": 0, "written": 0,
+        "skipped_changed_text": 0, "failed_recheck": 0, "skipped_not_null": 0,
+    }
+    passing = [r for r in records if (r.get("gate") or {}).get("passed") and r.get("summary")]
+    counts["passed"] = len(passing)
+    now = datetime.now(timezone.utc).isoformat()
+    with conn.cursor() as cur:
+        current = {
+            rec["id"]: rec
+            for rec in _select_records(cur, args, ids=[str(r["inspection_id"]) for r in passing])
+        } if passing else {}
+        sql = PROMOTE_SQL
+        if not args.refetch:
+            sql = sql.rstrip() + "\n" + _ONLY_NULL
+        for draft in passing:
+            rec = current.get(str(draft["inspection_id"]))
+            if rec is None or input_sha256(rec) != draft.get("input_sha256"):
+                counts["skipped_changed_text"] += 1
+                continue
+            written_by = "template" if draft.get("path") == "rule_only" else "model"
+            if not qa_check(draft["summary"], gate_row(rec, written_by)).passed:
+                counts["failed_recheck"] += 1
+                continue
+            if not args.refetch and rec.get("current_summary") is not None:
+                counts["skipped_not_null"] += 1
+                continue
+            cur.execute(sql, {"summary": draft["summary"], "version": draft.get("generator_version"), "id": rec["id"]})
+            if cur.rowcount == 0:
+                counts["skipped_not_null"] += 1
+                continue
+            counts["written"] += 1
+            cur.execute(
+                MARK_PROMOTED_SQL,
+                {"at": now, "replaced": rec.get("current_summary"), "draft_id": draft["draft_id"]},
+            )
+    conn.commit()
+    return counts
+
+
+def _print_counts(counts: dict) -> None:
+    print(
+        "Done. read={read} passed={passed} written={written} "
+        "skipped_changed_text={skipped_changed_text} failed_recheck={failed_recheck} "
+        "skipped_not_null={skipped_not_null}".format(**counts)
+    )
+
+
+def _check_state(records: list[dict], state: str) -> None:
+    other = sorted({r.get("state") or r.get("state_code") for r in records} - {state})
+    if other:
+        print(f"ERROR: drafts are for {', '.join(map(str, other))}; pass --state to match.")
+        sys.exit(1)
+
+
+def apply_from_file(path: str, args, connect) -> int:
+    """Load a drafts file into the holding table. Writes no live row; promote with --promote."""
+    with open(path, encoding="utf-8") as fh:
+        records = [json.loads(line) for line in fh if line.strip()]
+    _check_state(records, args.state.upper())
+    try:
+        with connect(DATABASE_URL) as conn:
+            insert_drafts(records, conn)
+    except Exception as e:
+        print(f"ERROR: {_table_error(e)} Nothing was loaded and nothing was written to inspections.narrative_summary.")
+        sys.exit(1)
+    versions = sorted({str(r.get("generator_version")) for r in records})
+    print(f"Loaded {len(records)} drafts from {path} into inspection_summary_drafts. Nothing was written to inspections.narrative_summary.")
+    for version in versions:
+        print(f"  python3 scrapers/summarize_inspections.py --state {args.state.upper()} --promote '{version}'")
+    return len(records)
+
+
+def promote_from_table(version: str, args, connect) -> dict:
+    with connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            cur.execute(SELECT_DRAFTS_SQL, (version,))
+            records = [
+                {
+                    "draft_id": str(draft_id), "inspection_id": str(insp_id), "state": state,
+                    "generator_version": gen, "input_sha256": sha, "path": path,
+                    "summary": summary, "gate": {"passed": bool(passed), "reasons": list(reasons or [])},
+                }
+                for draft_id, insp_id, state, gen, sha, path, summary, passed, reasons in cur.fetchall()
+            ]
+        _check_state(records, args.state.upper())
+        counts = promote(records, args, conn)
+    _print_counts(counts)
+    return counts
+
+
+def insert_drafts(drafts: list[dict], conn) -> int:
+    with conn.cursor() as cur:
+        for d in drafts:
+            cur.execute(INSERT_DRAFT_SQL, (
+                d["inspection_id"], d["state"], d["generator_version"], d["input_sha256"], d["path"],
+                d["summary"], d["gate"]["passed"], d["gate"]["reasons"], d["model"], json.dumps(d["cost"]),
+            ))
+    conn.commit()
+    return len(drafts)
+
+
+def _table_error(e: Exception) -> str:
+    """Plain reason the holding table could not be written. Never echoes the driver message."""
+    if getattr(e, "sqlstate", None) == "42P01":
+        return "the inspection_summary_drafts table is missing (migration 0097 is not applied here)."
+    return f"could not write to inspection_summary_drafts ({type(e).__name__}); the database was unreachable or refused the write."
+
+
+def _write_file(path: str, drafts: list[dict]) -> None:
+    if os.path.dirname(path):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        for draft in drafts:
+            fh.write(json.dumps(draft, ensure_ascii=False, default=str) + "\n")
 
 
 # ---------------------------------------------------------------------------
@@ -430,10 +757,10 @@ def summarize(
 # ---------------------------------------------------------------------------
 
 
-def main() -> None:
+def _parse_args(argv):
     parser = argparse.ArgumentParser()
     parser.add_argument("--smoke", action="store_true", help="Process first 3 records only")
-    parser.add_argument("--dry-run", action="store_true", help="Print summaries, no DB writes")
+    parser.add_argument("--dry-run", action="store_true", help="No model calls and no writes; print the selection")
     parser.add_argument("--refetch", action="store_true", help="Re-generate existing summaries")
     parser.add_argument("--facility-id", help="Only process inspections for this facility UUID")
     parser.add_argument(
@@ -458,240 +785,124 @@ def main() -> None:
         default=None,
         help="Max inspections to summarize this run.",
     )
-    args = parser.parse_args()
+    parser.add_argument(
+        "--out",
+        help="Also write the drafts to this JSONL file. The holding table is always written; "
+        "if it cannot be, drafts go to this file (default summary_drafts/<state>_<UTC>.jsonl).",
+    )
+    parser.add_argument("--apply-from", help="Load a drafts JSONL file into inspection_summary_drafts; then --promote")
+    parser.add_argument("--promote", metavar="VERSION", help="Write passing, unchanged drafts of one batch from the holding table")
+    return parser.parse_args(argv)
 
-    if not ANTHROPIC_API_KEY and not args.dry_run:
-        print("ERROR: ANTHROPIC_API_KEY not set in .env.local")
-        sys.exit(1)
-    if not DATABASE_URL:
+
+def main(argv=None, *, connect=None, client=None) -> None:
+    args = _parse_args(argv)
+    if args.apply_from and args.promote:
+        print("ERROR: use --apply-from or --promote, not both.")
+        sys.exit(2)
+    if (args.apply_from or args.promote) and args.dry_run:
+        print("ERROR: --dry-run does not load or promote drafts.")
+        sys.exit(2)
+    if not DATABASE_URL and connect is None:
         print("ERROR: DATABASE_URL not set in .env.local")
         sys.exit(1)
+    connect = connect or psycopg.connect
 
-    client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY) if not args.dry_run else None
-
-    with psycopg.connect(DATABASE_URL) as conn:
-        with conn.cursor() as cur:
-            params: list = []
-            if args.state.upper() == "CO":
-                # Colorado stores the inspector's words on the citation, not in
-                # raw_data.narrative. CMS tag statements are the rule text, so
-                # they are left out of this summary.
-                where_parts = [
-                    "i.source_agency = 'CO-CDPHE'",
-                    """(
-                        EXISTS (
-                            SELECT 1 FROM deficiencies d
-                            WHERE d.inspection_id = i.id
-                              AND length(btrim(coalesce(d.inspector_narrative, ''))) >= 80
-                        )
-                        OR (
-                            length(btrim(coalesce(i.raw_data->>'inspection_comments', ''))) >= 120
-                            AND i.raw_data->>'inspection_comments' NOT LIKE 'Citation coded%%'
-                        )
-                    )""",
-                ]
-                if not args.refetch:
-                    where_parts.append("i.narrative_summary IS NULL")
-                if args.facility_id:
-                    where_parts.append("i.facility_id = %s")
-                    params.append(args.facility_id)
-                where_parts.append("f.state_code = %s")
-                params.append("CO")
-                if args.publishable:
-                    where_parts.append("f.publishable = true")
-                cur.execute(
-                    f"""
-                    SELECT i.id, i.inspection_type, i.is_complaint,
-                           i.raw_data->>'complaint_findings',
-                           concat_ws(
-                             E'\\n\\n',
-                             CASE
-                               WHEN length(btrim(coalesce(i.raw_data->>'inspection_comments', ''))) >= 120
-                                AND i.raw_data->>'inspection_comments' NOT LIKE 'Citation coded%%'
-                               THEN i.raw_data->>'inspection_comments'
-                             END,
-                             (
-                               SELECT string_agg(d.inspector_narrative, E'\\n\\n' ORDER BY d.code)
-                               FROM deficiencies d
-                               WHERE d.inspection_id = i.id
-                                 AND length(btrim(coalesce(d.inspector_narrative, ''))) >= 80
-                             )
-                           ),
-                           f.name, f.state_code, false,
-                           GREATEST(
-                             COALESCE(i.total_deficiency_count, 0),
-                             (SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)
-                           ) AS def_count
-                    FROM inspections i
-                    JOIN facilities f ON f.id = i.facility_id
-                    WHERE {" AND ".join(where_parts)}
-                    ORDER BY f.name, i.inspection_date DESC
-                    """,
-                    params,
-                )
-            else:
-                where_parts = [
-                    "length(btrim(coalesce(raw_data->>'narrative', ''))) > 0",
-                ]
-                if not args.refetch:
-                    where_parts.append("narrative_summary IS NULL")
-                if args.facility_id:
-                    where_parts.append("facility_id = %s")
-                    params.append(args.facility_id)
-                where_parts.append("f.state_code = %s")
-                params.append(args.state.upper())
-                if args.publishable:
-                    where_parts.append("f.publishable = true")
-                cur.execute(
-                    f"""
-                    SELECT i.id, i.inspection_type, i.is_complaint,
-                           i.raw_data->>'outcome', i.raw_data->>'narrative',
-                           f.name, f.state_code,
-                           (
-                             COALESCE(f.wa_dementia_care_contract, false)
-                             OR COALESCE(f.wa_earc_sdc_contracted, false)
-                             OR EXISTS (
-                               SELECT 1
-                               FROM unnest(COALESCE(f.wa_contract_types, ARRAY[]::text[])) AS t(label)
-                               WHERE t.label ~* 'dementia|memory care|sdc'
-                             )
-                           ) AS holds_sdc,
-                           GREATEST(
-                             COALESCE(i.total_deficiency_count, 0),
-                             (SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)
-                           ) AS def_count
-                    FROM inspections i
-                    JOIN facilities f ON f.id = i.facility_id
-                    WHERE {" AND ".join(where_parts)}
-                    ORDER BY f.name, i.inspection_date DESC
-                    """,
-                    params,
-                )
-            rows = cur.fetchall()
-
-    print(f"Records to summarize: {len(rows)}")
-    if not rows:
-        print("Nothing to do.")
+    if args.apply_from:
+        apply_from_file(args.apply_from, args, connect)
+        return
+    if args.promote:
+        promote_from_table(args.promote, args, connect)
         return
 
+    if client is None and not args.dry_run:
+        if not ANTHROPIC_API_KEY:
+            print("ERROR: ANTHROPIC_API_KEY not set in .env.local")
+            sys.exit(1)
+        client = anthropic.Anthropic(api_key=ANTHROPIC_API_KEY)
+
+    with connect(DATABASE_URL) as conn:
+        with conn.cursor() as cur:
+            records = _select_records(cur, args)
+
+    print(f"Records to summarize: {len(records)}")
+    if not records:
+        print("Nothing to do.")
+        return
     if args.smoke:
-        rows = rows[:3]
+        records = records[:3]
     elif args.limit is not None:
-        rows = rows[: args.limit]
-        print(f"Capped to {len(rows)} (--limit {args.limit})")
+        records = records[: args.limit]
+        print(f"Capped to {len(records)} (--limit {args.limit})")
 
+    batch = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+    version = generator_version(batch)
+    created_at = datetime.now(timezone.utc).isoformat()
     workers = max(1, args.workers)
-    processed = 0
-    succeeded = 0
-    failed = 0
-    skipped_empty = 0
-    not_written = 0
+    drafts: list[dict] = []
 
-    def _summarize_row(row):
-        (
-            insp_id,
-            insp_type,
-            is_complaint,
-            outcome,
-            raw_narrative,
-            fac_name,
-            st_code,
-            holds_sdc,
-            def_count,
-        ) = row
-        if not (raw_narrative or "").strip():
-            return insp_id, fac_name, None, "empty"
-        narrative = clean_narrative(raw_narrative)
-        if not narrative:
-            return insp_id, fac_name, None, "empty"
+    def _record(draft: dict) -> None:
+        draft["generator_version"] = version
+        draft["created_at"] = created_at
+        drafts.append(draft)
+        name = str(draft["facility"] or "")[:45]
         if args.dry_run:
-            return insp_id, fac_name, narrative[:150], "dry"
-        if client is None:
-            return insp_id, fac_name, None, "fail"
-        summary = summarize(
-            client,
-            insp_type or "visit",
-            bool(is_complaint),
-            outcome,
-            narrative,
-            state_code=st_code or "CA",
-            holds_sdc=bool(holds_sdc),
-            deficiency_count=int(def_count or 0),
+            if draft["path"] == "observations":
+                shown = "would ask the model to describe observations"
+            elif draft["summary"]:
+                verdict = "pass" if draft["gate"]["passed"] else "held: " + "; ".join(draft["gate"]["reasons"])
+                withheld = draft.get("titles_withheld") or []
+                note = f" [titles withheld: {', '.join(withheld)}]" if withheld else ""
+                shown = f"code-written ({verdict}){note}: {draft['summary']}"
+            else:
+                shown = f"would hold: {', '.join(draft['gate']['reasons'])}"
+            print(f"\n→ {name} {draft['inspection_id']} ({draft['inspection_date'] or 'no date'})\n  [dry-run] {draft['path']}: {shown}")
+            return
+        verdict = "pass" if draft["gate"]["passed"] else "held: " + "; ".join(draft["gate"]["reasons"])
+        print(f"\n→ {name} {draft['inspection_id']}\n  {draft['path']} — {verdict}")
+
+    if workers == 1:
+        for record in records:
+            _record(draft_for(record, client, dry_run=args.dry_run))
+    else:
+        print(f"Running {workers} workers.", flush=True)
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            futures = [pool.submit(draft_for, record, client, dry_run=args.dry_run) for record in records]
+            for future in as_completed(futures):
+                _record(future.result())
+
+    if args.dry_run:
+        written = [d for d in drafts if d["path"] == "rule_only"]
+        print(
+            f"\nCode-written: {len(written)}, passed the gate: {sum(d['gate']['passed'] for d in written)}, "
+            f"rule titles withheld on {sum(bool(d.get('titles_withheld')) for d in written)} rows."
         )
-        if not summary:
-            return insp_id, fac_name, None, "fail"
-        return insp_id, fac_name, summary, "ok"
+        print(f"Dry run. {len(drafts)} selected. No model calls and nothing written.")
+        return
 
-    with psycopg.connect(DATABASE_URL) as conn:
-        def _record(result):
-            nonlocal processed, succeeded, failed
-            insp_id, fac_name, summary, status = result
-            processed += 1
-            if status == "empty":
-                skipped_empty += 1
-                if workers == 1:
-                    print(f"\n→ {fac_name[:45]}\n  — Empty source text, skipping")
-                return
-            if status == "dry":
-                print(f"\n→ {fac_name[:45]}\n  [dry-run] {summary}")
-                return
-            if status != "ok" or not summary:
-                failed += 1
-                print(f"\n→ {fac_name[:45]}\n  ✗ Summary generation failed")
-                return
-            with conn.cursor() as cur:
-                if args.refetch:
-                    cur.execute(
-                        """
-                        UPDATE inspections
-                        SET narrative_summary = %s
-                        WHERE id = %s
-                        """,
-                        (summary, insp_id),
-                    )
-                else:
-                    cur.execute(
-                        """
-                        UPDATE inspections
-                        SET narrative_summary = %s
-                        WHERE id = %s AND narrative_summary IS NULL
-                        """,
-                        (summary, insp_id),
-                    )
-                wrote = cur.rowcount > 0
-                conn.commit()
-            if not wrote:
-                not_written += 1
-                why = (
-                    "row missing"
-                    if args.refetch
-                    else "row already had a summary"
-                )
-                print(f"\n→ {fac_name[:45]}\n  — Generated but not saved ({why})")
-                return
-            succeeded += 1
-            if workers == 1 or processed % 25 == 0 or processed == len(rows):
-                print(f"  ✓ {processed}/{len(rows)} {str(fac_name)[:40]}: {summary[:110]}")
-
-        if workers == 1:
-            for row in rows:
-                result = _summarize_row(row)
-                _record(result)
-                if result[3] == "fail":
-                    time.sleep(0.5)
-                elif result[3] == "ok":
-                    time.sleep(0.15)
-        else:
-            print(f"Running {workers} workers.", flush=True)
-            with ThreadPoolExecutor(max_workers=workers) as pool:
-                futures = [pool.submit(_summarize_row, row) for row in rows]
-                for future in as_completed(futures):
-                    _record(future.result())
-
+    out = args.out or os.path.join("summary_drafts", f"{args.state.upper()}_{batch}.jsonl")
+    if args.out:
+        _write_file(out, drafts)
+    passed = sum(1 for d in drafts if d["gate"]["passed"])
+    try:
+        with connect(DATABASE_URL) as conn:
+            insert_drafts(drafts, conn)
+    except Exception as e:
+        if not args.out:
+            _write_file(out, drafts)
+        print(
+            f"\nERROR: {_table_error(e)}\n"
+            f"{len(drafts)} drafts ({passed} passed the gate) were saved to {out} instead. "
+            "Nothing was written to inspections.narrative_summary.\n"
+            f"When the table is reachable, load them with --apply-from {out}, then --promote '{version}'."
+        )
+        sys.exit(1)
     print(
-        f"\nDone. {succeeded} saved, {failed} failed, "
-        f"{skipped_empty} empty source, {not_written} not written, "
-        f"{processed} processed."
+        f"\nDone. {len(drafts)} drafted: {passed} passed the gate, {len(drafts) - passed} held. "
+        f"Version {version}.\nDrafts: inspection_summary_drafts" + (f" and {out}" if args.out else "")
+        + "\nNothing was written to inspections.narrative_summary. After review run:\n"
+        f"  python3 scrapers/summarize_inspections.py --state {args.state.upper()} --promote '{version}'"
+        + (" --refetch" if args.refetch else "")
     )
 
 
