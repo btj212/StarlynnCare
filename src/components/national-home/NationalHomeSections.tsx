@@ -69,9 +69,9 @@ export function NationalHomeSections({ data }: Props) {
                 className="mb-5 max-w-none font-[family-name:var(--font-display)] font-normal leading-[0.98] tracking-[-0.02em] text-ink sm:mb-6 md:max-w-[16ch]"
                 style={{ fontSize: "clamp(32px, 5vw + 0.5rem, 68px)" }}
               >
-                Find memory care you can{" "}
+                Find elder care you can{" "}
                 <em className="italic text-teal">trust,</em>{" "}
-                with regulator data.
+                with state inspection records.
               </h1>
 
               <p className="mb-6 max-w-[44ch] font-[family-name:var(--font-sans)] text-[18px] leading-[1.55] text-[#4A564F] sm:mb-8 sm:text-[19px]">

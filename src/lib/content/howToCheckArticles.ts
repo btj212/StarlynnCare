@@ -37,7 +37,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "Arizona assisted living",
     headingEm: "inspection lookup",
     description:
-      "Where Arizona assisted living inspection reports are kept on AZ Care Check, plus a search of the memory care homes we publish by name or license number.",
+      "Where Arizona assisted living inspection reports are kept on AZ Care Check, plus a search of the licensed homes we publish by name or license number.",
     datePublished: "2026-10-31",
     badge: "Arizona",
     stateName: "Arizona",
@@ -78,7 +78,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "California care facility",
     headingEm: "inspection lookup",
     description:
-      "Where California care facility inspection reports are kept on the CDSS search, plus a search of the memory care homes we publish by name or license number.",
+      "Where California care facility inspection reports are kept on the CDSS search, plus a search of the licensed homes we publish by name or license number.",
     datePublished: "2026-10-31",
     badge: "California",
     stateName: "California",
@@ -123,7 +123,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "Pennsylvania personal care home",
     headingEm: "inspection reports",
     description:
-      "Where Pennsylvania personal care home inspection reports are kept in the DHS directory, plus a search of the memory care homes we publish by name or license number.",
+      "Where Pennsylvania personal care home inspection reports are kept in the DHS directory, plus a search of the licensed homes we publish by name or license number.",
     datePublished: "2026-10-31",
     badge: "Pennsylvania",
     stateName: "Pennsylvania",
@@ -205,7 +205,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "Oregon assisted living",
     headingEm: "license lookup",
     description:
-      "How to look up an Oregon assisted living license and its inspections on the state site, plus a search of the memory care homes we publish by name or license number.",
+      "How to look up an Oregon assisted living license and its inspections on the state site, plus a search of the licensed homes we publish by name or license number.",
     datePublished: "2026-10-31",
     badge: "Oregon",
     stateName: "Oregon",
@@ -246,7 +246,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "IDPH assisted living",
     headingEm: "lookup for Illinois",
     description:
-      "How to find an Illinois assisted living home on the IDPH facility lookup, plus a search of the memory care homes we publish. We hold no Illinois nursing homes, only assisted living establishments.",
+      "How to find an Illinois assisted living home on the IDPH facility lookup, plus a search of the licensed homes we publish. We hold no Illinois nursing homes, only assisted living establishments.",
     datePublished: "2026-10-31",
     badge: "Illinois",
     stateName: "Illinois",
@@ -283,7 +283,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     headingLead: "Minnesota assisted living",
     headingEm: "license lookup",
     description:
-      "How to look up a Minnesota assisted living license on the MDH provider directory, plus a search of the memory care homes we publish by name or license number.",
+      "How to look up a Minnesota assisted living license on the MDH provider directory, plus a search of the licensed homes we publish by name or license number.",
     datePublished: "2026-10-31",
     badge: "Minnesota",
     stateName: "Minnesota",

@@ -16,7 +16,7 @@ import {
 const ABOUT_PATH = "/about";
 const aboutCanonical = canonicalFor(ABOUT_PATH);
 const aboutDesc =
-  "StarlynnCare gives families access to state inspection records — organized for people making memory care decisions under pressure. Built by a California RN and her husband.";
+  "StarlynnCare gives families the state inspection record for licensed elder-care homes, with memory care labeled where the state file supports it. Built by a California RN and her husband.";
 
 export const metadata: Metadata = {
   title: "About | StarlynnCare",

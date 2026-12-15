@@ -39,8 +39,8 @@ export function MobileNationalHomeView({ data }: Props) {
           {indexedStateCount} States · Vol. 01 · 2026
         </div>
         <h1>
-          Find memory care you can <em>trust,</em>{" "}
-          with regulator data.
+          Find elder care you can <em>trust,</em>{" "}
+          with state inspection records.
         </h1>
         <p className="deck">
           Public inspection data. No sales calls. Every claim sourced to a state record.
