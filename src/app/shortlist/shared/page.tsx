@@ -145,7 +145,7 @@ export default async function SharedShortlistPage({
   return (
     <div className="flex flex-col">
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav national />
       <main className="min-h-[70vh]" style={{ background: "var(--color-paper)" }}>
         <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 py-14">
           <div className="mb-10">

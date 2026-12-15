@@ -72,7 +72,7 @@ export default async function ResearchHubPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav national />
 
       <main className="min-h-[50vh]" style={{ background: "var(--color-paper)" }}>
         <div

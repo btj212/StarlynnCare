@@ -113,7 +113,7 @@ export default function CaliforniaCostByCityPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav stateSlug="california" />
       <main className="border-b border-paper-rule" style={{ background: "var(--color-paper)" }}>
         <article className="mx-auto max-w-[760px] px-6 py-14 md:px-8 md:py-20">
           <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.16em] text-rust">

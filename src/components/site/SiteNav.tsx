@@ -30,21 +30,39 @@ type SiteNavProps = {
   stateNavHref?: string;
   /** When true, hides the state name nav link (use on the hub page itself to avoid self-links). */
   hideStateLink?: boolean;
+  /**
+   * Scope the nav to one published state: badge, state link, count, and the
+   * CTA to `/{state}/facilities`. A state that is not published falls back to
+   * the national nav.
+   */
+  stateSlug?: string;
 };
 
 /**
  * Sticky header with brand mark, nav links, and a live facility-count CTA.
  * Clearing visual treatment — labels and routes unchanged.
  */
-export async function SiteNav({
-  countStateCode,
-  badge = "California",
-  ctaHref = "/california",
-  ctaLabel = "licensed facilities",
-  national = false,
-  stateNavHref = "/california",
-  hideStateLink = false,
-}: SiteNavProps = {}) {
+export async function SiteNav(props: SiteNavProps = {}) {
+  const scoped = props.stateSlug
+    ? COVERED_STATES.find((state) => state.slug === props.stateSlug)
+    : undefined;
+  const scopeFallsBackToNational = props.stateSlug !== undefined && !scoped;
+  const national = props.national ?? scopeFallsBackToNational;
+  const countStateCode = props.countStateCode ?? scoped?.code;
+  const badge =
+    props.badge ?? scoped?.name ?? (national ? "" : "California");
+  const ctaHref =
+    props.ctaHref ??
+    (scoped ? `/${scoped.slug}/facilities` : national ? "/states" : "/california");
+  const ctaLabel =
+    props.ctaLabel ??
+    (scoped
+      ? `${scoped.name} facilities`
+      : national
+        ? "licensed facilities nationwide"
+        : "licensed facilities");
+  const stateNavHref = props.stateNavHref ?? (scoped ? `/${scoped.slug}` : "/california");
+  const hideStateLink = props.hideStateLink ?? false;
   const facilityCount = await getFacilityCount(countStateCode);
   const countLabel = facilityCount > 0 ? facilityCount.toLocaleString() : "1,000+";
 

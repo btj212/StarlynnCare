@@ -16,7 +16,7 @@ export default function ShortlistPage() {
     <div className="flex flex-col">
       <div className="-order-1">
         <GovernanceBar />
-        <SiteNav />
+        <SiteNav national />
       </div>
       <ShortlistView />
       <SiteFooter />
