@@ -6,7 +6,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
-## 2026-12-15 — One rule for memory care
+## 2026-12-15: One rule for memory care
 
 **Decided:** A home is memory care only when a regulator's record designates it for dementia care, or a person logged a review (`mc_review_status = 'reviewed_publish'`). Regulator records: OR endorsement, MN ALDC license, MO special care unit disclosure or ALF**, IL Alzheimer's Special Care Program flag, TX Alzheimer certification, PA secure dementia or special care designation, AZ Directed Care, UT secure beds, WA memory care certification, dementia contract or operator page, a filed memory care disclosure, and a California CDSS citation under the dementia-care rules (87705/87706). A name, a chain list, a directory listing and `il_mc_name_match` are never evidence. California client type 983 (RCFE / Dementia) means the home accepts residents with dementia: the profile says so, it is a `care-level` basis, and it is never counted as memory care. `serves_memory_care` holds the rule, and every count, title, list page, card chip and profile reads it; a card gets a memory care chip only when the home carries the label (`memoryCareCardChip`). Publishing does not depend on the label.
 
