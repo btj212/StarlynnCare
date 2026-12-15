@@ -53,6 +53,8 @@ export type RegionHubSummary = {
   dementiaLicenseCount: number;
   /** Homes in the memory-care list. Titles that name memory care use this count. */
   memoryCareCount: number;
+  /** Ids of the homes in that memory-care count, in hub order. The memory care list page lists these. */
+  memoryCareIds: string[];
   /** Of those homes, how many have at least one countable citation. Null when Oregon claims are withheld. */
   memoryCareWithCitation: number | null;
   /** Set when the facilities query failed — callers must not treat this as an empty hub. */
@@ -68,6 +70,7 @@ function emptySummary(fetchError: string | null): RegionHubSummary {
     indexableFacilityCount: 0,
     dementiaLicenseCount: 0,
     memoryCareCount: 0,
+    memoryCareIds: [],
     memoryCareWithCitation: 0,
     fetchError,
   };
@@ -180,6 +183,7 @@ export function summarizeCityHubSource(source: CityHubSource): RegionHubSummary 
     indexableFacilityCount,
     dementiaLicenseCount,
     memoryCareCount,
+    memoryCareIds: memoryCareRows.map((row) => row.id),
     memoryCareWithCitation: claimsWithheld ? null : memoryCareWithCitation,
     fetchError: null,
   };

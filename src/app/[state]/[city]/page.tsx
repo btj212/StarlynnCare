@@ -38,10 +38,9 @@ import {
   unavailableCityHubTitle,
 } from "@/lib/facility/recordAvailability";
 import { formatFacilityName } from "@/lib/facility/displayName";
-import { dementiaAcceptanceTier, memoryCareBasis } from "@/lib/facility/memoryCareBasis";
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
-import { careSettingCopy, cityHubCardGroup, listCareChip, listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
-import { finalizeJsonLd, gateApplies, headlineLabel } from "@/lib/quality/gate";
+import { careSettingCopy, cityHubCardGroup, listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
+import { finalizeJsonLd } from "@/lib/quality/gate";
 import {
   cityDirectAnswer,
   cityFaqExtras,
@@ -54,19 +53,18 @@ import {
   EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
 import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
+import { hubFacilityCounts, toHubListFacility } from "@/lib/city-hub/hubListFacility";
+import { isMemoryCareListHome, memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
-import { displayMunicipality } from "@/lib/city-hub/municipality";
 import { localHelpFor } from "@/lib/city-hub/localHelp";
 import { CityDirectAnswer } from "@/components/city-hub/CityDirectAnswer";
 import { CityRelatedGuides } from "@/components/city-hub/CityRelatedGuides";
 import { CityLocalHelp } from "@/components/city-hub/CityLocalHelp";
 import { CityAreasServed } from "@/components/city-hub/CityAreasServed";
 import { coloradoFindingsChunks, findingsCopy } from "@/lib/city-hub/findings";
-import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { areasServedFor, displayCountyCrumb, nearbyHubsFor } from "@/lib/city-hub/areas";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { RecentSeriousCitations } from "@/components/city-hub/RecentSeriousCitations";
-import type { CareCategory } from "@/lib/types";
 import { summarizeCityHubSource } from "@/lib/regionsHubCount";
 import {
   isCountableCitationFor,
@@ -252,34 +250,8 @@ export default async function RegionPage({ params }: PageProps) {
         cutoff3y.setFullYear(cutoff3y.getFullYear() - 3);
         const cutoff3yStr = cutoff3y.toISOString().split("T")[0];
 
-        const inspCountByFac = new Map<string, number>();
-        const recentInspCountByFac = new Map<string, number>();
-        const inspFacMap = new Map<string, string>();
-        for (const i of allInspData) {
-          if (!isUsableInspectionDate(i.inspection_date)) continue;
-          inspCountByFac.set(i.facility_id, (inspCountByFac.get(i.facility_id) ?? 0) + 1);
-          inspFacMap.set(i.id, i.facility_id);
-          if (i.inspection_date >= cutoff3yStr) {
-            recentInspCountByFac.set(i.facility_id, (recentInspCountByFac.get(i.facility_id) ?? 0) + 1);
-          }
-        }
-
-        const totalCitByFac = new Map<string, number>();
-        const seriousCitByFac = new Map<string, number>();
-        for (const d of allDefs) {
-          const fid = inspFacMap.get(d.inspection_id);
-          if (!fid) continue;
-          if (!isCountableCitationFor(region.state.code, d.code)) continue;
-          totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
-          // Type A class OR severity >= 3 — handles whichever field the ingest populates.
-          const isSerious = isSeriousCityFinding(d, region.state.code);
-          if (isSerious) {
-            seriousCitByFac.set(fid, (seriousCitByFac.get(fid) ?? 0) + 1);
-          }
-          if (d.class === null && d.severity === null) {
-            unclassifiedCitByFac.set(fid, (unclassifiedCitByFac.get(fid) ?? 0) + 1);
-          }
-        }
+        const counts = hubFacilityCounts(region.state.code, allInspData, allDefs, cutoff3yStr);
+        for (const [fid, n] of counts.unclassifiedCitByFac) unclassifiedCitByFac.set(fid, n);
 
         // A home's latest visit in the last three years that cited something. Same
         // window and same test as the sitemap rule for its /inspections page.
@@ -307,106 +279,7 @@ export default async function RegionPage({ params }: PageProps) {
           .sort((a, b) => b.date.localeCompare(a.date) || b.findings - a.findings)
           .slice(0, 8);
 
-        facilities = raw.map((f) => {
-          const basisInput = {
-            state_code: region.state.code,
-            memory_care_disclosure_source: f.memory_care_disclosure_source,
-            ca_cdss_client_served: f.ca_cdss_client_served ?? null,
-            mc_designation_type: f.mc_designation_type,
-            mce_endorsed: f.mce_endorsed,
-            wa_memory_care_certified: f.wa_memory_care_certified,
-            wa_earc_sdc_contracted: f.wa_earc_sdc_contracted,
-            wa_dementia_care_contract: f.wa_dementia_care_contract,
-            wa_dementia_specialty: f.wa_dementia_specialty,
-            wa_facility_type: f.wa_facility_type,
-            wa_contract_types: f.wa_contract_types,
-            mc_program_confirmed: f.mc_program_confirmed,
-            mc_program_source_url: f.mc_program_source_url,
-            mc_program_quote: f.mc_program_quote,
-            mc_review_notes: f.mc_review_notes,
-            tx_alzheimer_certified: f.tx_alzheimer_certified,
-            il_dementia_program_flag: f.il_dementia_program_flag,
-            mn_dementia_care_licensed: f.mn_dementia_care_licensed,
-            mo_alzheimer_scu: f.mo_alzheimer_scu,
-            az_memory_care_endorsed: f.az_memory_care_endorsed,
-            az_mc_subclass: f.az_mc_subclass,
-            az_license_level: f.az_license_level,
-            license_type: f.license_type,
-            secure_beds: f.secure_beds,
-          };
-          const basis = memoryCareBasis(basisInput);
-          const tier = dementiaAcceptanceTier(basisInput);
-          const muni = displayMunicipality({
-            stateCode: region.state.code,
-            zip: f.zip,
-            name: f.name,
-            citySlug: f.city_slug,
-          });
-          return {
-            id: f.id,
-            name: formatFacilityName(f.name),
-            city: muni?.name ?? displayCityName(f.city, f.city_slug),
-            street: f.street,
-            zip: f.zip,
-            city_slug: f.city_slug,
-            slug: f.slug,
-            beds: f.beds,
-            care_category: f.care_category as CareCategory,
-            photo_url: f.photo_url,
-            capacity_tier: f.capacity_tier,
-            serves_memory_care: f.serves_memory_care,
-            memory_care_disclosure_filed: f.memory_care_disclosure_filed,
-            tx_alzheimer_certified: Boolean(f.tx_alzheimer_certified),
-            inspections: inspCountByFac.get(f.id) ?? 0,
-            total_citations: totalCitByFac.get(f.id) ?? 0,
-            serious_citations: seriousCitByFac.get(f.id) ?? 0,
-            limitedHistory: (recentInspCountByFac.get(f.id) ?? 0) < 4,
-            careChip: listCareChip({ stateCode: region.state.code, basis, tier }),
-            licenseLabel: listLicenseLabel({
-              stateCode: region.state.code,
-              care_category: f.care_category as CareCategory,
-              license_type: f.license_type,
-              mo_level_of_care: f.mo_level_of_care,
-              mn_dementia_care_licensed: f.mn_dementia_care_licensed,
-              az_license_level: f.az_license_level,
-            }),
-            license_type: f.license_type,
-            mo_level_of_care: f.mo_level_of_care,
-            mn_dementia_care_licensed: f.mn_dementia_care_licensed,
-            wa_dementia_care_contract: f.wa_dementia_care_contract,
-            wa_earc_sdc_contracted: f.wa_earc_sdc_contracted,
-            az_mc_subclass: f.az_mc_subclass,
-            az_license_level: f.az_license_level,
-            az_memory_care_endorsed: f.az_memory_care_endorsed,
-            mc_designation_type: f.mc_designation_type,
-            ...contentAliasFields(f.content),
-            ...(gateApplies(region.state.code)
-              ? {
-                  gateTier: headlineLabel({
-                    state_code: region.state.code,
-                    name: f.name,
-                    license_type: f.license_type,
-                    mce_endorsed: f.mce_endorsed,
-                    mn_dementia_care_licensed: f.mn_dementia_care_licensed,
-                    mc_designation_type: f.mc_designation_type,
-                    secure_beds: f.secure_beds,
-                    il_dementia_program_flag: f.il_dementia_program_flag,
-                    mo_alzheimer_scu: f.mo_alzheimer_scu,
-                    mo_level_of_care: f.mo_level_of_care,
-                    tx_alzheimer_certified: f.tx_alzheimer_certified,
-                    wa_memory_care_certified: f.wa_memory_care_certified,
-                    wa_dementia_care_contract: f.wa_dementia_care_contract,
-                    wa_earc_sdc_contracted: f.wa_earc_sdc_contracted,
-                    wa_dementia_specialty: f.wa_dementia_specialty,
-                    wa_facility_type: f.wa_facility_type,
-                    ca_cdss_client_served: f.ca_cdss_client_served,
-                    az_license_level: f.az_license_level,
-                    az_memory_care_endorsed: f.az_memory_care_endorsed,
-                  }).tier,
-                }
-              : {}),
-          };
-        });
+        facilities = raw.map((f) => toHubListFacility(f, region.state.code, counts));
         recentReports = recentReports.map((r) => ({ ...r, name: formatFacilityName(r.name) }));
       }
     }
@@ -457,6 +330,20 @@ export default async function RegionPage({ params }: PageProps) {
   const alwHubOn = caAlwListedOn(alwHub?.listedAsOf);
   const otherLicensedHomes = listedHomes.filter((f) => !homeInMemoryCare(f));
   const memoryCareCount = memoryCareHomes.length;
+  // Link to this place's memory care page, with that page's own count:
+  // the summary's memory care ids, narrowed to homes whose record serves memory care.
+  const memoryCareListCount =
+    source.status === "ready" && !fetchError
+      ? (() => {
+          const ids = new Set(summarizeCityHubSource(source).memoryCareIds);
+          return source.facilitiesPageOrder.filter(
+            (row) => ids.has(row.id) && isMemoryCareListHome(region.state.slug, row),
+          ).length;
+        })()
+      : 0;
+  const memoryCareListHref = memoryCareListPageExists(region.state.code, memoryCareListCount)
+    ? memoryCareListPath(region.state.slug, region.slug)
+    : null;
   const smallSectionCount = listedHomes.filter(
     (f) =>
       cityHubCardGroup({
@@ -1008,6 +895,16 @@ export default async function RegionPage({ params }: PageProps) {
                 cityHubLede(listedCount, memoryCareCount, reg, region.state.code)
               )}
             </p>
+            {memoryCareListHref && (
+              <p className="mt-4">
+                <Link
+                  href={memoryCareListHref}
+                  className="font-[family-name:var(--font-sans)] text-[15px] font-semibold text-teal underline underline-offset-4"
+                >
+                  See the {memoryCareListCount} homes with the memory care label in {region.name}
+                </Link>
+              </p>
+            )}
             {answer && !fetchError && !citationReadsFailed && (
               <div id="city-answer">
                 <CityDirectAnswer q={answer.q} a={answer.a} />

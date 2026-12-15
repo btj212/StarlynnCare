@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Memory care has its own list pages; state hubs say licensed care homes
+
+**Decided:** `/{state}/memory-care` and `/{state}/{place}/memory-care` list only homes in the hub's memory care group whose record has `serves_memory_care` true (`isMemoryCareListHome`). Launch states are CA, MN, MO, CO and UT (`MEMORY_CARE_LIST_STATES`). A page exists only with at least 3 such homes (`MEMORY_CARE_LIST_MIN_HOMES`); below that, or in any other state, the route 404s. A failed read throws; it never renders a short list. The title, H1, lede and list share one count. The state hub title, H1 and `/california` title now say care homes, and keep memory care only when every published home in the state is labeled (`stateHubIsAllMemoryCare`, Illinois and Texas today). The state hub and each qualifying city or county hub link to the list. The hub sitemap adds the list URLs by the same rule. The city hub's card builder moved unchanged to `src/lib/city-hub/hubListFacility.ts`, and the state browse loader to `src/lib/facility/loadStateFacilitiesBrowse.ts`, so both list pages build cards and counts the way their hubs do.
+
+**Why:** The site lists every licensed home, but memory care searches had no page that was only memory care, and the state hubs called mixed lists "memory care" (Minnesota: 1,402 homes, 579 labeled). Memory care queries drew about 10,000 impressions and 0 clicks in the 28 days before this change.
+
+**Rejected:** Oregon at launch (107 RCF homes named memory care, 106 without `mce_endorsed`; label fix first). Illinois (the hub already is the list). AZ, WA, PA, TX (their hubs keep the memory care clause off). Noindexing a thin place page instead of a 404. A per-state "what the label means" paragraph (label sources vary within a state, including manual-review rows in California, so the page points to each profile's own basis instead).
+
+**Source:** Blake, December 15 2026, positioning audit and agent brief Package 2. Checked locally against production data: 240 sitemap URLs, all 200; 215 listed homes across three pages, all labeled and published.
+
+---
+
 ## 2026-12-15 — A citation number is mailed only when the counts confirm it
 
 **Decided:** This narrows the fallback in the entry below. If the saved before count or the saved after count is missing, the whole citation clause is left off, including a saved "+3 citations". The sentence's number is mailed only when those counts confirm a positive change, and the mailed number is the one the counts show. A code that is not a real two-letter US state, such as XX, is unknown and the clause is left off. Oregon and Texas still never include one. The visit email still goes out.

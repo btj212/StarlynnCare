@@ -14,6 +14,7 @@ import {
 import { HOW_TO_CHECK } from "@/lib/content/howToCheckArticles";
 import { SERIOUS_EXPLAINER } from "@/lib/content/seriousExplainer";
 import { RESEARCH_INDEX } from "@/lib/content/research";
+import { memoryCareListEnabled, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 
 /**
  * Plain-text guidance for LLM crawlers (llms.txt). Lists canonical URLs and
@@ -43,6 +44,11 @@ export async function buildLlmsTxtBody(supabase: SupabaseClient | null): Promise
   ];
 
   const approved = await loadApprovedPaths();
+  const memoryCareListLines = COVERED_STATES.filter(
+    (state) => !isHiddenState(state.code) && memoryCareListEnabled(state.code),
+  )
+    .map((state) => `- ${canonicalFor(memoryCareListPath(state.slug))} (memory care in ${state.name}: homes with the memory care label on their state record)`)
+    .join("\n");
   const researchLines = keepApproved(RESEARCH_INDEX, (r) => r.href, approved)
     .map((r) => `- ${canonicalFor(r.href)} — ${r.title} (${r.scope}, ${r.bylineDate})`)
     .join("\n");
@@ -154,6 +160,10 @@ ${visiblePillars.map((u) => `- ${u}`).join("\n")}
 - ${canonicalFor("/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy")} — Penn Highlands Jefferson Manor, Brookville: PA DHS personal care home inspection records
 - ${canonicalFor("/pennsylvania/insights/philadelphia-suburbs-worst-records")} — Chester and Montgomery county inspection records
 - ${canonicalFor("/pennsylvania/insights/bigger-not-safer")} — Facility size and PA DHS inspection records
+
+## Memory care lists
+Each page lists only the homes whose state record carries the memory care label. Every other licensed home is on the state and city hubs.
+${memoryCareListLines}
 
 ## Look up one home
 GET ${SITE_ORIGIN}/api/facilities/{state}/lookup?q={name-or-license}

@@ -532,3 +532,56 @@ export function cityGlanceStats(
   }
   return items;
 }
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Memory care list pages (/{state}/memory-care, /{state}/{place}/memory-care)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** Place title. Every count is the number of homes listed on the page. */
+export function memoryCareListTitle(placeName: string, stateCode: string, n: number): string {
+  const homes = pluralize(n, "Home", "Homes");
+  const candidates = [
+    `Memory Care in ${placeName}, ${stateCode}: Inspection Records for ${homes}`,
+    `Memory Care in ${placeName}, ${stateCode}: ${homes} and Their Records`,
+    `Memory Care in ${placeName}, ${stateCode}: ${homes}`,
+    `Memory Care in ${placeName}, ${stateCode}`,
+  ];
+  return clipTitle(candidates.find((c) => c.length <= TITLE_MAX) ?? candidates.at(-1)!);
+}
+
+export function memoryCareListH1(placeName: string, n: number): string {
+  return `Memory care in ${placeName}: state inspection records for ${pluralize(n, "home")}`;
+}
+
+/**
+ * Lede. `withCitation` is null when citation reads failed or claims are
+ * withheld; the citation sentence is then left out, never printed as zero.
+ */
+/** "a CDSS citation", "an MDH citation": the article follows how the abbreviation is read aloud. */
+function withArticle(abbr: string): string {
+  return /^[AEFHILMNORSX]/.test(abbr) ? `an ${abbr}` : `a ${abbr}`;
+}
+
+export function memoryCareListLede(input: {
+  placeName: string;
+  n: number;
+  regulatorAbbr: string;
+  withCitation: number | null;
+}): string {
+  const { placeName, n, regulatorAbbr: reg, withCitation } = input;
+  const label = `${pluralize(n, "home")} in ${placeName} ${n === 1 ? "has" : "have"} the memory care label on ${n === 1 ? "its" : "their"} ${reg} record.`;
+  if (withCitation == null) return label;
+  if (withCitation === 0) return `${label} None of them has ${withArticle(reg)} citation on file.`;
+  return `${label} ${withCitation} of them ${withCitation === 1 ? "has" : "have"} ${withArticle(reg)} citation on file.`;
+}
+
+export function memoryCareListMetaDescription(input: {
+  placeName: string;
+  n: number;
+  regulatorAbbr: string;
+  withCitation: number | null;
+}): string {
+  return clipMetaDescription(
+    `${memoryCareListLede(input)} State inspection records and citations for each home, from ${input.regulatorAbbr} primary data.`,
+  );
+}
