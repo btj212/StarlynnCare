@@ -211,7 +211,7 @@ function proseQuote(evidence: string | null | undefined): string | null {
 export const CA_DEMENTIA_CLIENT_CODE = "983";
 
 export const CA_DEMENTIA_CLIENT_LABEL =
-  "California CDSS lists this home's client type as 983 - RCFE / Dementia.";
+  "California CDSS lists this home's client type as 983 - RCFE / Dementia, which means it accepts residents with dementia. That is not a memory care designation.";
 
 export function hasCaDementiaClientCode(values: string[] | null | undefined): boolean {
   return (values ?? []).some((v) => {
@@ -362,9 +362,12 @@ export function memoryCareBasis(facility: MemoryCareBasisInput): MemoryCareBasis
   // CDSS §1569.627 disclosure is a state file. The live column
   // ca_memory_care_designation_basis was never applied, so this boolean is
   // the stored basis when the 87705 source string is missing.
+  // Client type 983 says the home accepts residents with dementia. It is a
+  // state record, but not a memory care designation, so it is a care level
+  // and is never counted as memory care (MEMORY.md 2026-12-15).
   if (facility.state_code === "CA" && hasCaDementiaClientCode(facility.ca_cdss_client_served)) {
     return {
-      ...recorded(CA_DEMENTIA_CLIENT_LABEL),
+      ...recorded(CA_DEMENTIA_CLIENT_LABEL, null, "care-level"),
       checkedOn:
         facility.ca_cdss_client_served_checked_at?.slice(0, 10) ?? basis.checkedOn,
     };

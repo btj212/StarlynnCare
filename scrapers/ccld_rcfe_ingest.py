@@ -409,7 +409,10 @@ def classify_facility(
             designation = "CCRC — memory-care capability unconfirmed"
     else:
         if explicit_match:
-            care_category = "rcfe_memory_care"
+            # A name is not evidence of memory care (MEMORY.md 2026-12-15).
+            # The category follows the label; a CDSS dementia-rule citation
+            # promotes it in ccld_citations_ingest.promote_memory_care.
+            care_category = "rcfe_general"
             designation = f"RCFE — name indicates dementia/memory-care program"
         elif chain_match:
             care_category = "rcfe_general"  # chain-only facilities don't auto-categorize as memory care
