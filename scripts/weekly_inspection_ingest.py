@@ -70,6 +70,7 @@ STEP_CLASS: dict[str, str] = {
     "CA county citations ingest": "required",
     "CA citations ingest": "required",
     "OR CSV export": "required",
+    "OR MCE sync": "optional",
     "OR inspections ingest": "required",
     "OR recompute publishable": "recompute",
     "WA Geo universe": "optional",
@@ -439,7 +440,7 @@ def ingest_ca(skip: bool, county: str | None = None) -> bool | None:
 
 def ingest_or(conn) -> bool:
     out_dir = REPO_ROOT / ".firecrawl" / "or-scrape"
-    rc = _step(str(SCRAPERS / "or_csv_export.py"), label="OR CSV export", allow_fail=True)
+    rc = _step(str(SCRAPERS / "or_csv_export.py"), "--providers", label="OR CSV export", allow_fail=True)
     if rc != 0:
         _note_recompute_skipped()
         return False
@@ -473,6 +474,16 @@ def ingest_or(conn) -> bool:
         _note_recompute_skipped()
         return False
     _guard_rows()
+    # The endorsement roster sets mce_endorsed before the recompute reads it.
+    # The providers ingest keeps mce_endorsed as first inserted, so without this
+    # the label froze at the May 2026 import (MEMORY.md 2026-12-15).
+    prov_csv = out_dir / f"providers-{today}.csv"
+    _step(
+        str(SCRAPERS / "or_mce_sync.py"),
+        "--input", str(prov_csv),
+        label="OR MCE sync",
+        allow_fail=True,
+    )
     rc = _step(str(SCRAPERS / "recompute_publishable.py"), "--state", "OR", label="OR recompute publishable")
     return rc == 0 and not _state_failed()
 
@@ -782,6 +793,7 @@ def planned_steps(state: str) -> list[tuple[str, str, str]]:
         "OR": [
             ("OR CSV export", "or_csv_export.py"),
             ("OR inspections ingest", "or_inspections_ingest.py"),
+            ("OR MCE sync", "or_mce_sync.py"),
             ("OR recompute publishable", "recompute_publishable.py"),
         ],
         "WA": [

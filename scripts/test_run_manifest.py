@@ -39,8 +39,10 @@ SUCCESS_SEQUENCE = [
     ("ca_status_refresh.py", ("--apply",)),
     ("ca_client_served_refresh.py", ("--apply", "--limit", "400")),
     ("ccld_citations_ingest.py", ("--publishable",)),
-    ("or_csv_export.py", ()),
+    ("or_csv_export.py", ("--providers",)),
     ("or_inspections_ingest.py", None),  # --input path filled in the test
+    # The endorsement roster updates mce_endorsed before the recompute reads it.
+    ("or_mce_sync.py", None),  # --input path filled in the test
     ("recompute_publishable.py", ("--state", "OR")),
     ("wa_geo_directory_ingest.py", ()),
     ("recompute_physical_city.py", ("--state", "WA", "--apply", "--created-since-days", "14")),
@@ -250,6 +252,8 @@ def test_successful_run_keeps_the_previous_step_order(monkeypatch: pytest.Monkey
     for script, args in SUCCESS_SEQUENCE:
         if script == "or_inspections_ingest.py":
             expected.append((script, ("--input", str(REPO / ".firecrawl" / "or-scrape" / f"inspections-{today}.csv"))))
+        elif script == "or_mce_sync.py":
+            expected.append((script, ("--input", str(REPO / ".firecrawl" / "or-scrape" / f"providers-{today}.csv"))))
         elif script == "mn_mdh_to_bundle.py":
             expected.append(
                 (
