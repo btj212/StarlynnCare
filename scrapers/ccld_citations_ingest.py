@@ -1638,7 +1638,7 @@ def insert_inspection(
                     "outcome": parsed["outcome"],
                     "outcomes_seen": parsed.get("outcomes_seen", []),
                     "inspector_name": parsed["inspector_name"],
-                    "narrative": parsed["narrative_text"][:10000],
+                    "narrative": parsed["narrative_text"],
                     "raw_html_len": parsed["raw_html_len"],
                     "report_index_metadata": parsed["report_index_metadata"],
                     "report_key": (parsed.get("report_index_metadata") or {}).get(

@@ -38,6 +38,9 @@ SCRAPERS_DIR = Path(__file__).resolve().parent
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
+from _wa_row_keys import missing_ordinals, row_id  # noqa: E402
+from wa_report_parse import ordinals_backed_by_headings  # noqa: E402
+
 _WA_PLACEHOLDER_PREFIX = "WA DSHS report:"
 
 
@@ -273,6 +276,67 @@ def rebuild_narrative_from_deficiencies(
     return "\n\n".join(parts)[:12_000]
 
 
+def planned_deficiency_rows(
+    inspection_id: str,
+    parsed_deficiencies: list[dict[str, Any]],
+    report_text: str | None,
+) -> list[dict[str, Any]]:
+    """Model rows that match a printed heading.
+
+    A code the model lists twice becomes a second row only when the report
+    prints that heading again with its own finding. A duplicated page does
+    not. The first listing of a code is kept.
+    """
+    staged: list[dict[str, Any]] = []
+    labels: list[str] = []
+    for deficiency in parsed_deficiencies:
+        code = (deficiency.get("code") or "").strip()
+        desc = (deficiency.get("description") or "").strip()
+        if not desc:
+            continue
+        key = _deficiency_key(inspection_id, code, desc)
+        final_code = code if code else key
+        severity_raw = deficiency.get("severity")
+        labels.append(final_code)
+        staged.append(
+            {
+                "final_code": final_code,
+                "desc": desc,
+                "severity_raw": severity_raw,
+                "severity_int": _map_wa_severity(severity_raw),
+                "is_ij": bool(
+                    severity_raw
+                    and str(severity_raw).strip().lower() in ("ij", "immediate jeopardy")
+                ),
+            }
+        )
+    ordinals = ordinals_backed_by_headings(report_text, labels)
+    planned: list[dict[str, Any]] = []
+    for item, ordinal in zip(staged, ordinals):
+        if ordinal < 1:
+            continue
+        planned.append({**item, "ordinal": ordinal})
+    return planned
+
+
+def _pdf_report_text(local_path: str | None) -> str | None:
+    """Text layer of the PDF the model read. None when the file cannot be read."""
+    if not local_path:
+        return None
+    path = Path(local_path)
+    if not path.is_file():
+        return None
+    try:
+        import pdfplumber
+    except ImportError:
+        return None
+    try:
+        with pdfplumber.open(str(path)) as pdf:
+            return "\n".join((page.extract_text() or "") for page in pdf.pages)
+    except Exception:
+        return None
+
+
 def backfill_inspection(
     conn: psycopg.Connection,
     inspection_id: str,
@@ -280,6 +344,7 @@ def backfill_inspection(
     source_url: str,
     *,
     dry_run: bool = False,
+    report_text: str | None = None,
 ) -> int:
     """
     Replace placeholder deficiency rows and rebuild narrative.
@@ -300,9 +365,10 @@ def backfill_inspection(
         placeholder_count = row[0] if row else 0
 
     print(f"    Found {placeholder_count} placeholder deficiencies to replace")
+    planned = planned_deficiency_rows(inspection_id, parsed_deficiencies, report_text)
 
     if dry_run:
-        print(f"    DRY-RUN: would replace {placeholder_count} rows with {len(parsed_deficiencies)} parsed rows")
+        print(f"    DRY-RUN: would replace {placeholder_count} rows with {len(planned)} parsed rows")
         return 0
 
     with conn.cursor() as cur:
@@ -317,47 +383,46 @@ def backfill_inspection(
         )
         deleted = cur.rowcount
 
-    # Insert parsed deficiencies
+    # Insert parsed deficiencies. A repeated model code is written only when
+    # the printed report has that many headings. Only ordinals above the rows
+    # already stored are written.
     inserted = 0
+    wanted: dict[str, int] = {}
+    for item in planned:
+        final_code = item["final_code"]
+        wanted[final_code] = max(wanted.get(final_code, 0), int(item["ordinal"]))
+    stored_counts: dict[str, int] = {}
     with conn.cursor() as cur:
-        for d in parsed_deficiencies:
-            code = (d.get("code") or "").strip()
-            desc = (d.get("description") or "").strip()
-            severity_raw = d.get("severity")
-            corrected = d.get("corrected")
-
-            if not desc:
-                continue
-
-            key = _deficiency_key(inspection_id, code, desc)
-            final_code = code if code else key
-            severity_int = _map_wa_severity(severity_raw)
-            is_ij = severity_raw and severity_raw.strip().lower() in ("ij", "immediate jeopardy")
-
-            # Check for duplicates from previous runs
+        for final_code in wanted:
             cur.execute(
-                "SELECT 1 FROM deficiencies WHERE inspection_id=%s::uuid AND code=%s",
+                "SELECT count(*) FROM deficiencies WHERE inspection_id=%s::uuid AND code=%s",
                 (inspection_id, final_code),
             )
-            if cur.fetchone():
+            counted = cur.fetchone()
+            stored_counts[final_code] = int(counted[0]) if counted else 0
+        for item in planned:
+            final_code = item["final_code"]
+            ordinal = item["ordinal"]
+            if ordinal not in missing_ordinals(stored_counts[final_code], wanted[final_code]):
                 continue
-
             cur.execute(
                 """
                 INSERT INTO deficiencies
                   (id, inspection_id, code, description, inspector_narrative,
                    state_severity_raw, severity, immediate_jeopardy)
                 VALUES
-                  (gen_random_uuid(), %s::uuid, %s, %s, null,
+                  (%s::uuid, %s::uuid, %s, %s, null,
                    %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING
                 """,
                 (
+                    row_id(inspection_id, final_code, ordinal),
                     inspection_id,
                     final_code,
-                    desc,
-                    severity_raw,
-                    severity_int,
-                    bool(is_ij),
+                    item["desc"],
+                    item["severity_raw"],
+                    item["severity_int"],
+                    item["is_ij"],
                 ),
             )
             inserted += cur.rowcount
@@ -393,7 +458,7 @@ def backfill_inspection(
             """
             UPDATE inspections
             SET total_deficiency_count = (
-                SELECT count(DISTINCT code) FROM deficiencies
+                SELECT count(*) FROM deficiencies
                 WHERE inspection_id = %s::uuid
                   AND coalesce(description, '') NOT LIKE %s
                   AND btrim(coalesce(code, '')) <> ''
@@ -461,7 +526,12 @@ def backfill_one(
 
     print(f"  Backfilling inspection {inspection_id} ({len(parsed_defs)} parsed defs)")
     written = backfill_inspection(
-        conn, inspection_id, parsed_defs, source_url, dry_run=dry_run
+        conn,
+        inspection_id,
+        parsed_defs,
+        source_url,
+        dry_run=dry_run,
+        report_text=_pdf_report_text(local_path),
     )
 
     if not dry_run:

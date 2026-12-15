@@ -2199,4 +2199,30 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** PR #327; `src/lib/facility/offers.ts`; `scripts/test_offer_label_test.ts`.
 
+## 2026-12-14 — Washington counts one citation row per printed heading
+
+**Decided:** A Washington citation count is the number of citation rows. Each printed WAC heading with its own "This requirement was not met" finding is one row. A heading printed again later in the same report, with its own finding, is another row, keyed `:2`, `:3`, and so on. The stored code stays the parent section, for example `WAC 388-78A-2305` on every occurrence. A second not-met line under the same heading is still one row. A line that starts "See WAC", a bare code, and a comma-separated list are not headings. The first occurrence keeps the id the original load stored. Later occurrences use uuid5 of `wa332:<inspection_id>:<code label>` with `:<n>` from the second occurrence on. A writer inserts only ordinals above the number of rows already stored for that inspection and code. It does not delete or update an existing deficiency row. An exact duplicate finding block of at least 80 characters skips the report with reason `citation_repeat_identical_block`. California narratives stored on `inspections.raw_data` keep the full parsed text. The 10,000-character slice is gone. Rows already cut at 10,000 are not repaired here.
+
+**This supersedes** the Washington sentence in the 2026-11-27 entry "Illinois and Colorado visit ids, and one Washington citation count" (the distinct-code rule at MEMORY.md:673). Asis stays one row per heading. Blue Orchid's restated headings are separate rows.
+
+**Rejected:** Counting distinct WAC codes. Storing a subsection code. Adding a column for the ordinal. Excluding placeholder rows from the recount in this change. Rewriting the id of a first occurrence.
+
+**Source:** StarlynnCare Reviewer, 2026-12-14, option 2. Loaders only. No database write.
+
+## 2026-12-15 — A duplicated Washington page is left out of the count
+
+**Decided:** A later copy of a printed heading whose finding is the same page (an exact copy, or a fax OCR of that page) is not another citation row. The visit is still stored. The duplicate row is the part left out, and the remaining rows keep ordinals `:2`, `:3` for headings that have their own finding. This corrects the 2026-12-14 sentence that skipped the whole report with `citation_repeat_identical_block`. That skip dropped Bright View, whose scan repeats a page and whose cover list is seven sections. A cover-list mismatch still stores nothing. `supplement_missing_sections` carries the repeated heading's ordinal instead of rebuilding every row as ordinal 1. A WAC heading outside chapter 388 is a row when it is printed as a heading; `WAC 246-215` is the food-code case. A code a model lists twice is a second row only when the printed report has that many headings with their own findings.
+
+**Rejected:** Skipping the whole report because one page was duplicated. Treating a subsection list item as its own row. Letting the model's repeated code become a row the report did not print.
+
+**Source:** StarlynnCare Reviewer send-back on PR #343, 2026-12-15. Still no `--apply`.
+
+## 2026-12-15 — The two Washington row builders have to agree
+
+**Decided:** `parse_wa_report` and `citation_check` store the same code multiset on the four checked statements. A line such as "with WAC 388-78A-2600" is a wrapped sentence, not a heading. OCR junk in front of a heading is still a heading when it is not a word. On La Conner (`b676c5ed`) both builders are 6. A stored Skyline or Blue Skies visit has to be the true license and date. An OCR engine that misreads the license or disagrees with its own date re-read skips the visit.
+
+**Rejected:** Skipping every report where the strict walk and the OCR walk differ. That dropped Blessings, whose 300 dpi re-read supplies a heading the first pass missed, and Blue Horizon, whose 10705 heading is not at the start of the line and whose cover list confirms it.
+
+**Source:** Second send-back on draft pull request 343, December 15 2026. Still no `--apply`.
+
 <!-- New session summaries go above this line -->

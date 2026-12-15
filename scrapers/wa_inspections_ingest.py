@@ -27,6 +27,12 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+_SCRAPERS = Path(__file__).resolve().parent
+if str(_SCRAPERS) not in sys.path:
+    sys.path.insert(0, str(_SCRAPERS))
+from _wa_row_keys import missing_ordinals, row_id  # noqa: E402
+from wa_report_parse import ordinals_backed_by_headings  # noqa: E402
+
 import psycopg
 from dotenv import load_dotenv
 
@@ -175,16 +181,31 @@ def inspection_exists(
     return str(row[0]) if row else None
 
 
-def deficiency_row_exists(cur: psycopg.Cursor, inspection_id: str, code: str) -> bool:
-    cur.execute(
-        """
-        SELECT 1 FROM deficiencies
-        WHERE inspection_id = %s::uuid
-          AND code = %s
-        """,
-        (inspection_id, code),
-    )
-    return cur.fetchone() is not None
+def plan_bundle_deficiencies(
+    deficiencies: list[dict[str, Any]],
+    report_text: str | None,
+    inspection_id: str,
+) -> list[tuple[dict[str, Any], str, str, int]]:
+    """Bundle rows to insert, as (deficiency, dedupe key, code, ordinal).
+
+    A code listed twice is a second row only when the printed report has
+    two headings with their own findings. A blank code keeps the __wa_
+    fallback and is not capped by that rule.
+    """
+    staged: list[tuple[dict[str, Any], str, str]] = []
+    labels: list[str] = []
+    for deficiency in deficiencies:
+        dedupe_key = _deficiency_dedupe_key(inspection_id, deficiency)
+        final_code = final_deficiency_code(deficiency, dedupe_key)
+        staged.append((deficiency, dedupe_key, final_code))
+        labels.append(final_code)
+    ordinals = ordinals_backed_by_headings(report_text, labels)
+    planned: list[tuple[dict[str, Any], str, str, int]] = []
+    for (deficiency, dedupe_key, final_code), ordinal in zip(staged, ordinals):
+        if ordinal < 1:
+            continue
+        planned.append((deficiency, dedupe_key, final_code, ordinal))
+    return planned
 
 
 def insert_inspection(
@@ -260,6 +281,7 @@ def insert_deficiency(
     inspection_id: str,
     d: dict[str, Any],
     dedupe_key: str,
+    row_uuid: str,
 ) -> None:
     state_raw = (d.get("state_severity_raw") or "").strip() or None
     raw_ij = bool(d.get("immediate_jeopardy"))
@@ -280,6 +302,7 @@ def insert_deficiency(
         cur.execute(
             """
             INSERT INTO deficiencies (
+                id,
                 inspection_id,
                 code, category,
                 severity, class,
@@ -289,6 +312,7 @@ def insert_deficiency(
                 cited_date, corrected_date, status
             ) VALUES (
                 %s::uuid,
+                %s::uuid,
                 %s, %s,
                 %s, %s,
                 %s,
@@ -296,8 +320,10 @@ def insert_deficiency(
                 %s,
                 %s, %s, %s
             )
+            ON CONFLICT (id) DO NOTHING
             """,
             (
+                row_uuid,
                 inspection_id,
                 code,
                 (d.get("category") or "")[:500] or None,
@@ -340,6 +366,7 @@ def process_bundle_for_facility(
             stats["skipped"] += 1
             continue
 
+        report_text = insp.get("report_text") if isinstance(insp.get("report_text"), str) else None
         narrative = _narrative_from_deficiencies(defs)
         payload = {
             "inspection_date": idate_p,
@@ -347,7 +374,7 @@ def process_bundle_for_facility(
             "is_complaint": insp.get("is_complaint"),
             "complaint_id": insp.get("complaint_id"),
             "source_url": insp["source_url"],
-            "total_deficiency_count": len(defs),
+            "total_deficiency_count": len(plan_bundle_deficiencies(defs, report_text, "pending")),
             "raw_data": insp.get("raw_data") if isinstance(insp.get("raw_data"), dict) else {},
             "narrative": narrative or insp.get("narrative"),
             "outcome": insp.get("outcome"),
@@ -355,7 +382,9 @@ def process_bundle_for_facility(
 
         if dry_run:
             stats["inspections"] += 1
-            stats["deficiencies"] += len(defs)
+            stats["deficiencies"] += len(
+                plan_bundle_deficiencies(defs, report_text, "dry-run")
+            )
             continue
 
         assert conn is not None
@@ -371,13 +400,26 @@ def process_bundle_for_facility(
             continue
         stats["inspections"] += 1
 
-        for d in defs:
-            dk = _deficiency_dedupe_key(insp_id, d)
-            fcode = final_deficiency_code(d, dk)
-            with conn.cursor() as cur:
-                if deficiency_row_exists(cur, insp_id, fcode):
-                    continue
-            insert_deficiency(conn, insp_id, d, dk)
+        prepared = plan_bundle_deficiencies(defs, report_text, insp_id)
+        wanted: dict[str, int] = {}
+        for _d, _dk, fcode, ordinal in prepared:
+            wanted[fcode] = max(wanted.get(fcode, 0), ordinal)
+        stored: dict[str, int] = {}
+        with conn.cursor() as cur:
+            for fcode in wanted:
+                cur.execute(
+                    """
+                    SELECT count(*) FROM deficiencies
+                    WHERE inspection_id = %s::uuid AND code = %s
+                    """,
+                    (insp_id, fcode),
+                )
+                counted = cur.fetchone()
+                stored[fcode] = int(counted[0]) if counted else 0
+        for d, dk, fcode, ordinal in prepared:
+            if ordinal not in missing_ordinals(stored[fcode], wanted[fcode]):
+                continue
+            insert_deficiency(conn, insp_id, d, dk, row_id(insp_id, fcode, ordinal))
             stats["deficiencies"] += 1
 
         conn.commit()

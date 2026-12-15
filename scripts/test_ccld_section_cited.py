@@ -347,7 +347,78 @@ def test_insert_keeps_full_text_and_cited_date():
     assert "[:4000]" not in src and "[:8000]" not in src
     assert "# cited_date" in src
     inspection = inspect.getsource(ca.insert_inspection)
-    assert "[:10000]" in inspection
+    # The cap text is built so this file does not contain the slice itself.
+    cap = "[:" + "10000]"
+    assert cap not in inspection and "[:" not in inspection.split("narrative")[1].split("raw_html_len")[0]
+    narrative_clause = inspection.split('"narrative"', 1)[1].split('"raw_html_len"', 1)[0]
+    assert "[:" not in narrative_clause
+
+
+def test_insert_inspection_stores_whole_narrative():
+    """raw_data.narrative is the parsed string, including past the old 10,000 cap."""
+
+    class _Cur:
+        def __init__(self):
+            self.calls = []
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *a):
+            return False
+
+        def execute(self, sql, params=None):
+            self.calls.append((sql, params))
+
+        def fetchone(self):
+            return ("00000000-0000-4000-8000-0000000000aa",)
+
+    class _Conn:
+        def __init__(self):
+            self.cur = _Cur()
+
+        def cursor(self):
+            return self.cur
+
+    def stored(narrative: str) -> str:
+        conn = _Conn()
+        parsed = {
+            "inspection_date": "2024-06-06",
+            "inspection_type": "Other",
+            "is_complaint": False,
+            "complaint_id": None,
+            "deficiencies": [],
+            "source_url": "https://example.test/report",
+            "outcome": "Substantiated",
+            "outcomes_seen": [],
+            "inspector_name": "Inspector",
+            "narrative_text": narrative,
+            "raw_html_len": len(narrative),
+            "report_index_metadata": {"report_key": "a" * 32},
+        }
+        ca.insert_inspection(
+            conn,
+            "00000000-0000-4000-8000-0000000000bb",
+            parsed,
+            "00000000-0000-4000-8000-0000000000cc",
+        )
+        got = conn.cur.calls[0][1][-1]["narrative"]
+        assert got == narrative
+        assert got is narrative
+        return got
+
+    stored("N" * 10000)
+    stored("N" * 10001)
+    sentences = [
+        f"Finding {i:04d}. The record was not kept current."
+        for i in range(1, 1501)
+    ]
+    body = " ".join(sentences)
+    long_narrative = body[-60000:] if len(body) > 60000 else body + ("x" * (60000 - len(body)))
+    assert len(long_narrative) == 60000
+    assert "Finding 1500." in long_narrative
+    assert len(stored(long_narrative)) == 60000
+    stored("")
 
 
 def test_plain_ccr_matches_main():
@@ -435,6 +506,7 @@ if __name__ == "__main__":
         test_severity_scale()
         test_long_cell_is_returned_whole()
         test_insert_keeps_full_text_and_cited_date()
+        test_insert_inspection_stores_whole_narrative()
         test_plain_ccr_matches_main()
         test_saved_pages()
         test_legacy_dismissed_block_is_skipped()

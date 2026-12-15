@@ -1,0 +1,16 @@
+[
+  {
+    "license_number": "0000757030",
+    "name": "Blue Orchid Adult Family Home",
+    "inspection_date": "2025-05-20",
+    "stored_count": 15,
+    "distinct_codes": 14
+  },
+  {
+    "license_number": "0000750001",
+    "name": "Repeat Heading Home",
+    "inspection_date": "2025-01-02",
+    "stored_count": 9,
+    "code_rows": 11
+  }
+]

@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — A duplicated Washington page is not a second citation, and it is not a reason to drop the visit
+
+**What went wrong:** Skipping the whole report when one finding block repeated (`citation_repeat_identical_block`) dropped Bright View. Its scan prints a fax page and a clean page of the same statement, and the cover list is seven sections. An exact match of 80 characters or more missed those pairs, because the fax text is not the clean text. One similarity cutoff on the whole finding could not separate Bright View's worst fax pairs from Harbor Place's three different `WAC 388-78A-2474` findings, which share a title and a lot of boilerplate. `pdftotext -layout` also split a wrapped line so "Facility cited. WAC 388-78A-2600" looked like its own heading. The cover-list rows were built without the finding, so the duplicate check on that path never saw it. `supplement_missing_sections` then rebuilt every carried row as ordinal 1.
+
+**What worked instead:** Keep the finding text on the cover-list rows. A later heading is a duplicate page when the finding matches an earlier one for that code: the same text, or the first 240 characters are almost the same, or the title is garbled and the findings share words, or the heading matches and the distinctive words overlap. Two findings that are the same sentence with a different number are two failures, not a fax copy. Leave the duplicate row out and number the rows that remain, so a real second finding stays `:2`. Read the text layer with pdfplumber, which is what the loader uses. A printed `WAC 246-215` heading is a row. A code a model lists twice is a second row only when the report prints that many headings.
+
+**Source:** Send-back on draft pull request 343, December 15 2026. Real statements: Bonaventure `68d6fbb3` (5), Harbor Place `9787b3b6` (11), La Conner `b676c5ed` (6), Amber Waves `c4c4d239` (9), Bright View (7), Beloved (9).
+
+---
+
 ## 2026-12-13 — Production builds failed on next/font/google's Inter Tight
 
 **What went wrong:** The production build of #320 failed with 28 `Module not found: Can't resolve '@vercel/turbopack-next/internal/font/google/font'` errors, one per Inter Tight `@font-face`, each saying `next/font/google queries have exactly one entry`. A redeploy without cache failed the same way. The preview build of the same code had passed hours earlier, and the sandbox's copy of Google's CSS looked normal, so the response Vercel's builders got from Google had changed. Instrument Serif and JetBrains Mono still built. Redeploying is not a fix.
