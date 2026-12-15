@@ -658,6 +658,29 @@ def sync_colorado_care_category(conn: psycopg.Connection, dry_run: bool = False)
         return cur.rowcount
 
 
+def sync_california_care_category(conn: psycopg.Connection, dry_run: bool = False) -> int:
+    """Keep the California RCFE category in step with the memory-care label.
+
+    The profile header and peer groups read care_category, so it follows
+    serves_memory_care both ways (MEMORY.md 2026-12-15). CCRC rows keep
+    their own category.
+    """
+    sql = """
+        UPDATE facilities
+        SET care_category = CASE WHEN serves_memory_care THEN 'rcfe_memory_care' ELSE 'rcfe_general' END
+        WHERE state_code = 'CA'
+          AND care_category IN ('rcfe_memory_care', 'rcfe_general')
+          AND care_category IS DISTINCT FROM
+              CASE WHEN serves_memory_care THEN 'rcfe_memory_care' ELSE 'rcfe_general' END
+    """
+    if dry_run:
+        print("  Step 1b: Would set California RCFE categories from the memory-care label")
+        return 0
+    with conn.cursor() as cur:
+        cur.execute(sql)
+        return cur.rowcount
+
+
 def count_memory_care_changes(conn: psycopg.Connection, state_code: str) -> int:
     """Rows whose serves_memory_care value would change. Does not write.
 
@@ -1193,6 +1216,8 @@ def run_one_state(
     step1_updated = recompute_serves_memory_care(conn, state_code, dry_run)
     if state_code.upper() == "CO":
         sync_colorado_care_category(conn, dry_run)
+    if state_code.upper() == "CA":
+        sync_california_care_category(conn, dry_run)
     step2_updated, to_true, to_false = recompute_publishable(conn, state_code, dry_run)
     step4_updated = promote_queue_with_tier1_signals(conn, state_code, dry_run)
     step3a_updated = mark_chain_only_for_review(conn, state_code, dry_run)
