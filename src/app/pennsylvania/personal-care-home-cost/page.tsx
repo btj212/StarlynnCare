@@ -19,40 +19,47 @@ import {
 const PAGE_PATH = "/pennsylvania/personal-care-home-cost";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const ARTICLE_HEADLINE =
-  "What Does a Personal Care Home Cost in Pennsylvania?";
-const TITLE =
-  "How Much Does a Personal Care Home Cost in Pennsylvania?";
+  "What Does Assisted Living or a Personal Care Home Cost in Pennsylvania?";
+const TITLE = "Assisted Living Cost in Pennsylvania: 2025 Median, PCH and ALR";
 const DESC =
-  "Pennsylvania personal care homes typically cost $4,000–$8,500 a month. Medicaid does not pay room and board in a PCH or ALR. What drives the price, and how to compare it with the DHS inspection record.";
+  "Pennsylvania's 2025 median for assisted living is $76,218 a year, about $6,352 a month (CareScout). What Medicaid and SSI can pay, and how to read a home's PA DHS inspection record.";
 const DATE_PUBLISHED = "2026-06-09";
-const DATE_UPDATED = "2026-11-26";
+const DATE_UPDATED = "2026-12-15";
+const CARESCOUT_PA_URL =
+  "https://www.businesswire.com/news/home/20260302535651/en/CareScout-Releases-2025-Cost-of-Care-Data-for-Pennsylvania";
+const DHS_PCH_STATS_URL =
+  "https://www.pa.gov/agencies/dhs/resources/data-reports/personal-care-homes-monthly-report.html";
 const DIRECT_ANSWER =
-  "A licensed Pennsylvania personal care home or assisted living residence typically costs $4,000 to $8,500 a month, higher in Philadelphia suburbs. The base rate often excludes medication management and dementia programming. Pennsylvania Medicaid does not pay room and board in a PCH or ALR; it can fund personal care services for eligible residents. Cost is not a quality signal — read the DHS inspection record first.";
+  "CareScout's 2025 Cost of Care Survey puts the Pennsylvania median for an assisted living community at $76,218 a year, about $6,352 a month, for a private one-bedroom. The national median is $74,400. The survey reports one statewide figure for personal care homes and assisted living residences together. Medicaid home and community-based services do not pay room and board, so most residents pay the base rate privately. A higher rate does not mean a better inspection record; read the PA DHS record for each home.";
 
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
-    q: "How much does a personal care home cost in Pennsylvania per month?",
-    a: "Typical monthly costs for a licensed Personal Care Home (PCH) or Assisted Living Residence (ALR) in Pennsylvania range from approximately $4,000 to $8,500 per month, depending on location, care level, and whether the facility operates a Special Care memory care unit. Philadelphia-area and suburban facilities tend to be at the higher end; rural central and western PA facilities are often at the lower end. These are planning estimates based on Genworth 2024 regional data — get written rate sheets from each facility you tour, as base rates and add-on fees vary significantly.",
+    q: "How much does assisted living or a personal care home cost in Pennsylvania per month?",
+    a: "CareScout's 2025 Cost of Care Survey reports a Pennsylvania median of $76,218 a year for an assisted living community, which is about $6,352 a month for a private one-bedroom. Half of the surveyed rates were above that figure and half below. The survey does not report personal care homes and assisted living residences separately. CareScout's online tool also shows medians for metro areas. Ask each home for its written rate sheet, because the base rate and the add-on fees vary from home to home.",
+  },
+  {
+    q: "How does that compare with a nursing home in Pennsylvania?",
+    a: "The same 2025 survey reports a Pennsylvania median of $143,445 a year for a semi-private nursing home room (about $11,954 a month) and $164,250 a year for a private room (about $13,688 a month). Nursing homes provide skilled nursing care, which personal care homes and assisted living residences are not licensed to provide in the same way.",
   },
   {
     q: "What is typically included in the monthly rate?",
-    a: "Most PA PCH and ALR base rates include room, meals, housekeeping, laundry, and basic personal care assistance (bathing, dressing, grooming). Medication management, incontinence supplies, specialized dementia programming, and transportation are often billed as add-ons. Before signing any contract, ask for a complete fee schedule — not just the base rate — and a written list of what triggers a care-level reassessment and corresponding rate increase.",
+    a: "Rate sheets usually separate a base rate for the room, meals, and housekeeping from charges for personal care. Medication help, incontinence supplies, dementia care, and transportation may be billed separately. Before signing, ask for the complete fee schedule, what triggers a care-level reassessment, and how much notice the home gives before a rate change.",
   },
   {
-    q: "Does Pennsylvania Medicaid pay for a personal care home?",
-    a: "Pennsylvania Medicaid (Medical Assistance) does not cover room and board in a PCH or ALR. MA can fund personal care services for eligible residents through HealthChoices managed care organizations, but not the facility's base daily rate. The LIFE program (Living Independently for Elders, Pennsylvania's PACE-equivalent) provides more comprehensive coverage — including room, board, and medical services — at enrolled sites for residents meeting nursing-facility level of care criteria, but LIFE enrollment sites are limited and waitlists exist. Families whose primary concern is Medicaid coverage of room and board should also explore Medicaid-certified nursing homes with secured dementia units.",
+    q: "Does Pennsylvania Medicaid pay for a personal care home or assisted living residence?",
+    a: "Not for room and board. Federal rules do not let Medicaid home and community-based services pay room and board. Through Community HealthChoices, Pennsylvania can provide some services to eligible residents who live in a personal care home or an assisted living residence. Residents who receive SSI may also qualify for Pennsylvania's state supplement for personal care home residents. In September 2026, PA DHS reported that 335 of the state's 992 licensed personal care homes had at least one resident on SSI, so ask each home whether it accepts SSI residents.",
+  },
+  {
+    q: "What is the LIFE program?",
+    a: "LIFE (Living Independence for the Elderly) is Pennsylvania's name for PACE, a joint Medicare and Medicaid program for people 55 and older who meet a nursing facility level of care and live in a LIFE service area. It covers health and support services. If your family member may move to a personal care home, ask the local LIFE provider how it handles that move before enrolling.",
   },
   {
     q: "Is memory care more expensive than standard assisted living in Pennsylvania?",
-    a: "Generally yes. PA PCH and ALR facilities with a DHS-recognized Special Care or Secure Dementia Care Unit designation typically charge a premium above their standard personal care rate — often $300–$800 more per month — to cover dementia-specific staffing training, secured unit maintenance, and programming. Facilities with an Assisted Living — Special Care license (the ALR subtype specifically for dementia care) may charge even more due to higher staffing ratios and care intensity requirements.",
+    a: "CareScout's 2025 Pennsylvania release does not report a separate memory care median, so there is no published statewide figure to compare. Ask each home whether its secured dementia care unit has its own rate, and get both rate sheets in writing.",
   },
   {
-    q: "What questions should I ask about cost before signing a contract?",
-    a: "Ask for the complete fee schedule including all add-ons, the care-level reassessment policy and what triggers a rate increase, the notice period before a rate change, the discharge policy and conditions that require you to leave, and whether the facility accepts any MA waiver programs or has sliding-scale options. Ask specifically about what happens to cost if your loved one's care needs increase — facilities that cannot meet escalating needs will discharge, and the cost of moving is real.",
-  },
-  {
-    q: "How do I compare cost against quality for PA personal care homes?",
-    a: "Cost alone is not a reliable quality signal. Some of Pennsylvania's most expensive facilities have serious PA DHS OLTL inspection records; some lower-cost rural facilities have fewer citations. On StarlynnCare, every PA facility profile shows the full DHS OLTL inspection record alongside the facility's location, bed count, and license type — so you can read the inspection history and the comparison with similar homes before calling for a price quote.",
+    q: "How do I compare cost against quality for Pennsylvania homes?",
+    a: "Price tells you nothing about a home's inspection history. On StarlynnCare, each Pennsylvania profile lists the home's PA DHS inspections and the regulations cited, with links to the state's source, so you can read the record before you call for a rate quote.",
   },
 ];
 
@@ -65,7 +72,7 @@ export const metadata: Metadata = {
     description: DESC,
     url: canonicalUrl,
     type: "article",
-    images: [{ url: "/illustrations/family-financial-planning-table.png", width: 1200, height: 900, alt: "Illustrated family and elderly grandfather sitting at a table with a calculator and financial documents — representing Pennsylvania families planning personal care home costs" }],
+    images: [{ url: "/illustrations/family-financial-planning-table.png", width: 1200, height: 900, alt: "Illustrated family and elderly grandfather sitting at a table with a calculator and financial documents, representing Pennsylvania families planning personal care home costs" }],
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESC },
 };
@@ -128,17 +135,17 @@ export default function PersonalCareHomeCostPage() {
               <span className="text-ink-3">Personal care home cost</span>
             </nav>
             <div className="mb-3 font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-teal inline-block">
-              Pennsylvania cost guide · PCH + ALR · 2024 benchmarks
+              Pennsylvania cost guide · PCH + ALR · 2025 survey
             </div>
             <h1 className="font-[family-name:var(--font-display)] font-normal text-[clamp(28px,4.5vw,48px)] leading-[1.08] tracking-[-0.02em] text-ink mt-3 mb-5">
               {ARTICLE_HEADLINE}
             </h1>
             <p className="text-[18px] leading-[1.6] text-ink-3 max-w-[62ch]">{DESC}</p>
             <GuideAnswer
-              q="How much does a personal care home cost in Pennsylvania?"
+              q="How much does assisted living or a personal care home cost in Pennsylvania?"
               a={DIRECT_ANSWER}
               jumps={[
-                { href: "#ranges", label: "Monthly ranges" },
+                { href: "#medians", label: "2025 medians" },
                 { href: "#faq", label: "FAQ" },
               ]}
               action={{
@@ -152,7 +159,7 @@ export default function PersonalCareHomeCostPage() {
             </div>
             <EditorialHero
               src="/illustrations/family-financial-planning-table.png"
-              alt="Illustrated family and elderly grandfather sitting at a table with a calculator and financial documents — representing the cost planning conversations Pennsylvania families have when researching personal care home pricing"
+              alt="Illustrated family and elderly grandfather sitting at a table with a calculator and financial documents, representing the cost planning conversations Pennsylvania families have when researching personal care home pricing"
               priority
             />
           </div>
@@ -165,32 +172,35 @@ export default function PersonalCareHomeCostPage() {
             </p>
             <ul className="list-disc pl-5 space-y-2.5">
               <li>
-                PA PCH and ALR memory care typically runs{" "}
-                <strong className="font-medium text-ink">$4,000–$8,500/month</strong>. Philadelphia
-                suburbs and high-demand corridors are at the top of that range.
+                The 2025 Pennsylvania median for an assisted living community is{" "}
+                <strong className="font-medium text-ink">$76,218 a year</strong>, about $6,352 a
+                month for a private one-bedroom. The national median is $74,400.
               </li>
               <li>
-                The base rate rarely covers everything. Add-ons for incontinence care, medication
-                management, and specialized memory care programming often add{" "}
-                <strong className="font-medium text-ink">$300–$1,000+/month</strong>.
+                That figure covers personal care homes and assisted living residences together. The
+                survey does not report them separately, or report a memory care median.
               </li>
               <li>
-                <strong className="font-medium text-ink">Pennsylvania Medicaid does not pay
-                room and board</strong> in a PCH or ALR. MA funds personal care services only.
+                <strong className="font-medium text-ink">Medicaid does not pay room and board</strong>{" "}
+                in a personal care home or assisted living residence. Residents on SSI may qualify for
+                a state supplement, but only some homes accept SSI residents.
               </li>
               <li>
-                Cost is not a quality signal. Check the DHS OLTL inspection record on each
-                StarlynnCare profile before calling for a rate quote.
+                Price is not a quality signal. Read each home&apos;s PA DHS inspection record on its
+                StarlynnCare profile before you call for a rate quote.
               </li>
             </ul>
           </aside>
 
-          <H2 id="ranges">Statewide cost ranges for 2024</H2>
+          <H2 id="medians">Pennsylvania median costs in 2025</H2>
           <Prose>
             <p>
-              Based on Genworth 2024 Cost of Care regional data and PA DHS OLTL rate guidance,
-              Pennsylvania personal care homes and assisted living residences with memory care
-              designations typically fall in the following ranges:
+              These are the Pennsylvania medians from{" "}
+              <a href={CARESCOUT_PA_URL} className="text-teal underline underline-offset-2" rel="noopener">
+                CareScout&apos;s 2025 Cost of Care Survey
+              </a>
+              , which collected provider rates from July through November 2025. A median is the
+              middle rate reported, not a quote for any one home.
             </p>
           </Prose>
 
@@ -199,125 +209,123 @@ export default function PersonalCareHomeCostPage() {
               <thead>
                 <tr style={{ background: "var(--color-paper-2)" }}>
                   <th className="px-4 py-3 text-left font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] text-ink-3">
-                    Region
+                    Setting
                   </th>
                   <th className="px-4 py-3 text-left font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] text-ink-3">
-                    Typical monthly range
+                    Pennsylvania median
                   </th>
                   <th className="px-4 py-3 text-left font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] text-ink-3">
-                    Notes
+                    National median
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-paper-rule text-ink-2">
                 <tr className="align-top">
-                  <td className="px-4 py-3 font-medium text-ink">Philadelphia metro &amp; suburbs</td>
-                  <td className="px-4 py-3">$5,500–$8,500/mo</td>
-                  <td className="px-4 py-3 text-[14px]">Chester, Montgomery, Bucks, Delaware counties at high end</td>
+                  <td className="px-4 py-3 font-medium text-ink">Assisted living community (private one-bedroom)</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$76,218 a year (about $6,352 a month)</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$74,400 a year</td>
                 </tr>
                 <tr className="align-top">
-                  <td className="px-4 py-3 font-medium text-ink">Pittsburgh metro</td>
-                  <td className="px-4 py-3">$4,500–$7,500/mo</td>
-                  <td className="px-4 py-3 text-[14px]">Allegheny County; suburban corridors closer to high end</td>
+                  <td className="px-4 py-3 font-medium text-ink">Nursing home, semi-private room</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$143,445 a year (about $11,954 a month)</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$114,975 a year</td>
                 </tr>
                 <tr className="align-top">
-                  <td className="px-4 py-3 font-medium text-ink">Central PA (Harrisburg, Lancaster, York)</td>
-                  <td className="px-4 py-3">$4,200–$7,000/mo</td>
-                  <td className="px-4 py-3 text-[14px]">Broad range; newer ALR-Special Care facilities higher</td>
+                  <td className="px-4 py-3 font-medium text-ink">Nursing home, private room</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$164,250 a year (about $13,688 a month)</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$129,575 a year</td>
                 </tr>
                 <tr className="align-top">
-                  <td className="px-4 py-3 font-medium text-ink">Rural PA</td>
-                  <td className="px-4 py-3">$4,000–$6,000/mo</td>
-                  <td className="px-4 py-3 text-[14px]">Lower labor costs; fewer specialty options</td>
+                  <td className="px-4 py-3 font-medium text-ink">Adult day health care (five days a week)</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$30,420 a year</td>
+                  <td className="px-4 py-3 font-[family-name:var(--font-mono)] text-[14px]">$24,700 a year</td>
                 </tr>
               </tbody>
             </table>
           </div>
 
           <p className="mt-3 text-[13px] text-ink-4 font-[family-name:var(--font-mono)]">
-            Planning estimates only. Get written rate sheets from each facility you tour.
+            Source: CareScout Cost of Care Survey 2025, Pennsylvania release (March 2026). Monthly
+            figures are the annual median divided by 12.
           </p>
 
           <H2 id="what-drives-cost">What drives the cost difference</H2>
           <Prose>
-            <p>
-              Several factors push a facility&apos;s rate above or below the state median:
-            </p>
+            <p>Several things move a home&apos;s rate away from the state median:</p>
             <ul className="list-disc pl-5 space-y-2">
               <li>
-                <strong className="font-medium text-ink">License type.</strong> ALR-Special Care
-                facilities face more intensive staffing requirements than PCHs, and typically charge
-                more. The dementia-specific programming, secured unit infrastructure, and licensing
-                overhead are priced into the rate.
+                <strong className="font-medium text-ink">License type.</strong> Personal care homes
+                are licensed under 55 Pa. Code Chapter 2600 and assisted living residences under
+                Chapter 2800, which has its own building and service rules. Compare homes with the
+                same license type first.
               </li>
               <li>
-                <strong className="font-medium text-ink">Location.</strong> Suburban Philadelphia
-                and Pittsburgh facilities compete for higher-income markets and pay higher labor
-                costs — both drive rates up. Rural facilities operate with lower overhead and
-                generally charge less.
+                <strong className="font-medium text-ink">Location.</strong> Rates differ by region.
+                CareScout&apos;s online tool shows metro-area medians alongside the statewide figure.
               </li>
               <li>
-                <strong className="font-medium text-ink">Room type.</strong> Private rooms cost
-                more than shared rooms, often $400–$1,000 more per month. Some facilities only
-                offer private rooms in their memory care unit.
+                <strong className="font-medium text-ink">Room type.</strong> The survey figure is for a
+                private one-bedroom. Shared rooms, where a home offers them, are priced differently.
               </li>
               <li>
-                <strong className="font-medium text-ink">Care-level tier.</strong> Most facilities
-                assess residents on a points or tier system. Higher care needs move a resident to
-                a higher tier with a higher monthly rate. Ask how often reassessments happen and
-                what the typical cost step is between tiers.
+                <strong className="font-medium text-ink">Care level.</strong> Many homes assess each
+                resident and charge more as care needs rise. Ask how often reassessments happen and
+                what each care level costs.
               </li>
               <li>
                 <strong className="font-medium text-ink">Add-ons.</strong> Incontinence supplies,
-                one-on-one companion hours, specialized therapies, and transportation are billed
-                separately at most facilities. Always request the full fee schedule.
+                one-on-one hours, therapies, and transportation are often billed separately. Ask for
+                the full fee schedule.
               </li>
             </ul>
           </Prose>
 
-          <H2 id="medicaid">What Pennsylvania Medicaid covers</H2>
+          <H2 id="medicaid">What Medicaid and SSI can pay</H2>
           <Prose>
             <p>
-              This is the most consequential financial fact for PA families:
+              <strong className="font-medium text-ink">Medicaid does not pay room and board in a
+              personal care home or assisted living residence.</strong> Federal rules (42 CFR
+              441.310) bar Medicaid home and community-based services from paying room and board, so
+              the base rate is paid from the resident&apos;s income, savings, or long-term care
+              insurance.
             </p>
             <p>
-              <strong className="font-medium text-ink">Pennsylvania Medical Assistance (Medicaid)
-              does not pay room and board in a PCH or ALR.</strong> MA can fund personal care
-              services — assistance with ADLs, supervision, medication management — through
-              HealthChoices managed care organizations for eligible residents. But the facility&apos;s
-              base daily rate, which covers room and meals, must be paid from private funds, long-term
-              care insurance, or other sources.
+              <strong className="font-medium text-ink">Community HealthChoices</strong> can provide
+              some services to eligible residents who live in a personal care home or an assisted
+              living residence. PA DHS sets out how in its Community HealthChoices Operations Memo
+              2018-02.
             </p>
             <p>
-              The <strong className="font-medium text-ink">LIFE program</strong> (Living
-              Independently for Elders) is Pennsylvania&apos;s PACE-equivalent program. It provides
-              comprehensive coverage including room, board, medical care, and personal care for
-              dually eligible (Medicare + Medicaid) residents who meet nursing-facility level of care
-              criteria. LIFE enrollment sites are limited and located primarily in urban centers —
-              search the PA DHS LIFE program directory for enrolled sites near you.
+              <strong className="font-medium text-ink">SSI.</strong> Pennsylvania pays a state
+              supplement to SSI recipients who live in a licensed personal care home. Not every home
+              accepts SSI residents: in{" "}
+              <a href={DHS_PCH_STATS_URL} className="text-teal underline underline-offset-2" rel="noopener">
+                PA DHS&apos;s September 2026 statistical report
+              </a>
+              , 335 of 992 licensed personal care homes had at least one resident on SSI.
             </p>
             <p>
-              Families who need Medicaid to cover room and board should also evaluate
-              Medicaid-certified nursing homes (SNFs) with secured dementia units. The clinical
-              environment is more intensive, but full MA coverage is available for eligible
-              residents. These are indexed separately on StarlynnCare using CMS Care Compare data.
+              <strong className="font-medium text-ink">LIFE</strong> (Living Independence for the
+              Elderly) is Pennsylvania&apos;s PACE program for people 55 and older who meet a nursing
+              facility level of care and live in a LIFE service area. Ask the local LIFE provider how
+              it handles a move to a personal care home.
+            </p>
+            <p>
+              Medicaid does pay for nursing home care for eligible residents. Pennsylvania nursing
+              homes are listed separately on StarlynnCare with their CMS inspection records.
             </p>
           </Prose>
 
-          <H2 id="inspection-vs-cost">Cost is not a quality signal — use the inspection record</H2>
+          <H2 id="inspection-vs-cost">Price is not a quality signal; read the inspection record</H2>
           <Prose>
             <p>
-              Read the inspection record, not the monthly rate. Some of the most serious DHS OLTL
-              findings — Immediate Jeopardy citations, Substantiated Abuse findings — appear
-              in affluent suburban facilities that charge above-market rates.
+              A higher rate does not tell you how a home did on its last inspection. Each
+              Pennsylvania profile on StarlynnCare lists the home&apos;s PA DHS inspections and the
+              regulations cited, with links to the state&apos;s source.
             </p>
             <p>
-              Before requesting a rate quote from any PA facility, look at its DHS OLTL inspection
-              record on StarlynnCare. The record shows every citation, the specific 55 Pa Code
-              regulation violated, the enforcement classification, and the comparison with similar homes
-              positioning the facility against other PA memory care facilities in its county. A
-              facility that charges $7,000/month with five Immediate Jeopardy findings in three
-              years is not a premium facility — it is an expensive one.
+              Read that record before you request a rate quote, and ask the home about any citation
+              you see. A home&apos;s answer to a specific citation tells you more than its brochure.
             </p>
           </Prose>
 
@@ -334,8 +342,8 @@ export default function PersonalCareHomeCostPage() {
           </div>
 
           <DataFootnote
-            source="Genworth Cost of Care Survey 2024; PA DHS OLTL rate guidance; Pennsylvania HealthChoices managed care; PA LIFE program (PACE); CMS Care Compare"
-            refreshed={DATE_PUBLISHED}
+            source="CareScout Cost of Care Survey 2025, Pennsylvania release (March 2026); PA DHS personal care home statistical report, September 2026; PA DHS Community HealthChoices Operations Memo 2018-02; 42 CFR 441.310"
+            refreshed={DATE_UPDATED}
           />
 
           <div className="mt-16 pt-8 border-t border-paper-rule">
@@ -384,7 +392,7 @@ export default function PersonalCareHomeCostPage() {
                   Pennsylvania
                 </p>
                 <p className="font-[family-name:var(--font-display)] text-[16px] leading-[1.3] text-ink">
-                  Browse all Pennsylvania memory care facilities
+                  Browse Pennsylvania homes and inspection records
                 </p>
               </Link>
             </div>

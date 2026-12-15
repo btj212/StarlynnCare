@@ -6,6 +6,14 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15: Cost guides print published medians only
+
+**Decided:** A cost figure on a guide page is a published number with its source and date (for example CareScout's 2025 Pennsylvania median of $76,218 a year for assisted living), never a range we built. `/pennsylvania/personal-care-home-cost` was rewritten around the CareScout 2025 Pennsylvania release and the PA DHS September 2026 personal care home report. Its old regional ranges, the "$300 to $800" dementia premium, LIFE paying room and board, and CMS terms (Immediate Jeopardy) used for personal care homes were removed. The title now matches what people search ("assisted living cost in Pennsylvania"); Search Console showed 785 impressions at position 9.8 and a 0.4% click-through rate in the 28 days to December 13.
+
+**Open:** `/california/cost-guide` and `/california/cost-by-city` still print ranges described as Genworth 2024 plus editorial synthesis.
+
+**Source:** Blake, December 15 2026: "real inspection records and summaries throughout."
+
 ## 2026-12-15: One rule for memory care
 
 **Decided:** A home is memory care only when a regulator's record designates it for dementia care, or a person logged a review (`mc_review_status = 'reviewed_publish'`). Regulator records: OR endorsement, MN ALDC license, MO special care unit disclosure or ALF**, IL Alzheimer's Special Care Program flag, TX Alzheimer certification, PA secure dementia or special care designation, AZ Directed Care, UT secure beds, WA memory care certification, dementia contract or operator page, a filed memory care disclosure, and a California CDSS citation under the dementia-care rules (87705/87706). A name, a chain list, a directory listing and `il_mc_name_match` are never evidence. California client type 983 (RCFE / Dementia) means the home accepts residents with dementia: the profile says so, it is a `care-level` basis, and it is never counted as memory care. `serves_memory_care` holds the rule, and every count, title, list page, card chip and profile reads it; a card gets a memory care chip only when the home carries the label (`memoryCareCardChip`). Publishing does not depend on the label.
