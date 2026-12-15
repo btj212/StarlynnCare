@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — One rule for memory care
+
+**Decided:** A home is memory care only when a regulator's record designates it for dementia care, or a person logged a review (`mc_review_status = 'reviewed_publish'`). Regulator records: OR endorsement, MN ALDC license, MO special care unit disclosure or ALF**, IL Alzheimer's Special Care Program flag, TX Alzheimer certification, PA secure dementia or special care designation, AZ Directed Care, UT secure beds, WA memory care certification, dementia contract or operator page, a filed memory care disclosure, and a California CDSS citation under the dementia-care rules (87705/87706). A name, a chain list, a directory listing and `il_mc_name_match` are never evidence. California client type 983 (RCFE / Dementia) means the home accepts residents with dementia: the profile says so, it is a `care-level` basis, and it is never counted as memory care. `serves_memory_care` holds the rule, and every count, title, list page, card chip and profile reads it; a card gets a memory care chip only when the home carries the label (`memoryCareCardChip`). Publishing does not depend on the label.
+
+**Applied:** 366 rows backed up to `backup.mc_rule_20261215` (CA 274, CO 85, IL 3, WA 4); 357 lost the label and 9 California rows with a dementia-rule citation were restored. Published labeled homes: CA 705 to 482, CO 71 to 0, IL 300 to 297, WA 1,132 to 1,129; other states unchanged. Colorado care categories were reset to general to match. Texas was not touched (Texas hold); 32 unpublished Texas rows will flip at its next recompute. Colorado leaves the memory care list states (CDPHE publishes no roster); Illinois joins them. The Camarillo hub said 3 in its title and 17 in its lede; both now count the same homes.
+
+**Rejected:** Counting California 983 as memory care (2,574 homes; it is acceptance, not a designation). Keeping name, chain and directory signals. Dropping logged human reviews.
+
+**Source:** Blake, December 15 2026: "make a call on how to count memory care and be consistent."
+
+---
+
 ## 2026-12-15 — Oregon joins the memory care list pages
 
 **Decided:** OR is added to `MEMORY_CARE_LIST_STATES` after its endorsement label was corrected and put on the weekly sync. Oregon list pages print no citation sentence while `orHomeWithholdsCitationClaims` holds, the same as a failed citation read; the cards already withhold Oregon citations.

@@ -138,13 +138,16 @@ def has_any_inspection(inspection_count: int | None) -> bool:
 # preview does not depend on step 1 having already been committed.
 SERVES_MEMORY_CARE_EXPR = """
 COALESCE(
-             -- A facility name is not a state file. WA must not flip
-             -- serves_memory_care from "Memory Care" in the legal name.
-             (state_code <> 'WA' AND COALESCE(mc_signal_explicit_name, false))
-          OR COALESCE(memory_care_disclosure_filed, false)
-          OR COALESCE(mc_signal_chain_curated, false)
-          OR (COALESCE(mc_signal_apfm_listed, false) AND COALESCE(mc_signal_caring_listed, false))
+             -- One rule in every state (MEMORY.md 2026-12-15): memory care is a
+             -- regulator's record or a logged human review. A name, a chain
+             -- list and a directory listing are never evidence, so
+             -- mc_signal_explicit_name, mc_signal_chain_curated and the
+             -- APFM/Caring pair stay on the row as context and are not read here.
+             COALESCE(memory_care_disclosure_filed, false)
           OR (mc_review_status = 'reviewed_publish')
+          -- CA: a CDSS citation under the dementia-care rules (Title 22
+          -- sections 87705/87706) is a regulator record for the label.
+          OR (state_code = 'CA' AND COALESCE(memory_care_designation, '') ~ '8770[56]')
           -- State-specific Tier-1 signals
           OR (state_code = 'WA' AND COALESCE(wa_dementia_care_contract, false))
           OR (state_code = 'WA' AND COALESCE(wa_memory_care_certified, false))
@@ -162,11 +165,9 @@ COALESCE(
           -- UT: SECURE_BEDS > 0 is the statutory primary signal (R432-270-16 Secure Units).
           -- Set directly by ut_arcgis_facilities_ingest.py; this is belt-and-suspenders.
           OR (state_code = 'UT' AND COALESCE(secure_beds, 0) > 0)
-          -- IL: either portal-confirmed dementia program (Tier 2) or name-match (Tier 1).
-          -- mc_signal_explicit_name already fires on name keywords, but these two
-          -- IL-specific columns give per-column auditability for future review.
+          -- IL: the IDPH Alzheimer's Special Care Program flag. il_mc_name_match
+          -- is a name and is not read (MEMORY.md 2026-12-15).
           OR (state_code = 'IL' AND COALESCE(il_dementia_program_flag, false))
-          OR (state_code = 'IL' AND COALESCE(il_mc_name_match, false))
           -- PA: DHS HSD bulk export carries the memory-care designation directly.
           -- `mc_designation_type` is a 3-value string column (null / 'Secure Dementia Care Unit'
           -- / 'Special Care') — use IS NOT NULL, never `= true`. The ALR-Special Care

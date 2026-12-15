@@ -30,6 +30,8 @@ import {
   memoryCareListTitle,
 } from "../src/lib/city-hub/copy";
 import { buildStateHubTitle, buildStateMemoryCareTitle } from "../src/lib/seo/meta";
+import { memoryCareCardChip } from "../src/lib/city-hub/hubListFacility";
+import { CONFIRMED_ACCEPTS_CHIP, memoryCareBasis } from "../src/lib/facility/memoryCareBasis";
 
 // 1. Only labeled homes. Another signal alone (a filed disclosure) is not enough.
 const labeled = { serves_memory_care: true, memory_care_disclosure_filed: false };
@@ -45,11 +47,12 @@ assert.equal(
   false,
 );
 
-// 2. Launch states and the minimum. Oregon joined after its label was fixed
-// (2026-12-15); Illinois is all memory care already; AZ, WA, PA and TX keep
-// the clause off their hubs.
-for (const code of ["CA", "MN", "MO", "CO", "UT", "OR"]) assert.equal(memoryCareListEnabled(code), true, code);
-for (const code of ["IL", "AZ", "WA", "PA", "TX"]) assert.equal(memoryCareListEnabled(code), false, code);
+// 2. Launch states and the minimum. Colorado has no regulator memory care
+// record (CDPHE publishes no roster), so it has no list. Illinois joined when
+// its name-only labels were dropped. AZ, WA, PA and TX keep the clause off
+// their hubs.
+for (const code of ["CA", "MN", "MO", "UT", "OR", "IL"]) assert.equal(memoryCareListEnabled(code), true, code);
+for (const code of ["CO", "AZ", "WA", "PA", "TX"]) assert.equal(memoryCareListEnabled(code), false, code);
 assert.equal(MEMORY_CARE_LIST_MIN_HOMES, 3);
 assert.equal(memoryCareListPageExists("CA", 2), false, "a thin page 404s");
 assert.equal(memoryCareListPageExists("CA", 3), true);
@@ -95,6 +98,25 @@ assert.match(
 
 for (const s of [title, lede, noRead, zero, buildStateHubTitle("Minnesota", "MDH", "MN")]) {
   assert.doesNotMatch(s, /—/, `no em dash: ${s}`);
+}
+
+// 6. One rule (MEMORY.md 2026-12-15). A card says memory care only when the
+// home carries the label, so the hub's lead text, its title and its cards
+// count the same homes (Camarillo said 3 in the title and 17 in the lede).
+{
+  assert.equal(memoryCareCardChip({ serves_memory_care: false }, "CA", "Memory care"), null);
+  assert.equal(memoryCareCardChip({ serves_memory_care: true }, "CA", null), "Memory care");
+  assert.equal(memoryCareCardChip({ serves_memory_care: true }, "PA", "Special care"), "Special care");
+  assert.equal(memoryCareCardChip({ serves_memory_care: true }, "WA", null), null);
+  assert.equal(memoryCareCardChip({ serves_memory_care: false }, "WA", CONFIRMED_ACCEPTS_CHIP), CONFIRMED_ACCEPTS_CHIP);
+  // California client type 983 accepts residents with dementia. It is a state
+  // record, not a memory care designation, so it is never memory care.
+  const ca983 = memoryCareBasis({
+    state_code: "CA",
+    ca_cdss_client_served: ["983 - RCFE / DEMENTIA"],
+  } as Parameters<typeof memoryCareBasis>[0]);
+  assert.notEqual(ca983.kind, "memory-care");
+  assert.match(ca983.label, /not a memory care designation/);
 }
 
 console.log("memory care list: ok");

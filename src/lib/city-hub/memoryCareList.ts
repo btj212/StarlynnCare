@@ -11,11 +11,13 @@ import { listedInMemoryCareGroup } from "@/lib/city-hub/careSetting";
  * memory care" and the label is sound. Oregon joined on 2026-12-15, after its
  * endorsement label was corrected from the state roster and put on a weekly
  * sync (scrapers/or_mce_sync.py).
- * Illinois is excluded because every published home there is labeled, so the
- * hub already is that list. AZ, WA, PA and TX keep the memory care clause off
- * their hubs (MEMORY.md), so they get no list page either.
+ * Colorado is out: CDPHE publishes no memory care roster, so no Colorado home
+ * has a regulator record for the label. Illinois joined when its name-only
+ * labels were dropped and its hub stopped being all memory care. AZ, WA, PA
+ * and TX keep the memory care clause off their hubs (MEMORY.md), so they get
+ * no list page either. One rule decides the label: MEMORY.md 2026-12-15.
  */
-export const MEMORY_CARE_LIST_STATES: ReadonlySet<string> = new Set(["CA", "MN", "MO", "CO", "UT", "OR"]);
+export const MEMORY_CARE_LIST_STATES: ReadonlySet<string> = new Set(["CA", "MN", "MO", "UT", "OR", "IL"]);
 
 /** A place page exists only with at least this many labeled homes. Below it the route 404s. */
 export const MEMORY_CARE_LIST_MIN_HOMES = 3;

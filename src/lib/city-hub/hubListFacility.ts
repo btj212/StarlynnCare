@@ -5,6 +5,7 @@ import type {
   HubFacilityRow,
 } from "@/lib/city-hub/loadCityHubSource";
 import { listCareChip } from "@/lib/city-hub/careSetting";
+import { CONFIRMED_ACCEPTS_CHIP, DEMENTIA_CREDENTIAL_CHIP } from "@/lib/facility/memoryCareBasis";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { displayMunicipality } from "@/lib/city-hub/municipality";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
@@ -76,7 +77,26 @@ export function hubFacilityCounts(
   };
 }
 
-/** One hub card. Moved unchanged from the city hub page. */
+/**
+ * The card's chip follows the one memory care rule (MEMORY.md 2026-12-15):
+ * a memory care chip only when the home carries the label, so the hub's lead
+ * count, its title count and its cards agree. The Washington dementia tiers
+ * are not memory care and keep their own chips. A labeled home whose basis
+ * has no state-specific wording (a logged review) shows "Memory care";
+ * Washington keeps its own tier logic and shows no generic chip.
+ */
+export function memoryCareCardChip(
+  row: { serves_memory_care: boolean | null },
+  stateCode: string,
+  chip: string | null,
+): string | null {
+  if (chip === CONFIRMED_ACCEPTS_CHIP || chip === DEMENTIA_CREDENTIAL_CHIP) return chip;
+  if (row.serves_memory_care !== true) return null;
+  if (chip) return chip;
+  return stateCode.toUpperCase() === "WA" ? null : "Memory care";
+}
+
+/** One hub card. Moved from the city hub page; the chip follows memoryCareCardChip. */
 export function toHubListFacility(
   f: HubFacilityRow,
   stateCode: string,
@@ -135,7 +155,7 @@ export function toHubListFacility(
       total_citations: counts.totalCitByFac.get(f.id) ?? 0,
       serious_citations: counts.seriousCitByFac.get(f.id) ?? 0,
       limitedHistory: (counts.recentInspCountByFac.get(f.id) ?? 0) < 4,
-      careChip: listCareChip({ stateCode: stateCode, basis, tier }),
+      careChip: memoryCareCardChip(f, stateCode, listCareChip({ stateCode: stateCode, basis, tier })),
       licenseLabel: listLicenseLabel({
         stateCode: stateCode,
         care_category: f.care_category as CareCategory,
