@@ -15,7 +15,11 @@ from typing import Any
 from _run_manifest import RunManifest
 
 ALERT_MAX_AGE = timedelta(days=7)
-_STATES_WITHOUT_CITATION_CLAUSE = frozenset({"OR", "OREGON", "TX", "TEXAS"})
+_US_STATE_CODES = frozenset(
+    "AL AK AZ AR CA CO CT DE FL GA HI ID IL IN IA KS KY LA ME MD "
+    "MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC "
+    "SD TN TX UT VT VA WA WV WI WY".split()
+)
 _CITATION_TOKEN = (
     r"\+\d+\s+citations|-\d+\s+citations|(?<!\d)0\s+citations|no new citations|no citations"
 )
@@ -23,8 +27,6 @@ _CITATION_IN_TEXT = re.compile(
     rf",\s*(?:{_CITATION_TOKEN})|(?:{_CITATION_TOKEN})\s*,\s*|(?:{_CITATION_TOKEN})",
     re.IGNORECASE,
 )
-_CITATION_PHRASE = re.compile(_CITATION_TOKEN, re.IGNORECASE)
-_POSITIVE_CITATION = re.compile(r"\+(\d+)\s+citations\Z", re.IGNORECASE)
 
 
 def redact_email(email: str) -> str:
@@ -68,19 +70,14 @@ def _known_count(payload: dict[str, Any] | None, key: str) -> int | None:
 
 
 def citation_clause_omitted(state_code: str | None) -> bool:
-    """Oregon, Texas, and an unknown state never carry a citation count.
+    """Oregon, Texas, and anything that is not a US state code never carry a count.
 
-    A blank state is unknown. Doubt leaves the clause off.
+    A blank value and a code such as XX are unknown. Doubt leaves the clause off.
     """
     state = str(state_code or "").strip().upper()
-    if not state:
+    if state not in _US_STATE_CODES:
         return True
-    return state in _STATES_WITHOUT_CITATION_CLAUSE
-
-
-def _positive_citation(phrase: str) -> bool:
-    match = _POSITIVE_CITATION.fullmatch(phrase.strip())
-    return match is not None and int(match.group(1)) > 0
+    return state in {"OR", "TX"}
 
 
 def _tidy_summary(text: str) -> str:
@@ -93,15 +90,9 @@ def _tidy_summary(text: str) -> str:
     return cleaned.strip()
 
 
-def _strip_citation_clauses(text: str, *, omit_all: bool) -> str:
-    def replace(match: re.Match[str]) -> str:
-        token = _CITATION_PHRASE.search(match.group(0))
-        phrase = token.group(0) if token else match.group(0)
-        if not omit_all and _positive_citation(phrase):
-            return match.group(0)
-        return ""
-
-    return _tidy_summary(_CITATION_IN_TEXT.sub(replace, text))
+def _strip_citation_clauses(text: str) -> str:
+    """Remove every citation phrase. A number is put back only when counts confirm it."""
+    return _tidy_summary(_CITATION_IN_TEXT.sub("", text))
 
 
 def _as_payload(value: object) -> dict[str, Any] | None:
@@ -157,26 +148,17 @@ def prepare_family_summary(
 ) -> str:
     """Wording that is safe to mail.
 
-    When the saved before and after counts are present, the citation clause is
-    rebuilt from those counts and from the scan or facility state. The saved
-    sentence is not trusted for the count or the state. Without counts, zero
-    citation phrases are removed, and the whole citation clause is removed for
-    Oregon, Texas, and an unknown state.
+    A citation number is mailed only when the before and after counts confirm
+    a positive change. The number is the one those counts show. If either
+    count is missing, or the state is Oregon, Texas, or not a real state
+    code, the whole clause is left off. A number from the sentence alone is
+    never mailed.
     """
-    text = str(saved or "")
-    before_payload = _as_payload(before)
-    after_payload = _as_payload(after)
-    have_counts = (
-        _known_count(before_payload, "deficiency_count") is not None
-        and _known_count(after_payload, "deficiency_count") is not None
-    )
-    if have_counts:
-        clause = _citation_from_counts(before_payload, after_payload, state_code)
-        scrubbed = _strip_citation_clauses(text, omit_all=True)
-        if clause:
-            return _insert_citation(scrubbed, clause)
-        return scrubbed
-    return _strip_citation_clauses(text, omit_all=citation_clause_omitted(state_code))
+    text = _strip_citation_clauses(str(saved or ""))
+    clause = _citation_from_counts(before, after, state_code)
+    if clause is None:
+        return text
+    return _insert_citation(text, clause)
 
 
 def ca_alerts_send_enabled() -> bool:

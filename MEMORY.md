@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — A citation number is mailed only when the counts confirm it
+
+**Decided:** This narrows the fallback in the entry below. If the saved before count or the saved after count is missing, the whole citation clause is left off, including a saved "+3 citations". The sentence's number is mailed only when those counts confirm a positive change, and the mailed number is the one the counts show. A code that is not a real two-letter US state, such as XX, is unknown and the clause is left off. Oregon and Texas still never include one. The visit email still goes out.
+
+**Rejected:** Keeping a positive citation number from the saved sentence when the counts were not stored. Treating an unrecognized state code as a state that may name a citation count.
+
+**Source:** Re-review of draft pull request 347 at `d6c3370`, December 15 2026.
+
+---
+
 ## 2026-12-15 — A positive citation change prints for every state except Oregon and Texas
 
 **Decided:** This corrects the sentence in the entry below that said a positive change prints "+N citations" only for California. A positive change prints "+N citations" for every state except Oregon and Texas. Notes saved at scan time are rewritten when they are mailed. The citation clause is rebuilt from the saved before and after counts, and the state comes from the scan run or the facility. The saved sentence is not the source of the state. If those counts are missing, zero-citation phrases are removed from the saved sentence, and the whole citation clause is removed for Oregon, Texas, and an unknown state. An unknown state is treated like Oregon and Texas. The visit email still goes out.

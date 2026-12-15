@@ -57,7 +57,7 @@ from _alert_rules import (  # noqa: E402
     prepare_family_summary,
     redact_email,
 )
-from ca_sunday_alerts import apply_expiry, summary_for_send  # noqa: E402
+from ca_sunday_alerts import apply_expiry  # noqa: E402
 import dispatch_watch_alerts  # noqa: E402
 import facility_watch_scan  # noqa: E402
 from _watch_alert import build_area_payload  # noqa: E402
@@ -574,44 +574,39 @@ class AlertContentTests(unittest.TestCase):
         def old(clause: str) -> str:
             return f"Rose Home: inspection record changed (+1 inspections, {clause})"
 
-        ca_zero = prepare_family_summary(old("+0 citations"), state_code="CA")
-        self.assertIn("+1 inspections", ca_zero)
-        self.assertNotIn("citation", ca_zero.lower())
-        ca_three = prepare_family_summary(old("+3 citations"), state_code="CA")
-        self.assertIn("+3 citations", ca_three)
-        self.assertIn("+3 citations", summary_for_send(old("+3 citations")))
-        self.assertNotIn("citation", summary_for_send(old("+0 citations")).lower())
-
-        for state in ("OR", "TX", None, ""):
-            for clause in ("+0 citations", "+2 citations"):
-                text = prepare_family_summary(old(clause), state_code=state)
-                self.assertIn("+1 inspections", text)
-                self.assertNotIn("citation", text.lower())
+        for state in ("CA", "AZ", "OR", "TX", None, "", "XX"):
+            text = prepare_family_summary(old("+3 citations"), state_code=state)
+            self.assertIn("+1 inspections", text)
+            self.assertNotIn("citation", text.lower())
+        missing_after = prepare_family_summary(
+            old("+3 citations"),
+            state_code="CA",
+            before={"deficiency_count": 1},
+            after={"deficiency_count": None},
+        )
+        self.assertNotIn("citation", missing_after.lower())
+        unrecognized = prepare_family_summary(
+            old("+3 citations"),
+            state_code="XX",
+            before={"deficiency_count": 1},
+            after={"deficiency_count": 4},
+        )
+        self.assertNotIn("citation", unrecognized.lower())
 
         rebuilt = prepare_family_summary(
-            old("+0 citations"),
+            old("+3 citations"),
             state_code="CA",
             before={"deficiency_count": 1},
             after={"deficiency_count": 4},
         )
         self.assertIn("+3 citations", rebuilt)
-        self.assertNotIn("+0", rebuilt)
-        unknown_counts = prepare_family_summary(
-            old("+2 citations"),
-            state_code=None,
-            before={"deficiency_count": 1},
-            after={"deficiency_count": 3},
-        )
-        self.assertNotIn("citation", unknown_counts.lower())
         self.assertIn(
-            "+2 citations",
-            prepare_family_summary(old("+2 citations"), state_code="WA"),
-        )
-        self.assertIn(
-            "+10 citations",
+            "+3 citations",
             prepare_family_summary(
-                "Rose Home: inspection record changed (+10 citations)",
-                state_code="CA",
+                old("+3 citations"),
+                state_code="AZ",
+                before={"deficiency_count": 1},
+                after={"deficiency_count": 4},
             ),
         )
 
@@ -916,6 +911,47 @@ class DispatchSendTests(unittest.TestCase):
         mailed = json.dumps(self.client.payloads[0])
         self.assertNotIn("citation", mailed.lower())
         self.assertIn("+1 inspections", mailed)
+
+    def test_unverified_citation_counts_are_omitted_from_the_payload(self) -> None:
+        """A saved +3 is not mailed when the counts are missing or the after count is null."""
+        os.environ["CA_ALERTS_SEND"] = "1"
+        saved = "Home 1: inspection record changed (+1 inspections, +3 citations)"
+
+        def delta_without_counts() -> dict:
+            delta = _rose_delta()
+            delta["summary"] = saved
+            delta["before_payload"] = {"inspection_count": 1, "name": "Home 1"}
+            delta["after_payload"] = {"inspection_count": 2, "name": "Home 1"}
+            return delta
+
+        def delta_with_null_after() -> dict:
+            delta = delta_without_counts()
+            delta["before_payload"] = {
+                "inspection_count": 1,
+                "deficiency_count": 1,
+                "name": "Home 1",
+            }
+            delta["after_payload"] = {
+                "inspection_count": 2,
+                "deficiency_count": None,
+                "name": "Home 1",
+            }
+            return delta
+
+        for state, build in (
+            ("CA", delta_without_counts),
+            ("AZ", delta_without_counts),
+            ("CA", delta_with_null_after),
+        ):
+            self.client.payloads.clear()
+            conn = self._conn(state, age_days=1)
+            conn.deltas = [build()]
+            code, _out, _err = self._main(conn, "--scan-run-id", "scan-1")
+            self.assertEqual(code, 0, msg=state)
+            self.assertEqual(len(self.client.payloads), 1, msg=state)
+            mailed = json.dumps(self.client.payloads[0])
+            self.assertNotIn("citation", mailed.lower(), msg=state)
+            self.assertIn("+1 inspections", mailed, msg=state)
 
     def test_loops_401_from_main_exits_nonzero_with_a_failed_manifest(self) -> None:
         """A rejected post fails the process, names the 401, and does not count as sent."""
