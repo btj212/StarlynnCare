@@ -8,6 +8,7 @@ later test in the same pytest process still sees the real client.
 """
 import html, inspect, io, os, re, subprocess, sys, tempfile, types, importlib.util
 from contextlib import contextmanager, redirect_stdout
+from datetime import date
 
 try:
     import pytest
@@ -483,6 +484,285 @@ GLEN_PARK_EXPECTED = [
 ]
 
 
+def _findings_page(paragraphs, *, allegation=None, extra=""):
+    """A complaint page shaped like the CDSS findings layout."""
+    parts = ["<html><body>"]
+    if allegation:
+        parts.append("<b>ALLEGATION(S):</b><table><tr><td>1<br>2<br>3</td><td>")
+        parts.append(html.escape(allegation))
+        parts.append("</td></tr></table>")
+    parts.append("<b>INVESTIGATION FINDINGS:</b><table>")
+    for index, paragraph in enumerate(paragraphs):
+        start = 1 + index * 13
+        numbers = "<br>".join(str(n) for n in range(start, start + 13))
+        parts.append("<tr><td>%s</td><td>%s</td></tr>" % (numbers, html.escape(paragraph)))
+    parts.append(
+        "<tr><td colspan='2'><table><tr>"
+        "<td>Substantiated</td><td>Estimated Days of Completion:</td>"
+        "</tr></table></td></tr></table>"
+    )
+    parts.append(extra)
+    parts.append("</body></html>")
+    return "".join(parts)
+
+
+def _page_layouts(page_html):
+    """Whether the page has a NARRATIVE table and an INVESTIGATION FINDINGS table."""
+    soup = ca.BeautifulSoup(page_html, "html.parser")
+    narrative = False
+    findings = False
+    for tbl in soup.find_all("table"):
+        cells = ca.cells(tbl)
+        if cells and cells[0] == "NARRATIVE":
+            narrative = True
+        if ca._FINDINGS_HEADING_RE.match(ca.text_before_table(tbl)):
+            findings = True
+    return narrative, findings
+
+
+def _without_narrative(parsed_report):
+    return {key: value for key, value in parsed_report.items() if key != "narrative_text"}
+
+
+# Pavilion at El Dorado Hills, facility 095920187. Fetched 2026-12-15.
+# The facility list still had these three reports at inx 11, 6, and 10.
+PAVILION_META = {
+    "rep_095920187_inx11.html": {
+        "REPORTTYPE": "Complaint",
+        "REPORTDATE": "08/25/2026",
+        "CONTROLNUMBER": "59-AS-20260819115901",
+        "FACILITYNUMBER": "095920187",
+        "REPORTPAGE": (
+            "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/"
+            "6BA92779714256AC88258E950000193A?OpenDocument"
+        ),
+    },
+    "rep_095920187_inx6.html": {
+        "REPORTTYPE": "Complaint",
+        "REPORTDATE": "09/10/2026",
+        "CONTROLNUMBER": "59-AS-20260819115901",
+        "FACILITYNUMBER": "095920187",
+        "REPORTPAGE": (
+            "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/"
+            "A0BB0BC7EF0873A488258E79000017DE?OpenDocument"
+        ),
+    },
+    "rep_095920187_inx10.html": {
+        "REPORTTYPE": "Complaint",
+        "REPORTDATE": "08/25/2026",
+        "CONTROLNUMBER": "59-AS-20260818094110",
+        "FACILITYNUMBER": "095920187",
+        "REPORTPAGE": (
+            "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/"
+            "20FC709266F27BEB88258E9500001937?OpenDocument"
+        ),
+    },
+}
+
+
+def _pavilion(name):
+    meta = PAVILION_META[name]
+    inx = name.split("inx")[1].split(".")[0]
+    source = (
+        "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports"
+        "?facNum=095920187&inx=%s" % inx
+    )
+    page = open(os.path.join(FIXTURE_DIR, name), encoding="utf-8").read()
+    parsed = ca.parse_report(page, meta, "095920187", source)
+    return page, parsed, source
+
+
+def test_investigation_findings_pages():
+    """Findings-only pages keep the paragraph and the same citations as before.
+
+    Dismissed blocks are still skipped. Request Denied blocks are still stored.
+    The section is the printed number, with no CCR prefix, and the visit date
+    still comes from the header. The line-number margin is not part of the narrative.
+    """
+    page, dismissed, source = _pavilion("rep_095920187_inx11.html")
+    narrative = dismissed["narrative_text"]
+    assert len(narrative) == 972
+    assert narrative.startswith("On August 25, 2026, Licensing Program Analyst")
+    assert narrative.endswith("Appeal rights and report left with facility.")
+    assert "1 2 3 4 5 6 7 8 9 10 11 12 13" not in narrative
+    assert "Estimated Days of Completion" not in narrative
+    assert "Staff did not ensure that resident did not have contact with harmful chemicals." not in narrative
+    assert "87309(a)(1)" in page
+    assert dismissed["deficiencies"] == []
+    assert dismissed["inspection_date"] == date(2026, 8, 25)
+    assert dismissed["complaint_id"] == "59-AS-20260819115901"
+    assert dismissed["source_url"] == source
+    assert dismissed["report_index_metadata"]["report_key"] == "6ba92779714256ac88258e950000193a"
+
+    page, empty, source = _pavilion("rep_095920187_inx6.html")
+    narrative = empty["narrative_text"]
+    assert len(page) == 10999
+    assert len(narrative) == 1071
+    assert narrative.startswith("On 9/10/2026, Licensing Program Analysts")
+    assert narrative.endswith("Report left with facility.")
+    assert "1 2 3 4 5 6 7 8 9 10 11 12 13" not in narrative
+    assert "Estimated Days of Completion" not in narrative
+    assert "Staff did not prevent the spread of scabies." not in narrative
+    assert empty["deficiencies"] == []
+    assert empty["inspection_date"] == date(2026, 9, 10)
+    assert empty["complaint_id"] == "59-AS-20260819115901"
+    assert empty["source_url"] == source
+    assert empty["report_index_metadata"]["report_key"] == "a0bb0bc7ef0873a488258e79000017de"
+
+    _page, kept, source = _pavilion("rep_095920187_inx10.html")
+    narrative = kept["narrative_text"]
+    assert len(narrative) == 1133
+    assert narrative.startswith("On August 25, 2026, Licensing Program Analyst")
+    assert narrative.endswith("Appeal rights and report left with facility.")
+    assert "1 2 3 4 5 6 7 8 9 10 11 12 13" not in narrative
+    assert "Staff do not ensure residents' bedding is free from ants" not in narrative
+    defs = formal(kept)
+    assert [(d["section"], d["type"], d["cdss_status"]) for d in defs] == [
+        ("87309(3)(c)", "Type A", "request denied"),
+        ("87468.1(a)(2)", "Type A", "request denied"),
+    ]
+    for deficiency in defs:
+        assert "cited_date" not in deficiency
+        assert not deficiency["section"].startswith(("CCR", "HSC"))
+        assert "POC due date" not in (deficiency["deficiency_statement"] or "")
+        assert "08/26/2026" not in (deficiency["section"] or "")
+    assert kept["inspection_date"] == date(2026, 8, 25)
+    assert kept["complaint_id"] == "59-AS-20260818094110"
+    assert kept["source_url"] == source
+    assert kept["report_index_metadata"]["report_key"] == "20fc709266f27beb88258e9500001937"
+    print(
+        "pavilion narratives: inx11 0 -> %s, inx6 0 -> %s, inx10 0 -> %s"
+        % (len(dismissed["narrative_text"]), len(empty["narrative_text"]), len(narrative))
+    )
+
+
+def test_findings_paragraphs_skip_line_numbers_and_banner():
+    """Line numbers and the outcome banner are not findings, and nothing is cut off."""
+    long_finding = (
+        "On August 25, 2026, Licensing Program Analyst saw ants on the bedding. " * 400
+    ).strip()
+    assert len(long_finding) > 10000
+    second = "Second finding about the brief."
+    page = _findings_page(
+        [long_finding, second],
+        allegation="Staff did not keep chemicals locked.",
+    )
+    parsed = ca.parse_report(page, {"REPORTTYPE": "Complaint"}, "0", "https://example.test/r")
+    assert parsed["narrative_text"] == long_finding + " " + second
+    assert "chemicals locked" not in parsed["narrative_text"]
+    assert "Estimated Days of Completion" not in parsed["narrative_text"]
+    assert "1 2 3 4 5 6 7 8 9 10 11 12 13" not in parsed["narrative_text"]
+    assert len(parsed["narrative_text"]) > 10000
+
+
+def test_both_layouts_keep_the_narrative_text_once():
+    """A NARRATIVE table stays the narrative, so findings text is not added again.
+
+    Reports that print both already have a narrative. The findings heading is
+    the opening of that same account. Adding it would change those saved
+    reports, and it would repeat the opening where the NARRATIVE cell already
+    contains it. The blank narratives were the pages with no NARRATIVE table.
+    """
+    main = load_main_parser()
+    shared = "Alpha findings sentence about the same event."
+    duplicated = _findings_page([shared], extra=(
+        "<table><tr><td>NARRATIVE</td></tr>"
+        "<tr><td>1<br>2<br>3</td><td>%s</td></tr></table>" % html.escape(shared)
+    ))
+    meta = {"REPORTTYPE": "Complaint"}
+    new = ca.parse_report(duplicated, meta, "0", "")
+    old = main.parse_report(duplicated, meta, "0", "")
+    assert new == old
+    assert new["narrative_text"].count(shared) == 1
+
+    opening = "Opening only on the findings page."
+    continuation = "Continuation on the narrative page."
+    both = _findings_page([opening], extra=(
+        "<table><tr><td>NARRATIVE</td></tr>"
+        "<tr><td>1<br>2<br>3</td><td>%s</td></tr></table>" % html.escape(continuation)
+    ))
+    new = ca.parse_report(both, meta, "0", "")
+    old = main.parse_report(both, meta, "0", "")
+    assert new == old
+    assert opening not in new["narrative_text"]
+    assert continuation in new["narrative_text"]
+
+    # A NARRATIVE table that contributes no prose still blocks the findings
+    # block. Falling through would change a page main already parsed as blank.
+    numbered = _findings_page(
+        ["Opening paragraph that is real."],
+        extra="<table><tr><td>NARRATIVE</td><td>42</td></tr></table>",
+    )
+    new = ca.parse_report(numbered, meta, "0", "")
+    old = main.parse_report(numbered, meta, "0", "")
+    assert new == old
+    assert new["narrative_text"] == ""
+
+
+# Saved pages that already use a NARRATIVE table. Two of them are named here
+# so the regression is visible: Glen Park is NARRATIVE only, and the Trudez
+# complaint prints both layouts.
+NARRATIVE_REGRESSION = (
+    "17614e77ac802a0088258d49000b026a.html",
+    "36ad4fd5.html",
+)
+
+
+def test_saved_ccld_pages_match_main_unless_findings_only():
+    """Every saved page with a NARRATIVE table matches origin/main exactly.
+
+    Findings-only pages may gain a narrative. Complaint id, source URL, report
+    key, dates, and deficiencies on those pages stay what main already returned.
+    """
+    main = load_main_parser()
+    meta = {
+        "REPORTTYPE": "Complaint",
+        "REPORTDATE": "06/06/2024",
+        "CONTROLNUMBER": "59-AS-20240606000000",
+        "FACILITYNUMBER": "095920187",
+        "REPORTPAGE": (
+            "http://www.fakeout.gov/WebReports/FASWebReportDisplay.nsf/0/"
+            "0123456789ABCDEF0123456789ABCDEF?OpenDocument"
+        ),
+    }
+    source = (
+        "https://www.ccld.dss.ca.gov/transparencyapi/api/FacilityReports"
+        "?facNum=095920187&inx=3"
+    )
+    unchanged = []
+    findings_only = []
+    for name in sorted(os.listdir(FIXTURE_DIR)):
+        if not name.endswith(".html") or name.startswith("._"):
+            continue
+        page = open(os.path.join(FIXTURE_DIR, name), encoding="utf-8").read()
+        new = ca.parse_report(page, meta, "095920187", source)
+        old = main.parse_report(page, meta, "095920187", source)
+        has_narrative, has_findings = _page_layouts(page)
+        if has_narrative or not has_findings:
+            assert new == old, name
+            unchanged.append(name)
+            continue
+        assert _without_narrative(new) == _without_narrative(old), name
+        assert old["narrative_text"] == "", name
+        assert len(new["narrative_text"]) > 0, name
+        assert new["complaint_id"] == old["complaint_id"] == meta["CONTROLNUMBER"]
+        assert new["source_url"] == old["source_url"] == source
+        assert new["inspection_date"] == old["inspection_date"]
+        assert new["report_index_metadata"] == old["report_index_metadata"]
+        assert new["deficiencies"] == old["deficiencies"]
+        findings_only.append(name)
+    for name in NARRATIVE_REGRESSION:
+        assert name in unchanged, name
+    assert len(unchanged) >= len(NARRATIVE_REGRESSION)
+    assert {
+        "rep_095920187_inx11.html",
+        "rep_095920187_inx6.html",
+        "rep_095920187_inx10.html",
+    } == set(findings_only)
+    print("narrative fixtures unchanged: %s" % len(unchanged))
+    print("findings-only fixtures: %s %s" % (len(findings_only), ", ".join(findings_only)))
+
+
 def test_legacy_dismissed_block_is_skipped():
     html = open(
         os.path.join(FIXTURE_DIR, "17614e77ac802a0088258d49000b026a.html"),
@@ -510,6 +790,10 @@ if __name__ == "__main__":
         test_plain_ccr_matches_main()
         test_saved_pages()
         test_legacy_dismissed_block_is_skipped()
+        test_investigation_findings_pages()
+        test_findings_paragraphs_skip_line_numbers_and_banner()
+        test_both_layouts_keep_the_narrative_text_once()
+        test_saved_ccld_pages_match_main_unless_findings_only()
     leftover = sys.modules.get("psycopg")
     assert leftover is None or hasattr(leftover, "connect")
     print("ok", len(CASES), "cases", len(FIXTURES), "fixtures")

@@ -133,6 +133,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — California findings text is read when a report has no NARRATIVE table
+
+**Decided:** The complaint narrative still comes from tables whose first cell is "NARRATIVE", unchanged, including pages that also print an "INVESTIGATION FINDINGS:" heading. When a report has no NARRATIVE table, the narrative is the paragraph cells under that heading, in reading order, without the line-number cells and without the outcome banner. A page with both layouts keeps the NARRATIVE text once, so the opening is not written twice. There is no character cap.
+
+**Rejected:** Prepending the findings paragraphs onto pages that already have a NARRATIVE table. That would change the narrative on the saved reports that print both sections. Reading the allegation block as the narrative. Capping the text.
+
+**Source:** Pavilion at El Dorado Hills complaint pages for controls 59-AS-20260819115901 and 59-AS-20260818094110, fetched December 15 2026. The list positions were still inx 11, inx 6, and inx 10.
+
+---
+
 ## 2026-12-15 — A citation number is mailed only when the counts confirm it
 
 **Decided:** This narrows the fallback in the entry below. If the saved before count or the saved after count is missing, the whole citation clause is left off, including a saved "+3 citations". The sentence's number is mailed only when those counts confirm a positive change, and the mailed number is the one the counts show. A code that is not a real two-letter US state, such as XX, is unknown and the clause is left off. Oregon and Texas still never include one. The visit email still goes out.
