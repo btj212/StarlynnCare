@@ -1247,11 +1247,24 @@ def run_one_state(
             f"step3b single-dir: {step3b_updated}, step5 has_inspection_text: {step5_updated})"
         )
         conn.commit()
+        refresh_state_hub_citation_rates(conn)
     else:
         # End this state's read transaction. The next state starts its own.
         conn.rollback()
 
     return StateSummary(to_true=to_true, to_false=to_false, mc_rows=mc_rows)
+
+
+def refresh_state_hub_citation_rates(conn: psycopg.Connection) -> None:
+    """Refresh the statewide citation rate city hubs read (migration 0098).
+
+    Runs after this state's commit, so a failure here never rolls back the
+    recompute. It still raises: a stale rate should fail the run, not hide.
+    """
+    with conn.cursor() as cur:
+        cur.execute("REFRESH MATERIALIZED VIEW CONCURRENTLY public.state_hub_citation_rates")
+    conn.commit()
+    print("  Refreshed state_hub_citation_rates")
 
 
 def main(argv: list[str] | None = None) -> None:

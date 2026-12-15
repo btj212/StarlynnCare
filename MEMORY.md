@@ -6,6 +6,10 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15: Statewide hub rate comes from a materialized view
+
+**Decided:** `region_hub_stats` reads the statewide citations-per-home figure from `public.state_hub_citation_rates` (migration 0098) instead of recounting the state on every city hub request. `recompute_publishable.py` refreshes the view (`REFRESH ... CONCURRENTLY`) after each state's commit, and a failed refresh fails the run. Los Angeles went from 300 ms to 86 ms; every state's rate matched the old query exactly. Applied to production 2026-12-15.
+
 ## 2026-12-15: Cost guides print published medians only
 
 **Decided:** A cost figure on a guide page is a published number with its source and date (for example CareScout's 2025 Pennsylvania median of $76,218 a year for assisted living), never a range we built. `/pennsylvania/personal-care-home-cost` was rewritten around the CareScout 2025 Pennsylvania release and the PA DHS September 2026 personal care home report. Its old regional ranges, the "$300 to $800" dementia premium, LIFE paying room and board, and CMS terms (Immediate Jeopardy) used for personal care homes were removed. The title now matches what people search ("assisted living cost in Pennsylvania"); Search Console showed 785 impressions at position 9.8 and a 0.4% click-through rate in the 28 days to December 13.
