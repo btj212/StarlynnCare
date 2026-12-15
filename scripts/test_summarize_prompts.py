@@ -4170,6 +4170,270 @@ def test_v12_15_complaint_gets_no_zero_line() -> None:
     )
 
 
+
+
+# ---------------------------------------------------------------------------
+# Round 4 (Reviewer rulings 2026-12-14): COVID-19 wording and "clean" to manual review.
+# ---------------------------------------------------------------------------
+
+
+def _r4_stored(description: str, narrative: str, state: str = "OR", tag: str = "C0160", inspection_type: str = "State Licensure"):
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = f"{tmp}/warnings.jsonl"
+        stored = si.summarize(
+            _json_client(json.dumps([{"tag": tag, "description": description}])),
+            inspection_type, False, None, narrative,
+            state_code=state, deficiency_count=1, record_date="2022-08-11",
+            warning_log=path, inspection_id="r4",
+        )
+        log = Path(path).read_text() if Path(path).exists() else ""
+    return stored, log
+
+
+def test_r4_covid_variants_are_flagged_and_exact_form_is_not() -> None:
+    from _summary_assemble import covid_variant_problem, normalize_covid
+    for variant in (
+        "the spread of COVID nineteen.", "the spread of COVID-nineteen.", "the spread of covid nineteen.",
+        "the spread of COVID 19.", "the spread of COVID19.", "the spread of Covid-19.",
+        "the spread of covid-19.", "the spread of COVID - 19.", "the spread of COVID\u201319.",
+        "coronavirus disease 2019.",
+    ):
+        assert covid_variant_problem(variant), variant
+        fixed = normalize_covid(variant)
+        assert covid_variant_problem(fixed) is None, (variant, fixed)
+        assert "COVID-19." in fixed, (variant, fixed)
+    # A bare COVID is flagged only: it is never rewritten (round 5).
+    assert covid_variant_problem("during the COVID outbreak.")
+    assert normalize_covid("during the COVID outbreak.") == "during the COVID outbreak."
+    for ok in ("the spread of COVID-19.", "an active COVID-19 outbreak.", "no mention here."):
+        assert covid_variant_problem(ok) is None, ok
+        assert normalize_covid(ok) == ok, ok
+    assert normalize_covid("COVID nineteen and COVID 19") == "COVID-19 and COVID-19"
+
+
+def test_r4_covid_normalised_in_prompt_and_post_process() -> None:
+    assert 'always write "COVID-19"' in si.DESCRIBE_SYSTEM_PROMPT
+    source = (
+        "Violation C0160\nBased on observation and interview, it was determined the facility failed to "
+        "exercise reasonable precautions against any condition that could threaten the health, safety, or "
+        "welfare of residents. Oregon Department of Human Services infection control guidelines, which were "
+        "established to protect the facility staff and residents from the spread of COVID 19, were not being "
+        "followed by the facility. Two facility staff members were observed not wearing masks while providing "
+        "resident care."
+    )
+    for written in (
+        "Oregon Department of Human Services infection control guidelines established to protect facility staff and residents from the spread of COVID nineteen were not being followed by the facility.",
+        "Oregon Department of Human Services infection control guidelines established to protect facility staff and residents from the spread of COVID-19 were not being followed by the facility.",
+    ):
+        stored, log = _r4_stored(written, source)
+        assert stored, (written, log)
+        assert "COVID-19" in stored and "nineteen" not in stored.lower(), stored
+        assert "COVID 19 " not in stored, stored
+        assert "COVID-19 variant" not in log, log
+
+
+def test_r4_any_clean_goes_to_manual_review() -> None:
+    from _summary_assemble import clean_manual_review
+    for text in (
+        "The facility failed to ensure the kitchen was clean and in good repair.",
+        "The cart had clean food storage containers on it.",
+        "Staff did not clean the shower chair.",
+        "Staff implemented environmental cleaning and disinfection practices.",
+        "The home had cleanliness problems.",
+        "The floors were cleaned.",
+    ):
+        assert clean_manual_review(text), text
+    for text in ("The facility failed to post the hours.", "A cleanup was not documented.", "unclean"):
+        if text.startswith("A cleanup"):
+            assert clean_manual_review(text)  # any word starting with clean
+        else:
+            assert clean_manual_review(text) is None, text
+    # End to end: the verdict is recorded for manual review.
+    source = "Violation C0240\nBased on observation, it was determined the facility failed to keep the kitchen clean. Food debris was on the floor."
+    stored, log = _r4_stored("The facility failed to keep the kitchen clean.", source, tag="C0240")
+    assert "manual review: clean" in log, log
+
+
+# ---------------------------------------------------------------------------
+# Round 5 (Reviewer fix-first list 2026-12-14): COVID rewrite meaning changes, named-person gate.
+# ---------------------------------------------------------------------------
+
+
+def test_r5_covid_never_consumes_a_full_stop() -> None:
+    from _summary_assemble import covid_variant_problem, normalize_covid
+    text = "There was an outbreak of COVID. 19 residents were infected."
+    assert normalize_covid(text) == text
+    assert covid_variant_problem(text)
+    assert normalize_covid("They had COVID19.") == "They had COVID-19."
+    assert normalize_covid("They had COVID nineteen.") == "They had COVID-19."
+    assert normalize_covid("They had COVID 19. Staff wore masks.") == "They had COVID-19. Staff wore masks."
+
+
+def test_r5_covid_spaced_19_before_a_plural_stays_as_written() -> None:
+    from _summary_assemble import covid_variant_problem, normalize_covid
+    for text in (
+        "COVID 19 residents were infected", "COVID 19 staff members were out", "COVID 19 days of isolation",
+        "COVID 19 doses were given", "COVID 19 tests were done", "COVID nineteen residents were sick",
+        "COVID 19 cases were reported", "COVID 19 patients were moved", "COVID 19 employees were out",
+        "COVID 19 caregivers were out",
+    ):
+        assert normalize_covid(text) == text, text
+        assert covid_variant_problem(text), text  # flagged for manual review
+    # Not a plural: still rewritten.
+    assert normalize_covid("COVID 19 outbreak") == "COVID-19 outbreak"
+    assert normalize_covid("COVID 19 was reported") == "COVID-19 was reported"
+    assert normalize_covid("COVID 19-related") == "COVID-19-related"
+    # Hyphenated or joined forms carry no hidden count: rewritten or already exact.
+    assert normalize_covid("COVID19 residents") == "COVID-19 residents"
+    assert normalize_covid("COVID-19 residents") == "COVID-19 residents"
+    assert covid_variant_problem("COVID-19 residents") is None
+
+
+def test_r5_bare_covid_is_flagged_only_never_rewritten() -> None:
+    from _summary_assemble import covid_variant_problem, normalize_covid
+    for text in (
+        "The COVID Preparedness Follow up Questionnaire was not completed.",
+        "during the COVID outbreak",
+        "tested for covid",
+    ):
+        assert normalize_covid(text) == text, text
+        assert covid_variant_problem(text), text
+    # The digit check still allows an exact COVID-19 when the span names COVID in any form.
+    from _summary_assemble import digit_problem
+    assert digit_problem("The spread of COVID-19 was not prevented.", "the spread of COVID 19 was not prevented") is None
+
+
+def test_r5_named_person_catches_a_name_after_a_role_word() -> None:
+    from _summary_ground import named_person
+    for text in (
+        "Staff Maria Lopez was not wearing gloves.",
+        "Resident Maria Lopez fell.",
+        "On 5/1 Staff Maria Lopez did not sign.",
+        "Maria Lopez did not sign.",
+        "The caregiver Maria Lopez was late.",
+        "The licensee, Jose Garcia, did not sign.",
+        "Director Smith was told.",
+        "Mary-Ann Smith was late.",
+    ):
+        assert named_person(text, None, names=True) == "named person", text
+    # A real name that repeats (signature lines) is NOT excused for appearing twice.
+    twice = "Maria Lopez signed the form. Maria Lopez was not on the schedule."
+    assert named_person(twice, None, names=True) == "named person"
+
+
+def test_r5_named_person_allows_program_phrases_and_drug_words() -> None:
+    from _summary_ground import named_person
+    for text in (
+        "A substitute caregiver did not complete the Caregiver Preparatory Training Study Guide.",
+        "The Training Workbook Certificates were not on file.",
+        "The Six Rights of Safe Medication Administration were not followed.",
+        "The Acuity-Based Staffing Tool was not used.",
+        "The state and federal Exclusion Lists were not checked.",
+        "Providing Inclusive services training was not documented.",
+        "Meta Gummy, Zinc Oxide and Docusate Sodium were given.",
+        "Medication Levothyroxine was not on the MAR.",
+        "Nurse Consultant reviewed the plan.",
+        "An RN Consultant stated this.",
+        "The Direct Care Staff Daily Reports were not kept.",
+    ):
+        assert named_person(text, None, names=True) is None, text
+    # The allow-list is exact: a pair that is not on it still fires.
+    assert named_person("Caregiver Preparatory Maria was late.", None, names=True) == "named person"
+def _tpl_release(findings, dropped, header="The Oregon Department of Human Services issued 4 violations at this visit.", log=None):
+    text = header + " " + " ".join(findings)
+    return si._release(
+        text, is_complaint=False, inspection_type="State Licensure", db_penalty=si._MISSING,
+        followup_amount=None, defs=None, warning_log=log, inspection_id="tpl",
+        header=header, findings=findings, sources=[], dropped=dropped,
+    )
+
+
+def test_tpl_multi_sentence_finding_is_labelled_and_single_is_not() -> None:
+    out = _tpl_release([
+        "The facility did not keep records. The records were stored in an unlocked room. Staff had no key log.",
+        "A caregiver was not trained.",
+    ], 2)
+    assert "One violation, described in 3 sentences: The facility did not keep records." in out
+    assert out.count("One violation, described in") == 1
+    assert "A caregiver was not trained." in out and "described in 1" not in out
+
+
+def test_tpl_two_multi_sentence_findings_each_get_their_own_label() -> None:
+    out = _tpl_release([
+        "The log was missing. The plan was late.",
+        "A door was blocked. A hall was dark. A sink was dry.",
+    ], 2)
+    assert "described in 2 sentences: The log was missing." in out
+    assert "described in 3 sentences: A door was blocked." in out
+    assert out.count("One violation, described in") == 2
+
+
+def test_tpl_abbreviations_do_not_split_a_sentence() -> None:
+    cases = [
+        ("Dr. Smith did not sign the plan. The plan was missing.", 2),
+        ("Mr. Lee and Mrs. Cho did not sign. The plan was missing.", 2),
+        ("The resident went to St. Mary Hospital. The plan was missing.", 2),
+        ("Mary J. Smith did not sign. The plan was missing.", 2),
+        ("Staff did not sign, e.g. the log, on time. The plan was missing.", 2),
+        ("Rule No. 5 was not followed. The plan was missing.", 2),
+    ]
+    for text, want in cases:
+        assert len(si._label_sentences(text)) == want, (text, si._label_sentences(text))
+    assert len(si._label_sentences("Dr. Smith did not sign the plan.")) == 1
+    out = _tpl_release(["Dr. Smith did not sign. The plan was missing."], 3)
+    assert "described in 2 sentences: Dr. Smith did not sign." in out
+
+
+def test_tpl_shared_splitter_is_unchanged() -> None:
+    assert si._sentences("Dr. Smith did not sign. The plan was missing.")[0] == "Dr."
+
+
+def test_tpl_label_is_idempotent() -> None:
+    findings = ["The log was missing. The plan was late. A door was blocked."]
+    once = _tpl_release(findings, 3)
+    twice = si._label_multi_sentence(once, findings)
+    thrice = si._label_multi_sentence(twice, findings)
+    assert once == twice == thrice
+    assert once.count("One violation, described in") == 1
+
+
+def test_tpl_repeated_sentence_is_still_held() -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "w.jsonl")
+        out = _tpl_release(
+            ["The log was missing. The log was missing."], 0, log=path,
+            header="The Oregon Department of Human Services issued 1 violation at this visit.",
+        )
+        assert out is None
+        assert "held:" in _last_warning(path)["warnings"][-1]
+
+
+def test_tpl_partial_finding_is_labelled_with_the_kept_count() -> None:
+    f = "One. Two is here. Three is here. Four is here."
+    text = "Header. One. Two is here. Three is here."
+    out = si._label_multi_sentence(text, [f])
+    assert "described in 3 sentences: One. Two is here. Three is here." in out
+    only_first = si._label_multi_sentence("Header. One.", [f])
+    assert only_first == "Header. One."
+
+
+def test_tpl_unmatched_multi_sentence_finding_is_held_with_a_warning() -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        path = os.path.join(tmp, "w.jsonl")
+        out = si._label_multi_sentence(
+            "Header. Something else entirely.",
+            ["The log was missing. The plan was late."],
+            warning_log=path, inspection_id="tpl-miss",
+        )
+        assert out is None
+        w = _last_warning(path)
+        assert w["id"] == "tpl-miss"
+        assert w["warnings"][-1] == "held: multi-sentence finding not labelled"
+
+
 if __name__ == "__main__":
     for _n, _f in sorted(globals().items()):
         if _n.startswith("test_") and callable(_f):

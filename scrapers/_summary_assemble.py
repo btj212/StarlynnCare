@@ -429,6 +429,8 @@ def digit_problem(description: str, evidence: str | None) -> str | None:
     for match in _MIXED_TOKEN.finditer(description):
         mixed.append(match.span())
         token = match.group(0)
+        if token == "COVID-19" and evidence and _COVID_ANY.search(evidence):
+            continue
         if not evidence or not re.search(
             rf"(?<![A-Za-z0-9]){re.escape(token)}(?![A-Za-z0-9])",
             evidence,
@@ -548,6 +550,109 @@ def survey_on_complaint(
         return None
     if _SURVEY_VISIT.search(text or ""):
         return "survey on a complaint"
+    return None
+
+
+# Round 4/5 (Reviewer rulings 2026-12-14): COVID-19 wording and the word "clean".
+#
+# Exact COVID rules (round 5):
+#  * "COVID-19", written exactly like that, is the only accepted form.
+#  * Rewritten to "COVID-19": COVID nineteen, COVID-nineteen, covid nineteen, COVID19,
+#    Covid-19, covid-19, COVID - 19, COVID–19, COVID 19 (spaced), and
+#    "coronavirus disease 2019" / "twenty-nineteen".
+#  * A match never includes a full stop or any character after "19"/"nineteen", so a
+#    sentence boundary is never consumed.
+#  * A SPACED "COVID 19" / "COVID nineteen" (whitespace only between the two) is NOT
+#    rewritten when the next word looks like a plural noun or unit (staff, people,
+#    personnel, persons, children, men, women, or a word that ends in "s",
+#    not "ss", "us", "is"; and is not was/has/as/us/this/its/his/thus/does/across/
+#    less/unless/always/sometimes/perhaps/plus/versus/yes): "COVID 19 residents",
+#    "COVID 19 tests", "COVID 19 days" stay as written, because the 19 may be a count.
+#    They are flagged for manual review instead. A hyphenated "COVID-19 residents" is
+#    already the exact form and is left alone.
+#  * A bare "COVID" (no 19 after it) is flagged only, never rewritten.
+_COVID_NUM = re.compile(
+    r"\bCOVID(?P<sep>[\s\-\u2010-\u2015]*)(?P<num>19|nineteen)\b",
+    re.I,
+)
+_COVID_BARE = re.compile(r"\bCOVID\b(?![\s\-\u2010-\u2015]*(?:19|nineteen)\b)", re.I)
+_CORONA_2019 = re.compile(
+    r"\bcorona\s*virus\s+disease\s+(?:2019|twenty[\s\-]nineteen)\b", re.I,
+)
+_COVID_ANY = re.compile(r"\bCOVID|corona\s*virus\s+disease", re.I)
+_NOT_PLURAL = frozenset(
+    "was has as us this its his thus does across less unless always sometimes perhaps plus versus yes".split()
+)
+# Plural-meaning words that do not end in "s".
+_COLLECTIVE = frozenset("staff people personnel persons children men women".split())
+_CLEAN_ANY = re.compile(r"\bclean\w*", re.I)
+
+
+def _covid_guarded(text: str, m: "re.Match[str]") -> bool:
+    """Spaced 'COVID 19' followed by a plural-looking word: keep as written."""
+    sep = m.group("sep")
+    if not sep or sep.strip():
+        return False
+    nxt = re.match(r"\s+([A-Za-z]+)", text[m.end():])
+    if not nxt:
+        return False
+    word = nxt.group(1).lower()
+    if word in _COLLECTIVE:
+        return True
+    return (
+        len(word) >= 3
+        and word.endswith("s")
+        and not word.endswith(("ss", "us", "is"))
+        and word not in _NOT_PLURAL
+    )
+
+
+def normalize_covid(text: str | None) -> str | None:
+    """Write COVID-19 variants as exactly "COVID-19" (see the rules above).
+
+    Never consumes a full stop. Leaves a bare "COVID" and a spaced "COVID 19"
+    before a plural noun exactly as written (covid_variant_problem flags them).
+    """
+    if not text:
+        return text
+
+    def fix(m: "re.Match[str]") -> str:
+        if m.group(0) == "COVID-19" or _covid_guarded(text, m):
+            return m.group(0)
+        return "COVID-19"
+
+    out = _COVID_NUM.sub(fix, text)
+    return _CORONA_2019.sub("COVID-19", out)
+
+
+def covid_variant_problem(text: str | None) -> str | None:
+    """Flag any COVID-19 spelling that is not exactly "COVID-19", and any bare COVID."""
+    text = text or ""
+    for m in _COVID_NUM.finditer(text):
+        if m.group(0) == "COVID-19":
+            continue
+        if _covid_guarded(text, m):
+            return "COVID-19 variant kept as written (count or plural follows), manual review: " + text[m.start(): m.end() + 20].strip()
+        return "COVID-19 variant: " + m.group(0)
+    m = _COVID_BARE.search(text)
+    if m:
+        return "bare COVID (flag only, not rewritten): " + text[m.start(): m.end() + 24].strip()
+    m = _CORONA_2019.search(text)
+    if m:
+        return "COVID-19 variant: " + m.group(0)
+    return None
+
+
+def clean_manual_review(text: str | None) -> str | None:
+    """Any occurrence of clean, cleaned, cleaning, cleanliness ... goes to manual review.
+
+    The manual check holds it when the word refers to a record, an inspection or
+    the home overall, and allows it only for a physical cleaning task copied from
+    the report.
+    """
+    hits = sorted({m.group(0).lower() for m in _CLEAN_ANY.finditer(text or "")})
+    if hits:
+        return "manual review: " + ", ".join(hits)
     return None
 
 
@@ -1111,6 +1216,8 @@ def strip_visit_lead(text: str) -> tuple[str, bool]:
 
 def clean_model_sentence(text: str) -> tuple[str, bool]:
     """Strip a survey-method lead and a visit-type lead. (sentence, emptied)."""
+    # Round 4: post-process every model sentence so any COVID-19 variant reads "COVID-19".
+    text = normalize_covid(text)
     stripped, emptied = strip_survey_lead(text)
     if emptied:
         return "", True

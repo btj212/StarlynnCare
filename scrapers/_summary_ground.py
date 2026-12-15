@@ -1941,6 +1941,78 @@ def placeholder_sentence(text: str) -> str | None:
     return None
 
 
+# Round 5 named-person fixes (Reviewer ruling 2026-12-14).
+# An exact allow-list of whole program, training and tool phrases (case-sensitive,
+# the two words together). A pair that is not on this list is never skipped for
+# "appearing twice": real names repeat on signature lines.
+_PROGRAM_PAIRS = frozenset({
+    ("Caregiver", "Preparatory"),
+    ("Training", "Study"),
+    ("Training", "Workbook"),
+    ("Workbook", "Certificates"),
+    ("Six", "Rights"),
+    ("Safe", "Medication"),
+    ("Based", "Staffing"),
+    ("Exclusion", "Lists"),
+    ("Providing", "Inclusive"),
+    # Other pairs inside the same training and tool names ("Caregiver Preparatory Training
+    # Study Guide", "Safe Medication Administration", "Acuity-Based Staffing Tool").
+    ("Preparatory", "Training"),
+    ("Study", "Guide"),
+    ("Medication", "Administration"),
+    ("Staffing", "Tool"),
+    # Overlapping pairs inside program phrases seen in the batch-1 and pilot report text:
+    # "Direct Care Staff Daily Reports", "Resident Orientation", "Adult Foster Home".
+    ("Direct", "Care"),
+    ("Care", "Staff"),
+    ("Staff", "Daily"),
+    ("Daily", "Reports"),
+    ("Daily", "Report"),
+    ("Resident", "Orientation"),
+    ("Adult", "Foster"),
+    ("Foster", "Home"),
+})
+# Drug words, case-sensitive. A pair with one of these words is a medication, not a person.
+_DRUG_WORDS = frozenset("""
+Levothyroxine Docusate Sodium Zinc Oxide Gummy Metformin Lisinopril Tylenol Ibuprofen
+Acetaminophen Lorazepam Trazodone Morphine Insulin Aspirin Melatonin Gabapentin Sertraline
+Quetiapine Risperidone Haloperidol Donepezil Memantine Furosemide Warfarin Eliquis Xarelto
+Atorvastatin Simvastatin Amlodipine Metoprolol Omeprazole Pantoprazole Prednisone Albuterol
+Tramadol Oxycodone Hydrocodone Clonazepam Alprazolam Zolpidem Mirtazapine Citalopram
+Escitalopram Fluoxetine Buspirone Hydroxyzine Loratadine Cetirizine Senna Miralax Polyethylene
+Glycol Tiotropium Bromide Inhaler Magnesium Calcium Potassium Chloride Vitamin Biotin Fiber Mylanta Maalox Tums
+""".split())
+# A role word after a title is a job title, not a surname: "Nurse Consultant", "RN Consultant".
+_TITLE_ROLE_WORDS = frozenset(
+    "Consultant Manager Supervisor Coordinator Aide Staff Provider Caregiver Surveyor".split()
+)
+
+
+class _Pair:
+    """Overlapping capitalised word pair, shaped like the re.Match that _allowed_name_pair reads."""
+
+    def __init__(self, m: "re.Match[str]") -> None:
+        self._m = m
+
+    def start(self) -> int:
+        return self._m.start(1)
+
+    def end(self) -> int:
+        return self._m.end(2)
+
+    def group(self, i: int) -> str:
+        return self._m.group(i)
+
+
+_CAP_PAIR_OVERLAP = re.compile(r"(?=\b([A-Z][a-z]{2,})\s+([A-Z][a-z]{2,})\b)")
+
+
+def _all_name_pairs(sentence: str):
+    """Every adjacent capitalised pair, overlapping: 'Staff Maria Lopez' gives (Staff, Maria) and (Maria, Lopez)."""
+    for m in _CAP_PAIR_OVERLAP.finditer(sentence):
+        yield _Pair(m)
+
+
 def _allowed_name_pair(sentence: str, match: re.Match[str]) -> bool:
     """A capitalised pair that is a dose, or a sentence opener plus a word.
 
@@ -1970,17 +2042,24 @@ def named_person(text: str, facility: str | None = None, *, names: bool = False)
         return low in fac or low in _NOT_A_NAME or low in _NAME_OK or low in _ORG_WORDS
 
     for match in _PERSON_TITLE.finditer(text):
-        if _skip(match.group(1)):
+        if _skip(match.group(1)) or match.group(1) in _TITLE_ROLE_WORDS:
             continue
         return "named person"
     if not names:
         return None
     for sentence in _split_sentences(text) or [text.strip()]:
         sentence = sentence.strip()
-        for match in _TWO_CAPS.finditer(sentence):
+        for match in _all_name_pairs(sentence):
             if _allowed_name_pair(sentence, match):
                 continue
-            if _skip(match.group(1)) or _skip(match.group(2)):
+            first, second = match.group(1), match.group(2)
+            if (first, second) in _PROGRAM_PAIRS:
+                continue
+            if first in _DRUG_WORDS or second in _DRUG_WORDS:
+                continue
+            if second in _TITLE_ROLE_WORDS:
+                continue
+            if _skip(first) or _skip(second):
                 continue
             return "named person"
     return None

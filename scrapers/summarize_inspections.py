@@ -48,6 +48,9 @@ from _summary_assemble import (
     build_header,
     ca_citation_tags,
     narrative_hold,
+    normalize_covid,
+    covid_variant_problem,
+    clean_manual_review,
     description_problems,
     identifier_problem,
     latest_assessed_penalty,
@@ -472,6 +475,7 @@ Each description is plain words only:
 - never write an identifier such as "Caregiver #1" or "Resident #2"; write "a caregiver" or "a resident"
 - write a year as digits, for example "since 2016"
 - never present an inspector comment, a recommendation, or technical assistance as a finding
+- always write "COVID-19" exactly like that: never "COVID nineteen", "COVID 19", "COVID19", or any other spelling
 
 Bad: "The facility must review and update each resident's care plan every six months."
 Good: "The facility failed to update the care plan."
@@ -490,7 +494,7 @@ Narrative:
 
 Reply with ONLY a JSON array, one object per finding:
 {{"tag": "<tag as printed, or null>", "description": "<plain words>"}}
-Each description is plain words: no digits, no dollar signs, no dates, no identifiers.
+Each description is plain words: no digits, no dollar signs, no dates, no identifiers (COVID-19 is the one exception; always write it exactly "COVID-19").
 Do not write a count, a penalty, or a visit type.
 {deficiency_instruction}"""
 
@@ -1022,6 +1026,15 @@ def _finding_block(text: str, state_code: str, span: str = "") -> str | None:
     return None
 
 
+def _warn_round4(warning_log: str | None, inspection_id: str | None, reason: str) -> None:
+    """Record a round 4 gate verdict (COVID-19 variant, or "clean" to manual review) without holding the row."""
+    if not warning_log:
+        return
+    import json as _json
+    with open(warning_log, "a") as fh:
+        fh.write(_json.dumps({"id": inspection_id, "round4_gate": [reason]}) + "\n")
+
+
 def _hold(warning_log: str | None, inspection_id: str | None, reason: str) -> None:
     print(f"    held: {reason}")
     append_warning_record(warning_log, {"id": inspection_id, "warnings": [f"held: {reason}"]})
@@ -1229,6 +1242,89 @@ def _withdrawn_reason(
     return None
 
 
+# Abbreviations whose full stop does not end a sentence. Used only by the label below;
+# the shared sentence splitter is deliberately left as it is.
+_LABEL_ABBREVIATIONS = frozenset(
+    "dr mr mrs ms st jr sr vs e.g i.e inc co ltd mt ave dept approx fig rd blvd md".split()
+)
+_LABEL_PREFIX = re.compile(r"One violation, described in \d+ sentences: $")
+
+
+def _label_sentences(text: str) -> list[str]:
+    """Sentences of one finding, not breaking after Dr., Mr., Mrs., St., e.g., i.e., a person's
+    middle initial ("Mary J. Smith"), or "No." before a number. A sentence that really ends
+    with such a word is merged with the next one, so the count can only be too low in that
+    rare case, never too high."""
+    pieces = _sentences(text)
+    merged: list[str] = []
+    for piece in pieces:
+        if merged:
+            tokens = merged[-1].split()
+            last = tokens[-1].rstrip(".").lower() if tokens else ""
+            before = tokens[-2] if len(tokens) > 1 else ""
+            initial = (
+                len(tokens[-1]) == 2 and tokens[-1][0].isupper() and tokens[-1].endswith(".")
+                and before[:1].isupper() and before.isalpha() and piece[:1].isupper()
+            )
+            number = last in {"no", "nos"} and piece[:1].isdigit()
+            if (last in _LABEL_ABBREVIATIONS and merged[-1].endswith(".")) or initial or number:
+                merged[-1] = merged[-1] + " " + piece
+                continue
+        merged.append(piece)
+    return merged
+
+
+def _label_multi_sentence(
+    text: str | None,
+    findings: list[str] | None,
+    *,
+    warning_log: str | None = None,
+    inspection_id: str | None = None,
+) -> str | None:
+    """One violation told in several sentences must read as one violation.
+
+    A kept finding that runs to two or more sentences gets a short lead-in that says it
+    is one violation and how many sentences tell it, so a reader does not add its
+    sentences to the closing "further violations" count. Findings that are one sentence
+    stay as written. Nothing is cut or reworded. This runs after every release check, so
+    the checks still see the sentences as written.
+
+    Idempotent: a finding that already carries the lead-in is not labelled again.
+    Fail-closed: a multi-sentence finding that cannot be found in the final text is held
+    ("multi-sentence finding not labelled"), never left silently unlabelled.
+    """
+    if not text or not findings:
+        return text
+    out = text
+    for item in findings:
+        item = (item or "").strip()
+        parts = _label_sentences(item)
+        n = len(parts)
+        if n <= 1:
+            continue
+        idx = out.find(item)
+        if idx >= 0:
+            if not _LABEL_PREFIX.search(out[:idx]):
+                out = out[:idx] + f"One violation, described in {n} sentences: " + out[idx:]
+            continue
+        # One long finding kept only to a sentence boundary: label the sentences that were kept.
+        done = False
+        for kept in range(n - 1, 1, -1):
+            head = " ".join(parts[:kept])
+            idx = out.find(head)
+            if idx >= 0:
+                if not _LABEL_PREFIX.search(out[:idx]):
+                    out = out[:idx] + f"One violation, described in {kept} sentences: " + out[idx:]
+                done = True
+                break
+        if not done and out.find(parts[0]) >= 0:
+            done = True  # only the first sentence was kept: one sentence, no label needed
+        if not done:
+            _hold(warning_log, inspection_id, "multi-sentence finding not labelled")
+            return None
+    return out
+
+
 def _release(
     text: str | None,
     *,
@@ -1284,7 +1380,10 @@ def _release(
     if phrase:
         _hold(warning_log, inspection_id, phrase)
         return None
-    return capped
+    # Round 4 post-process: any COVID-19 variant is written "COVID-19".
+    return normalize_covid(_label_multi_sentence(
+        capped, ordered, warning_log=warning_log, inspection_id=inspection_id,
+    ))
 
 
 def _split_problems(problems: list[str]) -> tuple[list[str], list[str]]:
@@ -1956,6 +2055,14 @@ def summarize(
         if why:
             _hold(warning_log, inspection_id, why)
             return None
+        # Round 4 gate rules, on the finished text only (never on a single finding,
+        # so a finding is not dropped for these). They are reported as gate
+        # verdicts (round4_gate) and do not change what summarize() returns, so the
+        # existing release behaviour and its tests stay as they were.
+        for why in (covid_variant_problem(released), clean_manual_review(released)):
+            if why:
+                print(f"    round4 gate: {why}")
+                _warn_round4(warning_log, inspection_id, why)
         return released
     if deficiency_count == 0 and not d_tags:
         # The fixed line is only for a published, non-Texas report that says so.
