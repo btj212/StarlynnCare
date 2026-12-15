@@ -1,0 +1,516 @@
+#!/usr/bin/env python3
+"""Summary QA gate, code-written facts, drafts, promote, and undo (no DB, no network, no model).
+
+Why these matter: families read narrative_summary as the state's own record. The Dec 13 2026
+Washington run stored the runner's date as the visit date and called every NULL-type visit
+"routine". CMS rule text was summarized as if it were findings. These tests pin that the gate
+refuses those patterns, that code (not the model) writes dates, counts, visit types, and
+rule-only summaries, and that nothing reaches the live column except a passing, unchanged,
+version-stamped draft that can be undone by version.
+
+Run: python3 -m pytest -q scripts/test_summary_qa_gate.py
+"""
+
+from __future__ import annotations
+
+import copy
+import json
+import re
+import sqlite3
+import sys
+import types
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scrapers"))
+
+# Same stubs as PR #278's test_summarize_prompts.py: the module imports these at top level.
+for _name in ("anthropic", "psycopg"):
+    if _name not in sys.modules:
+        try:
+            __import__(_name)
+        except ImportError:
+            sys.modules[_name] = types.ModuleType(_name)
+try:
+    import dotenv  # noqa: F401
+except ImportError:
+    _d = types.ModuleType("dotenv")
+    _d.load_dotenv = lambda *a, **k: None
+    sys.modules["dotenv"] = _d
+if not hasattr(sys.modules["anthropic"], "Anthropic"):
+    sys.modules["anthropic"].Anthropic = object
+
+import _summary_qa_gate as gate  # noqa: E402
+import summarize_inspections as si  # noqa: E402
+
+FIXTURES = ROOT / "scrapers" / "fixtures" / "summary_gate"
+WA_ROWS = json.loads((FIXTURES / "wa_dec13_pattern.json").read_text())["rows"]
+F600 = json.loads((FIXTURES / "rule_only_f600.json").read_text())
+
+
+def _record(raw: dict) -> dict:
+    rec = copy.deepcopy(raw)
+    rec["narrative"] = si.clean_narrative(rec["raw_narrative"])
+    return rec
+
+
+def _row(**over) -> dict:
+    base = {
+        "inspection_date": "2026-09-04",
+        "inspection_type": None,
+        "state_code": "WA",
+        "source_agency": "WA-DSHS",
+        "total_deficiency_count": 2,
+        "deficiency_codes": [],
+        "source_text": "Based on observation, the facility failed to label two medications.",
+        "facility_name": "Fixture Home",
+    }
+    base.update(over)
+    return base
+
+
+# --- fake model ---------------------------------------------------------------
+
+
+class FakeClient:
+    """Counts model calls. Returns a fixed observation text."""
+
+    def __init__(self, text: str = "The facility did not label two medications.") -> None:
+        self.text = text
+        self.calls: list[dict] = []
+        self.messages = self
+
+    def create(self, **kwargs):
+        self.calls.append(kwargs)
+        return types.SimpleNamespace(
+            content=[types.SimpleNamespace(text=self.text)],
+            usage=types.SimpleNamespace(input_tokens=100, output_tokens=20),
+        )
+
+
+# --- fake database ------------------------------------------------------------
+
+
+class FakeDB:
+    """Answers the summarizer's SELECTs from fixture records and logs every write."""
+
+    def __init__(self, records: list[dict], *, drafts: list[tuple] | None = None, versioned: bool = False):
+        self.records = {r["id"]: r for r in records}
+        self.drafts = drafts or []
+        self.versioned = versioned
+        self.statements: list[tuple[str, object]] = []
+        self.commits = 0
+
+    def writes(self, prefix: str) -> list[tuple[str, object]]:
+        return [(sql, p) for sql, p in self.statements if sql.lstrip().upper().startswith(prefix)]
+
+    def connect(self, _url):
+        return _Conn(self)
+
+
+class _Conn:
+    def __init__(self, db: FakeDB) -> None:
+        self.db = db
+
+    def cursor(self):
+        return _Cursor(self.db)
+
+    def commit(self):
+        self.db.commits += 1
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+class _Cursor:
+    def __init__(self, db: FakeDB) -> None:
+        self.db = db
+        self.result: list = []
+        self.rowcount = 0
+
+    def execute(self, sql, params=None):
+        self.db.statements.append((sql, params))
+        flat = " ".join(sql.split())
+        self.rowcount = 0
+        if flat.startswith("UPDATE inspections "):
+            rec = self.db.records.get(str(params["id"]))
+            if rec is not None and ("narrative_summary IS NULL" not in flat or rec["current_summary"] is None):
+                rec["current_summary"] = params["summary"]
+                self.rowcount = 1
+            return
+        if flat.startswith(("UPDATE inspection_summary_drafts", "INSERT INTO inspection_summary_drafts")):
+            self.rowcount = 1
+            return
+        if "information_schema.columns" in flat:
+            self.result = [(1,)] if self.db.versioned else []
+        elif "FROM inspection_summary_drafts" in flat:
+            self.result = [d for d in self.db.drafts if d[3] == params[0]]
+        elif flat.startswith("SELECT inspection_id, COALESCE(code, ftag)"):
+            wanted = {str(i) for i in params[0]}
+            self.result = [
+                (rid, d["code"], d["description"], d["inspector_narrative"])
+                for rid, rec in self.db.records.items() if rid in wanted
+                for d in rec["deficiencies"]
+            ]
+        elif "FROM inspections i" in flat:
+            rows = list(self.db.records.values())
+            if "i.id = ANY" in flat:
+                wanted = {str(i) for i in params[0]}
+                rows = [r for r in rows if r["id"] in wanted]
+            elif "narrative_summary IS NULL" in flat:
+                rows = [r for r in rows if r["current_summary"] is None]
+            self.result = [
+                (
+                    r["id"], r["inspection_type"], r["is_complaint"], r["outcome"], r["raw_narrative"],
+                    r["facility_name"], r["state_code"], r["holds_sdc"], r["total_deficiency_count"],
+                    r["inspection_date"], r["penalty"], r["source_agency"], r["current_summary"],
+                    r["facility_id"],
+                )
+                for r in rows
+            ]
+        else:
+            raise AssertionError(f"unexpected SQL: {flat[:80]}")
+
+    def fetchall(self):
+        return self.result
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+
+def _wa_records() -> list[dict]:
+    return [copy.deepcopy(row["record"]) for row in WA_ROWS]
+
+
+# --- gate: the brief's concrete cases -------------------------------------------
+
+
+def test_date_must_be_the_stored_inspection_date() -> None:
+    text = "The inspection on December 14, 2026 found the facility did not label two medications."
+    assert "DATE" in gate.check(text, _row(inspection_date="2026-09-04")).codes
+    assert "DATE" not in gate.check(text, _row(inspection_date="2026-12-14")).codes
+
+
+def test_visit_type_word_needs_the_record() -> None:
+    text = "During a routine inspection the facility did not label two medications."
+    assert "TYPE" in gate.check(text, _row(inspection_type=None)).codes
+    assert "TYPE" in gate.check(text, _row(inspection_type="Annual")).codes
+    assert "TYPE" not in gate.check(text, _row(inspection_type="Routine survey")).codes
+
+
+def test_count_and_codes_must_match_the_record() -> None:
+    text = "Inspectors cited 3 deficiencies about how medications were labeled."
+    assert "COUNT" in gate.check(text, _row(total_deficiency_count=2)).codes
+    assert "COUNT" not in gate.check(text, _row(total_deficiency_count=3)).codes
+    dated = "The visit on September 4, 2026 found violations in how medications were labeled."
+    assert "COUNT" not in gate.check(dated, _row(total_deficiency_count=2)).codes
+    tagged = "The record lists F0689 for how medications were labeled at the home."
+    assert "COUNT" in gate.check(tagged, _row(deficiency_codes=["F0880"])).codes
+    assert "COUNT" not in gate.check(tagged, _row(deficiency_codes=["F689"])).codes
+
+
+def test_clean_record_is_banned_and_a_clean_claim() -> None:
+    codes = gate.check("This home has a clean record.", _row(total_deficiency_count=1)).codes
+    assert "BANNED" in codes and "CLEAN_CLAIM" in codes
+
+
+def test_quoted_source_words_are_not_banned() -> None:
+    source = 'Staff kept rooms "safe, clean, comfortable" according to the posted notice.'
+    text = 'The facility notice said staff kept rooms "safe, clean, comfortable" for residents.'
+    assert "BANNED" not in gate.check(text, _row(source_text=source)).codes
+    assert "BANNED" in gate.check(text.replace('"', ""), _row(source_text=source)).codes
+
+
+def test_home_name_is_not_a_banned_word() -> None:
+    """MEMORY.md 2026-12-03: "Best Choice" is a home's name, not the banned word."""
+    text = "Best Choice Home did not label two medications during the visit."
+    assert "BANNED" not in gate.check(text, _row(facility_name="Best Choice Home")).codes
+
+
+def test_cms_record_is_not_a_state_report() -> None:
+    text = "The full inspection report from Washington DSHS describes medication labels."
+    assert "AGENCY" in gate.check(text, _row(source_agency="CMS")).codes
+    assert "AGENCY" not in gate.check(text, _row(source_agency="WA-DSHS")).codes
+
+
+def test_person_names_are_held() -> None:
+    text = "Maria Lopez did not label two medications for a resident."
+    assert "NAMES" in gate.check(text, _row()).codes
+    surname = _row(source_text="Surveyor Alvarez observed the medication cart unlocked.")
+    assert "NAMES" in gate.check("Alvarez observed that the medication cart was unlocked.", surname).codes
+
+
+def test_empty_and_length() -> None:
+    assert gate.check("", _row()).codes == ["EMPTY"]
+    assert "LENGTH" in gate.check("Short text.", _row()).codes
+    assert "LENGTH" in gate.check("The facility did not label medications. " * 40, _row()).codes
+
+
+def test_wa_dec13_pattern_fails_with_expected_reasons() -> None:
+    for row in WA_ROWS:
+        rec = _record(row["record"])
+        result = gate.check(row["bad_summary"], si.gate_row(rec))
+        assert not result.passed, rec["id"]
+        assert set(row["expected_reasons"]) <= set(result.codes), (rec["id"], result.reasons)
+
+
+# --- code-written facts and the model's part ----------------------------------------
+
+
+def test_no_run_date_in_any_prompt() -> None:
+    assert not hasattr(si, "TODAY")
+    assert "Today is" not in si.OBSERVE_SYSTEM_PROMPT
+    for row in WA_ROWS:
+        msg = si.user_message(_record(row["record"]))
+        assert "Today is" not in msg
+        assert "Do not name a visit type." in msg
+
+
+def test_null_visit_type_never_yields_routine() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    assert rec["inspection_type"] is None
+    assert not any("visit type" in s for s in si.fact_sentences(rec))
+    clean = si.draft_for(rec, FakeClient(WA_ROWS[0]["model_text"]), dry_run=False)
+    assert clean["gate"]["passed"], clean["gate"]["reasons"]
+    assert "routine" not in clean["summary"].lower()
+    said = si.draft_for(rec, FakeClient("During a routine visit the facility did not lock the cart."), dry_run=False)
+    assert not said["gate"]["passed"]
+    assert any(r.startswith("MODEL_TYPE") for r in said["gate"]["reasons"])
+
+
+def test_model_text_may_not_state_facts() -> None:
+    """Code prints the date, count, and fine. The model's own date or count is held."""
+    rec = _record(WA_ROWS[2]["record"])
+    for text, code in (
+        ("On August 27, 2026 the facility did not follow a resident's care plan.", "MODEL_DATE"),
+        ("The facility had 1 deficiency for not following a resident's care plan.", "MODEL_COUNT"),
+        ("The facility was fined for not following a resident's care plan.", "MODEL_FINE"),
+        ("The facility must follow each resident's care plan at every meal.", "MODEL_RULE_WORDING"),
+    ):
+        draft = si.draft_for(rec, FakeClient(text), dry_run=False)
+        assert not draft["gate"]["passed"]
+        assert any(r.startswith(code) for r in draft["gate"]["reasons"]), (text, draft["gate"])
+
+
+def test_facts_come_from_structured_fields() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    rec.update(inspection_type="Annual", penalty="1500.00")
+    assert si.fact_sentences(rec) == [
+        "This inspection is dated August 12, 2026.",
+        'The visit type on record is "Annual".',
+        "The record shows 2 cited deficiencies.",
+        "Fines on record total $1,500.",
+    ]
+
+
+def test_long_input_is_held_without_a_model_call() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    rec["narrative"] = ("The facility failed to label a medication. " * 800)[:30000]
+    client = FakeClient()
+    draft = si.draft_for(rec, client, dry_run=False)
+    assert draft["path"] == "held" and draft["gate"]["reasons"] == ["long_input"]
+    assert client.calls == []
+
+
+def test_ten_thousand_chars_reach_the_model_whole() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    tail = "END_OF_REPORT_MARKER"
+    rec["narrative"] = ("The facility failed to label a medication. " * 300)[: 10000 - len(tail)] + tail
+    assert len(rec["narrative"]) == 10000
+    client = FakeClient()
+    si.draft_for(rec, client, dry_run=False)
+    assert len(client.calls) == 1
+    assert rec["narrative"] in client.calls[0]["messages"][0]["content"]
+
+
+# --- rule-only records: code writes the summary --------------------------------------
+
+
+def test_rule_only_abuse_rule_is_a_deterministic_line() -> None:
+    rec = _record(F600["record"])
+    client = FakeClient()
+    draft = si.draft_for(rec, client, dry_run=False)
+    assert client.calls == []
+    assert draft["path"] == "rule_only" and draft["model"] is None
+    assert draft["summary"] == F600["expected_summary"]
+    assert draft["gate"]["passed"], draft["gate"]["reasons"]
+    assert "F0600" in draft["summary"] and "abuse" in draft["summary"]
+    assert not re.search(r"no deficienc|nothing was found|no citations", draft["summary"], re.I)
+    assert "routine" not in draft["summary"].lower()
+    assert si.draft_for(rec, FakeClient(), dry_run=False)["summary"] == draft["summary"]
+
+
+def test_rule_only_rows_get_zero_model_calls_in_main(tmp_path) -> None:
+    cms = [copy.deepcopy(WA_ROWS[4]["record"]), copy.deepcopy(F600["record"])]
+    db, client = FakeDB(cms), FakeClient()
+    out = tmp_path / "drafts.jsonl"
+    si.main(["--state", "WA", "--out", str(out)], connect=db.connect, client=client)
+    assert client.calls == []
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert {d["path"] for d in lines} == {"rule_only"}
+    assert all(d["gate"]["passed"] for d in lines)
+
+
+def test_observation_row_with_rule_heading_still_goes_to_the_model() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    assert not si.is_rule_only(rec)
+
+
+# --- drafts, apply, promote, undo -----------------------------------------------------
+
+
+def test_draft_mode_writes_jsonl_and_no_update(tmp_path) -> None:
+    db = FakeDB(_wa_records())
+    out = tmp_path / "wa.jsonl"
+    si.main(["--state", "WA", "--out", str(out)], connect=db.connect, client=FakeClient())
+    assert db.writes("UPDATE") == [] and db.writes("INSERT") == []
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    assert len(lines) == len(WA_ROWS)
+    for d in lines:
+        assert set(d) >= {"inspection_id", "summary", "gate", "model", "cost", "generator_version", "input_sha256"}
+        assert re.fullmatch(r"obs-1\.tmpl-1@[^/]+/\d{8}T\d{6}Z", d["generator_version"])
+
+
+def test_dry_run_selects_and_writes_nothing(tmp_path, monkeypatch, capsys) -> None:
+    monkeypatch.chdir(tmp_path)
+    db, client = FakeDB(_wa_records()), FakeClient()
+    si.main(["--state", "WA", "--dry-run"], connect=db.connect, client=client)
+    assert client.calls == []
+    assert db.writes("UPDATE") == [] and db.writes("INSERT") == []
+    assert list(tmp_path.iterdir()) == []
+    printed = capsys.readouterr().out
+    assert "Records to summarize: 5" in printed
+    assert "would ask the model" in printed and "code-written" in printed
+
+
+def test_to_table_inserts_drafts_and_no_live_update(tmp_path) -> None:
+    db = FakeDB(_wa_records())
+    si.main(["--state", "WA", "--out", str(tmp_path / "d.jsonl"), "--to-table"], connect=db.connect, client=FakeClient())
+    assert len(db.writes("INSERT")) == len(WA_ROWS)
+    assert db.writes("UPDATE") == []
+
+
+def _drafts_file(tmp_path, records: list[dict]) -> Path:
+    db = FakeDB(copy.deepcopy(records))
+    out = tmp_path / "drafts.jsonl"
+    si.main(["--state", "WA", "--out", str(out)], connect=db.connect, client=FakeClient(WA_ROWS[0]["model_text"]))
+    return out
+
+
+def test_apply_from_writes_only_passing_unchanged_rows(tmp_path, capsys) -> None:
+    records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
+    out = _drafts_file(tmp_path, records)
+    lines = [json.loads(line) for line in out.read_text().splitlines()]
+    by_id = {d["inspection_id"]: d for d in lines}
+    passing, failing, changed = records[0]["id"], records[1]["id"], records[2]["id"]
+    by_id[failing]["gate"] = {"passed": False, "reasons": ["DATE: test"]}
+    assert by_id[passing]["gate"]["passed"] and by_id[changed]["gate"]["passed"]
+    out.write_text("".join(json.dumps(by_id[r["id"]]) + "\n" for r in records))
+
+    live = copy.deepcopy(records)
+    live[2]["raw_narrative"] += "\n\n0880: Provide and implement an infection prevention and control program."
+    db = FakeDB(live)
+    si.main(["--state", "WA", "--apply-from", str(out)], connect=db.connect)
+    updates = db.writes("UPDATE INSPECTIONS")
+    assert len(updates) == 1 and updates[0][1]["id"] == passing
+    assert "narrative_summary IS NULL" in updates[0][0]
+    assert db.commits == 1
+    assert "read=3 passed=2 written=1 skipped_changed_text=1" in capsys.readouterr().out
+
+
+def test_apply_from_skips_rows_that_already_have_a_summary(tmp_path) -> None:
+    records = [copy.deepcopy(WA_ROWS[0]["record"])]
+    out = _drafts_file(tmp_path, records)
+    live = copy.deepcopy(records)
+    live[0]["current_summary"] = "An older summary that a person already reviewed."
+    db = FakeDB(live)
+    counts = si.apply_from_file(str(out), si._parse_args(["--state", "WA"]), db.connect)
+    assert counts["skipped_not_null"] == 1 and counts["written"] == 0
+    db = FakeDB(copy.deepcopy(live))
+    counts = si.apply_from_file(str(out), si._parse_args(["--state", "WA", "--refetch"]), db.connect)
+    assert counts["written"] == 1
+
+
+def test_promote_moves_only_passing_rows_and_stamps_the_version() -> None:
+    records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
+    version = "obs-1.tmpl-1@abc1234/20261215T040000Z"
+    drafts = []
+    for n, raw in enumerate(records):
+        d = si.draft_for(_record(raw), FakeClient(WA_ROWS[0]["model_text"]), dry_run=False)
+        passed = n != 1
+        drafts.append((
+            f"10000000-0000-4000-8000-00000000000{n}", raw["id"], "WA", version, d["input_sha256"],
+            d["path"], d["summary"], passed, [] if passed else ["DATE: test"],
+        ))
+    other = list(drafts[0])
+    other[0], other[3] = "10000000-0000-4000-8000-000000000009", "obs-1.tmpl-1@abc1234/20261216T040000Z"
+    db = FakeDB(copy.deepcopy(records), drafts=drafts + [tuple(other)])
+    counts = si.promote_from_table(version, si._parse_args(["--state", "WA"]), db.connect)
+    updates = db.writes("UPDATE INSPECTIONS")
+    assert {p["id"] for _, p in updates} == {records[0]["id"], records[2]["id"]}
+    assert all(p["version"] == version and "narrative_summary_version" in sql for sql, p in updates)
+    marked = db.writes("UPDATE INSPECTION_SUMMARY_DRAFTS")
+    assert {p["draft_id"] for _, p in marked} == {drafts[0][0], drafts[2][0]}
+    assert counts == {
+        "read": 3, "passed": 2, "written": 2, "skipped_changed_text": 0,
+        "failed_recheck": 0, "skipped_not_null": 0,
+    }
+
+
+def _sqlite(sql: str) -> str:
+    return re.sub(r"%\((\w+)\)s", r":\1", sql)
+
+
+def test_undo_by_version_returns_exactly_one_batch() -> None:
+    """The exact PROMOTE and UNDO statements from summarize_inspections.py, on in-memory SQLite."""
+    con = sqlite3.connect(":memory:")
+    con.execute("CREATE TABLE inspections (id TEXT PRIMARY KEY, narrative_summary TEXT, narrative_summary_version TEXT)")
+    con.execute(
+        "CREATE TABLE inspection_summary_drafts (id TEXT PRIMARY KEY, inspection_id TEXT, "
+        "generator_version TEXT, promoted_at TEXT, undone_at TEXT)"
+    )
+    batch_a = "obs-1.tmpl-1@abc1234/20261215T040000Z"
+    batch_b = "obs-1.tmpl-1@abc1234/20261216T040000Z"
+    plan = {"i1": batch_a, "i2": batch_a, "i3": batch_b, "i4": None}
+    for insp_id, version in plan.items():
+        con.execute("INSERT INTO inspections VALUES (?, NULL, NULL)", (insp_id,))
+        if version:
+            con.execute(_sqlite(si.PROMOTE_SQL), {"summary": f"summary {insp_id}", "version": version, "id": insp_id})
+            con.execute(
+                "INSERT INTO inspection_summary_drafts VALUES (?, ?, ?, '2026-12-15', NULL)",
+                (f"d-{insp_id}", insp_id, version),
+            )
+    con.execute("UPDATE inspections SET narrative_summary = 'older summary' WHERE id = 'i4'")
+
+    found = [r[0] for r in con.execute(_sqlite(si.UNDO_FIND_SQL), {"version": batch_a})]
+    assert found == ["i1", "i2"]
+    con.execute(_sqlite(si.UNDO_LIVE_SQL), {"version": batch_a})
+    con.execute(_sqlite(si.UNDO_DRAFTS_SQL), {"version": batch_a})
+    live = dict(con.execute("SELECT id, narrative_summary FROM inspections"))
+    assert live == {"i1": None, "i2": None, "i3": "summary i3", "i4": "older summary"}
+    undone = [r[0] for r in con.execute("SELECT inspection_id FROM inspection_summary_drafts WHERE undone_at IS NOT NULL")]
+    assert sorted(undone) == ["i1", "i2"]
+
+
+def test_input_hash_changes_with_the_record() -> None:
+    rec = _record(WA_ROWS[0]["record"])
+    before = si.input_sha256(rec)
+    assert si.input_sha256(copy.deepcopy(rec)) == before
+    rec["total_deficiency_count"] = 3
+    assert si.input_sha256(rec) != before
+    rec["total_deficiency_count"] = 2
+    rec["current_summary"] = "promotion does not make the draft stale"
+    assert si.input_sha256(rec) == before
+
+
+def test_source_has_no_run_date_or_narrative_slice() -> None:
+    source = (ROOT / "scrapers" / "summarize_inspections.py").read_text()
+    assert "TODAY" not in source and "Today is" not in source
+    assert re.search(r"narrative\[:\s*\d*\s*\]", source) is None
+    assert "[:6000]" not in source
