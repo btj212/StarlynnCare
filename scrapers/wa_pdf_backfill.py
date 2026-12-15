@@ -38,6 +38,8 @@ SCRAPERS_DIR = Path(__file__).resolve().parent
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
+from _wa_row_keys import missing_ordinals, row_id  # noqa: E402
+
 _WA_PLACEHOLDER_PREFIX = "WA DSHS report:"
 
 
@@ -317,47 +319,64 @@ def backfill_inspection(
         )
         deleted = cur.rowcount
 
-    # Insert parsed deficiencies
+    # Insert parsed deficiencies. Ordinals follow the list order of each
+    # final code. Only ordinals above the rows already stored are written.
     inserted = 0
+    prepared: list[dict[str, Any]] = []
+    wanted: dict[str, int] = {}
+    for d in parsed_deficiencies:
+        code = (d.get("code") or "").strip()
+        desc = (d.get("description") or "").strip()
+        severity_raw = d.get("severity")
+        if not desc:
+            continue
+        key = _deficiency_key(inspection_id, code, desc)
+        final_code = code if code else key
+        wanted[final_code] = wanted.get(final_code, 0) + 1
+        prepared.append(
+            {
+                "final_code": final_code,
+                "ordinal": wanted[final_code],
+                "desc": desc,
+                "severity_raw": severity_raw,
+                "severity_int": _map_wa_severity(severity_raw),
+                "is_ij": bool(
+                    severity_raw and severity_raw.strip().lower() in ("ij", "immediate jeopardy")
+                ),
+            }
+        )
+    stored_counts: dict[str, int] = {}
     with conn.cursor() as cur:
-        for d in parsed_deficiencies:
-            code = (d.get("code") or "").strip()
-            desc = (d.get("description") or "").strip()
-            severity_raw = d.get("severity")
-            corrected = d.get("corrected")
-
-            if not desc:
-                continue
-
-            key = _deficiency_key(inspection_id, code, desc)
-            final_code = code if code else key
-            severity_int = _map_wa_severity(severity_raw)
-            is_ij = severity_raw and severity_raw.strip().lower() in ("ij", "immediate jeopardy")
-
-            # Check for duplicates from previous runs
+        for final_code in wanted:
             cur.execute(
-                "SELECT 1 FROM deficiencies WHERE inspection_id=%s::uuid AND code=%s",
+                "SELECT count(*) FROM deficiencies WHERE inspection_id=%s::uuid AND code=%s",
                 (inspection_id, final_code),
             )
-            if cur.fetchone():
+            counted = cur.fetchone()
+            stored_counts[final_code] = int(counted[0]) if counted else 0
+        for item in prepared:
+            final_code = item["final_code"]
+            ordinal = item["ordinal"]
+            if ordinal not in missing_ordinals(stored_counts[final_code], wanted[final_code]):
                 continue
-
             cur.execute(
                 """
                 INSERT INTO deficiencies
                   (id, inspection_id, code, description, inspector_narrative,
                    state_severity_raw, severity, immediate_jeopardy)
                 VALUES
-                  (gen_random_uuid(), %s::uuid, %s, %s, null,
+                  (%s::uuid, %s::uuid, %s, %s, null,
                    %s, %s, %s)
+                ON CONFLICT (id) DO NOTHING
                 """,
                 (
+                    row_id(inspection_id, final_code, ordinal),
                     inspection_id,
                     final_code,
-                    desc,
-                    severity_raw,
-                    severity_int,
-                    bool(is_ij),
+                    item["desc"],
+                    item["severity_raw"],
+                    item["severity_int"],
+                    item["is_ij"],
                 ),
             )
             inserted += cur.rowcount
@@ -393,7 +412,7 @@ def backfill_inspection(
             """
             UPDATE inspections
             SET total_deficiency_count = (
-                SELECT count(DISTINCT code) FROM deficiencies
+                SELECT count(*) FROM deficiencies
                 WHERE inspection_id = %s::uuid
                   AND coalesce(description, '') NOT LIKE %s
                   AND btrim(coalesce(code, '')) <> ''

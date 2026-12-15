@@ -2199,4 +2199,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** PR #327; `src/lib/facility/offers.ts`; `scripts/test_offer_label_test.ts`.
 
+## 2026-12-14 — Washington counts one citation row per printed heading
+
+**Decided:** A Washington citation count is the number of citation rows. Each printed WAC heading with its own "This requirement was not met" finding is one row. A heading printed again later in the same report, with its own finding, is another row, keyed `:2`, `:3`, and so on. The stored code stays the parent section, for example `WAC 388-78A-2305` on every occurrence. A second not-met line under the same heading is still one row. A line that starts "See WAC", a bare code, and a comma-separated list are not headings. The first occurrence keeps the id the original load stored. Later occurrences use uuid5 of `wa332:<inspection_id>:<code label>` with `:<n>` from the second occurrence on. A writer inserts only ordinals above the number of rows already stored for that inspection and code. It does not delete or update an existing deficiency row. An exact duplicate finding block of at least 80 characters skips the report with reason `citation_repeat_identical_block`. California narratives stored on `inspections.raw_data` keep the full parsed text. The 10,000-character slice is gone. Rows already cut at 10,000 are not repaired here.
+
+**This supersedes** the Washington sentence in the 2026-11-27 entry "Illinois and Colorado visit ids, and one Washington citation count" (the distinct-code rule at MEMORY.md:673). Asis stays one row per heading. Blue Orchid's restated headings are separate rows.
+
+**Rejected:** Counting distinct WAC codes. Storing a subsection code. Adding a column for the ordinal. Excluding placeholder rows from the recount in this change. Rewriting the id of a first occurrence.
+
+**Source:** StarlynnCare Reviewer, 2026-12-14, option 2. Loaders only. No database write.
+
 <!-- New session summaries go above this line -->

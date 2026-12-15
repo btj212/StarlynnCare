@@ -27,6 +27,11 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 from typing import Any
 
+_SCRAPERS = Path(__file__).resolve().parent
+if str(_SCRAPERS) not in sys.path:
+    sys.path.insert(0, str(_SCRAPERS))
+from _wa_row_keys import missing_ordinals, row_id  # noqa: E402
+
 import psycopg
 from dotenv import load_dotenv
 
@@ -260,6 +265,7 @@ def insert_deficiency(
     inspection_id: str,
     d: dict[str, Any],
     dedupe_key: str,
+    row_uuid: str,
 ) -> None:
     state_raw = (d.get("state_severity_raw") or "").strip() or None
     raw_ij = bool(d.get("immediate_jeopardy"))
@@ -280,6 +286,7 @@ def insert_deficiency(
         cur.execute(
             """
             INSERT INTO deficiencies (
+                id,
                 inspection_id,
                 code, category,
                 severity, class,
@@ -289,6 +296,7 @@ def insert_deficiency(
                 cited_date, corrected_date, status
             ) VALUES (
                 %s::uuid,
+                %s::uuid,
                 %s, %s,
                 %s, %s,
                 %s,
@@ -296,8 +304,10 @@ def insert_deficiency(
                 %s,
                 %s, %s, %s
             )
+            ON CONFLICT (id) DO NOTHING
             """,
             (
+                row_uuid,
                 inspection_id,
                 code,
                 (d.get("category") or "")[:500] or None,
@@ -371,13 +381,29 @@ def process_bundle_for_facility(
             continue
         stats["inspections"] += 1
 
+        prepared: list[tuple[dict[str, Any], str, str, int]] = []
+        ordinals: dict[str, int] = {}
         for d in defs:
             dk = _deficiency_dedupe_key(insp_id, d)
             fcode = final_deficiency_code(d, dk)
-            with conn.cursor() as cur:
-                if deficiency_row_exists(cur, insp_id, fcode):
-                    continue
-            insert_deficiency(conn, insp_id, d, dk)
+            ordinals[fcode] = ordinals.get(fcode, 0) + 1
+            prepared.append((d, dk, fcode, ordinals[fcode]))
+        stored: dict[str, int] = {}
+        with conn.cursor() as cur:
+            for fcode in ordinals:
+                cur.execute(
+                    """
+                    SELECT count(*) FROM deficiencies
+                    WHERE inspection_id = %s::uuid AND code = %s
+                    """,
+                    (insp_id, fcode),
+                )
+                counted = cur.fetchone()
+                stored[fcode] = int(counted[0]) if counted else 0
+        for d, dk, fcode, ordinal in prepared:
+            if ordinal not in missing_ordinals(stored[fcode], ordinals[fcode]):
+                continue
+            insert_deficiency(conn, insp_id, d, dk, row_id(insp_id, fcode, ordinal))
             stats["deficiencies"] += 1
 
         conn.commit()

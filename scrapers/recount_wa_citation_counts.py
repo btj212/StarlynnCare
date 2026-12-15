@@ -1,10 +1,9 @@
 #!/usr/bin/env python3
 """List Washington inspections whose stored citation count would change.
 
-The count is the number of distinct WAC codes in the citation rows. One
-rule is one row. A second "This requirement was not met" line under the
-same rule does not add a second count, and a rule the letter restates
-later is still one row.
+The count is the number of citation rows. A heading the report prints
+again with its own finding is its own row (keyed :2, :3). Distinct codes
+are not counted.
 
 This does not change a count that has no citation rows. Those inspections
 have a stored number and nothing to match it to. Setting them to zero
@@ -15,7 +14,7 @@ Dry-run is the default. It does not write the database.
     python3 scrapers/recount_wa_citation_counts.py
     python3 scrapers/recount_wa_citation_counts.py --rows /tmp/wa_count_mismatch.json
 
---apply is the write. It sets total_deficiency_count to the distinct-code
+--apply is the write. It sets total_deficiency_count to the citation-row
 count only where citation rows exist and the stored number differs.
 """
 
@@ -55,7 +54,7 @@ SELECT
     f.name,
     i.inspection_date::text AS inspection_date,
     i.total_deficiency_count AS stored_count,
-    count(DISTINCT d.code) AS distinct_codes
+    count(*) AS code_rows
 FROM inspections i
 JOIN facilities f ON f.id = i.facility_id
 JOIN deficiencies d ON d.inspection_id = i.id
@@ -63,30 +62,30 @@ WHERE f.state_code = 'WA'
   AND i.total_deficiency_count IS NOT NULL
   AND btrim(coalesce(d.code, '')) <> ''
 GROUP BY i.id, f.license_number, f.name, i.inspection_date, i.total_deficiency_count
-HAVING i.total_deficiency_count <> count(DISTINCT d.code)
+HAVING i.total_deficiency_count <> count(*)
 ORDER BY f.license_number, i.inspection_date
 """
 
 SUMMARY_SQL = """
 SELECT
     count(*) FILTER (
-        WHERE s.distinct_codes > 0 AND i.total_deficiency_count <> s.distinct_codes
+        WHERE s.code_rows > 0 AND i.total_deficiency_count <> s.code_rows
     ) AS would_change,
     count(*) FILTER (
-        WHERE s.distinct_codes > 0 AND i.total_deficiency_count > s.distinct_codes
+        WHERE s.code_rows > 0 AND i.total_deficiency_count > s.code_rows
     ) AS would_decrease,
     count(*) FILTER (
-        WHERE s.distinct_codes > 0 AND i.total_deficiency_count < s.distinct_codes
+        WHERE s.code_rows > 0 AND i.total_deficiency_count < s.code_rows
     ) AS would_increase,
     count(*) FILTER (
-        WHERE s.distinct_codes = 0 AND i.total_deficiency_count > 0
+        WHERE s.code_rows = 0 AND i.total_deficiency_count > 0
     ) AS count_without_rows
 FROM inspections i
 JOIN facilities f ON f.id = i.facility_id
 JOIN LATERAL (
-    SELECT count(DISTINCT d.code) FILTER (
+    SELECT count(*) FILTER (
         WHERE btrim(coalesce(d.code, '')) <> ''
-    ) AS distinct_codes
+    ) AS code_rows
     FROM deficiencies d
     WHERE d.inspection_id = i.id
 ) s ON true
@@ -98,9 +97,9 @@ WHERE f.state_code = 'WA'
 # there on the state only, and match f.id to i.facility_id in WHERE.
 APPLY_SQL = """
 UPDATE inspections AS i
-SET total_deficiency_count = s.distinct_codes
+SET total_deficiency_count = s.code_rows
 FROM (
-    SELECT d.inspection_id, count(DISTINCT d.code) AS distinct_codes
+    SELECT d.inspection_id, count(*) AS code_rows
     FROM deficiencies d
     WHERE trim(coalesce(d.code, '')) <> ''
     GROUP BY d.inspection_id
@@ -109,8 +108,8 @@ JOIN facilities AS f ON f.state_code = 'WA'
 WHERE i.id = s.inspection_id
   AND f.id = i.facility_id
   AND i.total_deficiency_count IS NOT NULL
-  AND i.total_deficiency_count <> s.distinct_codes
-  AND s.distinct_codes > 0
+  AND i.total_deficiency_count <> s.code_rows
+  AND s.code_rows > 0
 """
 
 
@@ -142,24 +141,30 @@ def _keyword_at(sql: str, index: int, word: str) -> bool:
     return not (before.isalnum() or before == "_") and not (after.isalnum() or after == "_")
 
 
+def _code_rows(row: dict) -> int:
+    """Snapshot files may still say distinct_codes. Both keys are a row count."""
+    value = row.get("code_rows", row.get("distinct_codes"))
+    return int(value)
+
+
 def _print_rows(rows: list[dict]) -> None:
-    decrease = sum(1 for row in rows if int(row["stored_count"]) > int(row["distinct_codes"]))
-    increase = sum(1 for row in rows if int(row["stored_count"]) < int(row["distinct_codes"]))
+    decrease = sum(1 for row in rows if int(row["stored_count"]) > _code_rows(row))
+    increase = sum(1 for row in rows if int(row["stored_count"]) < _code_rows(row))
     print(f"WA inspections whose stored count would change: {len(rows)}")
     print(f"WA of those that would go down: {decrease}")
     print(f"WA of those that would go up: {increase}")
-    print("license\tdate\tstored\tdistinct\tname")
+    print("license\tdate\tstored\trows\tname")
     for row in rows:
         date = str(row.get("inspection_date") or "")[:10]
         print(
             f"{row.get('license_number')}\t{date}\t{row.get('stored_count')}\t"
-            f"{row.get('distinct_codes')}\t{row.get('name')}"
+            f"{_code_rows(row)}\t{row.get('name')}"
         )
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Washington distinct-WAC citation recount")
-    parser.add_argument("--apply", action="store_true", help="Write the distinct-code count. Omit to dry-run.")
+    parser = argparse.ArgumentParser(description="Washington citation-row recount")
+    parser.add_argument("--apply", action="store_true", help="Write the citation-row count. Omit to dry-run.")
     parser.add_argument("--rows", help="JSON list of the mismatch query, instead of the database")
     args = parser.parse_args()
     if args.rows:

@@ -1,7 +1,7 @@
 """Read a Washington DSHS inspection report that already has a text layer.
 
 The forms page (AFHForms / BHForms) posts the month and the PDF address.
-The citation count is the number of distinct WAC requirements the letter
+The citation count is the number of printed WAC headings the letter
 cites. A requirement is the parent section: 388-76 or 388-78 with 5 or 6
 digits (388-76-10475, 388-76-101632), 388-78A with 4 to 6 digits
 (388-78A-2484), or 388-112A with 4 digits (388-112A-0400). A suffix after
@@ -9,10 +9,11 @@ a hyphen or a parenthesis (-2-a, (3)(a)) collapses to that parent. A
 six-digit section is its own parent, not a subsection of the five-digit
 prefix. 388-78 without the A is the OCR form of these chapters, kept so a
 duplicate page can still be matched to the cover list.
-One requirement is one citation row, even when "This requirement was
-not met" appears twice under that rule or the same rule is restated later
-in the report. When the letter lists the corrected requirements, that
-list is the cross-check: a different parsed set is not a count. The day
+One printed heading is one citation row. A heading printed again later,
+with its own "This requirement was not met" finding, is another row. A
+second not-met line under the same heading is still one row. When the
+letter lists the corrected requirements, that list is a set: a different
+parsed set is not a count. The day
 is inside the PDF. A scanned page with no text is
 left unknown. is_clean is the only count of zero the loader may store: the
 letter says "found no deficiencies", and it has no not-met block, no WAC 388-
@@ -95,11 +96,28 @@ MIN_READABLE_CHARS = 180
 
 
 @dataclass(frozen=True)
+class CitedRow:
+    """One printed heading that a not-met line closes.
+
+    ordinal is 1 for the first time that code is printed, then 2, 3, ...
+    repeat_identical_block is true on occurrence 2 or later when the
+    finding text matches an earlier occurrence of the same code and is at
+    least 80 characters. The flag does not change the row count.
+    """
+
+    code: str
+    title: str
+    ordinal: int
+    repeat_identical_block: bool = False
+
+
+@dataclass(frozen=True)
 class WaReport:
     license_digits: str | None
     inspection_date: date | None
     citation_count: int | None
     citations: tuple[tuple[str, str], ...]
+    rows: tuple[CitedRow, ...] = ()
 
 
 def _parse_us_date(raw: str) -> date | None:
@@ -493,6 +511,8 @@ class CitationCrossCheck:
 
     cover is None when the letter has no corrected-requirements list.
     sections is None when the parsed set must not be written.
+    rows is every printed heading in order. It is empty when reason is
+    set, so a mismatched count is not stored.
     """
 
     sections: tuple[str, ...] | None
@@ -500,6 +520,7 @@ class CitationCrossCheck:
     reason: str | None
     parsed: tuple[str, ...]
     cover: tuple[str, ...] | None
+    rows: tuple[CitedRow, ...] = ()
 
 
 def _canonical_section(raw: str) -> str:
@@ -690,9 +711,10 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
     cover_tuple = None if cover is None else tuple(sorted(cover))
     parsed = tuple(ordered)
     paired = tuple((code, titles[code]) for code in ordered)
+    built = _ordinal_rows(items)
     if unresolved or (cover is not None and set(ordered) != cover):
         return CitationCrossCheck(None, paired, "citation_count_mismatch", parsed, cover_tuple)
-    return CitationCrossCheck(parsed, paired, None, parsed, cover_tuple)
+    return CitationCrossCheck(parsed, paired, None, parsed, cover_tuple, built)
 
 
 def statement_header_dates(text: str) -> frozenset[date]:
@@ -729,12 +751,20 @@ def supplement_missing_sections(
     titles = {code: title for code, title in primary.titles}
     ordered = list(primary.parsed)
     seen = set(ordered)
+    carried = list(primary.rows)
+    if not carried:
+        # A failed first read returns rows=(), so the sections already parsed
+        # are rebuilt here as ordinal 1. Added sections below are also ordinal 1.
+        carried = [
+            CitedRow(f"WAC {code}", titles.get(code, ""), 1) for code in primary.parsed
+        ]
     for code, title in (*extra.titles, *((code, "") for code in extra.parsed)):
         if code not in set(primary.cover) or code in seen:
             continue
         seen.add(code)
         ordered.append(code)
         titles.setdefault(code, title)
+        carried.append(CitedRow(f"WAC {code}", title, 1))
     cover = primary.cover
     paired = tuple((code, titles.get(code, "")) for code in ordered)
     unresolved = False
@@ -744,25 +774,111 @@ def supplement_missing_sections(
                 unresolved = True
     if unresolved or set(ordered) != set(cover):
         return CitationCrossCheck(None, paired, "citation_count_mismatch", tuple(ordered), cover)
-    return CitationCrossCheck(tuple(ordered), paired, None, tuple(ordered), cover)
+    return CitationCrossCheck(tuple(ordered), paired, None, tuple(ordered), cover, tuple(carried))
+
+
+def _normalize_finding(text: str) -> str:
+    return re.sub(r"\s+", " ", (text or "").lower()).strip()
+
+
+def _ordinal_rows(items: list[tuple[str, str]]) -> tuple[CitedRow, ...]:
+    """Number each code in print order. The first occurrence is ordinal 1."""
+    counts: dict[str, int] = {}
+    rows: list[CitedRow] = []
+    for code, title in items:
+        label = f"WAC {code}"
+        counts[label] = counts.get(label, 0) + 1
+        rows.append(CitedRow(label, title, counts[label]))
+    return tuple(rows)
+
+
+def _cited_heading_blocks(
+    text: str,
+    header: re.Pattern[str],
+) -> list[tuple[str, str, str]]:
+    """Each cited heading and the finding that closes it.
+
+    The finding is the lines from that heading's "This requirement was not
+    met" line up to, but not including, the next heading. Several headings
+    closed by one not-met line share that finding. A second not-met line
+    under the same heading stays inside the finding and is not a new row.
+    """
+    pending: list[tuple[str, str]] = []
+    closed: list[tuple[str, str]] = []
+    finding_lines: list[str] = []
+    results: list[tuple[str, str, str]] = []
+
+    def flush_finding() -> None:
+        nonlocal closed, finding_lines
+        if not closed:
+            return
+        finding = "\n".join(finding_lines)
+        for code, title in closed:
+            results.append((code, title, finding))
+        closed = []
+        finding_lines = []
+
+    for raw in (text or "").splitlines():
+        line = _repair_section_ocr(raw.strip())
+        # "See WAC ..." at the start of a line is a cross-reference, not a heading.
+        if re.match(r"see\b", line, re.IGNORECASE):
+            match = None
+        else:
+            match = header.match(line)
+        if match is not None and _is_heading(match):
+            flush_finding()
+            parent = _parent_of(match.group("code"))
+            if parent is not None:
+                pending.append((parent, match.group("title").strip()[:300]))
+            continue
+        if pending and _NOT_MET.search(line):
+            flush_finding()
+            closed = list(pending)
+            pending = []
+            finding_lines = [line]
+            continue
+        if closed:
+            finding_lines.append(line)
+    flush_finding()
+    return results
+
+
+def _cited_rows(
+    text: str,
+    header: re.Pattern[str] | None = None,
+) -> tuple[CitedRow, ...]:
+    """Every cited heading in print order, with an ordinal per code.
+
+    repeat_identical_block is set on occurrence N >= 2 when its normalized
+    finding text (the lines from the closing "This requirement was not met"
+    line up to the next heading, lowercased, whitespace collapsed) is
+    identical to an earlier occurrence of that same code and is at least
+    80 characters. That is an exact duplicate page an OCR bundle can
+    produce. The flag does not drop the row and does not change the count.
+    A writer can refuse to store the report.
+    """
+    pattern = header or _WAC_HEADER
+    counts: dict[str, int] = {}
+    seen_findings: dict[str, set[str]] = {}
+    rows: list[CitedRow] = []
+    for code, title, finding in _cited_heading_blocks(text, pattern):
+        label = f"WAC {code}"
+        counts[label] = counts.get(label, 0) + 1
+        ordinal = counts[label]
+        normalized = _normalize_finding(finding)
+        earlier = seen_findings.setdefault(label, set())
+        repeat = ordinal >= 2 and len(normalized) >= 80 and normalized in earlier
+        earlier.add(normalized)
+        rows.append(CitedRow(label, title, ordinal, repeat))
+    return tuple(rows)
 
 
 def _cited_wacs(
     text: str,
     header: re.Pattern[str] | None = None,
 ) -> tuple[tuple[str, str], ...]:
-    pattern = header or _WAC_HEADER
-    cited: list[tuple[str, str]] = []
-    seen: set[str] = set()
-    for code, title in _headings_before_not_met(text, pattern):
-        label = f"WAC {code}"
-        # A repeated rule is one stored citation row. Asis repeats the
-        # not-met line inside one rule. Blue Orchid restates two rules.
-        if label in seen:
-            continue
-        seen.add(label)
-        cited.append((label, title))
-    return tuple(cited)
+    """Every cited heading in print order. A repeated code is kept."""
+    return tuple((row.code, row.title) for row in _cited_rows(text, header))
 
 
 def _inspection_date(text: str) -> date | None:
@@ -819,13 +935,15 @@ def _count(text: str, citations: tuple[tuple[str, str], ...]) -> int | None:
 
 
 def parse_wa_report(text: str) -> WaReport:
-    """Date, license, and distinct cited-WAC count. Count is None when unread."""
-    citations = _cited_wacs(text or "")
+    """Date, license, and cited-heading count. Count is None when unread."""
+    rows = _cited_rows(text or "")
+    citations = tuple((row.code, row.title) for row in rows)
     return WaReport(
         license_digits=_license(text or ""),
         inspection_date=_inspection_date(text or ""),
         citation_count=_count(text or "", citations),
         citations=citations,
+        rows=rows,
     )
 
 

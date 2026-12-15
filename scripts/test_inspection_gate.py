@@ -8,12 +8,15 @@ and a lookup page is not a survey document.
 
 from __future__ import annotations
 
+import io
 import json
 import sqlite3
 import sys
 import unittest
+from contextlib import redirect_stdout
 from datetime import date
 from pathlib import Path
+from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURES = ROOT / "scrapers" / "fixtures" / "gate"
@@ -28,7 +31,7 @@ from scrapers.backfill_co_inspection_gate import (
     duplicate_agency_event_ids,
     source_event_id_to_store,
 )
-from scrapers.recount_wa_citation_counts import APPLY_SQL, update_from_clause
+from scrapers.recount_wa_citation_counts import APPLY_SQL, LIST_SQL, main, update_from_clause
 from scrapers.backfill_il_inspection_gate import is_document_url
 from scrapers.backfill_pa_inspection_gate import citation_count_for_survey, pa_match_key
 from scrapers.il_foia_parse import citation_count_from_tags, parse_citations
@@ -85,15 +88,19 @@ class WashingtonReportTests(unittest.TestCase):
         )
         self.assertEqual(len(report.citations), len({code for code, _title in report.citations}))
 
-    def test_blue_orchid_counts_a_restated_rule_once(self) -> None:
-        """Blue Orchid on 2025-05-20 stored 15 because 10135 and 10475 were each written twice. The citation rows are the 13 distinct codes. This excerpt is those two rules, and the count is 2."""
+    def test_blue_orchid_counts_each_printed_heading(self) -> None:
+        """Blue Orchid restates 388-76-10135 with its own finding. That second heading is its own row.
+
+        The excerpt is three printed headings: 10135, 10475, and 10135 again.
+        The stored count of 15 on the full letter is 15 headings.
+        """
         report = parse_wa_report(_text("wa_blue_orchid_repeated_rule.txt"))
         self.assertEqual(report.inspection_date, date(2025, 5, 20))
         self.assertTrue(same_license("0000757030", report.license_digits))
-        self.assertEqual(report.citation_count, 2)
+        self.assertEqual(report.citation_count, 3)
         self.assertEqual(
             [code for code, _title in report.citations],
-            ["WAC 388-76-10135", "WAC 388-76-10475"],
+            ["WAC 388-76-10135", "WAC 388-76-10475", "WAC 388-76-10135"],
         )
 
     def test_consultation_that_was_not_cited_is_zero(self) -> None:
@@ -198,38 +205,146 @@ class ColoradoEventTests(unittest.TestCase):
         self.assertIn("not unique", str(raised.exception))
 
 
+def _sqlite_list_sql() -> str:
+    """LIST_SQL on SQLite: drop Postgres ::text casts and use trim for btrim."""
+    return LIST_SQL.replace("::text", "").replace("btrim", "trim")
+
+
+_RECOUNT_SCHEMA = """
+CREATE TABLE facilities (
+    id TEXT, state_code TEXT, license_number TEXT, name TEXT
+);
+CREATE TABLE inspections (
+    id TEXT, facility_id TEXT, total_deficiency_count INT, inspection_date TEXT
+);
+CREATE TABLE deficiencies (inspection_id TEXT, code TEXT);
+"""
+
+
+def _recount_db() -> sqlite3.Connection:
+    connection = sqlite3.connect(":memory:")
+    connection.executescript(_RECOUNT_SCHEMA)
+    return connection
+
+
 class WashingtonRecountSqlTests(unittest.TestCase):
-    def test_apply_updates_distinct_codes_without_naming_the_target_inside_from(self) -> None:
-        """Postgres rejects a FROM join on i.facility_id because the row being updated is not in scope there. The match belongs in WHERE, and a blank code does not zero a stored count."""
+    """The stored count is the number of citation rows, including a repeated heading."""
+
+    def setUp(self) -> None:
         from_clause = update_from_clause(APPLY_SQL)
         self.assertNotIn("i.facility_id", from_clause)
         self.assertNotIn("i.id", from_clause)
         self.assertIn("f.id = i.facility_id", APPLY_SQL)
 
-        connection = sqlite3.connect(":memory:")
-        connection.executescript(
-            """
-            CREATE TABLE facilities (id TEXT, state_code TEXT);
-            CREATE TABLE inspections (id TEXT, facility_id TEXT, total_deficiency_count INT);
-            CREATE TABLE deficiencies (inspection_id TEXT, code TEXT);
-            INSERT INTO facilities VALUES ('wa-home', 'WA'), ('or-home', 'OR');
-            INSERT INTO inspections VALUES
-                ('repeated', 'wa-home', 15),
-                ('blank-code', 'wa-home', 4),
-                ('other-state', 'or-home', 9);
-            INSERT INTO deficiencies VALUES
-                ('repeated', 'WAC 388-76-10135'),
-                ('repeated', 'WAC 388-76-10135'),
-                ('repeated', 'WAC 388-76-10475'),
-                ('blank-code', ''),
-                ('other-state', 'WAC 411-054-0000');
-            """
+    def _seed_home(self, connection: sqlite3.Connection, facility_id: str, state: str) -> None:
+        connection.execute(
+            "INSERT INTO facilities VALUES (?, ?, ?, ?)",
+            (facility_id, state, facility_id, facility_id),
+        )
+
+    def _seed_rows(
+        self,
+        connection: sqlite3.Connection,
+        inspection_id: str,
+        facility_id: str,
+        stored: int,
+        codes: list[str],
+    ) -> None:
+        connection.execute(
+            "INSERT INTO inspections VALUES (?, ?, ?, ?)",
+            (inspection_id, facility_id, stored, "2025-05-20"),
+        )
+        connection.executemany(
+            "INSERT INTO deficiencies VALUES (?, ?)",
+            [(inspection_id, code) for code in codes],
+        )
+
+    def test_two_legitimate_repeat_rows_are_counted_fb0d2b77_shape(self) -> None:
+        """15 rows and 14 codes stay 15. The list query does not offer to change it."""
+        codes = [f"WAC 388-78A-{n}" for n in range(2090, 2220, 10)]
+        self.assertEqual(len(codes), 13)
+        codes.append("WAC 388-78A-2305")
+        codes.append("WAC 388-78A-2305")
+        connection = _recount_db()
+        self._seed_home(connection, "wa-home", "WA")
+        self._seed_rows(connection, "fb0d", "wa-home", 15, codes)
+        connection.execute(APPLY_SQL)
+        stored = connection.execute(
+            "SELECT total_deficiency_count FROM inspections WHERE id = 'fb0d'"
+        ).fetchone()[0]
+        self.assertEqual(stored, 15)
+        listed = [row[0] for row in connection.execute(_sqlite_list_sql())]
+        self.assertNotIn("fb0d", listed)
+
+    def test_three_repeat_rows_are_counted_9787b3b6_shape(self) -> None:
+        """11 rows, with one code printed three times, stay 11."""
+        codes = [f"WAC 388-78A-{n}" for n in range(2090, 2170, 10)]
+        self.assertEqual(len(codes), 8)
+        codes.extend(["WAC 388-78A-2474", "WAC 388-78A-2474", "WAC 388-78A-2474"])
+        connection = _recount_db()
+        self._seed_home(connection, "wa-home", "WA")
+        self._seed_rows(connection, "9787", "wa-home", 11, codes)
+        connection.execute(APPLY_SQL)
+        stored = connection.execute(
+            "SELECT total_deficiency_count FROM inspections WHERE id = '9787'"
+        ).fetchone()[0]
+        self.assertEqual(stored, 11)
+
+    def test_apply_raises_a_count_that_is_too_low_by_rows(self) -> None:
+        """A stored 14 with 15 rows becomes 15, and a stored 16 with 15 rows becomes 15."""
+        codes = ["WAC 388-78A-2305", "WAC 388-78A-2305"] + [
+            f"WAC 388-78A-{n}" for n in range(2090, 2220, 10)
+        ]
+        self.assertEqual(len(codes), 15)
+        connection = _recount_db()
+        self._seed_home(connection, "wa-home", "WA")
+        self._seed_rows(connection, "low", "wa-home", 14, codes)
+        self._seed_rows(connection, "high", "wa-home", 16, codes)
+        connection.execute(APPLY_SQL)
+        stored = dict(connection.execute("SELECT id, total_deficiency_count FROM inspections"))
+        self.assertEqual(stored["low"], 15)
+        self.assertEqual(stored["high"], 15)
+
+    def test_blank_codes_other_states_and_no_rows_are_untouched(self) -> None:
+        """A blank code, another state, and a stored count with no rows are left alone."""
+        connection = _recount_db()
+        self._seed_home(connection, "wa-home", "WA")
+        self._seed_home(connection, "or-home", "OR")
+        self._seed_rows(connection, "blank-code", "wa-home", 4, ["", " "])
+        self._seed_rows(connection, "other-state", "or-home", 9, ["WAC 411-054-0000"])
+        connection.execute(
+            "INSERT INTO inspections VALUES ('no-rows', 'wa-home', 7, '2025-01-01')"
         )
         connection.execute(APPLY_SQL)
         stored = dict(connection.execute("SELECT id, total_deficiency_count FROM inspections"))
-        self.assertEqual(stored["repeated"], 2)
         self.assertEqual(stored["blank-code"], 4)
         self.assertEqual(stored["other-state"], 9)
+        self.assertEqual(stored["no-rows"], 7)
+
+    def test_rows_snapshot_accepts_old_and_new_keys(self) -> None:
+        """--rows prints a distinct_codes snapshot and a code_rows snapshot, and does not write."""
+        path = ROOT / "scripts" / "fixtures" / "wa_recount_rows_snapshot.json"
+        buffer = io.StringIO()
+        with mock.patch.object(sys, "argv", ["recount_wa_citation_counts.py", "--rows", str(path)]), redirect_stdout(
+            buffer
+        ):
+            main()
+        text = buffer.getvalue()
+        self.assertIn("No database writes", text)
+        self.assertIn("license\tdate\tstored\trows\tname", text)
+        self.assertIn("0000757030", text)
+        self.assertIn("0000750001", text)
+        self.assertIn("15\t14\t", text)
+        self.assertIn("9\t11\t", text)
+
+    def test_apply_with_rows_is_refused(self) -> None:
+        path = ROOT / "scripts" / "fixtures" / "wa_recount_rows_snapshot.json"
+        with mock.patch.object(
+            sys, "argv", ["recount_wa_citation_counts.py", "--apply", "--rows", str(path)]
+        ):
+            with self.assertRaises(SystemExit) as raised:
+                main()
+        self.assertIn("Refusing --apply with --rows", str(raised.exception))
 
 
 class PennsylvaniaMatchTests(unittest.TestCase):

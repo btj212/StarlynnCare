@@ -6,14 +6,14 @@ The gate change in this branch is narrower than that URL rule. Illinois and Colo
 
 ## Washington citation count
 
-One definition: the citation count is the number of distinct cited WAC requirements on that inspection. That is the same number as the citation rows. One rule is one row.
+One definition: the citation count is the number of citation rows on that inspection. Each printed WAC heading is one row. A heading the report prints again, with its own finding, is another row.
 
-Two things that are not a second requirement:
+What is not a second row:
 
-- A second "This requirement was not met" line inside the same rule. Asis, license `0000754652`, inspection `e2a98b3a-9b86-42c7-815b-6ad5411a00ed`, date 2023-10-05, has 13 of those lines and 12 stored rules. The extra line sits in the `WAC 388-76-10165` block. The next header is `WAC 388-112A-0200`, which the parser does not treat as a new requirement. The stored count is already 12, and it stays 12.
-- The same rule written again later in the letter. Blue Orchid, license `0000757030`, inspection `d2931454-aad4-42b7-8de1-63b544111218`, date 2025-05-20, stored 15 because `WAC 388-76-10135` and `WAC 388-76-10475` were each emitted twice. The citation rows are the 13 distinct codes. The count should be 13.
+- A second "This requirement was not met" line inside the same heading. Asis, license `0000754652`, inspection `e2a98b3a-9b86-42c7-815b-6ad5411a00ed`, date 2023-10-05, has 13 of those lines and 12 stored rules. The extra line sits in the `WAC 388-76-10165` block. The next header is `WAC 388-112A-0200`, which is its own requirement. The stored count is already 12, and it stays 12.
+- Blue Orchid, license `0000757030`, inspection `d2931454-aad4-42b7-8de1-63b544111218`, date 2025-05-20, has a stored count of 15. That count is 15 printed headings. The fixture excerpt restates `WAC 388-76-10135` with its own finding, so the excerpt is 3 rows (`WAC 388-76-10135`, `WAC 388-76-10475`, `WAC 388-76-10135` again).
 
-The parser now keeps the first title for a code and drops the repeat, so a future write stores the same number it stores as rows. The insert already skipped a duplicate code, which is why Blue Orchid has 13 rows and a count of 15.
+The parser keeps every printed heading. A future write stores the same number it counts as rows.
 
 A stored count with no citation rows is a different case. 521 Washington inspections have a positive count and zero coded rows. Many are assisted-living statements, not adult-family-home letters. This recount does not set those to zero. There is no row to agree with, and zero would erase a number that was stored without rows.
 
@@ -23,7 +23,7 @@ Dry-run, read-only:
 python3 scrapers/recount_wa_citation_counts.py
 ```
 
-On November 27, 2026 that list is 214 inspections. 93 would go down (Blue Orchid is 15 to 13). 121 would go up, because the stored integer is lower than the number of distinct codes already in the rows. 19 of the 214 are adult family homes. The other 195 are assisted-living statements. Asis is not on the list, because 12 already matches its 12 rows. The 521 with no rows stay as they are. The full list is the script output from that read. `--apply` is the write and was not run.
+On November 27, 2026 that list is 214 inspections. 93 would go down (Blue Orchid is 15 to 13). 121 would go up, because the stored integer is lower than the number of distinct codes already in the rows. 19 of the 214 are adult family homes. The other 195 are assisted-living statements. Asis is not on the list, because 12 already matches its 12 rows. The 521 with no rows stay as they are. The full list is the script output from that read. `--apply` is the write and was not run. Superseded 2026-12-14: Washington counts rows, one per printed heading, see MEMORY.md.
 
 ## Colorado — 70 live pages
 

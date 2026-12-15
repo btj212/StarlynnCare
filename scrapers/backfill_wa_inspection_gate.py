@@ -4,8 +4,9 @@
 A live page fails the inspection gate when it has no row with a date, a
 source URL, and a citation count. DSHS posts those reports on the forms
 page. This script reads the PDF, keeps the row only when the license on
-the report matches the roster, and stores one citation row per distinct
-WAC requirement. The citation count is that number of rows.
+the report matches the roster, and stores one citation row per printed
+WAC heading. A heading printed again with its own finding is another row.
+The citation count is that number of rows.
 
 A text layer shorter than the parser's readable minimum is sent through
 OCRmyPDF. OCR text is kept only when the whole report contains the home's
@@ -75,6 +76,7 @@ SCRAPERS = Path(__file__).resolve().parent
 if str(SCRAPERS) not in sys.path:
     sys.path.insert(0, str(SCRAPERS))
 
+from _wa_row_keys import plan_inserts  # noqa: E402
 from wa_report_parse import (  # noqa: E402
     MIN_READABLE_CHARS,
     CitationCrossCheck,
@@ -626,8 +628,19 @@ def _mismatch_fields(check: CitationCrossCheck) -> dict[str, str]:
     return {"parsed_sections": parsed, "cover_sections": cover}
 
 
-def _checked_citations(check: CitationCrossCheck) -> list[dict[str, str]]:
-    return [{"code": f"WAC {code}", "description": title} for code, title in check.titles]
+def _has_identical_repeat(rows: object) -> bool:
+    """True when a later heading repeats an earlier finding block verbatim."""
+    for row in rows:  # type: ignore[union-attr]
+        if getattr(row, "repeat_identical_block", False):
+            return True
+    return False
+
+
+def _checked_citations(check: CitationCrossCheck) -> list[dict[str, Any]]:
+    return [
+        {"code": row.code, "description": row.title, "ordinal": row.ordinal}
+        for row in check.rows
+    ]
 
 
 def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None]:
@@ -692,6 +705,13 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
+    if _has_identical_repeat(parsed.rows):
+        return skip(
+            "citation_repeat_identical_block",
+            visit_date=visit_date,
+            page_count=pages,
+            pdf_path=pdf_path,
+        )
     # A follow-up letter is not a full inspection. The visit is the earlier
     # day the letter confirms, and only when a licensee line on that
     # statement carries the same day. A follow-up sentence that is not
@@ -740,10 +760,17 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                         first_date=_iso_date(full_date),
                         reread_date=_iso_date(agreed),
                     )
+            if _has_identical_repeat(check.rows):
+                return skip(
+                    "citation_repeat_identical_block",
+                    visit_date=recorded,
+                    page_count=pages,
+                    pdf_path=pdf_path,
+                )
             result = {
                 "license_number": license_number,
                 "inspection_date": full_date.isoformat(),
-                "citation_count": len(check.sections),
+                "citation_count": len(check.rows),
                 "source_url": url,
                 "doc_type": row.get("doc_type"),
                 "citations": _checked_citations(check),
@@ -768,7 +795,7 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("no_visit_date_in_text", page_count=pages, pdf_path=pdf_path)
     if is_clean(text):
         count = 0
-        citations: list[dict[str, str]] = []
+        citations: list[dict[str, Any]] = []
     elif parsed.citation_count is not None and parsed.citation_count > 0:
         # A scan, or any letter that lists the corrected sections, is stored
         # only when the parent-section cross-check agrees. A text-layer
@@ -784,11 +811,21 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                     pdf_path=pdf_path,
                     **_mismatch_fields(check),
                 )
-            count = len(check.sections)
+            if _has_identical_repeat(check.rows):
+                return skip(
+                    "citation_repeat_identical_block",
+                    visit_date=visit_date,
+                    page_count=pages,
+                    pdf_path=pdf_path,
+                )
+            count = len(check.rows)
             citations = _checked_citations(check)
         else:
             count = parsed.citation_count
-            citations = [{"code": code, "description": title} for code, title in parsed.citations]
+            citations = [
+                {"code": row.code, "description": row.title, "ordinal": row.ordinal}
+                for row in parsed.rows
+            ]
     elif citation_text_unparsed(text, parsed.citation_count):
         return skip("citations_unparsed", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     else:
@@ -1038,6 +1075,7 @@ def print_plan(
         "no_visit_date_in_text",
         "citations_unparsed",
         "citation_count_mismatch",
+        "citation_repeat_identical_block",
         "date_ocr_disagree",
     )
     extra = sorted(reason for reason in counts if reason not in named)
@@ -1147,22 +1185,43 @@ def apply_plan(found: list[dict[str, Any]]) -> None:
                         ),
                     )
                     inspection_id = cur.fetchone()[0]
+                existing_counts: dict[str, int] = {}
                 for citation in item["citations"]:
+                    code = citation["code"]
+                    if code in existing_counts:
+                        continue
                     cur.execute(
                         """
-                        INSERT INTO deficiencies (inspection_id, code, description)
-                        SELECT %s::uuid, %s, %s
-                        WHERE NOT EXISTS (
-                            SELECT 1 FROM deficiencies
-                            WHERE inspection_id = %s::uuid AND code = %s
+                        SELECT count(*) FROM deficiencies
+                        WHERE inspection_id = %s::uuid AND code = %s
+                        """,
+                        (inspection_id, code),
+                    )
+                    existing_counts[code] = int(cur.fetchone()[0])
+                planned = plan_inserts(
+                    inspection_id,
+                    [
+                        (
+                            citation["code"],
+                            citation.get("description") or "",
+                            int(citation["ordinal"]),
                         )
+                        for citation in item["citations"]
+                    ],
+                    existing_counts,
+                )
+                for row in planned:
+                    cur.execute(
+                        """
+                        INSERT INTO deficiencies (id, inspection_id, code, description)
+                        VALUES (%s::uuid, %s::uuid, %s, %s)
+                        ON CONFLICT (id) DO NOTHING
                         """,
                         (
+                            row["id"],
                             inspection_id,
-                            citation["code"],
-                            citation["description"] or None,
-                            inspection_id,
-                            citation["code"],
+                            row["code"],
+                            row["description"] or None,
                         ),
                     )
                 written += 1
