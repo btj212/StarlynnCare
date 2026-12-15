@@ -36,9 +36,9 @@ const jetbrainsMono = localFont({
 
 export const metadata: Metadata = {
   metadataBase: new URL("https://www.starlynncare.com"),
-  title: "California Memory Care, with Inspection Records | StarlynnCare",
+  title: "State inspection records for licensed elder-care homes | StarlynnCare",
   description:
-    "California memory care with real CDSS inspection records, citations, and quality context.",
+    "State inspection records, citations and license data for licensed elder-care homes. Memory care is labeled where the state file supports it.",
   icons: {
     icon: [
       { url: "/favicon.svg", type: "image/svg+xml" },
@@ -50,9 +50,9 @@ export const metadata: Metadata = {
   },
   manifest: "/site.webmanifest",
   openGraph: {
-    title: "StarlynnCare — Find memory care you can trust, with regulator data.",
+    title: "StarlynnCare: state inspection records for licensed elder-care homes",
     description:
-      "Real inspection records. Built for families searching for memory care.",
+      "Real state inspection records for assisted living, residential care and memory care homes. Built for families.",
     url: "https://www.starlynncare.com",
     siteName: "StarlynnCare",
     type: "website",
@@ -67,9 +67,9 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "StarlynnCare — Find memory care you can trust, with regulator data.",
+    title: "StarlynnCare: state inspection records for licensed elder-care homes",
     description:
-      "Real inspection records. Built for families searching for memory care.",
+      "Real state inspection records for assisted living, residential care and memory care homes. Built for families.",
     images: ["/og-default.png"],
   },
 };

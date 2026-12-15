@@ -16,6 +16,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-15 — Positioning is the inspection record, and memory care stays a labeled list
+
+**Decided:** StarlynnCare publishes state inspection records for licensed elder-care homes. Memory care is labeled where the state file supports it. Homepage H1, default metadata, and state hub headlines change together. Memory care keeps dedicated list pages. The how-to-check page descriptions now say "the licensed homes we publish", because `lookupFacilities` searches every published home and does not filter to memory care. That updates the coverage claim in the 2026-11 how-to-check entry. The search box sentence in `FacilityLookupBox.tsx` still says it searches the memory care homes StarlynnCare publishes. That sentence was not changed here.
+
+**Supersedes:** The open question in the 2026-12-04 Round 2 entry ("Headlines still say memory care until Blake picks") that left the homepage H1 and the seven state hub titles unchanged.
+
+**Rejected:** Calling the site as a whole a memory care site. Leaving the homepage H1 and the default metadata on the memory-care wording while the site lists every licensed home.
+
+**Source:** Blake, 2026-12-15, after the positioning audit.
+
+---
+
 ## 2026-12-15 — A positive citation change prints for every state except Oregon and Texas
 
 **Decided:** This corrects the sentence in the entry below that said a positive change prints "+N citations" only for California. A positive change prints "+N citations" for every state except Oregon and Texas. Notes saved at scan time are rewritten when they are mailed. The citation clause is rebuilt from the saved before and after counts, and the state comes from the scan run or the facility. The saved sentence is not the source of the state. If those counts are missing, zero-citation phrases are removed from the saved sentence, and the whole citation clause is removed for Oregon, Texas, and an unknown state. An unknown state is treated like Oregon and Texas. The visit email still goes out.
