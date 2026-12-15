@@ -190,6 +190,17 @@ _COUNT_RE = re.compile(
     r"((?:[A-Za-z][\w-]*\s+){0,2}?)" + _COUNT_NOUN + r"\b",
     re.I,
 )
+# Quantity words and the stored counts they agree with (low, high; None = no limit).
+_QUANTITY_WORDS = {
+    "a single": (1, 1), "single": (1, 1), "a lone": (1, 1), "a couple of": (2, 2),
+    "a couple": (2, 2), "a pair of": (2, 2), "a few": (2, 4), "several": (3, None),
+    "multiple": (2, None), "many": (4, None), "numerous": (4, None),
+}
+_QUANTITY_RE = re.compile(
+    r"(?<![\w-])(" + "|".join(sorted(_QUANTITY_WORDS, key=len, reverse=True)) + r")\s+"
+    r"((?:[A-Za-z][\w-]*\s+){0,2}?)" + _COUNT_NOUN + r"\b",
+    re.I,
+)
 # A word between the number and the noun that makes it a part of the total
 # ("2 Type B citations", "one of the violations"). A part is not compared.
 _PARTIAL_WORDS = frozenset({
@@ -231,6 +242,12 @@ def _count_reasons(summary: str, row: dict) -> list[str]:
         stated = int(raw) if raw.isdigit() else _NUMBER_WORDS[raw]
         if stated != total:
             reasons.append(f"COUNT: {match.group(0)!r} but {total} on record")
+    for match in _QUANTITY_RE.finditer(summary):
+        if {word.lower() for word in match.group(2).split()} & _PARTIAL_WORDS:
+            continue
+        low, high = _QUANTITY_WORDS[" ".join(match.group(1).lower().split())]
+        if total < low or (high is not None and total > high):
+            reasons.append(f"COUNT: {match.group(0)!r} but {total} on record")
     stored = {_norm_code(code) for code in row.get("deficiency_codes") or [] if code}
     source = row.get("source_text") or ""
     seen: set[str] = set()
@@ -270,6 +287,18 @@ BANNED_PHRASES = (
     "star rating",
     r"top\s+(?:\d+(?:\.\d+)?\s*%|\d+|ten|five|three|twenty|fifty|hundred)",
     r"(?:\d+(?:\.\d+)?|one|two|three|four|five)[- ]?stars?",
+    r"(?:one|some) of the (?:highest|lowest|worst|best|most|least|fewest)",
+    r"among the (?:highest|lowest|worst|best|most|least|fewest)",
+    r"(?:above|below|better than|worse than) (?:the )?average",
+    r"(?:more|fewer|less|better|worse) than (?:most|many|other|others|average|typical)",
+    r"(?:compared (?:to|with)|relative to) (?:other|most|similar)",
+    r"(?:highest|lowest|worst|best) in the (?:state|county|city|area|region|nation|country)",
+)
+# Severity is a judgment. The summarizer does not read the stored scope and
+# severity, so no summary may state one.
+SEVERITY_WORDS = (
+    r"serious(?:ly)?", r"severe(?:ly)?", "minor", r"egregious(?:ly)?", "major", "trivial",
+    r"grave(?:ly)?",
 )
 # Missing data must never read as reassurance. A summary is written only for a
 # record with a report, and a state file with nothing published (Texas, Oregon)
@@ -299,13 +328,20 @@ def _without(text: str, phrase: str | None) -> str:
     return re.sub(re.escape(phrase.strip()), " ", text, flags=re.I)
 
 
-def _unquote_source(summary: str, source: str) -> str:
-    """Drop quoted spans that the source states word for word."""
-    flat_source = _flat(source).lower()
+def _without_rule_quotes(summary: str, row: dict) -> str:
+    """The template's quoted rule titles, removed for the date, type, count, and agency checks.
+
+    Only code-written text gets this, and only for a quote that is exactly the
+    stored description of one of the row's cited tags. A quote in model text,
+    or any other quote, is checked like the rest of the summary.
+    """
+    if row.get("written_by") != "template":
+        return summary
+    rules = {_flat(description) for _, description in row.get("deficiency_rules") or [] if _flat(description)}
 
     def _drop(match: re.Match[str]) -> str:
         inner = match.group(1) or match.group(2) or ""
-        return " " if _flat(inner).lower() in flat_source else match.group(0)
+        return " " if _flat(inner) in rules else match.group(0)
 
     return _QUOTED.sub(_drop, summary)
 
@@ -321,6 +357,10 @@ def _banned_reasons(summary: str, row: dict) -> list[str]:
         hit = re.search(_bounded(phrase), text, re.I)
         if hit:
             reasons.append(f"REASSURANCE: {hit.group(0)!r}")
+    for word in SEVERITY_WORDS:
+        hit = re.search(_bounded(word), text, re.I)
+        if hit:
+            reasons.append(f"SEVERITY: {hit.group(0)!r} is not stated by the record")
     return reasons
 
 
@@ -333,12 +373,11 @@ _STATE_ATTRIBUTION = re.compile(
     r"|\b(?:the|a)\s+state\b|\bstate-(?:level|run|issued)\b"
     r"|Community Care Licensing|\bCDSS\b|Department of Social Services|\bHHSC\b|\bLTCR\b"
     r"|Health and Human Services Commission|\bMDH\b|Minnesota Department of Health"
-    r"|\bDLBC\b|\bIDPH\b|\bCDPHE\b|Oregon (?:DHS|Department of Human Services)|\bADHS\b",
-    re.I,
-)
-_CODE_LINE = re.compile(
-    r"^\s*(?:tag\s+)?(?:F-?\s?\d{3,4}|\d{3,5}|(?:WAC\s+)?\d{3}-\d{2,3}[A-Z]?-\d{2,5})"
-    r"\s*[:.\-\u2013]?\s+\S",
+    r"|\bDLBC\b|\bIDPH\b|\bCDPHE\b|Oregon (?:DHS|Department of Human Services)|\bADHS\b"
+    r"|\bALTSA\b|Aging and Long-Term Support Administration|\bDOH\b|\bCDPH\b|\bDPH\b|\bAHCA\b"
+    r"|\bstate (?:department|board|office|division|bureau)\b"
+    r"|(?<!U\.S\. )(?<!US )(?<!Federal )(?<!federal )Department of (?:Public )?Health\b(?! and Human Services)"
+    r"|Department of (?:Aging|Human Services|Licensing)",
     re.I,
 )
 _RULE_PARAGRAPH = re.compile(r"^\s*F?-?\s?(\d{1,4})\s*:\s*(\S.*)$", re.S | re.I)
@@ -422,7 +461,10 @@ _COMMON_WORDS = (
     "Substantiated Unsubstantiated Inconclusive Unfounded Registered Licensed Practical Certified "
     "Medication Medications Water Food Kitchen Dining Aide Aides Assistant Assistants "
     "Practitioner Practitioners Supervisor Supervisors Director Directors Coordinator "
-    "Coordinators Training General Designee"
+    "Coordinators Training General Designee He She They We I You Who Everyone Someone Nobody "
+    "Several Many Most Neither Either Only However Further Additionally Families Family Visitors "
+    "Employees Workers Meals Doors Rooms Bathrooms Floors Supplies Chemicals Drugs Logs Charts "
+    "Assessments Policies Plans Notes Documentation Alarms Exits Lights Beds Showers"
 )
 NAME_ALLOWED_WORDS = frozenset(
     word.lower()
@@ -432,14 +474,13 @@ NAME_ALLOWED_WORDS = frozenset(
 )
 _TITLE_WORD = r"[A-Z][a-z]+(?:['\u2019-][A-Za-z]+)*"
 _NAME_PAIR = re.compile(rf"(?=\b({_TITLE_WORD})[ \t]+({_TITLE_WORD})\b)")
-
-
-def _heading_words(source: str) -> set[str]:
-    words: set[str] = set()
-    for line in source.splitlines():
-        if _CODE_LINE.match(line):
-            words.update(word.lower() for word in re.findall(_TITLE_WORD, line))
-    return words
+# A lone capitalised word acting as a subject ("Maria did not ..."). Holds some
+# sentences that open with an unlisted noun; that is accepted.
+_LONE_NAME = re.compile(
+    rf"\b({_TITLE_WORD})[ \t]+(?:did|does|was|were|had|has|have|is|said|says|told|stated|reported"
+    r"|failed|gave|took|left|refused|fell|went|could|would|asked|called|noted|explained"
+    r"|confirmed|denied|admitted|became|wanted|needed|received|lives|lived|works|worked)\b"
+)
 
 
 # From #278 check_inspector_name: a one-word surname after the inspector's title.
@@ -458,12 +499,14 @@ def _name_reasons(summary: str, row: dict) -> list[str]:
     facility = row.get("facility_name") or ""
     allowed = set(NAME_ALLOWED_WORDS)
     allowed.update(word.lower() for word in re.findall(r"[A-Za-z'\u2019-]+", facility))
-    allowed.update(_heading_words(row.get("source_text") or ""))
     for match in _NAME_PAIR.finditer(summary):
         first, second = match.group(1), match.group(2)
         if first.lower() not in allowed and second.lower() not in allowed:
             return [f"NAMES: {first} {second!s}"]
     for match in _TITLE_SURNAME.finditer(summary):
+        if match.group(1).lower() not in allowed:
+            return [f"NAMES: {match.group(0)}"]
+    for match in _LONE_NAME.finditer(summary):
         if match.group(1).lower() not in allowed:
             return [f"NAMES: {match.group(0)}"]
     for match in _INSPECTOR_TITLE_NAME.finditer(row.get("source_text") or ""):
@@ -494,7 +537,7 @@ def observation_problems(text: str) -> list[str]:
     dates = [written for written, _ in _stated_dates(text)] + _YEAR.findall(text)
     if dates:
         reasons.append(f"MODEL_DATE: {dates[0]!r}")
-    count = _COUNT_RE.search(text)
+    count = _COUNT_RE.search(text) or _QUANTITY_RE.search(text)
     if count:
         reasons.append(f"MODEL_COUNT: {count.group(0)!r}")
     for word in VISIT_TYPE_WORDS:
@@ -524,13 +567,14 @@ def check(summary: str, row: dict) -> GateResult:
     length = len(text.strip())
     if length < MIN_CHARS or length > MAX_CHARS:
         reasons.append(f"LENGTH: {length} characters (allowed {MIN_CHARS}-{MAX_CHARS})")
-    # A quote the source states word for word (a CMS rule title) is the
-    # regulator's wording, not a claim, so the checks below skip it.
-    own = _unquote_source(text, row.get("source_text") or "")
+    # Names, banned words, reassurance, and severity are checked on the whole text,
+    # quotes included. Only the date, type, count, and agency checks skip the
+    # template's quoted stored rule titles.
+    own = _without_rule_quotes(text, row)
     reasons += _date_reasons(own, row)
     reasons += _type_reasons(own, row)
     reasons += _count_reasons(own, row)
-    reasons += _banned_reasons(own, row)
+    reasons += _banned_reasons(text, row)
     if reject_false_clean_visit(
         text,
         deficiency_count=int(row.get("total_deficiency_count") or 0),
@@ -538,5 +582,10 @@ def check(summary: str, row: dict) -> GateResult:
     ):
         reasons.append("CLEAN_CLAIM: says the visit was clean but the record or source cites a rule")
     reasons += _agency_reasons(own, row)
-    reasons += _name_reasons(own, row)
+    reasons += _name_reasons(text, row)
     return GateResult(not reasons, reasons)
+
+
+def title_problems(title: str, row: dict) -> list[str]:
+    """Why a stored rule title may not be quoted in a summary (banned words and names are never exempt)."""
+    return _banned_reasons(title, row) + _name_reasons(title, row)

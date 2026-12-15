@@ -221,11 +221,66 @@ def test_clean_record_is_banned_and_a_clean_claim() -> None:
     assert "BANNED" in codes and "CLEAN_CLAIM" in codes
 
 
-def test_quoted_source_words_are_not_banned() -> None:
-    source = 'Staff kept rooms "safe, clean, comfortable" according to the posted notice.'
-    text = 'The facility notice said staff kept rooms "safe, clean, comfortable" for residents.'
-    assert "BANNED" not in gate.check(text, _row(source_text=source)).codes
-    assert "BANNED" in gate.check(text.replace('"', ""), _row(source_text=source)).codes
+def _quoting(quote: str, **over) -> tuple[str, dict]:
+    """A summary that quotes the source word for word, and a row whose source says it."""
+    source = f"{quote} The facility failed to label two medications."
+    text = f'The report says "{quote}" The facility did not label two medications.'
+    return text, _row(source_text=source, **over)
+
+
+def test_quoting_the_source_does_not_excuse_model_text() -> None:
+    """A quote is still our sentence on the page. Only the template's stored rule titles are exempt."""
+    probes = (
+        ("Maria Lopez, the caregiver, left the cart open.", {}, "NAMES"),
+        ("Resident Carter said the cart was open.", {}, "NAMES"),
+        ("Nothing of concern was noted.", {"total_deficiency_count": 2}, "REASSURANCE"),
+        ("This is the best kitchen.", {}, "BANNED"),
+        ("The home is rated 5 stars.", {}, "BANNED"),
+        ("The state requires training.", {"source_agency": "CMS"}, "AGENCY"),
+        ("On August 1, 2026 staff checked the cart.", {}, "DATE"),
+        ("A routine visit was made.", {}, "TYPE"),
+        ("Inspectors found 3 deficiencies.", {}, "COUNT"),
+    )
+    for quote, over, code in probes:
+        text, row = _quoting(quote, **over)
+        assert code in gate.check(text, row).codes, quote
+        assert code in gate.check(text, {**row, "written_by": "model"}).codes, quote
+
+
+def test_template_exemption_is_only_for_stored_rule_titles() -> None:
+    rule = "Timely report suspected abuse, neglect, or theft and report the results of the investigation to proper authorities."
+    row = _row(source_agency="CMS", total_deficiency_count=1, deficiency_codes=["F0609"],
+               deficiency_rules=[("F0609", rule)], source_text="0609: " + rule, written_by="template")
+    titled = f'This inspection is dated September 4, 2026. The record shows 1 cited deficiency. Rules cited: F0609 ("{rule}").'
+    assert gate.check(titled, row).passed, gate.check(titled, row).reasons
+    other = titled.replace(rule, "A routine visit by the state found the results of the investigation.")
+    codes = gate.check(other, {**row, "source_text": row["source_text"] + " A routine visit by the state found the results of the investigation."}).codes
+    assert "TYPE" in codes and "AGENCY" in codes
+    assert "TYPE" in gate.check(titled, {**row, "written_by": "model"}).codes
+
+
+def test_names_and_banned_words_are_never_exempt_in_the_template() -> None:
+    for rule, code in (
+        ("Honor the resident's right to a safe, clean, comfortable and homelike environment.", "BANNED"),
+        ("Develop and implement Discharge Planning Process requirements.", "NAMES"),
+    ):
+        row = _row(source_agency="CMS", total_deficiency_count=1, deficiency_rules=[("F0584", rule)],
+                   source_text="0584: " + rule, written_by="template")
+        text = f'This inspection is dated September 4, 2026. The record shows 1 cited deficiency. Rules cited: F0584 ("{rule}").'
+        assert code in gate.check(text, row).codes, rule
+
+
+def test_a_title_with_a_banned_word_is_printed_as_its_code_only() -> None:
+    rule = "Honor the resident's right to a safe, clean, comfortable and homelike environment."
+    rec = _record(F600["record"])
+    rec["raw_narrative"] = rec["narrative"] = "0584: " + rule
+    rec["deficiencies"] = [{"code": "F0584", "description": rule, "inspector_narrative": None}]
+    client = FakeClient()
+    draft = si.draft_for(rec, client, dry_run=False)
+    assert client.calls == [] and draft["path"] == "rule_only"
+    assert draft["titles_withheld"] == ["F0584"]
+    assert "Rules cited: F0584." in draft["summary"] and "safe" not in draft["summary"]
+    assert draft["gate"]["passed"], draft["gate"]["reasons"]
 
 
 def test_home_name_is_not_a_banned_word() -> None:
@@ -293,6 +348,65 @@ def test_counts_in_words_must_match_the_record() -> None:
         assert "COUNT" in gate.check(text, _row(total_deficiency_count=total)).codes, text
     match = "The inspector found two problems with how medications were labeled."
     assert "COUNT" not in gate.check(match, _row(total_deficiency_count=2)).codes
+
+
+def test_quantity_words_must_agree_with_the_count() -> None:
+    for text, total in (
+        ("The record shows a single deficiency in how medications were labeled.", 2),
+        ("The record shows one deficiency in how medications were labeled.", 2),
+        ("Inspectors found a couple of problems with how medications were labeled.", 1),
+        ("Inspectors found several deficiencies in how medications were labeled.", 2),
+        ("Inspectors found multiple violations in how medications were labeled.", 1),
+    ):
+        assert "COUNT" in gate.check(text, _row(total_deficiency_count=total)).codes, text
+    for text, total in (
+        ("The record shows a single deficiency in how medications were labeled.", 1),
+        ("Inspectors found several deficiencies in how medications were labeled.", 4),
+        ("Inspectors found multiple violations in how medications were labeled.", 2),
+    ):
+        assert "COUNT" not in gate.check(text, _row(total_deficiency_count=total)).codes, text
+    assert any(r.startswith("MODEL_COUNT") for r in gate.observation_problems(
+        "The facility had several problems with how medications were labeled."))
+
+
+def test_comparisons_and_ranks_are_banned() -> None:
+    for text in (
+        "This home has one of the highest citation counts among homes nearby.",
+        "This home had one of the worst inspections for medication care.",
+        "The home is above average for how it labels medications.",
+        "The home is below average for how it labels medications.",
+        "The home had more than most homes for medication labeling.",
+    ):
+        assert "BANNED" in gate.check(text, _row()).codes, text
+
+
+def test_a_lone_first_name_is_a_name() -> None:
+    assert "NAMES" in gate.check("Maria did not label two medications for a resident.", _row()).codes
+    assert "NAMES" in gate.check("A resident said Jose was not given his medications.", _row()).codes
+    for text in (
+        "Staff did not label two medications for a resident.",
+        "She said the facility did not label two medications.",
+    ):
+        assert "NAMES" not in gate.check(text, _row()).codes, text
+
+
+def test_any_state_agency_name_on_a_cms_row_is_held() -> None:
+    for text in (
+        "The Washington State Department of Health found medications were not labeled.",
+        "DSHS found that the facility did not label two medications.",
+        "The Department of Social and Health Services found medications were not labeled.",
+        "ALTSA found that the facility did not label two medications.",
+    ):
+        assert "AGENCY" in gate.check(text, _row(source_agency="CMS")).codes, text
+    federal = "The U.S. Department of Health and Human Services oversees medication labels."
+    assert "AGENCY" not in gate.check(federal, _row(source_agency="CMS")).codes
+
+
+def test_severity_words_are_held() -> None:
+    """The summarizer does not read the stored scope and severity, so no summary may judge it."""
+    for word in ("serious", "severe", "minor", "egregious"):
+        text = f"The inspector found a {word} lapse in how two medications were labeled."
+        assert "SEVERITY" in gate.check(text, _row()).codes, word
 
 
 def test_title_and_surname_is_a_name() -> None:
@@ -508,7 +622,7 @@ def test_draft_mode_writes_jsonl_and_no_update(tmp_path) -> None:
     assert len(lines) == len(WA_ROWS)
     for d in lines:
         assert set(d) >= {"inspection_id", "summary", "gate", "model", "cost", "generator_version", "input_sha256"}
-        assert re.fullmatch(r"obs-1\.tmpl-1@[^/]+/\d{8}T\d{6}Z", d["generator_version"])
+        assert re.fullmatch(r"obs-1\.tmpl-2@[^/]+/\d{8}T\d{6}Z", d["generator_version"])
 
 
 def test_dry_run_selects_and_writes_nothing(tmp_path, monkeypatch, capsys) -> None:

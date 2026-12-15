@@ -48,7 +48,7 @@ _SCRAPERS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRAPERS_DIR not in sys.path:
     sys.path.insert(0, _SCRAPERS_DIR)
 
-from _summary_qa_gate import MAX_CHARS, check as qa_check, observation_problems, rule_text_only
+from _summary_qa_gate import MAX_CHARS, check as qa_check, observation_problems, rule_text_only, title_problems
 from _wa_summary_guard import strip_unfounded_dementia_contract
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
@@ -61,7 +61,7 @@ MODEL = "claude-haiku-4-5-20251001"  # fast + cheap for summarization
 # Bump when OBSERVE_SYSTEM_PROMPT / USER_TEMPLATE or the code templates change.
 # The stamp on every draft and promoted row is "<prompt>.<template>@<git sha>/<batch>".
 OBSERVE_PROMPT_VERSION = "obs-1"
-TEMPLATE_VERSION = "tmpl-1"
+TEMPLATE_VERSION = "tmpl-2"
 
 # Nothing longer is sent to the model; the row is held as "long_input" for the
 # per-finding path instead of being summarized from a part of the report.
@@ -168,13 +168,22 @@ def _cited_rules(record: dict) -> list[tuple[str, str]]:
     return rules
 
 
+def withheld_titles(record: dict) -> list[str]:
+    """Codes whose stored rule title has a banned word or a name, so only the code is printed."""
+    row = gate_row(record, "template")
+    return [code for code, title in _cited_rules(record) if title and title_problems(title, row)]
+
+
 def rule_only_summary(record: dict) -> str:
     """Deterministic summary of a record that states only the rules cited."""
     facts = fact_sentences(record)
     rules = _cited_rules(record)
+    withheld = set(withheld_titles(record))
     count = int(record.get("total_deficiency_count") or 0)
     lead = "Rules cited:" if len(rules) == count else "Rules on record include:"
-    detailed = "; ".join(f'{code} ("{title}")' if title else code for code, title in rules)
+    detailed = "; ".join(
+        f'{code} ("{title}")' if title and code not in withheld else code for code, title in rules
+    )
     text = " ".join(facts + [f"{lead} {detailed}.", RULE_ONLY_CLOSING])
     if len(text) > MAX_CHARS:
         codes = ", ".join(code for code, _ in rules)
@@ -395,6 +404,7 @@ def draft_for(record: dict, client: object | None, *, dry_run: bool) -> dict:
         "model": model_used,
         "cost": meter.cost() if meter else {"calls": 0, "input_tokens": 0, "output_tokens": 0},
         "input_sha256": input_sha256(record),
+        "titles_withheld": withheld_titles(record) if path == "rule_only" else [],
     }
 
 
@@ -827,7 +837,10 @@ def main(argv=None, *, connect=None, client=None) -> None:
             if draft["path"] == "observations":
                 shown = "would ask the model to describe observations"
             elif draft["summary"]:
-                shown = f"code-written: {draft['summary']}"
+                verdict = "pass" if draft["gate"]["passed"] else "held: " + "; ".join(draft["gate"]["reasons"])
+                withheld = draft.get("titles_withheld") or []
+                note = f" [titles withheld: {', '.join(withheld)}]" if withheld else ""
+                shown = f"code-written ({verdict}){note}: {draft['summary']}"
             else:
                 shown = f"would hold: {', '.join(draft['gate']['reasons'])}"
             print(f"\n→ {name} {draft['inspection_id']} ({draft['inspection_date'] or 'no date'})\n  [dry-run] {draft['path']}: {shown}")
@@ -846,7 +859,12 @@ def main(argv=None, *, connect=None, client=None) -> None:
                 _record(future.result())
 
     if args.dry_run:
-        print(f"\nDry run. {len(drafts)} selected. No model calls and nothing written.")
+        written = [d for d in drafts if d["path"] == "rule_only"]
+        print(
+            f"\nCode-written: {len(written)}, passed the gate: {sum(d['gate']['passed'] for d in written)}, "
+            f"rule titles withheld on {sum(bool(d.get('titles_withheld')) for d in written)} rows."
+        )
+        print(f"Dry run. {len(drafts)} selected. No model calls and nothing written.")
         return
 
     out = args.out or os.path.join("summary_drafts", f"{args.state.upper()}_{batch}.jsonl")
