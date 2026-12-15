@@ -3,9 +3,14 @@
 
 from __future__ import annotations
 
+import json
+import os
 import sys
+import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
+from zoneinfo import ZoneInfo
 
 SCRIPTS_DIR = Path(__file__).resolve().parent
 if str(SCRIPTS_DIR) not in sys.path:
@@ -13,12 +18,36 @@ if str(SCRIPTS_DIR) not in sys.path:
 
 from dispatch_watch_alerts import (  # noqa: E402
     _delivery_fingerprint,
+    counts_as_area_update,
     facility_delta_has_new_record,
     facility_watch_is_sendable,
     family_alerts_allowed,
+    render_area_alert,
     scan_is_dispatchable,
 )
-from state_watch_ledger import _delta_summary, fingerprint, is_family_facing_delta  # noqa: E402
+from state_watch_ledger import (  # noqa: E402
+    COUNTABLE_CITATION_SQL,
+    _citation_clause,
+    _delta_summary,
+    fingerprint,
+    is_countable_citation,
+    is_family_facing_delta,
+)
+
+SCRAPERS_DIR = SCRIPTS_DIR.parent / "scrapers"
+if str(SCRAPERS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRAPERS_DIR))
+
+from _alert_rules import (  # noqa: E402
+    LoopsHTTPError,
+    alert_exit_code,
+    alert_is_expired,
+    deliver_alert,
+    flush_alert_ledger,
+    partition_by_age,
+)
+from _watch_alert import build_area_payload  # noqa: E402
+from ccld_citations_ingest import note_unexplained_bulk_change  # noqa: E402
 
 
 class StateWatchAutomationTests(unittest.TestCase):
@@ -50,7 +79,11 @@ class StateWatchAutomationTests(unittest.TestCase):
         self.assertIn("+2 citations", summary)
 
     def test_visit_with_no_new_citation_still_alerts(self) -> None:
-        """A visit that adds no citation is the watch email, not silence."""
+        """A visit still alerts when the stored citation count stays above zero.
+
+The note names the new inspection. It does not print a zero-citation claim,
+because that would read as reassurance while citations are already on the record.
+"""
         before = {
             "name": "Example Care",
             "city": "Seattle",
@@ -68,7 +101,7 @@ class StateWatchAutomationTests(unittest.TestCase):
         change_type, summary = _delta_summary(before, after)
         self.assertEqual(change_type, "inspection_record_changed")
         self.assertIn("+1 inspections", summary)
-        self.assertIn("+0 citations", summary)
+        self.assertNotIn("citations", summary)
 
     def test_delivery_fingerprint_is_order_independent(self) -> None:
         """The same scan changes can only produce one subscriber delivery."""
@@ -235,6 +268,234 @@ class StateWatchAutomationTests(unittest.TestCase):
                 {"publishable": False},
             )
         )
+
+
+class FakeLoops:
+    """Stands in for Loops. A 401 raises before anything is recorded as sent."""
+
+    def __init__(self, status_code: int = 200) -> None:
+        self.status_code = status_code
+        self.payloads: list[dict] = []
+
+    def send(self, payload: dict) -> None:
+        if self.status_code == 401:
+            raise LoopsHTTPError(401, "unauthorized")
+        self.payloads.append(payload)
+
+
+def _rose_area_payload() -> dict:
+    return build_area_payload(
+        to="family@example.com",
+        area_name="Multnomah County",
+        area_url="https://www.starlynncare.com/oregon/multnomah-county",
+        summary="We found 1 public-record update in Multnomah County.",
+        details="• Rose Home: inspection record changed (+1 inspections)",
+        unsubscribe_url="https://www.starlynncare.com/watch/area/unsubscribe/token",
+    )
+
+
+class AlertContentTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self._prior = os.environ.get("CA_ALERTS_SEND")
+        os.environ.pop("CA_ALERTS_SEND", None)
+
+    def tearDown(self) -> None:
+        if self._prior is None:
+            os.environ.pop("CA_ALERTS_SEND", None)
+        else:
+            os.environ["CA_ALERTS_SEND"] = self._prior
+
+    def test_header_rows_are_not_counted(self) -> None:
+        """C0000, C0010, and M9999 are column labels, not citations a family should see."""
+        codes = ["C0000", "C0010", "M9999", "F0000", None, "  ", "F880"]
+        self.assertEqual(sum(is_countable_citation(code) for code in codes), 3)
+        self.assertIn("C0010", COUNTABLE_CITATION_SQL)
+        self.assertIn("M9999", COUNTABLE_CITATION_SQL)
+        self.assertIn("^[A-Z]0000$", COUNTABLE_CITATION_SQL)
+
+    def test_zero_citation_claim_only_when_rows_are_loaded_and_stored_count_is_zero(self) -> None:
+        """Missing rows must not read as a home with no citations."""
+        before = {
+            "name": "Rose Home",
+            "inspection_count": 2,
+            "deficiency_count": 0,
+            "stored_cited_count": 5,
+            "citations_loaded": False,
+            "record_fingerprint": "old",
+        }
+        after = {
+            "name": "Rose Home",
+            "inspection_count": 3,
+            "deficiency_count": 0,
+            "stored_cited_count": 5,
+            "citations_loaded": False,
+            "record_fingerprint": "new",
+        }
+        _change, summary = _delta_summary(before, after)
+        self.assertIn("+1 inspections", summary)
+        self.assertNotIn("citations", summary)
+        self.assertIsNone(_citation_clause(before, after))
+
+        loaded = {
+            "name": "Rose Home",
+            "inspection_count": 3,
+            "deficiency_count": 0,
+            "stored_cited_count": 0,
+            "citations_loaded": True,
+            "record_fingerprint": "new",
+        }
+        prior = {
+            "name": "Rose Home",
+            "inspection_count": 2,
+            "deficiency_count": 0,
+            "stored_cited_count": 0,
+            "citations_loaded": True,
+            "record_fingerprint": "old",
+        }
+        _change, loaded_summary = _delta_summary(prior, loaded)
+        self.assertIn("+0 citations", loaded_summary)
+
+    def test_area_count_skips_publish_flips_and_matches_the_listed_homes(self) -> None:
+        """Publish flips are not updates, and the number in the note is the number of lines."""
+        homes = []
+        for index in range(82):
+            homes.append(
+                {
+                    "facility_id": f"home-{index}",
+                    "change_type": "inspection_record_changed",
+                    "summary": "A",
+                    "before_payload": {"inspection_count": 1, "deficiency_count": 0},
+                    "after_payload": {"inspection_count": 2, "deficiency_count": 0},
+                }
+            )
+        for index in range(10):
+            homes.append(
+                {
+                    "facility_id": f"flip-{index}",
+                    "change_type": "facility_updated",
+                    "summary": "publish flip",
+                    "before_payload": {"inspection_count": 1, "deficiency_count": 2},
+                    "after_payload": {"inspection_count": 1, "deficiency_count": 2},
+                }
+            )
+        summary, details, count = render_area_alert("Multnomah County", homes)
+        self.assertEqual(count, 82)
+        self.assertEqual(summary, "We found 82 public-record updates in Multnomah County.")
+        self.assertEqual(details.count("•"), 82)
+        self.assertNotIn("publish flip", details)
+        self.assertFalse(counts_as_area_update(homes[-1]))
+
+        listed = [
+            {
+                "facility_id": f"home-{index}",
+                "change_type": "inspection_record_changed",
+                "summary": f"Home {index}",
+                "before_payload": {"inspection_count": 1, "deficiency_count": 0},
+                "after_payload": {"inspection_count": 2, "deficiency_count": 0},
+            }
+            for index in range(25)
+        ]
+        summary, details, count = render_area_alert("Orange County", listed)
+        self.assertEqual(count, 25)
+        self.assertIn("We found 25 public-record updates", summary)
+        self.assertEqual(details.count("•"), 25)
+
+    def test_default_send_switch_sends_nothing_and_records_the_would_send_list(self) -> None:
+        """CA_ALERTS_SEND defaults to 0, so a pull cannot turn California mail back on."""
+        payload = _rose_area_payload()
+        client = FakeLoops()
+        ledger: list[dict] = []
+        outcome = deliver_alert(
+            state_code="CA",
+            payload=payload,
+            client=client,
+            ledger=ledger,
+        )
+        self.assertEqual(outcome, "held")
+        self.assertEqual(client.payloads, [])
+        self.assertEqual(ledger[0]["counted_as_sent"], False)
+        self.assertEqual(ledger[0]["payload"], payload)
+        with tempfile.TemporaryDirectory() as directory:
+            path = flush_alert_ledger(directory, "CA", ledger, paused=True)
+            manifest = json.loads(path.read_text())
+        self.assertEqual(manifest["status"], "ok")
+        self.assertEqual(
+            manifest["sources"][0]["url_or_file"],
+            "would-send:family@example.com:We found 1 public-record update in Multnomah County.",
+        )
+        script = (SCRIPTS_DIR / "run_ca_watch_local.sh").read_text()
+        self.assertIn('os.environ.get("CA_ALERTS_SEND", "0")', script)
+        self.assertIn("sys.exit(alert_code)", script)
+
+    def test_loops_401_exits_nonzero_and_is_not_counted_as_sent(self) -> None:
+        """A rejected Loops call fails the run and leaves a ledger entry."""
+        os.environ["CA_ALERTS_SEND"] = "1"
+        payload = _rose_area_payload()
+        client = FakeLoops(status_code=401)
+        ledger: list[dict] = []
+        outcome = deliver_alert(
+            state_code="CA",
+            payload=payload,
+            client=client,
+            ledger=ledger,
+        )
+        self.assertEqual(outcome, "failed")
+        self.assertEqual(client.payloads, [])
+        self.assertEqual(ledger[0]["status_code"], 401)
+        self.assertEqual(ledger[0]["counted_as_sent"], False)
+        self.assertEqual(alert_exit_code(ledger), 1)
+        with tempfile.TemporaryDirectory() as directory:
+            path = flush_alert_ledger(directory, "CA", ledger)
+            manifest = json.loads(path.read_text())
+        self.assertEqual(manifest["status"], "failed")
+        self.assertEqual(manifest["counters"]["errors"], 1)
+        self.assertEqual(manifest["sources"][0]["url_or_file"], "loops-failed:401")
+
+    def test_switch_on_sends_the_expected_payload_exactly(self) -> None:
+        """When California mail is turned on, the fake client gets this body and no other."""
+        os.environ["CA_ALERTS_SEND"] = "1"
+        expected = {
+            "to": "family@example.com",
+            "template_env": "LOOPS_AREA_WATCH_CHANGE_ID",
+            "data_variables": {
+                "areaName": "Multnomah County",
+                "summary": "We found 1 public-record update in Multnomah County.",
+                "details": "• Rose Home: inspection record changed (+1 inspections)",
+                "areaUrl": "https://www.starlynncare.com/oregon/multnomah-county",
+                "unsubscribeUrl": "https://www.starlynncare.com/watch/area/unsubscribe/token",
+            },
+        }
+        self.assertEqual(_rose_area_payload(), expected)
+        client = FakeLoops()
+        ledger: list[dict] = []
+        outcome = deliver_alert(
+            state_code="CA",
+            payload=expected,
+            client=client,
+            ledger=ledger,
+        )
+        self.assertEqual(outcome, "sent")
+        self.assertEqual(client.payloads, [expected])
+        self.assertEqual(ledger, [])
+
+    def test_alerts_older_than_seven_days_are_dropped(self) -> None:
+        """An unsent note from last week is expired instead of mailed as a backlog."""
+        now = datetime(2026, 10, 25, 6, 15, tzinfo=ZoneInfo("America/Los_Angeles"))
+        old = {"id": "old", "started_at": now - timedelta(days=7, seconds=1)}
+        edge = {"id": "edge", "started_at": now - timedelta(days=7)}
+        fresh = {"id": "fresh", "started_at": now - timedelta(days=6)}
+        self.assertTrue(alert_is_expired(old["started_at"], now))
+        self.assertFalse(alert_is_expired(edge["started_at"], now))
+        kept, expired = partition_by_age([old, edge, fresh], now)
+        self.assertEqual([item["id"] for item in expired], ["old"])
+        self.assertEqual([item["id"] for item in kept], ["edge", "fresh"])
+
+    def test_bulk_change_without_a_report_id_is_a_warning(self) -> None:
+        """The state file can move before the report list. That retries next run and does not fail the job."""
+        stats = {"errors": 0, "warnings": 0}
+        note_unexplained_bulk_change(stats, "Rose Home")
+        self.assertEqual(stats["errors"], 0)
+        self.assertEqual(stats["warnings"], 1)
 
 
 if __name__ == "__main__":

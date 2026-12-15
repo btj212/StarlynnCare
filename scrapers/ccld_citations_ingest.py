@@ -890,6 +890,15 @@ def bulk_payload_changed(
     return stored != bulk_snapshot["fingerprint"]
 
 
+def note_unexplained_bulk_change(stats: dict[str, int], fac_name: str) -> None:
+    """The statewide file moves before the report list. Retry next run; do not fail the scan."""
+    print(
+        f"  WARNING {fac_name}: bulk compliance changed without a new report id",
+        flush=True,
+    )
+    stats["warnings"] = stats.get("warnings", 0) + 1
+
+
 def snapshot_is_pending(previous_snapshot: dict[str, Any] | None) -> bool:
     if not previous_snapshot:
         return False
@@ -1040,12 +1049,18 @@ def next_snapshot_update(
     errors: int,
     unresolved_bulk: bool,
     all_listed_confirmed: bool,
+    keep_pending: bool = False,
 ) -> tuple[str, str, dict[str, Any]] | None:
     """Complete only when every listed report is ingested or skipped as no document."""
     is_fallback = license_key(facility) in BULK_FALLBACK_LICENSES
     if bulk_snapshot is None and not is_fallback:
         return None
-    complete = errors == 0 and not unresolved_bulk and all_listed_confirmed
+    complete = (
+        errors == 0
+        and not unresolved_bulk
+        and all_listed_confirmed
+        and not keep_pending
+    )
     if complete:
         return snapshot_update_for(facility, confirmed_reports, bulk_snapshot)
     bulk_payload = None if bulk_snapshot is None else bulk_snapshot["payload"]
@@ -2028,6 +2043,7 @@ def process_facility(
         "deficiencies": 0,
         "dementia_citations": 0,
         "errors": 0,
+        "warnings": 0,
         "index_checked": 0,
         "ssl_error": 0,
         "hosted_blocked": 0,
@@ -2300,10 +2316,7 @@ def process_facility(
         and not new_report_ids
     )
     if unexplained_bulk_change:
-        print(
-            f"  ERROR {fac_name}: bulk compliance changed without a new report id"
-        )
-        stats["errors"] += 1
+        note_unexplained_bulk_change(stats, fac_name)
 
     unresolved_bulk = bulk_visit_dates_unresolved(
         bulk_payload,
@@ -2349,6 +2362,7 @@ def process_facility(
         errors=stats["errors"],
         unresolved_bulk=unresolved_bulk,
         all_listed_confirmed=all_listed_confirmed,
+        keep_pending=unexplained_bulk_change,
     )
     if snapshot_update is not None:
         stats["_snapshot_update"] = snapshot_update
@@ -2611,6 +2625,7 @@ def main() -> int:
         "deficiencies": 0,
         "dementia_citations": 0,
         "errors": 0,
+        "warnings": 0,
         "index_checked": 0,
         "facilities_processed": 0,
         "bulk_checked": len(bulk_snapshots),
@@ -2902,6 +2917,7 @@ def main() -> int:
     print(f"  Deficiencies stored   : {totals['deficiencies']}")
     print(f"  §87705/87706 citations: {totals['dementia_citations']}")
     print(f"  Errors                : {totals['errors']}")
+    print(f"  Warnings              : {totals['warnings']}")
     print(f"  Carried over (state file unchanged): {totals['carried_over']}")
     print(f"  HTTP requests         : {PACER.requests}")
     print(f"  HTTP timeouts         : {PACER.timeouts}")

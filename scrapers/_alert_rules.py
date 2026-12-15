@@ -1,0 +1,146 @@
+"""Family-alert decisions that do not send mail or open a database connection.
+
+California mail stays off unless ``CA_ALERTS_SEND`` is ``1``. A Loops 401 is a
+failed ledger entry, never a sent one. Unsent notes older than seven days expire.
+"""
+
+from __future__ import annotations
+
+import os
+from datetime import datetime, timedelta
+from pathlib import Path
+from typing import Any
+
+from _run_manifest import RunManifest
+
+ALERT_MAX_AGE = timedelta(days=7)
+
+
+class LoopsHTTPError(RuntimeError):
+    def __init__(self, status_code: int, body: str) -> None:
+        self.status_code = status_code
+        super().__init__(f"Loops API error {status_code}: {(body or '')[:300]}")
+
+
+def ca_alerts_send_enabled() -> bool:
+    """California family mail is paused unless this is exactly ``1``."""
+    return os.environ.get("CA_ALERTS_SEND", "0").strip() == "1"
+
+
+def alert_is_expired(started_at: datetime, now: datetime) -> bool:
+    """True when an unsent note is older than seven days."""
+    started = started_at
+    current = now
+    if started.tzinfo is None and current.tzinfo is not None:
+        started = started.replace(tzinfo=current.tzinfo)
+    if current.tzinfo is None and started.tzinfo is not None:
+        current = current.replace(tzinfo=started.tzinfo)
+    return current - started > ALERT_MAX_AGE
+
+
+def partition_by_age(
+    scans: list[dict[str, Any]],
+    now: datetime,
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """Split scans into ones still inside seven days and ones to drop."""
+    fresh: list[dict[str, Any]] = []
+    expired: list[dict[str, Any]] = []
+    for scan in scans:
+        started = scan.get("started_at")
+        if isinstance(started, datetime) and alert_is_expired(started, now):
+            expired.append(scan)
+        else:
+            fresh.append(scan)
+    return fresh, expired
+
+
+def deliver_alert(
+    *,
+    state_code: str,
+    payload: dict[str, Any],
+    client: Any,
+    ledger: list[dict[str, Any]],
+) -> str:
+    """Send, hold, or record a failure. Never marks a hold or a failure as sent."""
+    if state_code == "CA" and not ca_alerts_send_enabled():
+        summary = str((payload.get("data_variables") or {}).get("summary") or "")
+        print(f"would send to {payload.get('to')}: {summary}")
+        ledger.append(
+            {
+                "action": "would-send",
+                "payload": payload,
+                "counted_as_sent": False,
+            }
+        )
+        return "held"
+    try:
+        client.send(payload)
+    except LoopsHTTPError as exc:
+        ledger.append(
+            {
+                "action": "failed",
+                "status_code": exc.status_code,
+                "error": str(exc),
+                "counted_as_sent": False,
+            }
+        )
+        return "failed"
+    except Exception as exc:  # noqa: BLE001
+        ledger.append(
+            {
+                "action": "failed",
+                "status_code": 0,
+                "error": str(exc),
+                "counted_as_sent": False,
+            }
+        )
+        return "failed"
+    return "sent"
+
+
+def alert_exit_code(ledger: list[dict[str, Any]]) -> int:
+    """A recorded send failure fails the process. Holds and expirations do not."""
+    if any(item.get("action") == "failed" for item in ledger):
+        return 1
+    return 0
+
+
+def flush_alert_ledger(
+    directory: Path | str,
+    state: str,
+    ledger: list[dict[str, Any]],
+    *,
+    paused: bool = False,
+) -> Path:
+    """Write the would-send list, or a Loops failure, into the run manifest."""
+    manifest = RunManifest(state, "watch_alerts", ["watch_alerts"])
+    manifest.begin_step("watch_alerts", 1 if alert_exit_code(ledger) else 0)
+    failed = [item for item in ledger if item.get("action") == "failed"]
+    if failed:
+        manifest.record("errors", len(failed))
+    held = [item for item in ledger if item.get("action") == "would-send"]
+    if held:
+        manifest.record("skipped", len(held))
+    wrote_source = False
+    for item in ledger:
+        action = item.get("action")
+        if action == "would-send":
+            payload = item.get("payload") or {}
+            summary = str((payload.get("data_variables") or {}).get("summary") or "")
+            manifest.add_source(
+                f"would-send:{payload.get('to')}:{summary}",
+                None,
+                None,
+            )
+            wrote_source = True
+        elif action == "failed":
+            manifest.add_source(f"loops-failed:{item.get('status_code')}", None, None)
+            wrote_source = True
+        elif action == "expired":
+            manifest.add_source("expired", None, None)
+            wrote_source = True
+    if paused and not wrote_source:
+        manifest.add_source("would-send:none", None, None)
+    manifest.finish("failed" if failed else "ok")
+    path = Path(directory) / f"{manifest.run_id}.json"
+    return manifest.write(path)

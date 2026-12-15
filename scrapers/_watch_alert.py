@@ -6,8 +6,11 @@ from __future__ import annotations
 
 import os
 from datetime import datetime, timezone
+from typing import Any
 
 import requests
+
+from _alert_rules import LoopsHTTPError
 
 
 def _loops_config(template_env: str) -> tuple[str, str] | None:
@@ -42,7 +45,68 @@ def _send_transactional(
         timeout=30,
     )
     if not res.ok:
-        raise RuntimeError(f"Loops API error {res.status_code}: {res.text}")
+        raise LoopsHTTPError(res.status_code, res.text or "")
+
+
+def build_area_payload(
+    *,
+    to: str,
+    area_name: str,
+    area_url: str,
+    summary: str,
+    details: str,
+    unsubscribe_url: str,
+) -> dict[str, Any]:
+    """The area-alert body Loops receives. The details field is already fitted."""
+    return {
+        "to": to,
+        "template_env": "LOOPS_AREA_WATCH_CHANGE_ID",
+        "data_variables": {
+            "areaName": area_name,
+            "summary": summary,
+            "details": details[:2000],
+            "areaUrl": area_url,
+            "unsubscribeUrl": unsubscribe_url,
+        },
+    }
+
+
+def build_facility_payload(
+    *,
+    to: str,
+    facility_name: str,
+    facility_url: str,
+    summary: str,
+    details: str,
+    detected_at: str,
+    unsubscribe_url: str = "",
+) -> dict[str, Any]:
+    return {
+        "to": to,
+        "template_env": "LOOPS_WATCH_CHANGE_ID",
+        "data_variables": {
+            "submissionType": "Facility Watch Change",
+            "email": to,
+            "summary": f"{facility_name} — {summary}",
+            "details": details[:800] if len(details) > 800 else details,
+            "submittedAt": detected_at,
+            "adminUrl": facility_url,
+            "facilityName": facility_name,
+            "facilityUrl": facility_url,
+            "unsubscribeUrl": unsubscribe_url,
+        },
+    }
+
+
+class RequestsLoopsClient:
+    """The live Loops client. Tests pass a fake with the same ``send`` method."""
+
+    def send(self, payload: dict[str, Any]) -> None:
+        _send_transactional(
+            to=str(payload["to"]),
+            template_env=str(payload["template_env"]),
+            data_variables=payload["data_variables"],
+        )
 
 
 def send_watch_change_alert(
@@ -55,20 +119,19 @@ def send_watch_change_alert(
     detected_at: str,
     unsubscribe_url: str = "",
 ) -> None:
-    _send_transactional(
+    payload = build_facility_payload(
         to=to,
-        template_env="LOOPS_WATCH_CHANGE_ID",
-        data_variables={
-            "submissionType": "Facility Watch Change",
-            "email": to,
-            "summary": f"{facility_name} — {summary}",
-            "details": details[:800] if len(details) > 800 else details,
-            "submittedAt": detected_at,
-            "adminUrl": facility_url,
-            "facilityName": facility_name,
-            "facilityUrl": facility_url,
-            "unsubscribeUrl": unsubscribe_url,
-        },
+        facility_name=facility_name,
+        facility_url=facility_url,
+        summary=summary,
+        details=details,
+        detected_at=detected_at,
+        unsubscribe_url=unsubscribe_url,
+    )
+    _send_transactional(
+        to=payload["to"],
+        template_env=payload["template_env"],
+        data_variables=payload["data_variables"],
     )
 
 
@@ -81,16 +144,18 @@ def send_area_change_alert(
     details: str,
     unsubscribe_url: str,
 ) -> None:
-    _send_transactional(
+    payload = build_area_payload(
         to=to,
-        template_env="LOOPS_AREA_WATCH_CHANGE_ID",
-        data_variables={
-            "areaName": area_name,
-            "summary": summary,
-            "details": details[:2000],
-            "areaUrl": area_url,
-            "unsubscribeUrl": unsubscribe_url,
-        },
+        area_name=area_name,
+        area_url=area_url,
+        summary=summary,
+        details=details,
+        unsubscribe_url=unsubscribe_url,
+    )
+    _send_transactional(
+        to=payload["to"],
+        template_env=payload["template_env"],
+        data_variables=payload["data_variables"],
     )
 
 

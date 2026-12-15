@@ -2,6 +2,7 @@
 # Local California watch. The crawl itself does not email families.
 # On Sunday, after the crawl, a watched home can be emailed when that home
 # gained an inspection, even if some other home was not checked.
+# Family mail stays off unless CA_ALERTS_SEND is 1. The default is 0.
 # Credentials come from Keychain at runtime and are not written to disk.
 # The operator note reads starlynncare-loops-api-key and
 # starlynncare-loops-admin-alert-id when the local env file has no real token.
@@ -71,8 +72,11 @@ with open(log_path, "a", encoding="utf-8") as log:
         stderr=subprocess.STDOUT,
     )
     log.write("\n--- California Sunday alert check ---\n")
+    send_args = ["--send"] if os.environ.get("CA_ALERTS_SEND", "0").strip() == "1" else []
+    if not send_args:
+        log.write("CA_ALERTS_SEND is 0. California alerts stay paused. Nothing will be sent.\n")
     alert = subprocess.run(
-        [python_bin, "-u", "scripts/ca_sunday_alerts.py", "--send"],
+        [python_bin, "-u", "scripts/ca_sunday_alerts.py", *send_args],
         cwd=root,
         env=os.environ.copy(),
         stdout=subprocess.PIPE,
@@ -80,8 +84,9 @@ with open(log_path, "a", encoding="utf-8") as log:
         text=True,
     )
     log.write(alert.stdout or "")
-    if alert.returncode != 0:
-        log.write("California Sunday alert check failed. The crawl result is unchanged.\n")
+    alert_code = alert.returncode
+    if alert_code != 0:
+        log.write("California alert send failed. The failure is not counted as sent.\n")
     sys.path.insert(0, os.path.join(root, "scripts"))
     from report_scan_run import data_check_from_sunday_output
 
@@ -106,5 +111,7 @@ with open(log_path, "a", encoding="utf-8") as log:
     )
     if report.returncode != 0:
         log.write("Operator scan note was not sent.\n")
+if alert_code != 0:
+    sys.exit(alert_code)
 sys.exit(result.returncode)
 PY

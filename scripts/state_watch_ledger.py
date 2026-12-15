@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
@@ -73,6 +74,34 @@ def state_counts(conn: psycopg.Connection, state_code: str) -> StateCounts:
     return StateCounts(*(int(value or 0) for value in row))
 
 
+_HEADER_CITATION = re.compile(r"^[A-Z]0000$")
+_EXCLUDED_CITATION_CODES = frozenset({"C0010", "M9999"})
+
+# Same rule as the site helper isCountableCitation. Blank codes still count.
+# Header rows (C0000 and the like) and C0010 / M9999 do not.
+COUNTABLE_CITATION_SQL = """
+d.code IS NULL
+OR btrim(d.code) = ''
+OR (
+  upper(btrim(d.code)) <> 'C0010'
+  AND upper(btrim(d.code)) <> 'M9999'
+  AND upper(btrim(d.code)) !~ '^[A-Z]0000$'
+)
+"""
+
+
+def is_countable_citation(code: str | None) -> bool:
+    """True when a deficiency row belongs in a family-alert citation count."""
+    if code is None:
+        return True
+    cleaned = str(code).strip().upper()
+    if not cleaned:
+        return True
+    if cleaned in _EXCLUDED_CITATION_CODES or _HEADER_CITATION.match(cleaned):
+        return False
+    return True
+
+
 def capture_facility_state(
     conn: psycopg.Connection,
     state_code: str,
@@ -85,7 +114,8 @@ def capture_facility_state(
               SELECT
                 i.facility_id,
                 COUNT(DISTINCT i.id)::int AS inspection_count,
-                COUNT(d.id)::int AS deficiency_count,
+                COUNT(d.id) FILTER (WHERE """ + COUNTABLE_CITATION_SQL + """)::int AS deficiency_count,
+                COUNT(d.id)::int AS deficiency_rows,
                 MAX(i.inspection_date) AS latest_inspection_date,
                 md5(
                   COALESCE(
@@ -160,6 +190,12 @@ def capture_facility_state(
               f.memory_care_disclosure_filed,
               COALESCE(r.inspection_count, 0) AS inspection_count,
               COALESCE(r.deficiency_count, 0) AS deficiency_count,
+              COALESCE(r.deficiency_rows, 0) AS deficiency_rows,
+              (
+                SELECT COALESCE(SUM(i2.total_deficiency_count), 0)::int
+                FROM inspections i2
+                WHERE i2.facility_id = f.id
+              ) AS stored_cited_count,
               r.latest_inspection_date,
               COALESCE(r.record_fingerprint, md5('')) AS record_fingerprint
             FROM facilities f
@@ -173,6 +209,9 @@ def capture_facility_state(
     snapshots: dict[str, dict[str, Any]] = {}
     for row in rows:
         payload = dict(row)
+        deficiency_rows = int(payload.pop("deficiency_rows", 0) or 0)
+        stored_cited = int(payload.get("stored_cited_count") or 0)
+        payload["citations_loaded"] = deficiency_rows > 0 or stored_cited == 0
         facility_id = payload.pop("facility_id")
         facility_payload = {
             key: payload[key]
@@ -277,17 +316,47 @@ def record_source(
     conn.commit()
 
 
+def _citation_clause(before: dict[str, Any] | None, after: dict[str, Any]) -> str | None:
+    """The citation half of a family note.
+
+    ``+0 citations`` is printed only when the citation rows were loaded and the
+    stored cited count is 0. A missing row set, or a stored count above 0 with
+    no new rows, drops the clause. The visit itself still alerts.
+    """
+    if after.get("citations_loaded") is False:
+        return None
+    before_count = int((before or {}).get("deficiency_count") or 0)
+    after_count = int(after.get("deficiency_count") or 0)
+    delta = after_count - before_count
+    stored_values = [before_count, after_count]
+    for side in (before, after):
+        if side and side.get("stored_cited_count") is not None:
+            stored_values.append(int(side["stored_cited_count"]))
+    stored = max(stored_values)
+    if delta == 0:
+        if stored == 0:
+            return "+0 citations"
+        return None
+    return f"{delta:+d} citations"
+
+
 def _delta_summary(before: dict[str, Any] | None, after: dict[str, Any]) -> tuple[str, str]:
     if before is None:
         return "facility_added", f"New facility record: {after['name']} in {after['city']}"
     if before["record_fingerprint"] != after["record_fingerprint"]:
         inspection_delta = after["inspection_count"] - before["inspection_count"]
-        deficiency_delta = after["deficiency_count"] - before["deficiency_count"]
-        return (
-            "inspection_record_changed",
-            f"{after['name']}: inspection record changed "
-            f"({inspection_delta:+d} inspections, {deficiency_delta:+d} citations)",
-        )
+        bits: list[str] = []
+        if inspection_delta != 0:
+            bits.append(f"{inspection_delta:+d} inspections")
+        clause = _citation_clause(before, after)
+        if clause:
+            bits.append(clause)
+        detail = ", ".join(bits)
+        if detail:
+            text = f"{after['name']}: inspection record changed ({detail})"
+        else:
+            text = f"{after['name']}: inspection record changed"
+        return "inspection_record_changed", text
     return "facility_updated", f"{after['name']}: license or publication record changed"
 
 

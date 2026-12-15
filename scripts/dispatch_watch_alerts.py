@@ -8,6 +8,7 @@ import hashlib
 import json
 import os
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -20,7 +21,18 @@ SCRAPERS_DIR = REPO_ROOT / "scrapers"
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
-from _watch_alert import send_area_change_alert, send_watch_change_alert  # noqa: E402
+from _alert_rules import (  # noqa: E402
+    alert_exit_code,
+    alert_is_expired,
+    ca_alerts_send_enabled,
+    deliver_alert,
+    flush_alert_ledger,
+)
+from _watch_alert import (  # noqa: E402
+    RequestsLoopsClient,
+    build_area_payload,
+    build_facility_payload,
+)
 
 SITE_URL = os.environ.get("NEXT_PUBLIC_SITE_URL", "https://www.starlynncare.com").rstrip("/")
 STATE_SLUGS = {
@@ -132,6 +144,66 @@ def facility_delta_has_new_record(delta: dict[str, Any]) -> bool:
         count(after, "inspection_count") > count(before, "inspection_count")
         or count(after, "deficiency_count") > count(before, "deficiency_count")
     )
+
+
+def counts_as_area_update(delta: dict[str, Any]) -> bool:
+    """An area count is a new inspection or new citation rows, never a publish flip."""
+    if delta.get("change_type") == "facility_updated":
+        return False
+    return facility_delta_has_new_record(delta)
+
+
+def render_area_alert(
+    area_name: str,
+    deltas: list[dict[str, Any]],
+) -> tuple[str, str, int]:
+    """Summary count equals the homes whose lines fit in the alert body."""
+    homes = [delta for delta in deltas if counts_as_area_update(delta)]
+    lines = [f"• {delta['summary']}" for delta in homes]
+    kept: list[str] = []
+    for line in lines:
+        candidate = "\n".join([*kept, line])
+        if len(candidate) > 2000:
+            break
+        kept.append(line)
+    count = len(kept)
+    noun = "update" if count == 1 else "updates"
+    summary = f"We found {count} public-record {noun} in {area_name}."
+    return summary, "\n".join(kept), count
+
+
+def record_alert_failure(conn: psycopg.Connection, scan_id: str, error: str) -> None:
+    """Ledger entry for a send that did not go out. This does not mark the scan sent."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE state_scan_runs
+            SET metadata = COALESCE(metadata, '{}'::jsonb)
+                || jsonb_build_object('alert_send_error', %s::text)
+            WHERE id = %s::uuid
+            """,
+            (error[:500], scan_id),
+        )
+    conn.commit()
+
+
+def record_alert_expired(conn: psycopg.Connection, scan_id: str) -> None:
+    """An unsent note older than seven days is expired, not mailed later."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE state_scan_runs
+            SET metadata = COALESCE(metadata, '{}'::jsonb)
+                || jsonb_build_object(
+                  'alert_expired_at',
+                  to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                )
+            WHERE id = %s::uuid
+              AND COALESCE(metadata->>'alerts_dispatched_at', '') = ''
+            """,
+            (scan_id,),
+        )
+    conn.commit()
 
 
 def family_alerts_allowed(
@@ -289,6 +361,45 @@ def _facility_url(state_code: str, city_slug: str, facility_slug: str) -> str:
     return f"{SITE_URL}/{STATE_SLUGS[state_code]}/{city_slug}/{facility_slug}"
 
 
+def _apply_delivery(
+    conn: psycopg.Connection,
+    run: dict[str, Any],
+    *,
+    delivery_id: str | None,
+    payload: dict[str, Any],
+    ledger: list[dict[str, Any]],
+    client: RequestsLoopsClient | Any,
+    paused: bool,
+) -> str:
+    """Hold, send, or record a failure. A failure is never counted as sent."""
+    if paused:
+        return deliver_alert(
+            state_code=str(run["state_code"]),
+            payload=payload,
+            client=client,
+            ledger=ledger,
+        )
+    if not delivery_id:
+        return "skipped"
+    before = len(ledger)
+    outcome = deliver_alert(
+        state_code=str(run["state_code"]),
+        payload=payload,
+        client=client,
+        ledger=ledger,
+    )
+    if outcome == "sent":
+        _finish_delivery(conn, delivery_id, status="sent")
+        return "sent"
+    if outcome == "failed":
+        item = ledger[-1] if len(ledger) > before else {"error": "send failed"}
+        error = str(item.get("error") or "send failed")
+        _finish_delivery(conn, delivery_id, status="failed", error=error)
+        record_alert_failure(conn, str(run["id"]), error)
+        return "failed"
+    return outcome
+
+
 def _send_area_alerts(
     conn: psycopg.Connection,
     run: dict[str, Any],
@@ -297,6 +408,9 @@ def _send_area_alerts(
     no_change_email: str | None,
     dry_run: bool,
     recipient_only: str | None = None,
+    paused: bool = False,
+    ledger: list[dict[str, Any]] | None = None,
+    client: Any = None,
 ) -> tuple[int, int]:
     with conn.cursor(row_factory=dict_row) as cur:
         cur.execute(
@@ -314,73 +428,73 @@ def _send_area_alerts(
 
     sent = 0
     failed = 0
+    notes = ledger if ledger is not None else []
+    mailer = client or RequestsLoopsClient()
     for watcher in watchers:
         if recipient_only and watcher["email"].lower() != recipient_only.lower():
             continue
-        relevant = [delta for delta in deltas if _delta_in_area(watcher, delta)]
-
+        in_area = [delta for delta in deltas if _delta_in_area(watcher, delta)]
+        summary, details, counted = render_area_alert(watcher["area_name"], in_area)
         is_requested_no_change = (
-            not relevant
+            counted == 0
             and no_change_email is not None
             and watcher["email"].lower() == no_change_email.lower()
         )
-        if not relevant and not is_requested_no_change:
+        if counted == 0 and not is_requested_no_change:
             continue
-
-        fingerprints = [delta["fingerprint"] for delta in relevant]
         if is_requested_no_change:
-            fingerprints = [f"{run['id']}:verified-no-change"]
-        delivery_fp = _delivery_fingerprint(f"area:{watcher['id']}", fingerprints)
-        details = "\n".join(f"• {delta['summary']}" for delta in relevant[:20])
-        if relevant:
-            summary = (
-                f"We found {len(relevant)} public-record update"
-                f"{'s' if len(relevant) != 1 else ''} in {watcher['area_name']}."
-            )
-        else:
             summary = (
                 f"We checked the available public sources for {watcher['area_name']} "
                 "and found no new family-facing records in this scan."
             )
             details = "The scan completed successfully across every configured source."
-
-        payload = {
-            "areaName": watcher["area_name"],
-            "summary": summary,
-            "details": details,
-            "areaUrl": _area_url(watcher),
-        }
-        if dry_run:
+            fingerprints = [f"{run['id']}:verified-no-change"]
+        else:
+            fingerprints = [
+                delta["fingerprint"]
+                for delta in in_area
+                if counts_as_area_update(delta)
+            ][:counted]
+        delivery_fp = _delivery_fingerprint(f"area:{watcher['id']}", fingerprints)
+        unsubscribe_url = f"{SITE_URL}/watch/area/unsubscribe/{watcher['unsubscribe_token']}"
+        payload = build_area_payload(
+            to=watcher["email"],
+            area_name=watcher["area_name"],
+            area_url=_area_url(watcher),
+            summary=summary,
+            details=details,
+            unsubscribe_url=unsubscribe_url,
+        )
+        if dry_run and not paused:
             print(f"[dry-run] area alert → {watcher['email']}: {summary}")
             continue
-        delivery_id = _create_delivery(
-            conn,
-            watcher_type="area",
-            watcher_id=watcher["id"],
-            scan_run_id=run["id"],
-            recipient=watcher["email"],
-            change_fingerprint=delivery_fp,
-            payload=payload,
-        )
-        if not delivery_id:
-            continue
-        try:
-            send_area_change_alert(
-                to=watcher["email"],
-                area_name=watcher["area_name"],
-                area_url=payload["areaUrl"],
-                summary=summary,
-                details=details,
-                unsubscribe_url=(
-                    f"{SITE_URL}/watch/area/unsubscribe/{watcher['unsubscribe_token']}"
-                ),
+        delivery_id = None
+        if not paused:
+            delivery_id = _create_delivery(
+                conn,
+                watcher_type="area",
+                watcher_id=watcher["id"],
+                scan_run_id=run["id"],
+                recipient=watcher["email"],
+                change_fingerprint=delivery_fp,
+                payload=payload["data_variables"],
             )
-            _finish_delivery(conn, delivery_id, status="sent")
+            if not delivery_id:
+                continue
+        outcome = _apply_delivery(
+            conn,
+            run,
+            delivery_id=delivery_id,
+            payload=payload,
+            ledger=notes,
+            client=mailer,
+            paused=paused,
+        )
+        if outcome == "sent":
             sent += 1
-        except Exception as exc:  # noqa: BLE001
-            _finish_delivery(conn, delivery_id, status="failed", error=str(exc))
+        elif outcome == "failed":
             failed += 1
-            print(f"Area alert failed for {watcher['email']}: {exc}", file=sys.stderr)
+            print(f"Area alert failed for {watcher['email']}", file=sys.stderr)
     return sent, failed
 
 
@@ -391,9 +505,14 @@ def _send_facility_alerts(
     *,
     dry_run: bool,
     recipient_only: str | None = None,
+    paused: bool = False,
+    ledger: list[dict[str, Any]] | None = None,
+    client: Any = None,
 ) -> tuple[int, int]:
     sent = 0
     failed = 0
+    notes = ledger if ledger is not None else []
+    mailer = client or RequestsLoopsClient()
     for delta in deltas:
         if not delta.get("facility_id"):
             continue
@@ -419,48 +538,50 @@ def _send_facility_alerts(
                 [delta["fingerprint"]],
             )
             after = delta.get("after_payload") or {}
-            payload = {
-                "facilityName": after.get("name", "Watched facility"),
-                "summary": delta["summary"],
-                "details": delta["summary"],
-                "facilityUrl": _facility_url(
-                    run["state_code"],
-                    delta["city_slug"],
-                    delta["slug"],
-                ),
-            }
-            if dry_run:
+            facility_url = _facility_url(
+                run["state_code"],
+                delta["city_slug"],
+                delta["slug"],
+            )
+            payload = build_facility_payload(
+                to=watcher["email"],
+                facility_name=str(after.get("name") or "Watched facility"),
+                facility_url=facility_url,
+                summary=str(delta["summary"]),
+                details=str(delta["summary"]),
+                detected_at=str(run["completed_at"]),
+                unsubscribe_url=f"{SITE_URL}/watch/unsubscribe/{watcher['unsubscribe_token']}",
+            )
+            if dry_run and not paused:
                 print(f"[dry-run] facility alert → {watcher['email']}: {delta['summary']}")
                 continue
-            delivery_id = _create_delivery(
-                conn,
-                watcher_type="facility",
-                watcher_id=watcher["id"],
-                scan_run_id=run["id"],
-                recipient=watcher["email"],
-                change_fingerprint=delivery_fp,
-                payload=payload,
-            )
-            if not delivery_id:
-                continue
-            try:
-                send_watch_change_alert(
-                    to=watcher["email"],
-                    facility_name=payload["facilityName"],
-                    facility_url=payload["facilityUrl"],
-                    summary=payload["summary"],
-                    details=payload["details"],
-                    detected_at=str(run["completed_at"]),
-                    unsubscribe_url=(
-                        f"{SITE_URL}/watch/unsubscribe/{watcher['unsubscribe_token']}"
-                    ),
+            delivery_id = None
+            if not paused:
+                delivery_id = _create_delivery(
+                    conn,
+                    watcher_type="facility",
+                    watcher_id=watcher["id"],
+                    scan_run_id=run["id"],
+                    recipient=watcher["email"],
+                    change_fingerprint=delivery_fp,
+                    payload=payload["data_variables"],
                 )
-                _finish_delivery(conn, delivery_id, status="sent")
+                if not delivery_id:
+                    continue
+            outcome = _apply_delivery(
+                conn,
+                run,
+                delivery_id=delivery_id,
+                payload=payload,
+                ledger=notes,
+                client=mailer,
+                paused=paused,
+            )
+            if outcome == "sent":
                 sent += 1
-            except Exception as exc:  # noqa: BLE001
-                _finish_delivery(conn, delivery_id, status="failed", error=str(exc))
+            elif outcome == "failed":
                 failed += 1
-                print(f"Facility alert failed for {watcher['email']}: {exc}", file=sys.stderr)
+                print(f"Facility alert failed for {watcher['email']}", file=sys.stderr)
     return sent, failed
 
 
@@ -509,6 +630,25 @@ def main() -> int:
         )
         return 0
 
+    started = run.get("started_at")
+    if isinstance(started, datetime) and alert_is_expired(started, datetime.now(timezone.utc)):
+        print(f"expiring unsent alert {run['id']}: older than 7 days")
+        record_alert_expired(conn, str(run["id"]))
+        expired_ledger = [{"action": "expired", "counted_as_sent": False}]
+        manifest_path = flush_alert_ledger(
+            REPO_ROOT / "logs" / "run_manifests",
+            str(run["state_code"]),
+            expired_ledger,
+        )
+        print(f"alert manifest: {manifest_path}")
+        conn.close()
+        return 0
+
+    paused = str(run["state_code"]) == "CA" and not ca_alerts_send_enabled()
+    if paused:
+        print("CA_ALERTS_SEND is 0. California alerts stay paused. Nothing will be sent.")
+    ledger: list[dict[str, Any]] = []
+
     facility_only = args.facility_changes_only or run["status"] == "partial"
     if recipient_only:
         print(f"[recipient-only] alerts scoped to: {recipient_only}")
@@ -529,6 +669,8 @@ def main() -> int:
             no_change_email=args.send_no_change_to,
             dry_run=args.dry_run,
             recipient_only=recipient_only,
+            paused=paused,
+            ledger=ledger,
         )
     facility_sent, facility_failed = _send_facility_alerts(
         conn,
@@ -536,9 +678,20 @@ def main() -> int:
         facility_deltas,
         dry_run=args.dry_run,
         recipient_only=recipient_only,
+        paused=paused,
+        ledger=ledger,
     )
 
-    if not args.dry_run:
+    if paused or ledger:
+        manifest_path = flush_alert_ledger(
+            REPO_ROOT / "logs" / "run_manifests",
+            str(run["state_code"]),
+            ledger,
+            paused=paused,
+        )
+        print(f"alert manifest: {manifest_path}")
+
+    if not args.dry_run and not paused:
         with conn.cursor() as cur:
             cur.execute(
                 """
@@ -560,11 +713,14 @@ def main() -> int:
         conn.commit()
     conn.close()
 
+    failed = area_failed + facility_failed
     print(
         f"Alerts: area sent={area_sent}, facility sent={facility_sent}, "
-        f"failed={area_failed + facility_failed}"
+        f"failed={failed}"
     )
-    return 1 if area_failed or facility_failed else 0
+    if alert_exit_code(ledger) or failed:
+        return 1
+    return 0
 
 
 if __name__ == "__main__":

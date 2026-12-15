@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Hold California watch notes until Sunday.
 
+California family mail stays off unless CA_ALERTS_SEND is 1. The default is 0.
+
 The morning crawl does not email. On Sunday, after the California data check,
 a watched home is emailed when that home's own record gained an inspection or
 a citation. Another home failing, or the statewide scan staying partial, does
@@ -22,8 +24,14 @@ from dotenv import load_dotenv
 from psycopg.rows import dict_row
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+SCRAPERS_DIR = REPO_ROOT / "scrapers"
+if str(SCRAPERS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRAPERS_DIR))
+
+from _alert_rules import partition_by_age  # noqa: E402
+
 PACIFIC = ZoneInfo("America/Los_Angeles")
-HOLD_DAYS = 8
+HOLD_DAYS = 7
 
 
 def load_env() -> None:
@@ -134,7 +142,10 @@ def load_recent_scans(conn: psycopg.Connection, start: datetime) -> list[dict[st
                    status,
                    started_at,
                    changes_detected,
-                   COALESCE(metadata->>'alerts_dispatched_at', '') <> '' AS already_sent
+                   (
+                     COALESCE(metadata->>'alerts_dispatched_at', '') <> ''
+                     OR COALESCE(metadata->>'alert_expired_at', '') <> ''
+                   ) AS already_sent
             FROM state_scan_runs
             WHERE state_code = 'CA'
               AND started_at >= %s
@@ -143,6 +154,26 @@ def load_recent_scans(conn: psycopg.Connection, start: datetime) -> list[dict[st
             (start,),
         )
         return [dict(row) for row in cur.fetchall()]
+
+
+def mark_expired(conn: psycopg.Connection, scan_id: str) -> None:
+    """Drop an unsent note older than seven days. This does not mark it sent."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            UPDATE state_scan_runs
+            SET metadata = COALESCE(metadata, '{}'::jsonb)
+                || jsonb_build_object(
+                  'alert_expired_at',
+                  to_char(now() AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS"Z"')
+                )
+            WHERE id = %s::uuid
+              AND COALESCE(metadata->>'alerts_dispatched_at', '') = ''
+              AND COALESCE(metadata->>'alert_expired_at', '') = ''
+            """,
+            (scan_id,),
+        )
+    conn.commit()
 
 
 def mark_dispatched(conn: psycopg.Connection, scan_id: str) -> None:
@@ -188,7 +219,11 @@ def main() -> int:
         return 0
 
     recipient = args.recipient_only.strip().lower() if args.recipient_only else None
-    dry_run = not args.send
+    send_enabled = os.environ.get("CA_ALERTS_SEND", "0").strip() == "1"
+    preview = not args.send
+    dry_run = preview or not send_enabled
+    if not send_enabled:
+        print("CA_ALERTS_SEND is 0. California alerts stay paused. Nothing will be sent.")
 
     conn = psycopg.connect(url)
     failures = 0
@@ -204,6 +239,11 @@ def main() -> int:
                 is_sunday=True,
             )
         ]
+        fresh, expired = partition_by_age(sendable, moment)
+        for scan in expired:
+            print(f"expiring unsent alert {scan['id']}: older than 7 days")
+            mark_expired(conn, str(scan["id"]))
+        sendable = fresh
         print(f"California scans that can email a watched home: {len(sendable)}")
         if not sendable:
             print("No California scan with a checked home is waiting.")
@@ -211,13 +251,18 @@ def main() -> int:
         for scan in sendable:
             scan_id = str(scan["id"])
             print(f"Scan {scan_id} changes={scan['changes_detected']} {'dry-run' if dry_run else 'send'}")
-            code, output = dispatch_scan(scan_id, dry_run=dry_run, recipient_only=recipient)
+            # Paused runs still call dispatch so the would-send list is saved.
+            code, output = dispatch_scan(
+                scan_id,
+                dry_run=preview and send_enabled,
+                recipient_only=recipient,
+            )
             failed = parse_sent_counts(output)[2]
             if code != 0 or failed:
                 failures += 1
                 print(f"Scan {scan_id} did not finish sending.", file=sys.stderr)
                 continue
-            if not dry_run:
+            if send_enabled and not preview:
                 mark_dispatched(conn, scan_id)
     finally:
         conn.close()

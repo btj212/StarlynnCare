@@ -88,14 +88,16 @@ class CaliforniaSundayAlertTests(unittest.TestCase):
     def test_the_hold_window_is_one_week(self) -> None:
         """Notes older than this week are not swept into the Sunday send."""
         moment = datetime(2026, 10, 25, 6, 15, tzinfo=PACIFIC)
-        self.assertEqual(window_start(moment), datetime(2026, 10, 17, 0, 0, tzinfo=PACIFIC))
+        self.assertEqual(window_start(moment), datetime(2026, 10, 18, 0, 0, tzinfo=PACIFIC))
 
     def test_send_goes_to_every_matching_watcher(self) -> None:
         """There is no one-recipient proof. Sunday --send is the send."""
         script = (SCRIPTS_DIR / "ca_sunday_alerts.py").read_text()
         self.assertNotIn("may_email_every_watcher", script)
         self.assertNotIn("ca-sunday-alerts-proven", script)
-        self.assertIn("dry_run = not args.send", script)
+        self.assertIn("CA_ALERTS_SEND", script)
+        self.assertIn("send_enabled", script)
+        self.assertNotIn("dry_run = not args.send", script)
 
     def test_a_failed_send_is_not_counted_as_mail_that_went_out(self) -> None:
         """The summary is how a Sunday run knows whether the dispatch actually sent."""

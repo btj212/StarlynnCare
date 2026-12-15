@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-15 — Area alerts counted the wrong homes, and a Loops 401 looked like success
+
+**What went wrong:** The December 13 Oregon area note counted 92 updates, and 10 of those were only publish or unpublish flips. The December 6 Orange County note said 61 updates and listed 20, because the count used every delta and the body kept the first 20 lines. Oregon and Arizona notes printed "+0 citations" on homes whose stored cited count was above 0 while the citation rows were not loaded. The alert count included header rows such as C0000 and C0010. The California citation ingest treated "bulk compliance changed without a new report id" as an error, so the Mac watch exited 1 on December 1, December 7, and December 14 while the report list was still catching up. The Mac wrapper logged a failed Sunday alert and then exited with the crawl's code, so a Loops 401 did not fail the job. Taking `--send` off the Mac job was only a local edit, so a pull would have turned California mail back on.
+
+**What worked instead:** Count and list the same homes, and only homes with a new inspection or new citation rows. Leave the citation clause off unless the rows are loaded and the stored count is 0. Exclude header codes from the alert count. Count the bulk-file gap as a warning and leave the snapshot pending for the next run. On a Loops 401, exit non-zero, record `alert_send_error` and a failed manifest, and do not mark the note sent. Expire unsent notes older than 7 days. Read `CA_ALERTS_SEND`, default 0, and pass `--send` only when it is 1.
+
+**Source:** Addendum items 6, 7, 7b, and 7c. December 15 2026.
+
+---
+
 ## 2026-12-15 — A Sunday smoke of HTTP 429s looked green, and a Washington flag update locked the facilities table
 
 **What went wrong:** The weekly workflow ran `smoke_test.py --env production || true`. A run that got HTTP 429 on every page still showed a green step. `fetch_page` returns the status code, so 429 was a failed check, and `|| true` hid the exit code. Separately, `tag_afh_residential_flag` ran `ALTER TABLE facilities ADD COLUMN IF NOT EXISTS` on every Washington run. The column already existed. The lock waited 120 seconds (manual run 49160669865, December 13) and blocked about 110 site reads. Washington PDF backfill also counted enforcement letters and fire inspections as errors. `wa_signal_sdcp.py` printed "No licenses found" and returned 0, so an empty page looked like success and the rest of the state still ran.
