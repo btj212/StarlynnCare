@@ -24,6 +24,7 @@ import { settleLastGoodNow } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import {
@@ -233,6 +234,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
         for (const deficiency of allDeficiencies) {
           const facilityId = inspectionFacility.get(deficiency.inspection_id);
           if (!facilityId) continue;
+          if (isHiddenOrAttachedRow(region.state.code, deficiency.code)) continue;
           if (isCountableCitation(deficiency.code)) {
             citationCount.set(facilityId, (citationCount.get(facilityId) ?? 0) + 1);
           }

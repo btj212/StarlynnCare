@@ -6,7 +6,12 @@
  * boundary and says the remainder is on the profile.
  */
 
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  isCountableCitationFor,
+  OR_REPORT_TEXT_NOT_LOADED,
+  orHomeWithholdsCitationClaims,
+  orTextHasRuleCode,
+} from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
@@ -174,7 +179,7 @@ function followUpLines(cfg: StateProfileConfig, finding: RecordFinding): string[
     const fine = formatFine(finding.civilMoneyPenalty);
     if (fine) lines.push(`Fine: ${fine}`);
   }
-  if (followUp.label) {
+  if (followUp.label && !orHomeWithholdsCitationClaims({ state: cfg.code })) {
     const plan = followUpText(finding.planOfCorrection);
     if (plan) {
       lines.push(`${followUp.label}:`);
@@ -185,6 +190,9 @@ function followUpLines(cfg: StateProfileConfig, finding: RecordFinding): string[
 }
 
 function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string {
+  if (orHomeWithholdsCitationClaims({ state: cfg.code })) {
+    return [OR_REPORT_TEXT_NOT_LOADED, ...followUpLines(cfg, finding)].join("\n");
+  }
   const tag = cfg.formatSeverityTag(toDeficiency(finding));
   const regCode = finding.code ? `${cfg.citationPrefix}${finding.code}` : null;
   const head = [tag?.label ?? null, regCode, finding.isRepeat ? "Repeat" : null].filter(
@@ -235,13 +243,17 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
     raw_data: visit.raw,
   });
   const header = `${formatLongDate(visit.inspectionDate)} — ${label}`;
+  const withheld = orHomeWithholdsCitationClaims({ state: cfg.code });
   const extras: string[] = [];
   const outcome = visit.raw?.outcome?.trim() ?? "";
   if (outcome) extras.push(`Outcome on file: ${outcome}`);
-  if (storedSummaryIsUsable(visit.narrativeSummary)) {
+  if (
+    storedSummaryIsUsable(visit.narrativeSummary) &&
+    !(withheld && orTextHasRuleCode(visit.narrativeSummary))
+  ) {
     extras.push(`Plain-language summary:\n${visit.narrativeSummary?.trim()}`);
   }
-  const note = visitNote(visit, findings);
+  const note = withheld ? null : visitNote(visit, findings);
   if (note) extras.push(`Inspector note:\n${note}`);
   if (visit.isComplaint && outcome === "Substantiated" && findings.length === 0) {
     extras.push(
@@ -250,6 +262,14 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
   }
 
   const report = visit.sourceUrl?.trim() ? `Report: ${visit.sourceUrl.trim()}` : "";
+
+  if (withheld) {
+    const lines = [header, ...extras];
+    const hasPlainSummary = extras.some((line) => line.startsWith("Plain-language summary:"));
+    if (!hasPlainSummary) lines.push(OR_REPORT_TEXT_NOT_LOADED);
+    if (report) lines.push(report);
+    return [{ text: lines.join("\n"), visitId: visit.id, findingCount: findings.length }];
+  }
 
   if (findings.length === 0) {
     const lines = [header, ...extras, "No citations in the records we hold."];
@@ -365,7 +385,9 @@ export function formatInspectionRecord(input: {
   const visits = [...input.visits].sort(
     (a, b) => dayKey(b.inspectionDate).localeCompare(dayKey(a.inspectionDate)) || a.id.localeCompare(b.id),
   );
-  const countable = input.findings.filter((finding) => isCountableCitation(finding.code));
+  const countable = input.findings.filter((finding) =>
+    isCountableCitationFor(input.cfg.code, finding.code),
+  );
   const byVisit = new Map<string, RecordFinding[]>();
   for (const finding of countable) {
     const list = byVisit.get(finding.inspectionId) ?? [];

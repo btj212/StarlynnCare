@@ -68,7 +68,13 @@ import { isSeriousCityFinding } from "@/lib/city-hub/stats";
 import { RecentSeriousCitations } from "@/components/city-hub/RecentSeriousCitations";
 import type { CareCategory } from "@/lib/types";
 import { summarizeCityHubSource } from "@/lib/regionsHubCount";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  isCountableCitationFor,
+  omitOregonCitationFaqs,
+  omitOregonCitationStatItems,
+  orHomeWithholdsCitationClaims,
+  withholdOregonCitationGlance,
+} from "@/lib/facility/orHold";
 import { homesForCityHubGrid, homesForCityIndex, rankHubFacilities } from "@/lib/facility/hubPreview";
 import { contentAliasFields, facilityDisplayName } from "@/lib/facility/aliases";
 import { CityHomeIndex } from "@/components/facility/CityHomeIndex";
@@ -116,10 +122,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   // Thin hub guardrail: empty regions 404 — avoids indexing placeholder shells (CA + future states).
   // The page calls the same loader, so this does not run the facility query twice.
   let totalCount = 0;
-  let withDeficiency = 0;
+  let withDeficiency: number | null = 0;
   let dementiaLicenseCount = 0;
   let memoryCareCount = 0;
-  let memoryCareWithCitation = 0;
+  let memoryCareWithCitation: number | null = 0;
   let hubNoindex = false;
   if (source.status === "ready") {
     const summary = summarizeCityHubSource(source);
@@ -162,8 +168,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           withCitation: cityHubMetaWithCitation(
             region.state.code,
             memoryCareCount,
-            withDeficiency,
-            memoryCareWithCitation,
+            orHomeWithholdsCitationClaims({ state: region.state.code }) ? 0 : (withDeficiency ?? 0),
+            orHomeWithholdsCitationClaims({ state: region.state.code }) ? 0 : (memoryCareWithCitation ?? 0),
           ),
           regulatorAbbr: reg,
           memoryCareCount,
@@ -263,7 +269,7 @@ export default async function RegionPage({ params }: PageProps) {
         for (const d of allDefs) {
           const fid = inspFacMap.get(d.inspection_id);
           if (!fid) continue;
-          if (!isCountableCitation(d.code)) continue;
+          if (!isCountableCitationFor(region.state.code, d.code)) continue;
           totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
           // Type A class OR severity >= 3 — handles whichever field the ingest populates.
           const isSerious = isSeriousCityFinding(d, region.state.code);
@@ -279,7 +285,7 @@ export default async function RegionPage({ params }: PageProps) {
         // window and same test as the sitemap rule for its /inspections page.
         const findingsByInsp = new Map<string, number>();
         for (const d of allDefs) {
-          if (!isCountableCitation(d.code)) continue;
+          if (!isCountableCitationFor(region.state.code, d.code)) continue;
           findingsByInsp.set(d.inspection_id, (findingsByInsp.get(d.inspection_id) ?? 0) + 1);
         }
         const latestCited = new Map<string, { date: string; findings: number }>();
@@ -467,7 +473,7 @@ export default async function RegionPage({ params }: PageProps) {
       }) === "small",
   ).length;
   const excludedCount = Math.max(0, totalCount - listedCount);
-  const countableDefs = allDefs.filter((row) => isCountableCitation(row.code));
+  const countableDefs = allDefs.filter((row) => isCountableCitationFor(region.state.code, row.code));
   const glance = computeCityHubGlance({
     listed: listedHomes,
     publishableCount: totalCount,
@@ -475,6 +481,8 @@ export default async function RegionPage({ params }: PageProps) {
     deficiencies: countableDefs,
     stateCode: region.state.code,
   });
+  const publicGlance = withholdOregonCitationGlance(region.state.code, glance);
+  const orClaimsHidden = orHomeWithholdsCitationClaims({ state: region.state.code });
   const recentSerious = !isCounty
     ? recentSeriousHomes(listedHomes, allInspData, allDefs, 8, region.state.code)
     : [];
@@ -487,7 +495,7 @@ export default async function RegionPage({ params }: PageProps) {
   const answer = !isCounty
     ? cityDirectAnswer({
         region,
-        glance,
+        glance: publicGlance,
         regulatorAbbr: reg,
         listedPrice: cityCostEarly
           ? {
@@ -516,7 +524,7 @@ export default async function RegionPage({ params }: PageProps) {
     const visit = paInspById.get(row.inspection_id);
     if (!visit || !isUsableInspectionDate(visit.inspection_date)) continue;
     const inWindow = visit.inspection_date >= paCutoffStr;
-    if (isCountableCitation(row.code)) {
+    if (isCountableCitationFor(region.state.code, row.code)) {
       paHeldCitations += 1;
       if (inWindow) paWindowCitations += 1;
       else paOlderCitation = true;
@@ -674,8 +682,8 @@ export default async function RegionPage({ params }: PageProps) {
     withCitation: cityHubMetaWithCitation(
       region.state.code,
       memoryCareCount,
-      glance.withCitation,
-      memoryCareWithCitation,
+      orClaimsHidden ? 0 : publicGlance.withCitation,
+      orClaimsHidden ? 0 : memoryCareWithCitation,
     ),
     homesWithSeriousLast12: glance.severityMeasured ? glance.homesWithSeriousLast12 : undefined,
     homesWithTypeALast12: glance.homesWithTypeALast12,
@@ -773,16 +781,16 @@ export default async function RegionPage({ params }: PageProps) {
 
   const faqPairs = fetchError || citationReadsFailed
     ? []
-    : [
-        ...cityFaqExtras({ region, glance }),
+    : omitOregonCitationFaqs(region.state.code, [
+        ...cityFaqExtras({ region, glance: publicGlance }),
         ...buildCityFaqs(region, {
           totalCount: listedCount,
-          facilitiesWithDeficiency: homesWithAnyCitation,
+          facilitiesWithDeficiency: orClaimsHidden ? 0 : homesWithAnyCitation,
           memoryCareCount,
-          facilitiesWithSeriousFinding: homesWithSeriousFinding,
-          unclassifiedCitations,
+          facilitiesWithSeriousFinding: orClaimsHidden ? 0 : homesWithSeriousFinding,
+          unclassifiedCitations: orClaimsHidden ? 0 : unclassifiedCitations,
         }),
-      ];
+      ]);
 
   const displayCounty = !parentCounty
     ? displayCountyCrumb(region.state.code, region.slug)
@@ -840,8 +848,10 @@ export default async function RegionPage({ params }: PageProps) {
   // Regulator primer (CA-specific)
   const regulatorPrimer = getRegulatorPrimer(region.state.code);
 
-  const regionStatItems: StatItem[] = !isCounty
-    ? cityGlanceStats(region, glance, stateDataSrc)
+  const regionStatItems: StatItem[] = omitOregonCitationStatItems(
+    region.state.code,
+    !isCounty
+    ? cityGlanceStats(region, publicGlance, stateDataSrc)
     : region.state.code === "TX"
       ? [
           {
@@ -905,7 +915,7 @@ export default async function RegionPage({ params }: PageProps) {
             label: `${listedNoun} listed in ${region.name}`,
             src: stateDataSrc,
           },
-          ...(HAS_DEFICIENCY_TABLE.has(region.state.code)
+          ...(HAS_DEFICIENCY_TABLE.has(region.state.code) && !orClaimsHidden
             ? [
                 {
                   n: String(homesWithAnyCitation),
@@ -925,7 +935,8 @@ export default async function RegionPage({ params }: PageProps) {
                 },
               ]
             : []),
-        ];
+        ],
+  );
 
   const visibleStatItems = citationReadsFailed
     ? regionStatItems.filter(
@@ -1124,7 +1135,7 @@ export default async function RegionPage({ params }: PageProps) {
                           Of the{" "}
                           <strong className="font-normal text-rust">{listedCount}</strong>{" "}
                           {listedNoun} indexed in {region.name}
-                          {homesWithAnyCitation > 0 ? (
+                          {homesWithAnyCitation > 0 && !orClaimsHidden ? (
                             <>
                               ,{" "}
                               <strong className="font-normal text-rust">{homesWithAnyCitation}</strong>{" "}

@@ -9,6 +9,7 @@ import { isArticleApproved } from "@/lib/content/articleReview";
 import { PENNSYLVANIA_DESIGNATION } from "@/lib/content/designationArticles";
 import { HOW_TO_CHECK, type HowToState } from "@/lib/content/howToCheckArticles";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
+import { orDisplayedCount } from "@/lib/facility/orHold";
 
 const prose = "text-[17px] leading-relaxed text-ink-2";
 const linkCls = "text-teal underline-offset-2 hover:underline";
@@ -216,7 +217,10 @@ export async function HowToCheckBody({ code }: { code: HowToState }) {
             {newest ? ` The newest inspection date we hold is ${newest}.` : ""}
           </p>
           <p className={`mt-4 ${prose}`}>
-            {formatCount(row.seriousHomes)} of those published homes have a serious citation in the last 24 months.
+            {orDisplayedCount(
+              row.code,
+              `${formatCount(row.seriousHomes)} of those published homes have a serious citation in the last 24 months.`,
+            )}
           </p>
           {held ? <WindowSentences held={held} stateName={article.stateName} /> : null}
           <DataFootnote source={row.regulatorLong} note="Same rule as /data. The serious figure counts homes, not findings." />

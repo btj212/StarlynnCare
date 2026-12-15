@@ -4,6 +4,7 @@ import { displayCityName } from "@/lib/resolveListingRegion";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { cityCountSignals } from "@/lib/facility/orHold";
 
 export type StateCityCount = { slug: string; name: string; count: number };
 
@@ -72,22 +73,28 @@ async function listedCountByCity(
   // src/lib/facility/countableCitation.ts. Filtering here would change who
   // is listed, which is a publishing decision.
   const withDef = new Set<string>();
+  const displayedDef = new Set<string>();
   const inspIds = [...inspFac.keys()];
   for (let ci = 0; ci < inspIds.length; ci += INSP_CHUNK) {
     const chunk = inspIds.slice(ci, ci + INSP_CHUNK);
-    const page = await collectInPages<{ inspection_id: string }>((from, to) =>
+    const page = await collectInPages<{ inspection_id: string; code: string | null }>((from, to) =>
       supabase
         .from("deficiencies")
-        .select("inspection_id")
+        .select("inspection_id, code")
         .in("inspection_id", chunk)
         .order("id", { ascending: true })
         .range(from, to),
     );
     if (page.error) break;
-    for (const d of page.rows) {
-      const fid = inspFac.get(d.inspection_id);
-      if (fid) withDef.add(fid);
-    }
+    const signals = cityCountSignals(
+      stateCode,
+      page.rows.flatMap((d) => {
+        const fid = inspFac.get(d.inspection_id);
+        return fid ? [{ facilityId: fid, code: d.code }] : [];
+      }),
+    );
+    for (const id of signals.anyDef) withDef.add(id);
+    for (const id of signals.displayedDef) displayedDef.add(id);
   }
 
   const listedByCity = new Map<string, FacRow[]>();
@@ -116,7 +123,7 @@ async function listedCountByCity(
         name: row.name ?? "",
         zip: row.zip,
         inspections: inspCount.get(row.id) ?? 0,
-        total_citations: withDef.has(row.id) ? 1 : 0,
+        total_citations: displayedDef.has(row.id) ? 1 : 0,
       })),
       stateCode,
     );

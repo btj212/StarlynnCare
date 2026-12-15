@@ -22,6 +22,7 @@ import {
   caTypeDistributionSentence,
   selectMostRecentSevereFinding,
 } from "@/lib/facility/citationWindow";
+import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 import { parsePhone } from "@/lib/facility/phone";
 import { linkableFacilityUrl } from "@/lib/facility/aggregatorLink";
 import { regulatorPublishesSeverityScale } from "@/lib/states/severityScale";
@@ -132,6 +133,16 @@ function WaPreviousLicenseLink({
   );
 }
 
+/** Rule-code chip on the hero's severe-finding line. Empty while Oregon text is not loaded. */
+export function severeFindingRuleCode(
+  stateCode: string,
+  citationPrefix: string,
+  code: string | null | undefined,
+): string {
+  if (!code || orHomeWithholdsCitationClaims({ state: stateCode })) return "";
+  return ` · ${citationPrefix}${code}`;
+}
+
 /**
  * Suffix on the last-visit line. A zero is " · no findings" only where the
  * state has published that window. Texas has not, so the suffix is omitted
@@ -143,6 +154,7 @@ export function lastVisitFindingSuffix(
   cited: boolean | null,
 ): string {
   if (degraded || cited == null) return "";
+  if (orHomeWithholdsCitationClaims({ state: stateCode })) return "";
   if (cited) return " · cited";
   const absence = visitAbsenceLabel(stateCode);
   if (!absence) return "";
@@ -243,7 +255,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
       const when = profile.latestInspection
         ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
         : null;
-      return `${beds} ${licType}. ${emptyWindowSummary(when)}`;
+      return `${beds} ${licType}. ${emptyWindowSummary(when, facility.state_code)}`;
     }
     if (facility.state_code === "TX" && totals.deficiencies === 0) {
       return `${beds} ${licType}. HHSC has not published a citation count for this home in the last 3 years.`;
@@ -348,8 +360,10 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
                 <span className="text-rust">
                   Most recent severe finding ·{" "}
                   {new Date(recentSevereFinding.date + "T12:00:00").toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}
-                  {recentSevereFinding.def.code ? ` · ${cfg.citationPrefix}${recentSevereFinding.def.code}` : ""}
-                  {recentSevereFinding.tag ? ` · ${recentSevereFinding.tag.label}` : ""}
+                  {severeFindingRuleCode(facility.state_code, cfg.citationPrefix, recentSevereFinding.def.code)}
+                  {recentSevereFinding.tag && !orHomeWithholdsCitationClaims({ state: facility.state_code })
+                    ? ` · ${recentSevereFinding.tag.label}`
+                    : ""}
                 </span>
               ) : lastInspFormatted ? (
                 <span className="text-white/60">
@@ -367,8 +381,10 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
               <span className="text-rust">
                 Most recent severe finding ·{" "}
                 {new Date(recentSevereFinding.date + "T12:00:00").toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}
-                {recentSevereFinding.def.code ? ` · ${cfg.citationPrefix}${recentSevereFinding.def.code}` : ""}
-                {recentSevereFinding.tag ? ` · ${recentSevereFinding.tag.label}` : ""}
+                {severeFindingRuleCode(facility.state_code, cfg.citationPrefix, recentSevereFinding.def.code)}
+                {recentSevereFinding.tag && !orHomeWithholdsCitationClaims({ state: facility.state_code })
+                  ? ` · ${recentSevereFinding.tag.label}`
+                  : ""}
               </span>
             ) : (
               <span className="text-white/60">
@@ -612,6 +628,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               lastInspected={profile.degraded ? null : lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
+              citationsWithheld={profile.orCitationClaimsWithheld}
               recordsUnavailable={profile.degraded}
               noInspectionData={noInspectionData}
               complaintCount={facility.state_code === "WA" ? profile.windowComplaints : 0}

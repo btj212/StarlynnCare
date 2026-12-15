@@ -3,7 +3,12 @@
  * They are not citations. Displayed counts skip them.
  *
  * A null or empty code still counts. Uncoded rows are counted today, and
- * this helper does not change that.
+ * this helper does not change that. Oregon is the exception, and it is
+ * not handled here: `isCountableCitation` has no state argument. Oregon
+ * null-code rows were attached by a nearest-inspection guess and are
+ * hidden by `isCountableCitationFor` / `countableCitationOrFilterFor` in
+ * `orHold.ts`. Arizona, California, and Pennsylvania null-code rows still
+ * count.
  *
  * Listing and sitemap eligibility stay on the raw rows. See
  * `regionsHubCount.ts` and `stateCityCounts.ts`.

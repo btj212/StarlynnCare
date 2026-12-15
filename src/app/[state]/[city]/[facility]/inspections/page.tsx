@@ -28,12 +28,19 @@ import { formatFacilityName } from "@/lib/facility/displayName";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { profileRobotsNoindex } from "@/lib/quality/gate";
-import { buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
+import { buildFacilityInspectionsDescription, buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import {
+  OR_INSPECTIONS_PAGE_SUMMARY,
+  OR_PEER_COMPARISON_HIDDEN,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
+import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 
 export const revalidate = 604800;
 export const maxDuration = 60;
@@ -72,7 +79,13 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const description = result.degraded
     ? clipMetaDescription(`${name} in ${city}, ${state.name}. ${INSPECTION_RECORDS_UNAVAILABLE}`)
     : clipMetaDescription(
-        `Full ${result.cfg.agencyShort} inspection reports for ${name} in ${city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`,
+        buildFacilityInspectionsDescription({
+          name,
+          city,
+          stateName: state.name,
+          agencyShort: result.cfg.agencyShort,
+          stateCode: facility.state_code,
+        }),
       );
 
   const tourQs = (facility.content as { tour_questions?: string[] } | null)?.tour_questions;
@@ -192,6 +205,14 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
             <p className="max-w-[62ch] text-[17px] leading-relaxed text-ink-3">
               {profile.degraded ? (
                 INSPECTION_RECORDS_UNAVAILABLE
+              ) : orHomeWithholdsCitationClaims({ state: facility.state_code }) ? (
+                <>
+                  {OR_INSPECTIONS_PAGE_SUMMARY}{" "}
+                  <Link href={profileHref} className="font-semibold text-teal underline underline-offset-4">
+                    Open the {name} profile
+                  </Link>{" "}
+                  for the home&rsquo;s summary and costs.
+                </>
               ) : (
                 <>
               This is the full {cfg.agencyShort} citation file for {name} in {city}, {state.code} —
@@ -244,7 +265,12 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                         stateCode={profile.facility.state_code}
                         cfg={cfg}
                       />
-                      <InspectionFullText insp={insp} defs={defs} cfg={cfg} />
+                      <InspectionFullText
+                        insp={insp}
+                        defs={defs}
+                        cfg={cfg}
+                        hideRuleCodes={orHomeWithholdsCitationClaims({ state: facility.state_code })}
+                      />
                     </section>
                   );
                 })}
@@ -263,7 +289,12 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                           stateCode={profile.facility.state_code}
                           cfg={cfg}
                         />
-                        <InspectionFullText insp={insp} defs={defs} cfg={cfg} />
+                        <InspectionFullText
+                        insp={insp}
+                        defs={defs}
+                        cfg={cfg}
+                        hideRuleCodes={orHomeWithholdsCitationClaims({ state: facility.state_code })}
+                      />
                       </section>
                     );
                   })}
@@ -283,10 +314,24 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               newestYear={profile.hiddenNewestYear}
             />
           ) : null}
+          <OrViolationsList rows={profile.orViolations ?? []} unavailable={profile.orReportsUnavailable} />
+          <OrRegulatoryActionsList
+            rows={profile.orRegulatoryActions ?? []}
+            unavailable={profile.orReportsUnavailable}
+          />
           <aside className="mt-10 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7">
             <p className="m-0 text-[16px] leading-relaxed text-ink-2">
-              This page is the record. The profile for {name} puts it in context: a summary of each
-              visit, how the home compares with its peers, listed costs, and questions to ask on a tour.{" "}
+              {OR_PEER_COMPARISON_HIDDEN && isOregon(facility.state_code) ? (
+                <>
+                  This page is the record. The profile for {name} puts it in context: a summary of each
+                  visit, listed costs, and questions to ask on a tour.{" "}
+                </>
+              ) : (
+                <>
+                  This page is the record. The profile for {name} puts it in context: a summary of each
+                  visit, how the home compares with its peers, listed costs, and questions to ask on a tour.{" "}
+                </>
+              )}
               <Link href={profileHref} className="font-semibold text-teal underline underline-offset-4">
                 Open the {name} profile
               </Link>

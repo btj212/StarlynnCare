@@ -6,6 +6,7 @@ import {
   type StateMemoryCareStats,
 } from "@/lib/data/stateMemoryCareStats";
 import { NO_INSPECTION_DATE_WE_HOLD } from "@/lib/facility/pageCopy";
+import { orDisplayedCount, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 function formatCount(n: number): string {
   return n.toLocaleString("en-US");
@@ -31,7 +32,10 @@ export function StateMemoryCareStatsSection({
 
   const published = stats.rows.reduce((sum, row) => sum + row.published, 0);
   const withInspection = stats.rows.reduce((sum, row) => sum + row.withInspection, 0);
-  const seriousHomes = stats.rows.reduce((sum, row) => sum + row.seriousHomes, 0);
+  const seriousHomes = stats.rows.reduce(
+    (sum, row) => (orHomeWithholdsCitationClaims({ state: row.code }) ? sum : sum + row.seriousHomes),
+    0,
+  );
   const newest = stats.rows.reduce<string | null>((latest, row) => {
     if (!row.newestInspection) return latest;
     if (!latest || row.newestInspection > latest) return row.newestInspection;
@@ -102,7 +106,7 @@ export function StateMemoryCareStatsSection({
                   Serious, 24 months
                 </dt>
                 <dd className="mt-1 font-[family-name:var(--font-mono)] text-sm text-ink">
-                  {formatCount(row.seriousHomes)}
+                  {orDisplayedCount(row.code, formatCount(row.seriousHomes))}
                 </dd>
               </div>
               <div>
@@ -148,7 +152,7 @@ export function StateMemoryCareStatsSection({
                   {formatCount(row.withInspection)}
                 </td>
                 <td className="py-4 pr-4 font-[family-name:var(--font-mono)] text-sm text-ink">
-                  {formatCount(row.seriousHomes)}
+                  {orDisplayedCount(row.code, formatCount(row.seriousHomes))}
                 </td>
                 <td className="py-4 font-[family-name:var(--font-mono)] text-sm text-ink">
                   {formatRecordDate(row.newestInspection) ?? NO_INSPECTION_DATE_WE_HOLD}

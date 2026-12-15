@@ -16,6 +16,13 @@ import {
   texasRegulatorRecordUrl,
 } from "@/lib/facility/texasRecord";
 import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
+import {
+  OR_COUNTS_WITHHELD_LONG,
+  OR_COUNTS_WITHHELD_SHORT,
+  isOregon,
+  orHomeWithholdsCitationClaims,
+  orInspectionsMetaDescription,
+} from "@/lib/facility/orHold";
 
 /**
  * Clip meta descriptions for `<meta name="description">` and matching OG/Twitter fields.
@@ -273,7 +280,10 @@ export function buildFacilityTitle(input: {
   const inspected = shortMonthYear(lastInspectionDate);
   // A zero total is not a title claim. Texas still drops the hook and keeps
   // the inspection-record candidates below. Other states use the records title.
-  if (inspections > 0 && citationCount === 0 && input.stateCode !== "TX") {
+  if (
+    inspections > 0 &&
+    (isOregon(input.stateCode) || (citationCount === 0 && input.stateCode !== "TX"))
+  ) {
     return clipTitle(stateRecordsTitle(name, stateName));
   }
   const inspectionHook = citationsMatchNamedInspection(
@@ -399,6 +409,11 @@ export function buildStateHubDescription(input: {
   regulatorAbbr: string;
   facilityCount: number;
   severeCount: number;
+  /**
+   * Oregon pages pass this while citation claims are withheld. The default
+   * stays the severe-count sentence so existing callers are unchanged.
+   */
+  omitSevereCount?: boolean;
 }): string | null {
   const { stateCode, stateName, regulatorAbbr, facilityCount, severeCount } = input;
   if (facilityCount <= 0) return null;
@@ -416,6 +431,9 @@ export function buildStateHubDescription(input: {
   }
   if (stateCode === "PA") {
     return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
+  }
+  if (input.omitSevereCount) {
+    return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${OR_COUNTS_WITHHELD_LONG}${independent}`;
   }
   return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${severe}${independent}`;
 }
@@ -475,7 +493,7 @@ export function buildFacilityRecordSentence(input: {
     return texasRecentResultsSentence(texasRegulatorRecordUrl());
   }
   if (input.recordsHeld === "older" && input.inspectionCount < 1) {
-    const line = emptyWindowSummary(input.lastInspected);
+    const line = emptyWindowSummary(input.lastInspected, input.stateCode);
     return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
   }
   if (input.inspectionCount < 1) {
@@ -483,16 +501,18 @@ export function buildFacilityRecordSentence(input: {
       ? `No ${input.regulatorAbbr} inspection is in the records we hold. License ${input.licenseNumber}.`
       : null;
   }
-  const cite = citationRecordPhrase({
-    stateCode: input.stateCode,
-    regulatorAbbr: input.regulatorAbbr,
-    windowCount: input.citationCount,
-    inspectionCount: input.inspectionCount,
-    heldCount: input.heldCount,
-    olderCitation: input.olderCitation,
-    lastCitationDate: input.lastCitationDate,
-    earliestInspectionDate: input.earliestInspectionDate,
-  });
+  const cite = orHomeWithholdsCitationClaims({ state: input.stateCode })
+    ? OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "")
+    : citationRecordPhrase({
+        stateCode: input.stateCode,
+        regulatorAbbr: input.regulatorAbbr,
+        windowCount: input.citationCount,
+        inspectionCount: input.inspectionCount,
+        heldCount: input.heldCount,
+        olderCitation: input.olderCitation,
+        lastCitationDate: input.lastCitationDate,
+        earliestInspectionDate: input.earliestInspectionDate,
+      });
   const parts = [cite];
   if (input.lastInspected) parts.push(`last inspected ${input.lastInspected}`);
   if (input.licenseNumber) parts.push(`license ${input.licenseNumber}`);
@@ -507,6 +527,20 @@ const MIN_DESC = 110;
  * or the records we hold. A peer sentence is the measured value against the
  * peer median, and only when both numbers are present.
  */
+/** Inspections-page description. Non-Oregon wording is the previous sentence. */
+export function buildFacilityInspectionsDescription(input: {
+  name: string;
+  city: string;
+  stateName: string;
+  agencyShort: string;
+  stateCode: string | null;
+}): string {
+  if (orHomeWithholdsCitationClaims({ state: input.stateCode })) {
+    return orInspectionsMetaDescription(input.name, input.city, input.stateName);
+  }
+  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`;
+}
+
 export function buildFacilityDescription(f: {
   name: string;
   stateName: string;
@@ -547,14 +581,29 @@ export function buildFacilityDescription(f: {
       : `${sentence} This is a licensed home in ${f.city}, ${f.stateName}. View the home on StarlynnCare.`;
   }
   const inspectionCount = f.inspectionCount ?? 0;
+  const olderWindow = f.recordsHeld === "older" && inspectionCount < 1;
+  if (orHomeWithholdsCitationClaims({ state: f.stateCode }) && (inspectionCount >= 1 || olderWindow)) {
+    const noun = facilityPageNoun({
+      stateCode: f.stateCode ?? "",
+      basisRecorded: f.nursingHome ? false : f.basisRecorded === true,
+      nursingHome: f.nursingHome,
+      licenseType: f.licenseType,
+    });
+    const inspected = f.lastInspected ? ` Last inspected ${f.lastInspected}.` : "";
+    const lead = `${f.name} in ${f.city}, ${f.stateName} is a ${noun}.${inspected} ${OR_COUNTS_WITHHELD_SHORT}`;
+    if (lead.length >= MIN_DESC) return lead;
+    return `${lead} View the full inspection record on StarlynnCare.`;
+  }
   const unpublishedTexas =
     f.stateCode != null &&
     texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
   // Every visit we hold is older than the window: say so, and name the last
   // visit once, instead of "no inspection is in the records we hold".
   const olderOnly = f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas;
-  const citations = olderOnly
-    ? emptyWindowSummary(f.lastInspected).replace(/\.$/, "")
+  const citations = orHomeWithholdsCitationClaims({ state: f.stateCode }) && inspectionCount >= 1
+    ? OR_COUNTS_WITHHELD_LONG.replace(/\.$/, "")
+    : olderOnly
+    ? emptyWindowSummary(f.lastInspected, f.stateCode).replace(/\.$/, "")
     : inspectionCount < 1 && !unpublishedTexas
       ? `No ${f.agency} inspection is in the records we hold`
       : citationRecordPhrase({
@@ -663,10 +712,18 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
   const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
+  if (orHomeWithholdsCitationClaims({ state: stateCode })) {
+    const note = OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "");
+    if (variant === "prose") {
+      return `${facilityName}: ${note}${inspFrag ? `; ${inspFrag}` : ""}.`;
+    }
+    return `${note}${inspFrag ? ` · ${inspFrag}` : ""}. Independent public-record review on StarlynnCare.`;
+  }
   if (variant === "prose") {
-    const lead = citeFrag.includes("records we hold")
-      ? `${facilityName}: ${citeFrag}`
-      : `${facilityName} has ${citeFrag}`;
+    const lead =
+      orHomeWithholdsCitationClaims({ state: stateCode }) || citeFrag.includes("records we hold")
+        ? `${facilityName}: ${citeFrag}`
+        : `${facilityName} has ${citeFrag}`;
     return `${lead}${inspFrag ? `; ${inspFrag}` : ""}.`;
   }
 
@@ -732,6 +789,8 @@ export function buildFacilityDirectAnswer(input: {
     record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
+  } else if (orHomeWithholdsCitationClaims({ state: input.stateCode }) && input.inspectionCount >= 1) {
+    record = OR_COUNTS_WITHHELD_LONG;
   } else if (input.stateCode === "TX" && input.citationCount === 0) {
     record = "HHSC has not published a citation count for this home in the last 3 years.";
   } else if (citeKnown) {

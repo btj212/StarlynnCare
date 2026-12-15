@@ -1,5 +1,11 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  isCountableCitationFor,
+  OR_REPORT_TEXT_NOT_LOADED,
+  orHomeWithholdsCitationClaims,
+  orTextHasRuleCode,
+  orVisitStoredCountLine,
+} from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -69,16 +75,20 @@ function severityToneClass(tone: "danger" | "warn" | "info" | "ok" | "mute"): st
 export function DeficiencyBlock({
   def,
   cfg,
+  hideRuleCodes = false,
 }: {
   def: DeficiencyRow;
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  hideRuleCodes?: boolean;
 }) {
   const d = def as unknown as Deficiency;
-  const tag = cfg.formatSeverityTag(d);
-  const regCode = def.code ? `${cfg.citationPrefix}${def.code}` : null;
+  const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
+  const regCode = hideRuleCodes || !def.code ? null : `${cfg.citationPrefix}${def.code}`;
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">
+      {(!hideRuleCodes || tag || regCode || def.is_repeat) && (
       <div className="mb-2 flex flex-wrap items-center gap-2">
         {tag && (
           <span className={`px-2.5 py-1 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] ${severityToneClass(tag.tone)}`}>
@@ -96,43 +106,50 @@ export function DeficiencyBlock({
           </span>
         )}
       </div>
-      {(def.inspector_narrative || def.description) && (() => {
-        const narrative = def.inspector_narrative ?? def.description;
-        const isUrl = isPdfUrl(narrative);
-        const isPlaceholder = !isUrl && (
-          (def.description ?? "").startsWith("WA DSHS report:") ||
-          (def.inspector_narrative ?? "").startsWith("WA DSHS report:")
-        );
-        if (isUrl || isPlaceholder) {
-          return (
-            <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 italic">
-              Only the regulator&rsquo;s PDF report is available — open it via the link below.
-            </p>
+      )}
+      {hideRuleCodes ? (
+        <p className="m-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : (
+        (def.inspector_narrative || def.description) && (() => {
+          const narrative = def.inspector_narrative ?? def.description;
+          const isUrl = isPdfUrl(narrative);
+          const isPlaceholder = !isUrl && (
+            (def.description ?? "").startsWith("WA DSHS report:") ||
+            (def.inspector_narrative ?? "").startsWith("WA DSHS report:")
           );
-        }
-        // For states where `description` carries the cited regulation text
-        // rather than the inspector's finding (e.g. MO), relabel so we don't
-        // imply this paragraph is the specific finding — unless a real
-        // inspector_narrative has since been ingested.
-        const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative;
-        return (
-          <>
-            <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
-              {ruleOnly ? "Regulation cited" : "Verbatim citation text"}{regCode ? ` · ${regCode}` : ""}
-            </div>
-            <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
-              &ldquo;{narrative}&rdquo;
-            </p>
-            {ruleOnly && (
-              <p className="mt-2 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-3">
-                This is the rule that was cited, not the inspector&rsquo;s specific
-                finding.
+          if (isUrl || isPlaceholder) {
+            return (
+              <p className="font-[family-name:var(--font-mono)] text-[11px] text-ink-3 italic">
+                Only the regulator&rsquo;s PDF report is available — open it via the link below.
               </p>
-            )}
-          </>
-        );
-      })()}
-      <FindingFollowUp def={def} cfg={cfg} />
+            );
+          }
+          // For states where `description` carries the cited regulation text
+          // rather than the inspector's finding (e.g. MO), relabel so we don't
+          // imply this paragraph is the specific finding — unless a real
+          // inspector_narrative has since been ingested.
+          const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative;
+          return (
+            <>
+              <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
+                {ruleOnly ? "Regulation cited" : "Verbatim citation text"}{regCode ? ` · ${regCode}` : ""}
+              </div>
+              <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
+                &ldquo;{narrative}&rdquo;
+              </p>
+              {ruleOnly && (
+                <p className="mt-2 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-3">
+                  This is the rule that was cited, not the inspector&rsquo;s specific
+                  finding.
+                </p>
+              )}
+            </>
+          );
+        })()
+      )}
+      <FindingFollowUp def={def} cfg={cfg} hideRuleCodes={hideRuleCodes} />
     </div>
   );
 }
@@ -140,14 +157,16 @@ export function DeficiencyBlock({
 function FindingFollowUp({
   def,
   cfg,
+  hideRuleCodes = false,
 }: {
   def: DeficiencyRow;
   cfg: FacilityProfile["cfg"];
+  hideRuleCodes?: boolean;
 }) {
   const followUp = cfg.followUp;
   if (!followUp) return null;
 
-  const plan = followUp.label ? followUpText(def.plan_of_correction) : null;
+  const plan = !hideRuleCodes && followUp.label ? followUpText(def.plan_of_correction) : null;
   const fine = followUp.showFine ? formatFine(def.civil_money_penalty) : null;
   const correction = followUp.showStatus ? correctionLabel(def.status) : null;
   if (!plan && !fine && !correction) return null;
@@ -189,8 +208,12 @@ function FindingFollowUp({
 }
 
 /** Values both the profile row and the full-report page derive from one visit. */
-export function inspectionFacts(insp: InspectionRow, defs: DeficiencyRow[]) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+export function inspectionFacts(
+  insp: InspectionRow,
+  defs: DeficiencyRow[],
+  stateCode?: string | null,
+) {
+  const cited = defs.filter((row) => isCountableCitationFor(stateCode, row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
@@ -302,9 +325,11 @@ export function VisitHeading({
         {visitKindLabel(insp)}
       </span>
       <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
-        {findingCount === 0
-          ? visitAbsenceLabel(stateCode)
-          : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
+        {orHomeWithholdsCitationClaims({ state: stateCode })
+          ? orVisitStoredCountLine(insp.total_deficiency_count)
+          : findingCount === 0
+            ? visitAbsenceLabel(stateCode)
+            : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
       </span>
     </>
   );
@@ -358,22 +383,31 @@ export function InspectionFullText({
   insp,
   defs,
   cfg,
+  hideRuleCodes = false,
 }: {
   insp: InspectionRow;
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  hideRuleCodes?: boolean;
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
-  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited);
+  const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
+  const { isSubGap, rawNarrative, inspector, duration, hasSummary } = inspectionFacts(insp, cited, cfg.code);
+  const showSummary = hasSummary && !(hideRuleCodes && orTextHasRuleCode(insp.narrative_summary));
   return (
     <div>
       <InspectionMetaRow inspector={inspector} duration={duration} />
-      {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {showSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
       {cited.map((def) => (
-        <DeficiencyBlock key={def.id} def={def} cfg={cfg} />
+        <DeficiencyBlock key={def.id} def={def} cfg={cfg} hideRuleCodes={hideRuleCodes} />
       ))}
+      {hideRuleCodes && !showSummary && cited.length === 0 ? (
+        <p className="m-0 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : null}
       {isSubGap && <SubstantiatedNote />}
-      {rawNarrative && (
+      {!hideRuleCodes && rawNarrative && (
         <details className="mt-5 group/notes">
           <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 font-[family-name:var(--font-sans)] text-[12px] font-medium tracking-[0.02em] text-rust transition-colors hover:text-rust/70 [&::-webkit-details-marker]:hidden">
             <svg viewBox="0 0 16 16" fill="currentColor" className="h-2.5 w-2.5 shrink-0 transition-transform duration-200 group-open/notes:rotate-90" aria-hidden>

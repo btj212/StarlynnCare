@@ -46,9 +46,14 @@ import {
 } from "@/lib/facility/citationWindow";
 import { hiddenVisitYearSpan } from "@/lib/facility/olderInspectionNote";
 import {
-  COUNTABLE_CITATION_OR_FILTER,
-  isCountableCitation,
-} from "@/lib/facility/countableCitation";
+  countableCitationOrFilterFor,
+  isCountableCitationFor,
+  isHiddenOrAttachedRow,
+  isNeutralNoTextSummary,
+  isOregon,
+  OR_PEER_COMPARISON_HIDDEN,
+  orHomeWithholdsCitationClaims,
+} from "@/lib/facility/orHold";
 import {
   ID_CHUNK,
   chunkIds,
@@ -56,7 +61,7 @@ import {
   latestInspectionDate,
   todayIsoDate,
 } from "@/lib/data/inspectionDates";
-import { snapshotForProfile } from "@/lib/facility/snapshotPublic";
+import { hideOrPeerMetrics, snapshotForProfile } from "@/lib/facility/snapshotPublic";
 import {
   assembleTitleCitations,
   titleCitationRowsFromLoaded,
@@ -98,7 +103,14 @@ import { seriousFindingCounts } from "@/lib/facility/seriousFindings";
 import { freshenTourQuestions } from "@/lib/facility/tourQuestions";
 import { combinedVisitNote, summarizeVisitKinds, withArticle } from "@/lib/facility/visitLabel";
 import { newestCitedDate, snapshotSeverityForCopyFromSnapshot } from "@/lib/facility/pageCopy";
-import type { Facility, Deficiency, DataDepth, InspectionVisibilityTier } from "@/lib/types";
+import type {
+  Facility,
+  Deficiency,
+  DataDepth,
+  InspectionVisibilityTier,
+  OrRegulatoryAction,
+  OrViolation,
+} from "@/lib/types";
 import { finalizeJsonLd, type GateInspection } from "@/lib/quality/gate";
 import type { StateProfileConfig, Rule } from "@/lib/states/profileConfig";
 import type { Review } from "@/components/reviews/ReviewCard";
@@ -174,8 +186,10 @@ function deficiencyHasRealText(def: DeficiencyRow): boolean {
 
 /**
  * Returns true when an inspection has real inspector prose — either in
- * raw_data.narrative (CA, MN, some WA) or in its associated deficiency rows
- * (OR allegation text). Uses deficiencies for the check so OR is not a false negative.
+ * raw_data.narrative (CA, MN, some WA) or in its associated deficiency rows.
+ * Pass `state` so an Oregon null-code row and the neutral Oregon summary
+ * line do not count as stored text. Callers that omit `state` keep the
+ * previous behaviour.
  *
  * Criteria for narrative path (all must pass):
  *   1. narrative field exists and is non-empty
@@ -186,6 +200,7 @@ function deficiencyHasRealText(def: DeficiencyRow): boolean {
 export function inspectionHasRealNarrative(
   insp: InspectionRow,
   defs?: DeficiencyRow[],
+  state?: string | null,
 ): boolean {
   // Path 1: real text in raw_data.narrative (CA, MN, TX-native)
   const narrative = insp.raw_data?.narrative?.trim();
@@ -199,13 +214,26 @@ export function inspectionHasRealNarrative(
     if (!allPlaceholder) return true;
   }
 
-  // Path 2: real text in deficiency rows (OR violations CSV, structured exports)
-  if (defs && defs.some(deficiencyHasRealText)) return true;
+  // Path 2: real text in deficiency rows. An Oregon null-code row is the old
+  // attached allegation and does not count, even if its text is long.
+  if (
+    defs &&
+    defs.some((row) => !isHiddenOrAttachedRow(state, row.code) && deficiencyHasRealText(row))
+  ) {
+    return true;
+  }
 
   // Path 3: narrative_summary column (AZ Care Check REST API — stores prose there
   // instead of raw_data.narrative; also future states that follow the same pattern).
+  // The two Oregon template lines are not inspector prose.
   const narrativeSummary = insp.narrative_summary?.trim();
-  if (narrativeSummary && narrativeSummary.length >= 100) return true;
+  if (
+    narrativeSummary &&
+    narrativeSummary.length >= 100 &&
+    !isNeutralNoTextSummary(narrativeSummary)
+  ) {
+    return true;
+  }
 
   return false;
 }
@@ -425,6 +453,16 @@ export interface FacilityProfile {
    * explaining the gap is shown. Rank fields are omitted from the snapshot either way.
    */
   hasRealInspectionText: boolean;
+
+  /**
+   * Oregon portal reports. Absent on a partial profile built by a test.
+   * A failed read sets orReportsUnavailable and leaves the lists empty.
+   */
+  orViolations?: OrViolation[];
+  orRegulatoryActions?: OrRegulatoryAction[];
+  orReportsUnavailable?: boolean;
+  /** True on a real Oregon profile while citation claims are withheld. */
+  orCitationClaimsWithheld?: boolean;
 
   /** Raw output from facility_snapshot() RPC. null when unavailable. */
   snapshot: SnapshotPayload | null;
@@ -761,6 +799,7 @@ export async function readInspectionBundle(
   db: InspectionReadClient,
   facilityId: string,
   detail: "summary" | "full",
+  stateCode?: string | null,
 ): Promise<ProfileInspectionBundle> {
   if (cooldownOpenNow("profile")) {
     return emptyInspectionBundle(["database cooldown"]);
@@ -828,7 +867,7 @@ export async function readInspectionBundle(
           .from("deficiencies")
           .select("id", { count: "exact", head: true })
           .in("inspection_id", chunk)
-          .or(COUNTABLE_CITATION_OR_FILTER);
+          .or(countableCitationOrFilterFor(stateCode));
         if (klass) query = query.eq("class", klass);
         const result = await readQuery("deficiency-count", query);
         if (result.count == null) throw new ReadFailed("deficiency-count", "Deficiency count failed");
@@ -865,7 +904,7 @@ export async function readInspectionBundle(
           );
           const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
           for (const row of page) {
-            if (isCountableCitation(row.code)) cited.add(row.inspection_id);
+            if (isCountableCitationFor(stateCode, row.code)) cited.add(row.inspection_id);
           }
           if (page.length < INSPECTION_PAGE) break;
         }
@@ -923,7 +962,7 @@ export async function readInspectionBundle(
         );
         const page = (pageResult.data ?? []) as Array<{ inspection_id: string; code: string | null }>;
         for (const row of page) {
-          if (isCountableCitation(row.code)) withDeficiency.add(row.inspection_id);
+          if (isCountableCitationFor(stateCode, row.code)) withDeficiency.add(row.inspection_id);
         }
         if (page.length < INSPECTION_PAGE) break;
       }
@@ -947,7 +986,7 @@ export async function readInspectionBundle(
               .range(from, from + INSPECTION_PAGE - 1),
           );
           const raw = (pageResult.data ?? []) as DeficiencyRow[];
-          deficiencies.push(...raw.filter((row) => isCountableCitation(row.code)));
+          deficiencies.push(...raw.filter((row) => isCountableCitationFor(stateCode, row.code)));
           if (raw.length < INSPECTION_PAGE) break;
         }
       }
@@ -1081,10 +1120,67 @@ export async function readInspectionBundle(
 async function fetchInspectionsAndDeficiencies(
   facilityId: string,
   detail: "summary" | "full",
+  stateCode?: string | null,
 ): Promise<ProfileInspectionBundle> {
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return emptyInspectionBundle(["supabase unconfigured"]);
-  return readInspectionBundle(supabase as unknown as InspectionReadClient, facilityId, detail);
+  return readInspectionBundle(
+    supabase as unknown as InspectionReadClient,
+    facilityId,
+    detail,
+    stateCode,
+  );
+}
+
+const OR_REPORT_PAGE = 1000;
+const OR_VIOLATION_COLUMNS =
+  "id, facility_id, report_number, violation_date, violation_type, level, level_text, allegation, result, rules_violated, rule_codes, findings, detail_status, loaded_at";
+const OR_ACTION_COLUMNS =
+  "id, facility_id, reference_number, sanction_number, action_type, allegation, effective_date, end_date, description, rules_violated, findings, detail_status, loaded_at";
+
+async function pageOrTable<T>(
+  table: "or_violations" | "or_regulatory_actions",
+  columns: string,
+  facilityId: string,
+  dateColumn: string,
+): Promise<{ rows: T[]; unavailable: boolean }> {
+  const supabase = tryPublicSupabaseClient();
+  if (!supabase) return { rows: [], unavailable: false };
+  const rows: T[] = [];
+  try {
+    for (let from = 0; ; from += OR_REPORT_PAGE) {
+      const result = await supabase
+        .from(table)
+        .select(columns)
+        .eq("facility_id", facilityId)
+        .order(dateColumn, { ascending: false })
+        .range(from, from + OR_REPORT_PAGE - 1);
+      if (result.error) return { rows: [], unavailable: true };
+      const page = (result.data ?? []) as T[];
+      rows.push(...page);
+      if (page.length < OR_REPORT_PAGE) break;
+    }
+    return { rows, unavailable: false };
+  } catch {
+    return { rows: [], unavailable: true };
+  }
+}
+
+/** Oregon portal tables. A missing table or a failed read shows nothing, never "none". */
+async function fetchOrPortalReports(facilityId: string): Promise<{
+  violations: OrViolation[];
+  actions: OrRegulatoryAction[];
+  unavailable: boolean;
+}> {
+  const [violations, actions] = await Promise.all([
+    pageOrTable<OrViolation>("or_violations", OR_VIOLATION_COLUMNS, facilityId, "violation_date"),
+    pageOrTable<OrRegulatoryAction>("or_regulatory_actions", OR_ACTION_COLUMNS, facilityId, "effective_date"),
+  ]);
+  return {
+    violations: violations.unavailable ? [] : violations.rows,
+    actions: actions.unavailable ? [] : actions.rows,
+    unavailable: violations.unavailable || actions.unavailable,
+  };
 }
 async function fetchWaLatestPostedReport(
   facilityId: string,
@@ -1357,9 +1453,9 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   const region = regionFromSlug(stateSlug, regionSlug);
   const countyHub = countyRegionContainingCitySlug(state.code, facility.city_slug);
 
-  const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory, previousLicenseLoad, costLoad] =
+  const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory, previousLicenseLoad, costLoad, orReports] =
     await Promise.all([
-    fetchInspectionsAndDeficiencies(facility.id, detail),
+    fetchInspectionsAndDeficiencies(facility.id, detail, facility.state_code),
     fetchSnapshot(facility.id),
     loadPublishedReviews(facility.id),
     fetchComplianceFlag(facility.id),
@@ -1381,6 +1477,13 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
       stateSlug: state.slug,
     }),
     loadFacilityCosts([facility.id]),
+    isOregon(facility.state_code)
+      ? fetchOrPortalReports(facility.id)
+      : Promise.resolve({
+          violations: [] as OrViolation[],
+          actions: [] as OrRegulatoryAction[],
+          unavailable: false,
+        }),
   ]);
   const reviews = reviewLoad.reviews;
   const complianceFlag = complianceLoad.flag;
@@ -1437,7 +1540,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // Build deficiency map. Header and comment-only codes are not findings.
   const deficienciesByInspection = new Map<string, DeficiencyRow[]>();
   for (const d of deficiencies) {
-    if (!isCountableCitation(d.code)) continue;
+    if (!isCountableCitationFor(facility.state_code, d.code)) continue;
     const list = deficienciesByInspection.get(d.inspection_id) ?? [];
     list.push(d);
     deficienciesByInspection.set(d.inspection_id, list);
@@ -1464,7 +1567,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // When false we soft-degrade before the profile is stored. Rank fields are
   // removed either way by snapshotForProfile, so they never reach the page.
   const hasRealInspectionText = inspections.some((i) =>
-    inspectionHasRealNarrative(i, deficienciesByInspection.get(i.id)),
+    inspectionHasRealNarrative(i, deficienciesByInspection.get(i.id), facility.state_code),
   );
   const degradedSnapshot: SnapshotPayload | null =
     snapshot && (recordsDegraded || !hasRealInspectionText)
@@ -1473,8 +1576,11 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // ─────────────────────────────────────────────────────────────────────────
 
   // A failed citation read must not draw a grade, a trajectory, or a heatmap.
-  const timeline = recordsDegraded ? [] : deriveTimeline(degradedSnapshot);
-  const scopeSeverityGrid = recordsDegraded ? [] : deriveScopeSeverityGrid(degradedSnapshot);
+  // Oregon peer numbers are hidden for every home, not only the homes whose
+  // attached rows would move the standings.
+  const peerHidden = OR_PEER_COMPARISON_HIDDEN && isOregon(facility.state_code);
+  const timeline = recordsDegraded || peerHidden ? [] : deriveTimeline(degradedSnapshot);
+  const scopeSeverityGrid = recordsDegraded || peerHidden ? [] : deriveScopeSeverityGrid(degradedSnapshot);
   const rulesCards = (
     recordsDegraded ? deriveRulesCards(cfg, [], []) : deriveRulesCards(cfg, deficiencies, bundle.walkInspections)
   ).map((rule) => (recordsDegraded ? { ...rule, citedDate: null } : rule));
@@ -1697,9 +1803,12 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     lastComplaintPrecision: latestComplaint?.precision,
     seriousFindings: seriousFindingCounts(deficiencies, cfg.formatSeverityTag),
     classTypeACount: facility.state_code === "CA" ? citationSummary.typeA : undefined,
-    severityValue: copySeverity.value,
-    severityPeerMedian: copySeverity.peerMedian,
-    peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
+    severityValue: peerHidden ? null : copySeverity.value,
+    severityPeerMedian: peerHidden ? null : copySeverity.peerMedian,
+    peerSentence:
+      peerHidden || !hasAnyInspection(bundle.allTimeInspections)
+        ? null
+        : draftCohorts?.peerSentence ?? null,
     peerWindowMonths: cfg.inspectionWindowMonths,
     beds: facility.beds,
     memoryCareLabel: careBasis.label,
@@ -1752,9 +1861,12 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
         lastCitationDate: lastCitationAllTime,
         earliestInspectionDate: bundle.earliestInspectionDate,
         inspectionRows: bundle.allTimeInspections,
-        severityValue: copySeverity.value,
-        severityPeerMedian: copySeverity.peerMedian,
-        peerSentence: !hasAnyInspection(bundle.allTimeInspections) ? null : draftCohorts?.peerSentence ?? null,
+        severityValue: peerHidden ? null : copySeverity.value,
+        severityPeerMedian: peerHidden ? null : copySeverity.peerMedian,
+        peerSentence:
+          peerHidden || !hasAnyInspection(bundle.allTimeInspections)
+            ? null
+            : draftCohorts?.peerSentence ?? null,
         windowMonths: cfg.inspectionWindowMonths,
       },
       memoryCare: careBasis,
@@ -1831,8 +1943,12 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     visibilityTier: "free" as InspectionVisibilityTier,
 
     hasRealInspectionText,
-    snapshot: snapshotForProfile(degradedSnapshot),
-    draftCohorts,
+    snapshot: snapshotForProfile(hideOrPeerMetrics(degradedSnapshot, facility.state_code), facility.state_code),
+    draftCohorts: peerHidden ? null : draftCohorts,
+    orViolations: orReports.violations,
+    orRegulatoryActions: orReports.actions,
+    orReportsUnavailable: orReports.unavailable,
+    orCitationClaimsWithheld: orHomeWithholdsCitationClaims({ state: facility.state_code }),
     timeline,
     scopeSeverityGrid,
 

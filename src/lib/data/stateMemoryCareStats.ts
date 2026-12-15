@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { COVERED_STATES } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 
 /**
  * Live counts for /data. A serious citation is the same rule the city hubs
@@ -151,6 +152,7 @@ async function windowFindings(
   facilityIds: string[],
   cutoff: string,
   today: string,
+  stateCode: string,
 ): Promise<WindowFinding[] | null> {
   const findings: WindowFinding[] = [];
   for (const ids of chunk(facilityIds, ID_CHUNK)) {
@@ -181,10 +183,11 @@ async function windowFindings(
         inspection_id: string;
         class: string | null;
         severity: number | null;
+        code: string | null;
       }>((from, to) =>
         supabase
           .from("deficiencies")
-          .select("inspection_id, class, severity")
+          .select("inspection_id, class, severity, code")
           .in("inspection_id", inspChunk)
           .order("id", { ascending: true })
           .range(from, to),
@@ -196,6 +199,7 @@ async function windowFindings(
       for (const d of page.rows) {
         const facility_id = inspFac.get(d.inspection_id);
         if (!facility_id) continue;
+        if (isHiddenOrAttachedRow(stateCode, d.code)) continue;
         findings.push({ facility_id, class: d.class, severity: d.severity });
       }
     }
@@ -265,7 +269,7 @@ async function walkStateMemoryCareStats(
     }
     const [withInspection, findings] = await Promise.all([
       countWithInspection(supabase, facilityIds, today),
-      windowFindings(supabase, facilityIds, cutoff, today),
+      windowFindings(supabase, facilityIds, cutoff, today, state.code),
     ]);
     if (withInspection == null || findings == null) {
       const failed = [

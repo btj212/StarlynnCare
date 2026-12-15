@@ -9,6 +9,7 @@ import { SharedShortlistClient } from "./SharedShortlistClient";
 import type { ShortlistItem } from "@/lib/shortlist/context";
 import type { CareCategory } from "@/lib/types";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 
 export const metadata: Metadata = {
   title: "Shared Shortlist · StarlynnCare",
@@ -53,17 +54,26 @@ async function fetchShortlistItems(ids: string[]): Promise<ShortlistItem[]> {
 
   const inspIds = (inspData ?? []).map((i) => (i as { id: string }).id);
 
-  const defData: Array<{ inspection_id: string; class: string | null; severity: number | null }> = [];
+  const stateByFacility = new Map(
+    rawFacilities.map((f) => [f.id as string, f.state_slug as string]),
+  );
+  const defData: Array<{
+    inspection_id: string;
+    class: string | null;
+    severity: number | null;
+    code: string | null;
+  }> = [];
   for (let index = 0; index < inspIds.length; index += 80) {
     const chunk = inspIds.slice(index, index + 80);
     const defPage = await collectInPages<{
       inspection_id: string;
       class: string | null;
       severity: number | null;
+      code: string | null;
     }>((from, to) =>
       supabase
         .from("deficiencies")
-        .select("inspection_id, class, severity")
+        .select("inspection_id, class, severity, code")
         .in("inspection_id", chunk)
         .order("id", { ascending: true })
         .range(from, to),
@@ -74,9 +84,15 @@ async function fetchShortlistItems(ids: string[]): Promise<ShortlistItem[]> {
   const totalCitByFac = new Map<string, number>();
   const seriousCitByFac = new Map<string, number>();
   for (const d of defData ?? []) {
-    const dRow = d as { inspection_id: string; class: string | null; severity: number | null };
+    const dRow = d as {
+      inspection_id: string;
+      class: string | null;
+      severity: number | null;
+      code: string | null;
+    };
     const fid = inspFacMap.get(dRow.inspection_id);
     if (!fid) continue;
+    if (isHiddenOrAttachedRow(stateByFacility.get(fid), dRow.code)) continue;
     totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
     const isSerious = dRow.class === "Type A" || (dRow.severity ?? 0) >= 3;
     if (isSerious) seriousCitByFac.set(fid, (seriousCitByFac.get(fid) ?? 0) + 1);

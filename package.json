@@ -31,6 +31,7 @@
     "test:ca-alw": "tsx scripts/test_ca_alw.ts",
     "test:legacy-profile": "tsx scripts/test_legacy_profile_path.ts",
     "test:offer-label": "tsx scripts/test_offer_label_test.ts",
+    "test:or-hold": "tsx src/lib/facility/orHold.test.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {

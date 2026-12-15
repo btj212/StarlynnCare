@@ -1,5 +1,11 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
+import {
+  isCountableCitationFor,
+  OR_COUNTS_WITHHELD_SHORT,
+  OR_REPORT_TEXT_NOT_LOADED,
+  orTextHasRuleCode,
+  orVisitStoredCountLine,
+} from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -24,6 +30,7 @@ function ExpandedRow({
   insp,
   defs,
   cfg,
+  claimsWithheld = false,
   showPremiumAfterSummary,
   facilityId,
   facilityName,
@@ -32,6 +39,8 @@ function ExpandedRow({
   insp: InspectionRow;
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
+  /** Oregon, while finding text is not loaded. */
+  claimsWithheld?: boolean;
   /** Embed Facility Watch Premium once, under the first inspection summary. */
   showPremiumAfterSummary?: boolean;
   facilityId?: string;
@@ -39,14 +48,20 @@ function ExpandedRow({
   /** The page that holds every word of this visit's citations. */
   fullReportHref: string;
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const cited = defs.filter((row) => isCountableCitationFor(cfg.code, row.code));
   const { isSubGap, inspector, duration, hasSummary, hasFullCitationBody } = inspectionFacts(insp, cited);
+  const showSummary = hasSummary && !(claimsWithheld && orTextHasRuleCode(insp.narrative_summary));
 
   return (
     <div className="border-t border-clearing-rule-3 bg-clearing-bg/80 px-4 pb-5 pt-4 md:px-6">
       <InspectionMetaRow inspector={inspector} duration={duration} />
 
-      {hasSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {showSummary && <PlainLanguageSummary text={insp.narrative_summary} />}
+      {claimsWithheld && !showSummary ? (
+        <p className="m-0 mb-3 font-[family-name:var(--font-sans)] text-[15px] leading-relaxed text-ink-2">
+          {OR_REPORT_TEXT_NOT_LOADED}
+        </p>
+      ) : null}
 
       {/* Facility Watch — directly under the first summary so it isn't mid-page fatigue */}
       {showPremiumAfterSummary && facilityId && facilityName && (
@@ -60,7 +75,7 @@ function ExpandedRow({
       )}
 
       {/* No summary yet: list what was cited, by rule and class. The words are on the full-report page. */}
-      {!hasSummary && cited.length > 0 && (
+      {!claimsWithheld && !hasSummary && cited.length > 0 && (
         <ul className="mb-3 space-y-1.5">
           {cited.map((def) => {
             const tag = cfg.formatSeverityTag(def as unknown as Deficiency);
@@ -99,6 +114,7 @@ function InspectionItem({
   defs,
   cfg,
   stateCode,
+  claimsWithheld = false,
   showPremiumAfterSummary,
   facilityId,
   facilityName,
@@ -108,12 +124,13 @@ function InspectionItem({
   defs: DeficiencyRow[];
   cfg: FacilityProfile["cfg"];
   stateCode: string;
+  claimsWithheld?: boolean;
   showPremiumAfterSummary?: boolean;
   facilityId?: string;
   facilityName?: string;
   fullReportBase: string;
 }) {
-  const cited = defs.filter((row) => isCountableCitation(row.code));
+  const cited = defs.filter((row) => isCountableCitationFor(stateCode, row.code));
   const isSubGap =
     insp.is_complaint &&
     insp.raw_data?.outcome === "Substantiated" &&
@@ -123,10 +140,16 @@ function InspectionItem({
   const worstDef = cited.find((d) => d.class === "Type A") ?? cited[0] ?? null;
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
-  const verdictLabel = isSubGap
+  const absence = visitAbsenceLabel(stateCode);
+  const zeroLabel = claimsWithheld
+    ? orVisitStoredCountLine(insp.total_deficiency_count)
+    : absence ?? (stateWithholdsWindowCitations(stateCode) ? null : "No findings");
+  const verdictLabel = claimsWithheld
+    ? orVisitStoredCountLine(insp.total_deficiency_count)
+    : isSubGap
     ? "Citation on file"
     : cited.length === 0
-    ? visitAbsenceLabel(stateCode)
+    ? zeroLabel
     : tag
     ? `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`
     : `${cited.length} finding${cited.length === 1 ? "" : "s"}`;
@@ -213,6 +236,7 @@ function InspectionItem({
           insp={insp}
           defs={defs}
           cfg={cfg}
+          claimsWithheld={claimsWithheld}
           showPremiumAfterSummary={showPremiumAfterSummary}
           facilityId={facilityId}
           facilityName={facilityName}
@@ -332,7 +356,11 @@ export function FacilityFullInspections({
                 reports on file
               </div>
             </div>
-            {stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
+            {profile.orCitationClaimsWithheld ? (
+              <div className="max-w-[36ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
+                {OR_COUNTS_WITHHELD_SHORT}
+              </div>
+            ) : stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
               <div className="max-w-[28ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
                 HHSC has not published a citation count for this home in the last 3 years.
               </div>
@@ -378,6 +406,7 @@ export function FacilityFullInspections({
                 defs={deficienciesByInspection.get(insp.id) ?? []}
                 cfg={cfg}
                 stateCode={profile.facility.state_code}
+                claimsWithheld={profile.orCitationClaimsWithheld}
                 showPremiumAfterSummary={insp.id === premiumInspectionId}
                 facilityId={profile.facility.id}
                 facilityName={profile.facility.name}
@@ -402,6 +431,7 @@ export function FacilityFullInspections({
                   defs={deficienciesByInspection.get(insp.id) ?? []}
                   cfg={cfg}
                   stateCode={profile.facility.state_code}
+                claimsWithheld={profile.orCitationClaimsWithheld}
                   showPremiumAfterSummary={insp.id === premiumInspectionId}
                   facilityId={profile.facility.id}
                   facilityName={profile.facility.name}

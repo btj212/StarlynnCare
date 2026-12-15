@@ -10,6 +10,7 @@ import {
   SERIOUS_PROFILE_TAGS,
 } from "@/lib/content/seriousCitationTerms";
 import { NO_INSPECTION_DATE_WE_HOLD } from "@/lib/facility/pageCopy";
+import { orDisplayedCount } from "@/lib/facility/orHold";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 
 const ILLUSTRATION = {
@@ -65,7 +66,7 @@ function ReportTable({ rows }: { rows: StateMemoryCareStat[] }) {
           <li key={row.code} className="py-5">
             <p className="font-medium text-navy">{row.name}</p>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
-              {formatCount(row.seriousHomes)} homes with a serious citation.{" "}
+              {orDisplayedCount(row.code, `${formatCount(row.seriousHomes)} homes with a serious citation.`)}{" "}
               {inspectionSentence(row.published, row.withInspection, row.newestInspection)}
             </p>
             <p className="mt-2 text-[15px] leading-relaxed text-ink-2">
@@ -105,7 +106,7 @@ function ReportTable({ rows }: { rows: StateMemoryCareStat[] }) {
                   {formatCount(row.withInspection)}
                 </td>
                 <td className="py-4 pr-4 font-[family-name:var(--font-mono)] text-sm text-ink">
-                  {formatCount(row.seriousHomes)}
+                  {orDisplayedCount(row.code, formatCount(row.seriousHomes))}
                 </td>
                 <td className="py-4 font-[family-name:var(--font-mono)] text-sm text-ink">
                   {formatRecordDate(row.newestInspection) ?? NO_INSPECTION_DATE_WE_HOLD}
