@@ -154,21 +154,51 @@ class RunManifest:
         self.argv = redact_argv(list(argv))
         self.started_at = utc_now()
         self.finished_at: str | None = None
-        self.counters = {name: 0 for name in COUNTERS}
+        # None means the run did not measure that counter. A real zero is written
+        # only by record(). An unmeasured counter must not look like "nothing changed".
+        self.counters: dict[str, int | None] = {name: None for name in COUNTERS}
         self.sources: list[dict[str, Any]] = []
+        self.steps: list[dict[str, Any]] = []
+        self._current: dict[str, Any] | None = None
         self.before: dict[str, Any] | None = None
         self.after: dict[str, Any] | None = None
         self.status: str | None = None
 
-    def record(self, counter: str, n: int) -> None:
-        if counter not in self.counters:
-            raise ValueError(f"unknown counter {counter}")
-        self.counters[counter] += int(n)
+    def begin_step(self, label: str, exit_code: int | None = None) -> None:
+        step = {
+            "label": label,
+            "exit_code": exit_code,
+            "counters": {name: None for name in COUNTERS},
+            "sources": [],
+        }
+        self.steps.append(step)
+        self._current = step
 
-    def add_source(self, url_or_file: str, sha256: str, nbytes: int) -> None:
-        self.sources.append(
-            {"url_or_file": url_or_file, "sha256": sha256, "bytes": int(nbytes)}
-        )
+    @staticmethod
+    def _add(bucket: dict[str, int | None], counter: str, n: int) -> None:
+        current = bucket[counter]
+        bucket[counter] = n if current is None else current + n
+
+    def record(self, counter: str, n: int | None) -> None:
+        """Add a measured count. None leaves the counter unmeasured."""
+        if counter not in COUNTERS:
+            raise ValueError(f"unknown counter {counter}")
+        if n is None:
+            return
+        amount = int(n)
+        self._add(self.counters, counter, amount)
+        if self._current is not None:
+            self._add(self._current["counters"], counter, amount)
+
+    def add_source(self, url_or_file: str, sha256: str | None, nbytes: int | None) -> None:
+        entry = {
+            "url_or_file": url_or_file,
+            "sha256": sha256 if sha256 else "unknown",
+            "bytes": None if nbytes is None else int(nbytes),
+        }
+        self.sources.append(entry)
+        if self._current is not None:
+            self._current["sources"].append(dict(entry))
 
     def finish(self, status: str) -> None:
         if status not in STATUSES:
@@ -187,13 +217,17 @@ class RunManifest:
             "argv": self.argv,
             "counters": self.counters,
             "sources": self.sources,
+            "steps": self.steps,
             "before": self.before,
             "after": self.after,
             "status": self.status,
         }
 
     def summary_lines(self, path: Path | None = None) -> list[str]:
-        counters = " ".join(f"{name}={self.counters[name]}" for name in COUNTERS)
+        counters = " ".join(
+            f"{name}={'unknown' if self.counters[name] is None else self.counters[name]}"
+            for name in COUNTERS
+        )
         before_insp = (self.before or {}).get("inspections")
         after_insp = (self.after or {}).get("inspections")
         lines = [

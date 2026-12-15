@@ -24,6 +24,7 @@ from __future__ import annotations
 
 import argparse
 import csv
+import hashlib
 import json
 import os
 import signal
@@ -75,7 +76,10 @@ STEP_CLASS: dict[str, str] = {
     "WA physical-city recompute": "optional",
     "WA CMS nursing-home directory": "optional",
     "WA CMS nursing-home deficiencies": "optional",
-    "WA SDCP signal": "required",
+    # A zero-row SDCP page is a failed signal, not a reason to skip the
+    # inspection download. Optional: later steps still run, and the process
+    # exits non-zero so the failure is not silent.
+    "WA SDCP signal": "optional",
     "WA AFH directory": "optional",
     "WA AFH inspection discovery": "required",
     "WA ALF/ESF inspection discovery": "required",
@@ -93,6 +97,9 @@ STEP_CLASS: dict[str, str] = {
     "MN recompute publishable": "recompute",
     "UT CCL inspections": "required",
     "UT recompute publishable": "recompute",
+    # Illinois has no inspection loader in this job. These scripts only record
+    # that the public portal has no PDF URL. The real visits are a FOIA file.
+    # Flagged for the owner. A failure still exits non-zero and does not halt.
     "IL LLCS document attempts": "optional",
     "IL PDF download": "optional",
     "IL PDF parse": "optional",
@@ -105,11 +112,16 @@ STEP_CLASS: dict[str, str] = {
     "PA recompute publishable": "recompute",
     "AZ ADHS inspections": "required",
     "AZ recompute publishable": "recompute",
-    "MO DHSS directory": "optional",
+    # The directory ingest is Missouri's only automated loader. Inspection
+    # rows themselves still arrive from a manual FOIA file.
+    "MO DHSS directory": "required",
     "MO recompute publishable": "recompute",
 }
 
 _SOURCE_RESULTS: list[tuple[str, int]] = []
+# Tests fill this with measured row counts for a step label. A missing key
+# means that counter was not measured and stays null on the manifest.
+STEP_REPORTS: dict[str, dict[str, int | None]] = {}
 
 def _run(cmd: list[str], *, label: str, allow_fail: bool = False) -> int:
     print(f"\n── {label} ──")
@@ -141,6 +153,7 @@ class _RunFlags:
         self.state: str | None = None
         self.before_fp: dict[str, Any] | None = None
         self.after_fp: dict[str, Any] | None = None
+        self.manifest: RunManifest | None = None
 
 
 _RUN = _RunFlags()
@@ -172,6 +185,36 @@ def _note_recompute_skipped() -> None:
     _RUN.note_printed = True
 
 
+def _source_fingerprint(path_str: str) -> tuple[str | None, int | None]:
+    path = Path(path_str)
+    if not path.is_file():
+        return None, None
+    data = path.read_bytes()
+    return hashlib.sha256(data).hexdigest(), len(data)
+
+
+def _record_manifest_step(label: str, script: str, args: tuple[str, ...], rc: int) -> None:
+    """Record the step's exit, the files it named, and any counts the step measured."""
+    manifest = _RUN.manifest
+    if manifest is None:
+        return
+    manifest.begin_step(label, rc)
+    sha, nbytes = _source_fingerprint(script)
+    manifest.add_source(script, sha, nbytes)
+    for arg in args:
+        if arg.startswith("-"):
+            continue
+        if not Path(arg).is_file():
+            continue
+        file_sha, file_bytes = _source_fingerprint(arg)
+        manifest.add_source(arg, file_sha, file_bytes)
+    report = STEP_REPORTS.get(label, {})
+    for name, value in report.items():
+        manifest.record(name, value)
+    if "errors" not in report:
+        manifest.record("errors", 0 if rc == 0 else 1)
+
+
 def _step(script: str, *args: str, label: str, allow_fail: bool = False) -> int:
     kind = STEP_CLASS[_class_label(label)]
     if _RUN.halted:
@@ -179,6 +222,7 @@ def _step(script: str, *args: str, label: str, allow_fail: bool = False) -> int:
             _note_recompute_skipped()
         return 1
     rc = _python(script, *args, label=label, allow_fail=allow_fail)
+    _record_manifest_step(label, script, args, rc)
     if rc != 0 and kind == "required":
         _RUN.halted = True
         _RUN.required_failed = True
@@ -634,6 +678,8 @@ def ingest_mn(conn) -> bool:
 
 
 def ingest_tx(_conn: object) -> bool:
+    # No automated loader. Flagged for the owner. A TULIP folder still fails
+    # the state, and this function does not call recompute_publishable.
     capture_dirs = list((REPO_ROOT / ".firecrawl").glob("tulip*"))
     if not capture_dirs:
         print("\n[TX] No new TULIP capture. Inspections stay on the last manual file.")
@@ -805,7 +851,7 @@ def _print_dry_run(states: list[str]) -> None:
 
 def _write_manifest(state: str, argv: list[str], ledger_status: str) -> None:
     manifest_status = {"completed": "ok", "partial": "partial", "failed": "failed"}[ledger_status]
-    manifest = RunManifest(state, "weekly_inspection_ingest", argv)
+    manifest = _RUN.manifest or RunManifest(state, "weekly_inspection_ingest", argv)
     manifest.before = _RUN.before_fp
     manifest.after = _RUN.after_fp
     manifest.finish(manifest_status)
@@ -865,6 +911,7 @@ def main(argv: list[str] | None = None) -> int:
 
         changed_states: list[str] = []
         failed_states: list[str] = []
+        partial_states: list[str] = []
         previous_handlers = {
             signal.SIGTERM: signal.getsignal(signal.SIGTERM),
             signal.SIGINT: signal.getsignal(signal.SIGINT),
@@ -883,6 +930,7 @@ def main(argv: list[str] | None = None) -> int:
                 _reset_run()
                 _RUN.conn = conn
                 _RUN.state = st
+                _RUN.manifest = RunManifest(st, "weekly_inspection_ingest", manifest_argv)
                 before_snapshot = capture_facility_state(conn, st)
                 before_counts = state_counts(conn, st)
                 scan_metadata: dict[str, Any] = {"orchestrator": "weekly_inspection_ingest.py"}
@@ -951,6 +999,7 @@ def main(argv: list[str] | None = None) -> int:
                     elif _RUN.optional_failed or source_failures:
                         ledger_status = "partial"
                         reason = "; ".join(source_failures) if source_failures else "optional step failed"
+                        partial_states.append(st)
                     else:
                         ledger_status = "completed"
                         reason = ""
@@ -1011,13 +1060,18 @@ def main(argv: list[str] | None = None) -> int:
     print("=" * 60)
     if failed_states:
         print(f"  States with ingest failures: {', '.join(failed_states)}", file=sys.stderr)
+    if partial_states:
+        print(
+            f"  States with a failed optional step: {', '.join(partial_states)}",
+            file=sys.stderr,
+        )
     if changed_states:
         print(f"  States with new/changed inspection data: {', '.join(changed_states)}")
     else:
         print("  No new inspection data ingested in any state.")
 
     if args.skip_validate:
-        return 1 if failed_states else 0
+        return 1 if failed_states or partial_states else 0
 
     for st in changed_states or states:
         _python(
@@ -1040,7 +1094,7 @@ def main(argv: list[str] | None = None) -> int:
         allow_fail=True,
     )
 
-    return 1 if failed_states else 0
+    return 1 if failed_states or partial_states else 0
 
 
 if __name__ == "__main__":

@@ -10,6 +10,7 @@ HTTP 429 is a failed run, not a green one.
 
 from __future__ import annotations
 
+import json
 import os
 import sys
 from datetime import date
@@ -142,7 +143,9 @@ def _install_weekly_fakes(monkeypatch: pytest.MonkeyPatch, fingerprints: list[di
         script = Path(cmd[2]).name
         args = tuple(cmd[3:])
         calls.append((script, args))
-        return run_result(script, args)
+        rc = run_result(script, args)
+        weekly._SOURCE_RESULTS.append((label, rc))
+        return rc
 
     monkeypatch.setattr(weekly, "_run", fake_run)
     monkeypatch.setattr(weekly, "get_conn", lambda: _Conn())
@@ -173,6 +176,7 @@ def _install_weekly_fakes(monkeypatch: pytest.MonkeyPatch, fingerprints: list[di
 
     monkeypatch.setattr(weekly, "read_state_fingerprint", read_fp)
     monkeypatch.setattr(weekly, "MANIFEST_DIR", REPO / "logs" / "run_manifests")
+    monkeypatch.setattr(weekly, "STEP_REPORTS", {})
     for key in (
         "WA_SAMPLE",
         "WA_RUN_SUMMARIES",
@@ -293,9 +297,10 @@ def test_optional_failure_still_recomputes_and_marks_partial(monkeypatch: pytest
         calls,
         lambda script, args: 1 if script == "il_llcs_documents.py" else 0,
     )
-    assert weekly.main(["--state", "IL", "--skip-validate"]) == 0
+    assert weekly.main(["--state", "IL", "--skip-validate"]) == 1
     assert ("recompute_publishable.py", ("--state", "IL")) in calls
     assert seen["complete"][-1]["status"] == "partial"
+    assert seen["complete"][-1]["source_failures"]
     assert not seen["fail"]
 
 
@@ -396,8 +401,87 @@ def test_wa_pdf_skips_are_not_errors() -> None:
     assert counts == {"done": 0, "skipped": 2, "errors": 2}
 
 
-def test_smoke_retries_429_once_and_fails_when_the_share_is_under_the_threshold(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+def test_two_step_run_records_measured_counts_and_leaves_the_rest_null(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A step that did not measure a counter must not store 0 for it."""
+    calls: list[tuple[str, tuple[str, ...]]] = []
+    _install_weekly_fakes(monkeypatch, [_fp(10, 10), _fp(10, 10)], calls, lambda script, args: 0)
+    monkeypatch.setattr(weekly, "MANIFEST_DIR", tmp_path)
+    monkeypatch.setattr(
+        weekly,
+        "STEP_REPORTS",
+        {
+            "UT CCL inspections": {"read": 4, "inserted": 2, "skipped": 1, "updated": None},
+            "UT recompute publishable": {"read": 3, "inserted": 1, "updated": None},
+        },
+    )
+    assert weekly.main(["--state", "UT", "--skip-validate"]) == 0
+    written = list(tmp_path.glob("UT_*.json"))
+    assert len(written) == 1
+    payload = json.loads(written[0].read_text())
+    steps = payload["steps"]
+    assert [step["label"] for step in steps] == ["UT CCL inspections", "UT recompute publishable"]
+    assert steps[0]["counters"]["read"] == 4
+    assert steps[0]["counters"]["inserted"] == 2
+    assert steps[0]["counters"]["skipped"] == 1
+    assert steps[0]["counters"]["updated"] is None
+    assert steps[1]["counters"]["read"] == 3
+    assert steps[1]["counters"]["inserted"] == 1
+    assert steps[1]["counters"]["skipped"] is None
+    assert steps[1]["sources"]
+    assert "ut_ccl_inspections_scraper.py" in steps[0]["sources"][0]["url_or_file"]
+    assert payload["counters"]["read"] == 7
+    assert payload["counters"]["held"] is None
+
+
+def test_sdcp_failure_is_optional_and_still_runs_later_washington_steps(
+    monkeypatch: pytest.MonkeyPatch, tmp_path: Path
+) -> None:
+    """A zero-row SDCP signal must not skip discovery, PDFs, or recompute."""
+    calls: list[tuple[str, tuple[str, ...]]] = []
+    seen = _install_weekly_fakes(
+        monkeypatch,
+        [_fp(10, 10), _fp(10, 10)],
+        calls,
+        lambda script, args: 1 if script == "wa_signal_sdcp.py" else 0,
+    )
+    monkeypatch.setattr(weekly, "MANIFEST_DIR", tmp_path)
+    assert weekly.main(["--state", "WA", "--skip-validate"]) == 1
+    names = [script for script, _args in calls]
+    assert names.index("wa_signal_sdcp.py") < names.index("wa_afh_inspections_scrape.py")
+    assert names.index("wa_signal_sdcp.py") < names.index("wa_pdf_download.py")
+    assert names.index("wa_signal_sdcp.py") < names.index("wa_pdf_parse.py")
+    assert names.index("wa_signal_sdcp.py") < names.index("wa_pdf_backfill.py")
+    assert ("recompute_publishable.py", ("--state", "WA")) in calls
+    assert seen["complete"][-1]["status"] == "partial"
+    assert any("WA SDCP signal" in item for item in seen["complete"][-1]["source_failures"])
+    assert not seen["fail"]
+    payload = json.loads(next(tmp_path.glob("WA_*.json")).read_text())
+    sdcp = next(step for step in payload["steps"] if step["label"] == "WA SDCP signal")
+    assert sdcp["exit_code"] == 1
+    assert sdcp["counters"]["errors"] == 1
+    assert sdcp["counters"]["read"] is None
+    assert payload["status"] == "partial"
+
+
+def test_missouri_directory_failure_skips_recompute(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The directory ingest is Missouri's loader. A failure must not refresh publish flags."""
+    calls: list[tuple[str, tuple[str, ...]]] = []
+    seen = _install_weekly_fakes(
+        monkeypatch,
+        [_fp(10, 10), _fp(10, 10)],
+        calls,
+        lambda script, args: 1 if script == "mo_dhss_directory_ingest.py" else 0,
+    )
+    assert weekly.main(["--state", "MO", "--skip-validate"]) == 1
+    assert all(script != "recompute_publishable.py" for script, _args in calls)
+    assert "required step failed" in seen["fail"][-1][2]
+
+
+def test_smoke_retries_429_once_and_any_failed_check_exits(monkeypatch: pytest.MonkeyPatch) -> None:
     import validate.smoke_test as smoke
+    from validate import _lib
 
     calls = {"n": 0}
 
@@ -414,12 +498,26 @@ def test_smoke_retries_429_once_and_fails_when_the_share_is_under_the_threshold(
     assert calls["n"] == 2
     assert body == "<html>ok</html>"
 
-    smoke._passes[:] = []
-    smoke._failures[:] = ["rate limited"] * 26
-    with pytest.raises(SystemExit) as exc:
-        smoke.finish_smoke("Layer 3 (smoke tests)")
-    assert exc.value.code == 1
-    assert "degraded: smoke pass share 0/26" in capsys.readouterr().out
+    still_limited = {"n": 0}
+
+    def always_429(url: str) -> tuple[int, str]:
+        still_limited["n"] += 1
+        return 429, ""
+
+    monkeypatch.setattr(smoke, "fetch_page", always_429)
+    status, _body = smoke.fetch_smoke_page("https://example.test/again")
+    assert status == 429
+    assert still_limited["n"] == 2
+
+    _lib._passes[:] = ["one page ok"]
+    _lib._failures[:] = ["rate limited"]
+    try:
+        with pytest.raises(SystemExit) as exc:
+            smoke.run_all_checks("Layer 3 (smoke tests)")
+        assert exc.value.code == 1
+    finally:
+        _lib._passes.clear()
+        _lib._failures.clear()
 
 
 def test_sdcp_zero_rows_exits_nonzero(monkeypatch: pytest.MonkeyPatch) -> None:

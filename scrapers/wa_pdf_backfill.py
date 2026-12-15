@@ -599,25 +599,11 @@ def main(argv: list[str] | None = None) -> None:
 
     affected_inspections: set[str] = set()
 
-    def on_skip(row: dict[str, Any]) -> None:
-        if args.dry_run:
-            return
-        with conn.cursor() as cur:
-            cur.execute(
-                """
-                UPDATE wa_pdf_inventory
-                SET backfill_status = 'skip',
-                    backfill_error = 'not an inspection document'
-                WHERE id = %s
-                """,
-                (str(row["id"]),),
-            )
-        conn.commit()
-
+    # Count non-inspection documents as skips. Do not write that status:
+    # this change is the count only.
     counts = run_backfill_counts(
         pending,
         lambda row: backfill_one(conn, row, dry_run=args.dry_run),
-        on_skip=on_skip,
     )
     done = counts["done"]
     skipped = counts["skipped"]

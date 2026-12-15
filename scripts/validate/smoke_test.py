@@ -23,10 +23,9 @@ import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-from validate._lib import _failures, _passes, check, fetch_page, get_conn  # noqa: E402
+from validate._lib import check, fetch_page, get_conn, run_all_checks  # noqa: E402
 
-# A weekly smoke that is mostly rate-limited is not a pass.
-MIN_SMOKE_PASS_SHARE = 0.8
+# One retry. A second 429 is a failed check, same as any other failed check.
 SMOKE_429_BACKOFF_SECONDS = 2.0
 
 
@@ -37,26 +36,6 @@ def fetch_smoke_page(url: str) -> tuple[int, str]:
         return status, body
     time.sleep(SMOKE_429_BACKOFF_SECONDS)
     return fetch_page(url)
-
-
-def finish_smoke(label: str = "Layer 3 (smoke tests)") -> None:
-    """Exit 1 when the pass share is under MIN_SMOKE_PASS_SHARE, and say so."""
-    passed = len(_passes)
-    failed = len(_failures)
-    total = passed + failed
-    share = (passed / total) if total else 0.0
-    print()
-    print(f"{'─' * 60}")
-    print(f"{label} summary: {passed}/{total} passed")
-    if failed:
-        print(f"  Failed checks ({failed}):")
-        for name in _failures:
-            print(f"    • {name}")
-    if total == 0 or share < MIN_SMOKE_PASS_SHARE:
-        print(f"degraded: smoke pass share {passed}/{total}")
-        print(f"{'─' * 60}")
-        sys.exit(1)
-    print(f"{'─' * 60}")
 
 PRODUCTION_URL = "https://www.starlynncare.com"
 PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO")
@@ -267,7 +246,7 @@ def main() -> None:
     _check_report_page(base_url)
     _check_opal_care_regression(base_url)
 
-    finish_smoke("Layer 3 (smoke tests)")
+    run_all_checks("Layer 3 (smoke tests)")
 
 
 if __name__ == "__main__":

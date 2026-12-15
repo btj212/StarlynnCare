@@ -198,7 +198,7 @@ class StateWatchAutomationTests(unittest.TestCase):
         self.assertNotIn("CA,", workflow.split("matrix:", 1)[1].split("steps:", 1)[0])
         self.assertIn(
             "steps.ingest.outcome == 'success' "
-            "&& steps.ingest.outputs.skip != 'true' "
+            "&& steps.gate.outputs.skip != 'true' "
             "&& steps.layer5.outcome == 'success' "
             "&& (github.event_name == 'schedule' || "
             "(github.event_name == 'workflow_dispatch' && inputs.dispatch_alerts))",
@@ -206,13 +206,13 @@ class StateWatchAutomationTests(unittest.TestCase):
         )
         self.assertIn(
             "steps.ingest.outcome == 'failure' "
-            "&& steps.ingest.outputs.skip != 'true' "
+            "&& steps.gate.outputs.skip != 'true' "
             "&& steps.layer5.outcome == 'success' "
             "&& (github.event_name == 'schedule' || "
             "(github.event_name == 'workflow_dispatch' && inputs.dispatch_alerts))",
             workflow,
         )
-        self.assertIn("always() && steps.ingest.outputs.skip != 'true'", workflow)
+        self.assertIn("always() && steps.gate.outputs.skip != 'true'", workflow)
         self.assertIn("scripts/report_scan_run.py", workflow)
         report = (
             Path(__file__).resolve().parents[1] / "scripts" / "report_scan_run.py"
