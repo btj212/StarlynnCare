@@ -2209,4 +2209,12 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** StarlynnCare Reviewer, 2026-12-14, option 2. Loaders only. No database write.
 
+## 2026-12-15 — A duplicated Washington page is left out of the count
+
+**Decided:** A later copy of a printed heading whose finding is the same page (an exact copy, or a fax OCR of that page) is not another citation row. The visit is still stored. The duplicate row is the part left out, and the remaining rows keep ordinals `:2`, `:3` for headings that have their own finding. This corrects the 2026-12-14 sentence that skipped the whole report with `citation_repeat_identical_block`. That skip dropped Bright View, whose scan repeats a page and whose cover list is seven sections. A cover-list mismatch still stores nothing. `supplement_missing_sections` carries the repeated heading's ordinal instead of rebuilding every row as ordinal 1. A WAC heading outside chapter 388 is a row when it is printed as a heading; `WAC 246-215` is the food-code case. A code a model lists twice is a second row only when the printed report has that many headings with their own findings.
+
+**Rejected:** Skipping the whole report because one page was duplicated. Treating a subsection list item as its own row. Letting the model's repeated code become a row the report did not print.
+
+**Source:** StarlynnCare Reviewer send-back on PR #343, 2026-12-15. Still no `--apply`.
+
 <!-- New session summaries go above this line -->

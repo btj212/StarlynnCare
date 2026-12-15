@@ -6,7 +6,8 @@ source URL, and a citation count. DSHS posts those reports on the forms
 page. This script reads the PDF, keeps the row only when the license on
 the report matches the roster, and stores one citation row per printed
 WAC heading. A heading printed again with its own finding is another row.
-The citation count is that number of rows.
+The citation count is that number of rows. A duplicated page of a heading
+is not another row.
 
 A text layer shorter than the parser's readable minimum is sent through
 OCRmyPDF. OCR text is kept only when the whole report contains the home's
@@ -91,6 +92,7 @@ from wa_report_parse import (  # noqa: E402
     is_followup_bundle,
     license_in_pdf_url,
     parse_wa_report,
+    rows_to_store,
     same_license,
     sentence_is_followup,
     statement_header_dates,
@@ -628,18 +630,10 @@ def _mismatch_fields(check: CitationCrossCheck) -> dict[str, str]:
     return {"parsed_sections": parsed, "cover_sections": cover}
 
 
-def _has_identical_repeat(rows: object) -> bool:
-    """True when a later heading repeats an earlier finding block verbatim."""
-    for row in rows:  # type: ignore[union-attr]
-        if getattr(row, "repeat_identical_block", False):
-            return True
-    return False
-
-
 def _checked_citations(check: CitationCrossCheck) -> list[dict[str, Any]]:
     return [
         {"code": row.code, "description": row.title, "ordinal": row.ordinal}
-        for row in check.rows
+        for row in rows_to_store(check.rows)
     ]
 
 
@@ -705,13 +699,9 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
     if parsed.license_digits and not same_license(license_number, parsed.license_digits):
         return skip("mismatched license", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)
-    if _has_identical_repeat(parsed.rows):
-        return skip(
-            "citation_repeat_identical_block",
-            visit_date=visit_date,
-            page_count=pages,
-            pdf_path=pdf_path,
-        )
+    # A duplicated page is left out of the stored rows below. It does not
+    # skip the visit: Bright View's scan repeats a page, and the cover list
+    # still has its seven sections.
     # A follow-up letter is not a full inspection. The visit is the earlier
     # day the letter confirms, and only when a licensee line on that
     # statement carries the same day. A follow-up sentence that is not
@@ -760,20 +750,14 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                         first_date=_iso_date(full_date),
                         reread_date=_iso_date(agreed),
                     )
-            if _has_identical_repeat(check.rows):
-                return skip(
-                    "citation_repeat_identical_block",
-                    visit_date=recorded,
-                    page_count=pages,
-                    pdf_path=pdf_path,
-                )
+            stored_rows = _checked_citations(check)
             result = {
                 "license_number": license_number,
                 "inspection_date": full_date.isoformat(),
-                "citation_count": len(check.rows),
+                "citation_count": len(stored_rows),
                 "source_url": url,
                 "doc_type": row.get("doc_type"),
-                "citations": _checked_citations(check),
+                "citations": stored_rows,
                 "date_source": "full_report",
                 "source_text": read.source,
                 "page_count": pages,
@@ -811,20 +795,14 @@ def read_report_result(row: dict[str, Any]) -> tuple[dict[str, Any] | None, str 
                     pdf_path=pdf_path,
                     **_mismatch_fields(check),
                 )
-            if _has_identical_repeat(check.rows):
-                return skip(
-                    "citation_repeat_identical_block",
-                    visit_date=visit_date,
-                    page_count=pages,
-                    pdf_path=pdf_path,
-                )
-            count = len(check.rows)
             citations = _checked_citations(check)
+            count = len(citations)
         else:
-            count = parsed.citation_count
+            stored = rows_to_store(parsed.rows)
+            count = len(stored)
             citations = [
                 {"code": row.code, "description": row.title, "ordinal": row.ordinal}
-                for row in parsed.rows
+                for row in stored
             ]
     elif citation_text_unparsed(text, parsed.citation_count):
         return skip("citations_unparsed", visit_date=visit_date, page_count=pages, pdf_path=pdf_path)

@@ -24,7 +24,15 @@ if str(ROOT) not in sys.path:
 
 import scrapers.backfill_wa_inspection_gate as gate  # noqa: E402
 from scrapers._wa_row_keys import plan_inserts, row_id, row_key_name  # noqa: E402
-from scrapers.wa_report_parse import cross_check_citations, parse_wa_report  # noqa: E402
+from scrapers.wa_inspections_ingest import plan_bundle_deficiencies  # noqa: E402
+from scrapers.wa_pdf_backfill import planned_deficiency_rows  # noqa: E402
+from scrapers.wa_report_parse import (  # noqa: E402
+    cross_check_citations,
+    ordinals_backed_by_headings,
+    parse_wa_report,
+    rows_to_store,
+    supplement_missing_sections,
+)
 
 IID = "00000000-0000-4000-8000-000000000001"
 LONG = (
@@ -270,7 +278,10 @@ class RowPerHeadingTests(unittest.TestCase):
             body + _cover(["388-76-10135", "388-76-10475", "388-76-10161"])
         )
         self.assertEqual(mismatched.reason, "citation_count_mismatch")
-        self.assertEqual(mismatched.rows, ())
+        # The mismatch is not stored. The rows stay so a second read can
+        # keep the repeated heading's ordinal instead of rebuilding it as 1.
+        repeated = [row.ordinal for row in mismatched.rows if row.code == "WAC 388-76-10135"]
+        self.assertEqual(repeated, [1, 2])
 
     def test_row_keys(self) -> None:
         self.assertEqual(
@@ -407,8 +418,12 @@ class RowPerHeadingTests(unittest.TestCase):
                 self.assertEqual(params[0], row_id(IID, "WAC 388-78A-2305", 2))
         self.assertEqual(len(inserts), expected)
 
-    def test_backfill_skips_identical_block(self) -> None:
-        """A report whose second heading repeats the finding is not stored."""
+    def test_backfill_omits_identical_block(self) -> None:
+        """A duplicated page is left out of the stored rows. The visit is kept.
+
+        Bright View's scan repeats a page. Skipping the whole report dropped
+        a real seven-citation visit. The duplicate row is the part left out.
+        """
         text = HEAD + block("388-76-10135", "Qualifications Caregiver", LONG) * 2
         gate.skipped.clear()
         dest = Path(tempfile.mkdtemp()) / "letter.pdf"
@@ -426,8 +441,144 @@ class RowPerHeadingTests(unittest.TestCase):
                     "posted_month": "2025-05",
                 }
             )
-        self.assertIsNone(found)
-        self.assertEqual(reason, "citation_repeat_identical_block")
+        self.assertIsNone(reason)
+        self.assertIsNotNone(found)
+        assert found is not None
+        self.assertEqual(found["citation_count"], 1)
+        self.assertEqual([item["code"] for item in found["citations"]], ["WAC 388-76-10135"])
+        self.assertEqual(found["citations"][0]["ordinal"], 1)
+
+
+class SupplementOrdinalTests(unittest.TestCase):
+    """A second OCR read must not rebuild a repeated heading as ordinal 1."""
+
+    def test_supplement_keeps_a_repeated_heading_ordinal(self) -> None:
+        body = (
+            block("388-76-10135", "Qualifications Caregiver", _finding(1))
+            + block("388-76-10475", "Medication Log", _finding(2))
+            + block("388-76-10135", "Qualifications Caregiver", _finding(3))
+        )
+        primary = cross_check_citations(
+            body + _cover(["388-76-10135", "388-76-10475", "388-76-10161"])
+        )
+        self.assertEqual(primary.reason, "citation_count_mismatch")
+        extra = block("388-76-10161", "Background checks Who is required to have", _finding(4))
+        combined = supplement_missing_sections(primary, extra)
+        self.assertIsNone(combined.reason)
+        repeated = [row.ordinal for row in combined.rows if row.code == "WAC 388-76-10135"]
+        self.assertEqual(repeated, [1, 2])
+        added = [row for row in combined.rows if row.code == "WAC 388-76-10161"]
+        self.assertEqual([row.ordinal for row in added], [1])
+
+
+class Fix3CountTests(unittest.TestCase):
+    """Parser counts on the text of four public DSHS reports, checked 2026-12-15.
+
+    The files are the pdfplumber text of the PDFs posted for these
+    inspections. The network is not used. A duplicated fax page is not a
+    row. WAC 246-215 is a heading even though it is not a 388 section.
+    """
+
+    FIXTURES = ROOT / "scripts" / "fixtures" / "wa_row_counts"
+
+    def _stored(self, name: str) -> list[str]:
+        text = (self.FIXTURES / name).read_text(encoding="utf-8")
+        report = parse_wa_report(text)
+        self.assertIsNotNone(report.citation_count)
+        return [row.code for row in rows_to_store(report.rows)]
+
+    def test_68d6fbb3_is_five_and_matches_the_live_codes(self) -> None:
+        codes = self._stored("68d6fbb3.txt")
+        self.assertEqual(
+            sorted(codes),
+            [
+                "WAC 388-112A-0080",
+                "WAC 388-112A-0105",
+                "WAC 388-78A-2468",
+                "WAC 388-78A-2474",
+                "WAC 388-78A-2484",
+            ],
+        )
+
+    def test_9787b3b6_is_eleven_with_2474_three_times(self) -> None:
+        codes = self._stored("9787b3b6.txt")
+        self.assertEqual(len(codes), 11)
+        self.assertEqual(sum(code.endswith("2474") for code in codes), 3)
+
+    def test_b676c5ed_is_six_including_the_food_code(self) -> None:
+        codes = self._stored("b676c5ed.txt")
+        self.assertEqual(len(codes), 6)
+        self.assertIn("WAC 246-215-03351", codes)
+        self.assertIn("WAC 246-215-06505", codes)
+        self.assertEqual(sum(code.endswith("2305") for code in codes), 2)
+
+    def test_c4c4d239_is_nine(self) -> None:
+        codes = self._stored("c4c4d239.txt")
+        self.assertEqual(len(codes), 9)
+        self.assertEqual(
+            sorted(codes),
+            [
+                "WAC 388-112A-0080",
+                "WAC 388-112A-0105",
+                "WAC 388-78A-2300",
+                "WAC 388-78A-2462",
+                "WAC 388-78A-2466",
+                "WAC 388-78A-24701",
+                "WAC 388-78A-2474",
+                "WAC 388-78A-2484",
+                "WAC 388-78A-2610",
+            ],
+        )
+
+
+class WriterHeadingTests(unittest.TestCase):
+    """A model that lists one code twice does not create two rows on its own."""
+
+    def test_pdf_backfill_keeps_one_row_when_the_report_prints_one_heading(self) -> None:
+        report = HEAD + block("388-78A-2474", "Training and home care aide certification", _finding(1))
+        model = [
+            {"code": "WAC 388-78A-2474", "description": "First listing of the same heading."},
+            {"code": "WAC 388-78A-2474", "description": "The model repeated that heading."},
+        ]
+        planned = planned_deficiency_rows("00000000-0000-4000-8000-000000000001", model, report)
+        self.assertEqual([item["ordinal"] for item in planned], [1])
+
+    def test_pdf_backfill_keeps_two_rows_when_the_report_prints_two_headings(self) -> None:
+        report = HEAD + block(
+            "388-78A-2474", "Training and home care aide certification", _finding(1)
+        ) + block("388-78A-2474", "Training and home care aide certification", _finding(2))
+        model = [
+            {"code": "WAC 388-78A-2474", "description": "First finding."},
+            {"code": "WAC 388-78A-2474", "description": "Second finding, its own heading."},
+        ]
+        planned = planned_deficiency_rows("00000000-0000-4000-8000-000000000001", model, report)
+        self.assertEqual([item["ordinal"] for item in planned], [1, 2])
+
+    def test_bundle_ingest_does_not_invent_a_second_row_without_report_text(self) -> None:
+        defs = [
+            {"code": "WAC 388-78A-2474", "description": "Training requirement."},
+            {"code": "WAC 388-78A-2474", "description": "The same code listed again."},
+        ]
+        planned = plan_bundle_deficiencies(defs, None, "00000000-0000-4000-8000-000000000001")
+        self.assertEqual([item[3] for item in planned], [1])
+        backed = ordinals_backed_by_headings(None, ["WAC 388-78A-2474", "WAC 388-78A-2474"])
+        self.assertEqual(backed, [1, 0])
+
+
+class CrossCheckFindingTests(unittest.TestCase):
+    def test_cover_path_rows_carry_the_finding_and_flag_a_duplicate_page(self) -> None:
+        text = (
+            block("388-76-10135", "Qualifications Caregiver", LONG)
+            + block("388-76-10135", "Qualifications Caregiver", LONG)
+            + _cover(["388-76-10135"])
+        )
+        check = cross_check_citations(text)
+        self.assertIsNone(check.reason)
+        self.assertEqual(len(check.rows), 2)
+        self.assertTrue(check.rows[1].repeat_identical_block)
+        self.assertGreaterEqual(len(check.rows[1].finding_key), 80)
+        stored = rows_to_store(check.rows)
+        self.assertEqual([(row.code, row.ordinal) for row in stored], [("WAC 388-76-10135", 1)])
 
 
 if __name__ == "__main__":

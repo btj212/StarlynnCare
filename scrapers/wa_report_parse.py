@@ -2,18 +2,22 @@
 
 The forms page (AFHForms / BHForms) posts the month and the PDF address.
 The citation count is the number of printed WAC headings the letter
-cites. A requirement is the parent section: 388-76 or 388-78 with 5 or 6
-digits (388-76-10475, 388-76-101632), 388-78A with 4 to 6 digits
-(388-78A-2484), or 388-112A with 4 digits (388-112A-0400). A suffix after
-a hyphen or a parenthesis (-2-a, (3)(a)) collapses to that parent. A
-six-digit section is its own parent, not a subsection of the five-digit
-prefix. 388-78 without the A is the OCR form of these chapters, kept so a
-duplicate page can still be matched to the cover list.
+cites, after a duplicated page is left out. A requirement is the parent
+section: 388-76 or 388-78 with 5 or 6 digits (388-76-10475,
+388-76-101632), 388-78A with 4 to 6 digits (388-78A-2484), 388-112A with
+4 digits (388-112A-0400), or another chapter printed as its own heading
+(246-215-03351). A suffix after a hyphen or a parenthesis (-2-a, (3)(a))
+collapses to that parent. A six-digit section is its own parent, not a
+subsection of the five-digit prefix. 388-78 without the A is the OCR form
+of these chapters, kept so a duplicate page can still be matched to the
+cover list.
 One printed heading is one citation row. A heading printed again later,
 with its own "This requirement was not met" finding, is another row. A
-second not-met line under the same heading is still one row. When the
-letter lists the corrected requirements, that list is a set: a different
-parsed set is not a count. The day
+second not-met line under the same heading is still one row. A later copy
+of the same heading whose finding is the same page (exact, or the same
+opening on a fax copy) is not another row. When the letter lists the
+corrected requirements, that list is a set: a different parsed set is not
+a count. The day
 is inside the PDF. A scanned page with no text is
 left unknown. is_clean is the only count of zero the loader may store: the
 letter says "found no deficiencies", and it has no not-met block, no WAC 388-
@@ -41,7 +45,9 @@ from datetime import date, datetime
 # Adult family home sections are 388-76-10475 or 388-76-101632. Assisted
 # living sections are 388-78A-2484 (four digits in the published chapter).
 # Training sections are 388-112A-0400. Each of those is its own requirement.
-_SECTION_SRC = r"(?:388-112A-\d{4}|388-78A-\d{4,6}|388-7[68]-\d{5,6})(?!\d)"
+_SECTION_SRC = (
+    r"(?:388-112A-\d{4}|388-78A-\d{4,6}|388-7[68]-\d{5,6}|246-\d{3}-\d{5})(?!\d)"
+)
 _SECTION_RE = re.compile(_SECTION_SRC, re.IGNORECASE)
 _WAC_HEADER = re.compile(
     rf"^WAC\s+(?P<code>{_SECTION_SRC})\b(?P<title>.*)$",
@@ -80,6 +86,17 @@ _SECTION_OH = re.compile(
     r"(388-(?:112A|78A|7[68])-\d{2,5})[ \t]+O\b",
     re.IGNORECASE,
 )
+# A fax page prints the hyphen as a bullet and the digit 8 as B:
+# "388-7BA•246B" is 388-78A-2468, "388-78A•24B4" is 388-78A-2484.
+_BULLET_AS_HYPHEN = re.compile(r"[•·●]")
+_WAC_CHUNK = re.compile(
+    r"(388)-([0-9A-Za-z]{2,4})-([0-9A-Za-z]{3,6})(?![0-9A-Za-z])",
+)
+_DIGIT_FIX = str.maketrans({"B": "8", "b": "8", "O": "0", "o": "0", "I": "1", "l": "1", "S": "5", "s": "5"})
+# The opening of a finding. A fax copy and the clean copy of the same page
+# match here. Two different findings of the same rule diverge here.
+_FINDING_WINDOW = 240
+_NEAR_FINDING = 0.97
 _VISIT_ON = re.compile(r"During a visit on (\d{2}/\d{2}/\d{4})", re.IGNORECASE)
 _BOILERPLATE = re.compile(
     r"This\s+document\s+was\s+prepared\s+by\s+Residential\s+Care\s+Services\s+"
@@ -102,13 +119,17 @@ class CitedRow:
     ordinal is 1 for the first time that code is printed, then 2, 3, ...
     repeat_identical_block is true on occurrence 2 or later when the
     finding text matches an earlier occurrence of the same code and is at
-    least 80 characters. The flag does not change the row count.
+    least 80 characters. That row is a duplicated page. citation_count
+    and the rows a writer stores leave it out.
+    finding_key is the normalized opening of the finding, used to see
+    that duplicate. It is empty when the row was rebuilt without one.
     """
 
     code: str
     title: str
     ordinal: int
     repeat_identical_block: bool = False
+    finding_key: str = ""
 
 
 @dataclass(frozen=True)
@@ -511,8 +532,10 @@ class CitationCrossCheck:
 
     cover is None when the letter has no corrected-requirements list.
     sections is None when the parsed set must not be written.
-    rows is every printed heading in order. It is empty when reason is
-    set, so a mismatched count is not stored.
+    rows is every printed heading in order, including a repeated heading.
+    A mismatched count is not stored: reason is set, and the loader does
+    not write those rows. The rows stay on the result so a second read can
+    keep a repeated heading's ordinal.
     """
 
     sections: tuple[str, ...] | None
@@ -577,9 +600,28 @@ def _titles_near(left: str, right: str) -> bool:
     return sum(x != y for x, y in zip(a, b)) + abs(len(a) - len(b)) <= 2
 
 
+def _repair_wac_chunk(match: re.Match[str]) -> str:
+    """Turn a fax OCR of a 388 section back into the printed section."""
+    chapter, mid, tail = match.group(1), match.group(2), match.group(3)
+    if mid[-1:].upper() == "A" and len(mid) > 1:
+        mid_fixed = mid[:-1].translate(_DIGIT_FIX) + "A"
+    else:
+        mid_fixed = mid.translate(_DIGIT_FIX)
+    repaired = f"{chapter}-{mid_fixed}-{tail.translate(_DIGIT_FIX)}"
+    if _SECTION_RE.fullmatch(repaired):
+        return repaired
+    return match.group(0)
+
+
 def _repair_section_ocr(text: str) -> str:
-    """Put the digit back when OCR reads the last 0 of a section as the letter O."""
-    return _SECTION_OH.sub(lambda match: match.group(1) + "0", text or "")
+    """Put a fax-garbled section code back into a form the heading parser accepts.
+
+    The last 0 of a section is sometimes the letter O. A bullet stands in
+    for the hyphen, and B stands in for 8, so 388-7BA•246B is 388-78A-2468.
+    """
+    repaired = _BULLET_AS_HYPHEN.sub("-", text or "")
+    repaired = _SECTION_OH.sub(lambda match: match.group(1) + "0", repaired)
+    return _WAC_CHUNK.sub(_repair_wac_chunk, repaired)
 
 
 def _cover_blob(text: str) -> str | None:
@@ -631,6 +673,27 @@ def _is_heading(match: re.Match[str]) -> bool:
     return True
 
 
+def _heading_from_line(
+    line: str,
+    header: re.Pattern[str],
+) -> tuple[str, str] | None:
+    """The parent section and title when this line is a printed heading.
+
+    "See WAC ..." at the start of a line is a cross-reference. A bare code,
+    a comma-separated list, and a code mentioned later in a sentence are
+    not headings. The line is already OCR-repaired.
+    """
+    if re.match(r"see\b", line, re.IGNORECASE):
+        return None
+    match = header.match(line)
+    if match is None or not _is_heading(match):
+        return None
+    parent = _parent_of(match.group("code"))
+    if parent is None:
+        return None
+    return parent, match.group("title").strip()[:300]
+
+
 def _headings_before_not_met(
     text: str,
     header: re.Pattern[str],
@@ -645,15 +708,9 @@ def _headings_before_not_met(
     cited: list[tuple[str, str]] = []
     for raw in (text or "").splitlines():
         line = _repair_section_ocr(raw.strip())
-        # "See WAC ..." at the start of a line is a cross-reference, not a heading.
-        if re.match(r"see\b", line, re.IGNORECASE):
-            match = None
-        else:
-            match = header.match(line)
-        if match is not None and _is_heading(match):
-            parent = _parent_of(match.group("code"))
-            if parent is not None:
-                pending.append((parent, match.group("title").strip()[:300]))
+        heading = _heading_from_line(line, header)
+        if heading is not None:
+            pending.append(heading)
             continue
         if pending and _NOT_MET.search(line):
             cited.extend(pending)
@@ -677,27 +734,27 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
     a same-sentence one-digit pair has no cover list to choose from.
     """
     cover = cover_letter_sections(text)
-    rewritten: list[tuple[str, str]] = []
-    for code, title in _not_met_parents(text):
+    rewritten: list[tuple[str, str, str]] = []
+    for code, title, finding in _cited_heading_blocks(text, _LOOSE_HEADER):
         if cover is not None and code not in cover:
             near = [other for other in cover if _near_duplicate(code, other)]
             if len(near) == 1:
                 code = near[0]
-        rewritten.append((code, title))
-    items: list[tuple[str, str]] = []
-    for code, title in rewritten:
+        rewritten.append((code, title, finding))
+    items: list[tuple[str, str, str]] = []
+    for code, title, finding in rewritten:
         if cover is not None and code not in cover:
             same_sentence = any(
                 _titles_near(title, other_title) and other in cover
-                for other, other_title in rewritten
+                for other, other_title, _finding in rewritten
             )
             if same_sentence:
                 continue
-        items.append((code, title))
+        items.append((code, title, finding))
     seen: set[str] = set()
     ordered: list[str] = []
     titles: dict[str, str] = {}
-    for code, title in items:
+    for code, title, _finding in items:
         if code in seen:
             continue
         seen.add(code)
@@ -711,9 +768,9 @@ def cross_check_citations(text: str) -> CitationCrossCheck:
     cover_tuple = None if cover is None else tuple(sorted(cover))
     parsed = tuple(ordered)
     paired = tuple((code, titles[code]) for code in ordered)
-    built = _ordinal_rows(items)
+    built = _rows_from_blocks(items)
     if unresolved or (cover is not None and set(ordered) != cover):
-        return CitationCrossCheck(None, paired, "citation_count_mismatch", parsed, cover_tuple)
+        return CitationCrossCheck(None, paired, "citation_count_mismatch", parsed, cover_tuple, built)
     return CitationCrossCheck(parsed, paired, None, parsed, cover_tuple, built)
 
 
@@ -753,8 +810,10 @@ def supplement_missing_sections(
     seen = set(ordered)
     carried = list(primary.rows)
     if not carried:
-        # A failed first read returns rows=(), so the sections already parsed
-        # are rebuilt here as ordinal 1. Added sections below are also ordinal 1.
+        # The first read built no rows. Those sections are ordinal 1. A
+        # section the second read adds below is the first time that code
+        # appears, so it is ordinal 1 too. A repeated heading keeps the
+        # ordinal already on primary.rows.
         carried = [
             CitedRow(f"WAC {code}", titles.get(code, ""), 1) for code in primary.parsed
         ]
@@ -773,7 +832,9 @@ def supplement_missing_sections(
             if _near_duplicate(left, right) and _titles_near(titles.get(left, ""), titles.get(right, "")):
                 unresolved = True
     if unresolved or set(ordered) != set(cover):
-        return CitationCrossCheck(None, paired, "citation_count_mismatch", tuple(ordered), cover)
+        return CitationCrossCheck(
+            None, paired, "citation_count_mismatch", tuple(ordered), cover, tuple(carried)
+        )
     return CitationCrossCheck(tuple(ordered), paired, None, tuple(ordered), cover, tuple(carried))
 
 
@@ -781,15 +842,188 @@ def _normalize_finding(text: str) -> str:
     return re.sub(r"\s+", " ", (text or "").lower()).strip()
 
 
-def _ordinal_rows(items: list[tuple[str, str]]) -> tuple[CitedRow, ...]:
-    """Number each code in print order. The first occurrence is ordinal 1."""
+def _finding_key(text: str) -> str:
+    """The opening of a finding. Two copies of one page share it."""
+    return _normalize_finding(text)[:_FINDING_WINDOW]
+
+
+_FINDING_WORDS = re.compile(r"[a-z]{5,}")
+# Boilerplate every not-met line shares. It does not show that two
+# findings are the same page.
+_FINDING_STOP = frozenset(
+    {
+        "based",
+        "interview",
+        "record",
+        "review",
+        "adult",
+        "family",
+        "failed",
+        "ensure",
+        "required",
+        "requirement",
+        "evidenced",
+        "residents",
+        "resident",
+        "staff",
+        "assisted",
+        "living",
+        "facility",
+    }
+)
+
+
+def _finding_words(text: str) -> set[str]:
+    return {word for word in _FINDING_WORDS.findall(text) if word not in _FINDING_STOP}
+
+
+def _word_containment(left: str, right: str) -> float:
+    """Share of the shorter finding's words that also appear in the longer one."""
+    left_words = _finding_words(left)
+    right_words = _finding_words(right)
+    if not left_words or not right_words:
+        return 0.0
+    smaller, larger = (left_words, right_words) if len(left_words) <= len(right_words) else (right_words, left_words)
+    return len(smaller & larger) / len(smaller)
+
+
+def _garbled_title(left: str, right: str) -> bool:
+    """True when one heading is a short OCR fragment of the other.
+
+    A fax page reads "Assessi" where the clean page reads "Assessment
+    Updates required." Two different findings of one rule do not do that:
+    they print the same full heading.
+    """
+    left_letters = re.sub(r"[^a-z]", "", (left or "").lower())
+    right_letters = re.sub(r"[^a-z]", "", (right or "").lower())
+    if len(left_letters) > len(right_letters):
+        left_letters, right_letters = right_letters, left_letters
+    if len(left_letters) < 6 or len(left_letters) > len(right_letters) * 0.75:
+        return False
+    opening = right_letters[: len(left_letters)]
+    return difflib.SequenceMatcher(None, left_letters, opening).ratio() >= 0.8
+
+
+def _same_finding(left: str, right: str, left_title: str = "", right_title: str = "") -> bool:
+    """True when two findings are the same page, not two different failures.
+
+    An exact copy of at least 80 characters is the same page. A fax copy
+    and the clean copy match on the opening, or the fax heading is a
+    fragment of the clean heading and the two findings still share their
+    words. A shorter note is not evidence of a duplicated page. Two
+    findings that print the same full heading and then describe different
+    failures are not the same page.
+    """
+    if len(left) < 80 or len(right) < 80:
+        return False
+    if left == right:
+        return True
+    # "finding 0001" and "finding 0002" are two failures. A fax copy changes
+    # letters, not just the digits.
+    left_letters = re.sub(r"[^a-z]", "", left)
+    right_letters = re.sub(r"[^a-z]", "", right)
+    if left_letters == right_letters:
+        return False
+    window = min(len(left), len(right), _FINDING_WINDOW)
+    if window < 80:
+        return False
+    ratio = difflib.SequenceMatcher(None, left[:window], right[:window]).ratio()
+    if ratio >= _NEAR_FINDING:
+        return True
+    if _garbled_title(left_title, right_title) and ratio >= 0.45:
+        return True
+    left_letters = re.sub(r"[^a-z]", "", (left_title or "").lower())
+    right_letters = re.sub(r"[^a-z]", "", (right_title or "").lower())
+    title_ratio = (
+        difflib.SequenceMatcher(None, left_letters, right_letters).ratio()
+        if left_letters and right_letters
+        else 0.0
+    )
+    same_heading = (
+        left_letters == right_letters
+        or _titles_near(left_title, right_title)
+        or title_ratio >= 0.9
+    )
+    return bool(same_heading and _word_containment(left, right) >= 0.72)
+
+
+def _rows_from_blocks(blocks: list[tuple[str, str, str]]) -> tuple[CitedRow, ...]:
+    """Number each code in print order and mark a duplicated page.
+
+    The first occurrence is ordinal 1. Occurrence N >= 2 is
+    repeat_identical_block when its finding is the same page as an earlier
+    occurrence of that code. The row stays in the list so a caller can see
+    the flag. rows_to_store leaves it out and renumbers what remains.
+    """
     counts: dict[str, int] = {}
+    seen_findings: dict[str, list[tuple[str, str]]] = {}
     rows: list[CitedRow] = []
-    for code, title in items:
+    for code, title, finding in blocks:
         label = f"WAC {code}"
         counts[label] = counts.get(label, 0) + 1
-        rows.append(CitedRow(label, title, counts[label]))
+        ordinal = counts[label]
+        key = _finding_key(finding)
+        earlier = seen_findings.setdefault(label, [])
+        repeat = ordinal >= 2 and any(
+            _same_finding(key, prev_key, title, prev_title) for prev_title, prev_key in earlier
+        )
+        earlier.append((title, key))
+        rows.append(CitedRow(label, title, ordinal, repeat, key))
     return tuple(rows)
+
+
+def rows_to_store(rows: tuple[CitedRow, ...] | list[CitedRow]) -> tuple[CitedRow, ...]:
+    """The rows a writer inserts. A duplicated page is not one of them.
+
+    Ordinals are assigned again over the rows that remain, so the second
+    real finding of a code is :2 even when a fax copy sat between them.
+    """
+    counts: dict[str, int] = {}
+    stored: list[CitedRow] = []
+    for row in rows:
+        if row.repeat_identical_block:
+            continue
+        counts[row.code] = counts.get(row.code, 0) + 1
+        stored.append(CitedRow(row.code, row.title, counts[row.code], False, row.finding_key))
+    return tuple(stored)
+
+
+def ordinals_backed_by_headings(
+    report_text: str | None,
+    code_labels: list[str],
+) -> list[int]:
+    """Ordinal for each model code, or 0 when that copy is not a printed heading.
+
+    The first time a code is listed, the ordinal is 1. A later copy is 2,
+    3, ... only when the printed report has that many headings with their
+    own findings. A duplicated page does not count. With no report text, a
+    repeated code is not a second row.
+    """
+    allowed: dict[str, int] | None
+    if report_text is None:
+        allowed = None
+    else:
+        allowed = {}
+        for row in rows_to_store(_cited_rows(report_text)):
+            allowed[row.code] = allowed.get(row.code, 0) + 1
+    seen: dict[str, int] = {}
+    ordinals: list[int] = []
+    for raw in code_labels:
+        label = raw.strip()
+        if label.upper().startswith("WAC "):
+            label = "WAC " + label[4:].strip()
+        elif label and not label.startswith("__wa_"):
+            label = "WAC " + label
+        seen[label] = seen.get(label, 0) + 1
+        number = seen[label]
+        if number == 1 or label.startswith("__wa_"):
+            ordinals.append(number)
+            continue
+        if allowed is not None and number <= allowed.get(label, 0):
+            ordinals.append(number)
+        else:
+            ordinals.append(0)
+    return ordinals
 
 
 def _cited_heading_blocks(
@@ -820,16 +1054,10 @@ def _cited_heading_blocks(
 
     for raw in (text or "").splitlines():
         line = _repair_section_ocr(raw.strip())
-        # "See WAC ..." at the start of a line is a cross-reference, not a heading.
-        if re.match(r"see\b", line, re.IGNORECASE):
-            match = None
-        else:
-            match = header.match(line)
-        if match is not None and _is_heading(match):
+        heading = _heading_from_line(line, header)
+        if heading is not None:
             flush_finding()
-            parent = _parent_of(match.group("code"))
-            if parent is not None:
-                pending.append((parent, match.group("title").strip()[:300]))
+            pending.append(heading)
             continue
         if pending and _NOT_MET.search(line):
             flush_finding()
@@ -849,28 +1077,14 @@ def _cited_rows(
 ) -> tuple[CitedRow, ...]:
     """Every cited heading in print order, with an ordinal per code.
 
-    repeat_identical_block is set on occurrence N >= 2 when its normalized
-    finding text (the lines from the closing "This requirement was not met"
-    line up to the next heading, lowercased, whitespace collapsed) is
-    identical to an earlier occurrence of that same code and is at least
-    80 characters. That is an exact duplicate page an OCR bundle can
-    produce. The flag does not drop the row and does not change the count.
-    A writer can refuse to store the report.
+    repeat_identical_block is set on occurrence N >= 2 when its finding is
+    the same page as an earlier occurrence of that code: the normalized
+    opening matches, and it is at least 80 characters. That is a duplicate
+    page, including a fax copy of a page the report also prints cleanly.
+    The flagged row stays in this tuple. citation_count and rows_to_store
+    leave it out.
     """
-    pattern = header or _WAC_HEADER
-    counts: dict[str, int] = {}
-    seen_findings: dict[str, set[str]] = {}
-    rows: list[CitedRow] = []
-    for code, title, finding in _cited_heading_blocks(text, pattern):
-        label = f"WAC {code}"
-        counts[label] = counts.get(label, 0) + 1
-        ordinal = counts[label]
-        normalized = _normalize_finding(finding)
-        earlier = seen_findings.setdefault(label, set())
-        repeat = ordinal >= 2 and len(normalized) >= 80 and normalized in earlier
-        earlier.add(normalized)
-        rows.append(CitedRow(label, title, ordinal, repeat))
-    return tuple(rows)
+    return _rows_from_blocks(_cited_heading_blocks(text, header or _WAC_HEADER))
 
 
 def _cited_wacs(
@@ -935,13 +1149,20 @@ def _count(text: str, citations: tuple[tuple[str, str], ...]) -> int | None:
 
 
 def parse_wa_report(text: str) -> WaReport:
-    """Date, license, and cited-heading count. Count is None when unread."""
+    """Date, license, and cited-heading count. Count is None when unread.
+
+    citation_count leaves out a duplicated page. rows still includes that
+    page, with repeat_identical_block set, so a caller can see why it was
+    not counted.
+    """
     rows = _cited_rows(text or "")
     citations = tuple((row.code, row.title) for row in rows)
+    stored = rows_to_store(rows)
+    counted = tuple((row.code, row.title) for row in stored) if rows else citations
     return WaReport(
         license_digits=_license(text or ""),
         inspection_date=_inspection_date(text or ""),
-        citation_count=_count(text or "", citations),
+        citation_count=_count(text or "", counted),
         citations=citations,
         rows=rows,
     )
