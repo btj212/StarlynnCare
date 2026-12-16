@@ -979,6 +979,8 @@ def load_visits(conn, state: str, refresh: bool = False) -> list[dict]:
                    f.name,
                    f.state_code,
                    f.publishable,
+                   i.total_deficiency_count AS def_count,
+                   d.code,
                    d.description,
                    d.inspector_narrative
             FROM inspections i
@@ -1006,12 +1008,14 @@ def load_visits(conn, state: str, refresh: bool = False) -> list[dict]:
                 "name": row["name"],
                 "current": row["narrative_summary"],
                 "publishable": bool(row["publishable"]),
+                "def_count": row["def_count"],
                 "findings": [],
             }
             visits[row["id"]] = visit
         if row["description"] or row["inspector_narrative"]:
             visit["findings"].append(
                 {
+                    "code": row["code"],
                     "description": row["description"],
                     "inspector_narrative": row["inspector_narrative"],
                 }
@@ -1035,6 +1039,29 @@ def quoted_summary(visit: dict, phrase: str) -> str:
     return summary
 
 
+_IL_CODE_RE = re.compile(r"^295\.\d{4}$")
+
+
+def illinois_line(item: dict) -> str:
+    """The recount stores the clean section in code and the raw cell piece in
+    description ("5000 V", "4010-6000-6010-2"). Keep the description when it
+    names only this section, so one row is not read as several rules."""
+    code = (item.get("code") or "").strip()
+    # finding_text drops short rule fragments as unusable prose. Here they are
+    # the citation, so fall back to the raw line.
+    text = finding_text(item) or (item.get("description") or "").strip()
+    if not _IL_CODE_RE.match(code):
+        return text
+    if not text:
+        return code
+    if parse_sections(text) == [code]:
+        return text
+    # A shared list ("4010-6000-6010-2") sits on each of its rows. Name only
+    # this row's section, with the tier the list gives.
+    tier = parse_type(text)
+    return f"{code} {tier}" if tier else code
+
+
 def plan_visit(visit: dict) -> tuple[str, str | None]:
     """Return (write|clear|skip, summary)."""
     state = visit["state"]
@@ -1052,8 +1079,16 @@ def plan_visit(visit: dict) -> tuple[str, str | None]:
             return "clear", None
         return "skip", None
     if state == "IL" and not narrative_has_finding(visit["narrative"]):
-        lines = [finding_text(item) for item in visit["findings"]]
-        summary = illinois_summary(visit["inspection_type"], visit["is_complaint"], lines)
+        if visit.get("def_count") is None and not visit["findings"]:
+            # The recount could not read this visit's line (2026-12-16). Saying
+            # "no citation" would be a clean claim the file does not make.
+            summary = ensure_length(
+                f"This {phrase} is in the {AGENCY['IL']} visit file. "
+                "The file's citation line for this visit is unclear, so no citation count is shown."
+            )
+        else:
+            lines = [illinois_line(item) for item in visit["findings"]]
+            summary = illinois_summary(visit["inspection_type"], visit["is_complaint"], lines)
     else:
         summary = quoted_summary(visit, phrase)
     problem = summary_problem(state, summary)
