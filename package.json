@@ -33,6 +33,7 @@
     "test:memory-care-list": "tsx scripts/test_memory_care_list.ts",
     "test:offer-label": "tsx scripts/test_offer_label_test.ts",
     "test:or-hold": "tsx src/lib/facility/orHold.test.ts",
+    "test:loops-webhook": "tsx scripts/test_loops_webhook_signature.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"
   },
   "dependencies": {
