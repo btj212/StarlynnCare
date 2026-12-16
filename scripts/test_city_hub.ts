@@ -1121,6 +1121,10 @@ assert.match(
   oaklandAnswer.a,
   /^A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home\. Memory care is a label on that home's own record\./,
 );
+// A California city list mixes RCFEs and nursing homes (Saratoga), so the
+// lead question must not call every listed home a memory care facility.
+assert.equal(oaklandAnswer.q, "How do I check an Oakland care home's inspection record?");
+assert.doesNotMatch(oaklandAnswer.q, /memory care/i);
 
 const REASSURANCE =
   /\bno findings?\b|\bno citations?\b|\bclean record\b|\bclean\b|\bzero violations\b|\bnone on file\b|\bspotless\b|\bno deficiencies\b|\bnone has a finding\b|\bnone on listed\b|\b0 citations\b/i;
