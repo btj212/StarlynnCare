@@ -3,10 +3,7 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import type { ListFacility } from "@/components/facility/FacilityListClient";
 import type { CareCategory } from "@/lib/types";
 import { contentAliasFields } from "@/lib/facility/aliases";
-import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
-import { isCountableCitation } from "@/lib/facility/countableCitation";
-import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
 import { settleLastGoodNow } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
@@ -102,83 +99,32 @@ export const loadStateFacilitiesBrowse = cache(async function loadStateFacilitie
       }>;
 
       if (raw.length > 0) {
-        const ids = raw.map((f) => f.id);
-
-        // Inspections — chunked to avoid URL-length limits and PostgREST's default
-        // 1000-row cap. CA has thousands of inspections across ~2000 facilities;
-        // without paging, a dense state is cut off and most homes show a blank citation count.
-        const INSP_CHUNK = 150;
-        const allInspData: Array<{ id: string; facility_id: string }> = [];
-        for (let ci = 0; ci < ids.length; ci += INSP_CHUNK) {
-          const chunk = ids.slice(ci, ci + INSP_CHUNK);
-          const inspPage = await collectInPages<{ id: string; facility_id: string }>((from, to) =>
-            supabase
-              .from("inspections")
-              .select("id, facility_id")
-              .in("facility_id", chunk)
-              .lte("inspection_date", todayIsoDate())
-              .order("id", { ascending: true })
-              .range(from, to),
-          );
-          if (inspPage.error) {
-            console.error("[facilities] inspections chunk failed:", inspPage.error);
-            countsIncomplete = true;
-            break;
-          }
-          allInspData.push(...inspPage.rows);
+        // One query for every home's counts (migration 0100). The batched
+        // inspection/deficiency reads it replaces took ~450 sequential
+        // requests for California and hit the 60 s limit.
+        const countPage = await collectInPages<{
+          facility_id: string;
+          inspections: number;
+          total_citations: number;
+          serious_citations: number;
+        }>((from, to) =>
+          supabase
+            .rpc("state_browse_counts", { p_state_code: stateCode })
+            .order("facility_id", { ascending: true })
+            .range(from, to),
+        );
+        if (countPage.error) {
+          console.error("[facilities] state_browse_counts failed:", countPage.error);
+          countsIncomplete = true;
         }
 
         const inspCountByFac = new Map<string, number>();
-        const inspFacMap = new Map<string, string>();
-        for (const i of allInspData) {
-          inspCountByFac.set(i.facility_id, (inspCountByFac.get(i.facility_id) ?? 0) + 1);
-          inspFacMap.set(i.id, i.facility_id);
-        }
-
-        const inspIds = allInspData.map((i) => i.id);
-
-        // Deficiencies — chunked to avoid URL-length limits
-        const DEF_CHUNK = 150;
-        const allDefs: Array<{
-          inspection_id: string;
-          class: string | null;
-          severity: number | null;
-          code: string | null;
-        }> = [];
-        for (let ci = 0; ci < inspIds.length; ci += DEF_CHUNK) {
-          const chunk = inspIds.slice(ci, ci + DEF_CHUNK);
-          const defPage = await collectInPages<{
-            inspection_id: string;
-            class: string | null;
-            severity: number | null;
-            code: string | null;
-          }>((from, to) =>
-            supabase
-              .from("deficiencies")
-              .select("inspection_id, class, severity, code")
-              .in("inspection_id", chunk)
-              .order("id", { ascending: true })
-              .range(from, to),
-          );
-          if (defPage.error) {
-            console.error("[facilities] deficiencies chunk failed:", defPage.error);
-            countsIncomplete = true;
-            break;
-          }
-          allDefs.push(...defPage.rows);
-        }
-
         const totalCitByFac = new Map<string, number>();
         const seriousCitByFac = new Map<string, number>();
-        for (const d of allDefs) {
-          const fid = inspFacMap.get(d.inspection_id);
-          if (!fid) continue;
-          if (isHiddenOrAttachedRow(stateCode, d.code)) continue;
-          if (isCountableCitation(d.code)) {
-            totalCitByFac.set(fid, (totalCitByFac.get(fid) ?? 0) + 1);
-          }
-          const isSerious = d.class === "Type A" || (d.severity ?? 0) >= 3;
-          if (isSerious) seriousCitByFac.set(fid, (seriousCitByFac.get(fid) ?? 0) + 1);
+        for (const row of countPage.rows) {
+          inspCountByFac.set(row.facility_id, row.inspections);
+          totalCitByFac.set(row.facility_id, row.total_citations);
+          seriousCitByFac.set(row.facility_id, row.serious_citations);
         }
 
         facilities = raw.map((f) => ({
