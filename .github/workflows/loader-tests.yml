@@ -31,5 +31,6 @@ jobs:
           scripts/test_il_foia_recount.py
           scripts/test_inspection_gate.py
           scripts/test_il_mo_records_parse.py
+          scripts/test_plain_il_lines.py
           scripts/test_state_watch_automation.py
           scripts/test_post_ingest_gate.py
