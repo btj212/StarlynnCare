@@ -185,19 +185,42 @@ def cache_path_for(sha: str) -> Path:
     return PDF_CACHE_DIR / sha[:2] / f"{sha}.pdf"
 
 
+# Reports a family would read: inspections and complaint investigations at a
+# published home, posted in the last 36 months, not yet read. The weekly job
+# only reads PDFs found in that run, so older reports never got read.
+BACKLOG_FILTER = """
+          AND doc_type IN ('inspection', 'investigation', 'complaint')
+          AND posted_month >= to_char(now() - interval '36 months', 'YYYY-MM')
+          AND backfill_status = 'pending'
+          AND facility_id IN (
+            SELECT id FROM facilities WHERE state_code = 'WA' AND publishable
+          )
+"""
+
+
 def download_pending(
     conn: psycopg.Connection,
     session: requests.Session,
     *,
     limit: int | None = None,
     dry_run: bool = False,
+    backlog: bool = False,
 ) -> tuple[int, int]:
-    """Download all pending inventory rows. Returns (done, error) counts."""
-    created_after = os.environ.get("STATE_SCAN_STARTED_AT")
+    """Download all pending inventory rows. Returns (done, error) counts.
+
+    With backlog, fetch backlog reports again whatever their download status:
+    a file downloaded on another machine is not on this one.
+    """
+    created_after = None if backlog else os.environ.get("STATE_SCAN_STARTED_AT")
+    status_filter = (
+        "parse_status IN ('pending', 'ocr_needed')" + BACKLOG_FILTER
+        if backlog
+        else "download_status = 'pending'"
+    )
     sql = """
         SELECT id, source_url, facility_id, license_number
         FROM wa_pdf_inventory
-        WHERE download_status = 'pending'
+        WHERE {status_filter}
           {created_after_filter}
         ORDER BY created_at
     """
@@ -207,7 +230,10 @@ def download_pending(
         sql += f" LIMIT {limit}"
 
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
-        cur.execute(sql.format(created_after_filter=created_after_filter), params)
+        cur.execute(
+            sql.format(status_filter=status_filter, created_after_filter=created_after_filter),
+            params,
+        )
         pending = cur.fetchall()
 
     print(f"  {len(pending)} pending PDFs to download")
@@ -286,6 +312,11 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Discover and upsert inventory rows but do not download",
     )
+    parser.add_argument(
+        "--backlog",
+        action="store_true",
+        help="Download unread inspection reports for published homes (see BACKLOG_FILTER)",
+    )
     args = parser.parse_args(argv)
 
     load_env()
@@ -312,6 +343,7 @@ def main(argv: list[str] | None = None) -> None:
         session,
         limit=args.limit,
         dry_run=args.dry_run,
+        backlog=args.backlog,
     )
     print(f"\nDone: {done}  Errors: {errors}")
     conn.close()
