@@ -15,6 +15,19 @@ on:
         required: false
         default: ""
         type: string
+      show:
+        description: "Dry run only: print every visit in one bucket"
+        required: false
+        default: ""
+        type: choice
+        options:
+          - ""
+          - becomes unknown
+          - citations to zero
+          - count down
+          - count up
+          - zero or unknown to citations
+          - same count, rows corrected
 
 permissions:
   contents: read
@@ -42,11 +55,16 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           PYTHONUNBUFFERED: "1"
           CONFIRM: ${{ inputs.confirm_changes }}
+          SHOW: ${{ inputs.show }}
         run: |
           set -euo pipefail
           CONFIRM="$(printf '%s' "$CONFIRM" | tr -d '[:space:]')"
           if [ -z "$CONFIRM" ]; then
-            python3 scrapers/il_foia_recount.py
+            if [ -n "$SHOW" ]; then
+              python3 scrapers/il_foia_recount.py --show "$SHOW"
+            else
+              python3 scrapers/il_foia_recount.py
+            fi
           else
             case "$CONFIRM" in
               *[!0-9]*) echo "confirm_changes must be a whole number"; exit 1 ;;

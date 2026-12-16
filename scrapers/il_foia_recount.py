@@ -111,6 +111,15 @@ def bucket(change: dict) -> str:
     return "same count, rows corrected"
 
 
+def show_bucket(plans: list[dict], name: str) -> None:
+    print(f"\nEvery visit in '{name}':")
+    for plan in plans:
+        if bucket(plan) != name:
+            continue
+        cell = " | ".join(line.strip() for line in plan["tags"].replace("_x000D_", "\n").splitlines() if line.strip())
+        print(f"  {plan['source_event_id']}: {plan['old_count']} -> {plan['new_count']}  {cell[:220]}")
+
+
 def summarize(plans: list[dict], total: int) -> None:
     print(f"Illinois FOIA visits read: {total}")
     print(f"Visits that would change: {len(plans)}")
@@ -196,6 +205,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--write", action="store_true")
     parser.add_argument("--confirm-changes", type=int, default=None)
+    parser.add_argument("--show", default=None, help="Print every visit in this bucket, e.g. 'becomes unknown'.")
     args = parser.parse_args(argv)
     if args.write and args.confirm_changes is None:
         print("ERROR: --write needs --confirm-changes N from the dry run", file=sys.stderr)
@@ -211,6 +221,8 @@ def main(argv: list[str] | None = None) -> int:
             rows = list(cur.fetchall())
         plans = [plan for plan in (plan_visit(row) for row in rows) if plan]
         summarize(plans, len(rows))
+        if args.show:
+            show_bucket(plans, args.show)
         if not args.write:
             print("\nDry run: nothing written.")
             return 0
