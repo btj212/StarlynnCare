@@ -533,7 +533,7 @@ def test_facts_come_from_structured_fields() -> None:
     assert si.fact_sentences(rec) == [
         "This inspection is dated August 12, 2026.",
         'The visit type on record is "Annual".',
-        "The record shows 2 cited deficiencies.",
+        "The record shows 2 deficiencies.",
         "Fines on record total $1,500.",
     ]
 
