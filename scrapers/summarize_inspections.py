@@ -477,6 +477,15 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
     params.append(args.state.upper())
     if ids is None and args.publishable:
         where_parts.append("f.publishable = true")
+    cited_since = getattr(args, "cited_since", None) if ids is None else None
+    if cited_since:
+        where_parts.append("i.inspection_date >= %s::date")
+        params.append(cited_since)
+        where_parts.append(
+            "GREATEST(COALESCE(i.total_deficiency_count, 0), "
+            "(SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)) > 0"
+        )
+    order_by = "i.inspection_date DESC, f.name" if cited_since else "f.name, i.inspection_date DESC"
     if args.state.upper() == "CO":
         columns = f"""
                     SELECT i.id, i.inspection_type, i.is_complaint,
@@ -523,7 +532,7 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
                     FROM inspections i
                     JOIN facilities f ON f.id = i.facility_id
                     WHERE {" AND ".join(where_parts)}
-                    ORDER BY f.name, i.inspection_date DESC
+                    ORDER BY {order_by}
                     """,
         params,
     )
@@ -784,6 +793,11 @@ def _parse_args(argv):
         type=int,
         default=None,
         help="Max inspections to summarize this run.",
+    )
+    parser.add_argument(
+        "--cited-since",
+        metavar="YYYY-MM-DD",
+        help="Only visits on or after this date with at least one citation, newest first.",
     )
     parser.add_argument(
         "--out",
