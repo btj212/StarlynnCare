@@ -6,6 +6,43 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-16: Summary backlog runs draft, gate, sample, promote
+
+**Decided:** Bulk summaries go through `.github/workflows/summaries-manual.yml`. Code-written summaries (`plain_visit_summaries.py`) are simulated against live rows before `plain-apply`. Model drafts (`--cited-since`, `--skip-drafted`) land in `inspection_summary_drafts`, a person or agent reads a random sample against the narrative, then `promote` re-runs the gate and writes only null summaries. The visit-type gate (MODEL_TYPE) stays strict on purpose: the template states the type. After a bulk write, `revalidate-from-table.yml` rebuilds the touched homes' pages, which otherwise cache for seven days.
+
+**Why:** On 2026-12-16 this wrote 3,512 code-written summaries (8 states), 4,709 California model summaries (about $12 on Haiku 4.5) and 1,229 Washington rule-only summaries. California coverage of cited visits went from about 2% new to 52%+; every other state is 98 to 100%.
+
+**Rejected:** Loosening the visit-type gate to pass ~300 held drafts. Re-drafting held visits (that is what `--skip-drafted` prevents).
+
+**Source:** `scrapers/summarize_inspections.py`, `scrapers/plain_visit_summaries.py`, `scripts/revalidate_from_table.py`.
+
+## 2026-12-16: Illinois code-written summaries name the cited rule, most serious first
+
+**Decided:** An Illinois citation row's line is its raw piece when that piece names only its own section, otherwise the clean `code` plus the tier. Citations sort Type 1, 2, 3, then fine, before the four-item cut. A visit whose count the recount could not read says the line is unclear, never "No citation was recorded".
+
+**Why:** `finding_text` dropped recount fragments ("5000 V"), so 700 cited visits would have read "No citation was recorded". Storage order left a Type 1 off the list at Peoria Bickford Cottage.
+
+**Source:** `scrapers/plain_visit_summaries.py` (`illinois_line`, `_citation_rank`), `scripts/test_plain_il_lines.py`.
+
+## 2026-12-16: Arizona visit count is the number of citation rows
+
+**Decided:** Where an Arizona visit has citation rows, `total_deficiency_count` equals the countable rows (2,447 visits set; backup `backup.az_counts_20261216`). A visit with a count and no rows keeps its count.
+
+**Why:** The ingest's first pass guessed a count from the narrative (usually 1); the deficiency pass sets it to `len(defs)`, but rows loaded later left the guess in place.
+
+**Not done:** Pennsylvania counts run about double their rule rows (11 vs 6); not changed without checking the DHS page. Oregon has ~200 mismatches; display is withheld.
+
+## 2026-12-16: Hub and browse counts come from SQL functions
+
+**Decided:** `region_hub_stats` (migration 0099) groups the per-home trend from `region_insp` directly; `state_browse_counts` (migration 0100) returns per-home inspection, citation and serious counts for `/{state}/facilities`.
+
+**Why:** A 60-city county hub took 22 s and timed out; California's browse page made ~450 sequential requests and hit the 60 s limit. Outputs were checked equal before and after.
+
+## 2026-12-16: Oregon citation claims stay off
+
+**Decided:** `OR_CITATION_CLAIMS_ENABLED` stays false. 2,863 null-code rows remain, ~22 visits have countable rows with a zero count, and 187 cited visits with a complaint id have no text (121 nursing-home ids the portal rejects). Blake decides the flip.
+
+
 ## 2026-12-15: Statewide hub rate comes from a materialized view
 
 **Decided:** `region_hub_stats` reads the statewide citations-per-home figure from `public.state_hub_citation_rates` (migration 0098) instead of recounting the state on every city hub request. `recompute_publishable.py` refreshes the view (`REFRESH ... CONCURRENTLY`) after each state's commit, and a failed refresh fails the run. Los Angeles went from 300 ms to 86 ms; every state's rate matched the old query exactly. Applied to production 2026-12-15.
