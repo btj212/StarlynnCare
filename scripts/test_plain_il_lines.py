@@ -60,3 +60,19 @@ def test_unknown_count_is_not_a_clean_claim():
 def test_zero_count_says_no_citation():
     s = _summary([], def_count=0)
     assert "No citation was recorded" in s
+
+
+def test_most_serious_citation_is_listed_first():
+    # Peoria Bickford Cottage, 2026-05-05: three Type 1 findings were behind
+    # two Type 2 lines, and only four of five fit in the summary.
+    rows = [
+        {"code": "295.4010", "description": "295.4010, repeat T2, $1,000", "inspector_narrative": None},
+        {"code": "295.6010", "description": "295.6010, repeat T2, $1,000", "inspector_narrative": None},
+        {"code": "295.9005", "description": "295.9005, T1, $2,000", "inspector_narrative": None},
+        {"code": "295.5000", "description": "295.5000, repeat T1, $5,000", "inspector_narrative": None},
+        {"code": "295.6000", "description": "295.6000, repeat T1, $5,000", "inspector_narrative": None},
+    ]
+    s = _summary(rows)
+    assert s.index("295.5000") < s.index("295.4010")
+    for code in ("295.5000", "295.6000", "295.9005"):
+        assert code in s, s
