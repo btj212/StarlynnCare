@@ -41,9 +41,14 @@ import requests
 from bs4 import BeautifulSoup
 from dotenv import load_dotenv
 
-from scrapers._http_helpers import make_session as make_http_session
-
 REPO_ROOT = Path(__file__).resolve().parent.parent
+# Run as `python3 scrapers/or_inspection_narratives.py` (weekly ingest, watch
+# scan, workflow), the repo root is not on sys.path by default.
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._http_helpers import make_session as make_http_session  # noqa: E402
+
 BASE_URL = "https://ltclicensing.oregon.gov"
 DETAILS_URL = f"{BASE_URL}/Inspections/Details"
 REQUEST_DELAY = 1.2
