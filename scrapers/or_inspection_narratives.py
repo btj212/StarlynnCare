@@ -104,6 +104,20 @@ ATTACHED_ONLY_SQL = (
     "AND d.code IS NULL"
 )
 
+# Visits in the 36-month window that carry a citation count but no citation
+# text. Oregon profiles cannot show these citations yet (MEMORY.md 2026-12-15).
+MISSING_TEXT_SQL = (
+    "SELECT i.id, i.complaint_id, i.inspection_date, i.inspection_type, "
+    "f.name, f.external_id "
+    "FROM inspections i "
+    "JOIN facilities f ON f.id=i.facility_id "
+    "WHERE f.state_code='OR' AND i.source_agency='OR-ODHS' AND i.complaint_id IS NOT NULL "
+    "AND i.inspection_date >= CURRENT_DATE - INTERVAL '36 months' "
+    "AND COALESCE(i.total_deficiency_count, 0) > 0 "
+    "AND NOT EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id "
+    "AND NULLIF(BTRIM(d.description), '') IS NOT NULL)"
+)
+
 IDS_SQL = (
     "SELECT i.id, i.complaint_id, i.inspection_date, i.inspection_type, "
     "f.name, f.external_id "
@@ -689,6 +703,11 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     )
     parser.add_argument("--capped-only", action="store_true")
     parser.add_argument("--attached-only", action="store_true")
+    parser.add_argument(
+        "--missing-text-only",
+        action="store_true",
+        help="Visits in the last 36 months with a citation count and no citation text.",
+    )
     parser.add_argument("--inspection-ids-file")
     parser.add_argument("--diff-file", help="CSV of column decisions that are not unchanged. Lengths only.")
     return parser.parse_args(argv)
@@ -700,10 +719,16 @@ def guard_cli(args: argparse.Namespace) -> bool:
     Selection flags require exactly one of --dry-run or --write. A bare call
     writes unless --dry-run is set. --write with --dry-run exits 2.
     """
-    selected = [args.capped_only, args.attached_only, bool(args.inspection_ids_file)]
+    selected = [
+        args.capped_only,
+        args.attached_only,
+        args.missing_text_only,
+        bool(args.inspection_ids_file),
+    ]
     if sum(bool(item) for item in selected) > 1:
         print(
-            "ERROR: pass only one of --capped-only, --attached-only, --inspection-ids-file",
+            "ERROR: pass only one of --capped-only, --attached-only, --missing-text-only, "
+            "--inspection-ids-file",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -712,8 +737,8 @@ def guard_cli(args: argparse.Namespace) -> bool:
         raise SystemExit(2)
     if any(selected) and not args.dry_run and not args.write:
         print(
-            "ERROR: --capped-only, --attached-only, and --inspection-ids-file "
-            "require exactly one of --dry-run or --write",
+            "ERROR: --capped-only, --attached-only, --missing-text-only, and "
+            "--inspection-ids-file require exactly one of --dry-run or --write",
             file=sys.stderr,
         )
         raise SystemExit(2)
@@ -723,12 +748,20 @@ def guard_cli(args: argparse.Namespace) -> bool:
 
 
 def _select_inspections(conn: Any, args: argparse.Namespace) -> list[tuple]:
-    if args.capped_only or args.attached_only:
-        sql = CAPPED_ONLY_SQL if args.capped_only else ATTACHED_ONLY_SQL
+    if args.capped_only or args.attached_only or args.missing_text_only:
+        if args.capped_only:
+            sql = CAPPED_ONLY_SQL
+        elif args.attached_only:
+            sql = ATTACHED_ONLY_SQL
+        else:
+            sql = MISSING_TEXT_SQL
         params: list[Any] = []
         if args.facility_id:
             sql += " AND f.id = %s"
             params.append(args.facility_id)
+        if args.missing_text_only:
+            # Published homes first, then the newest visits.
+            sql += " ORDER BY f.publishable DESC, i.inspection_date DESC"
         if args.limit:
             sql += " LIMIT %s"
             params.append(args.limit)
