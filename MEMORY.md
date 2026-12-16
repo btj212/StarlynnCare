@@ -6,6 +6,32 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-16: Citation text is labeled by where it came from
+
+**Decided:** `citationTextKind()` (`src/lib/facility/citationTextKind.ts`) labels every citation block on the profile and in the records email. Inspector text is "Verbatim citation text". A CMS F-tag row or a rule-only state is "Regulation cited". Washington text read from the DSHS PDF by the model is "Summary of the citation, from the state report", shown without quotes, with a note that StarlynnCare wrote it. The email preface says plain-language summaries are StarlynnCare's. Meta descriptions promise "in the inspector's words" only for CA, AZ, MN, OR, PA and UT.
+
+**Why:** Law firms buy the records email. Calling model-written text verbatim was false, and Washington had 5,260 such rows at 778 homes.
+
+**Rejected:** Re-reading the Washington PDFs to store exact wording. Too costly for now; the label is honest today.
+
+**Source:** PR #373.
+
+## 2026-12-16: California keeps the keyed report row when a legacy twin exists
+
+**Decided:** A legacy CA inspection (positional `inx=N`, no `raw_data.report_key`) that has a keyed twin (same home, date and text) is deleted. Its summary moves to the keyed twin only when that twin had none and the summary passes the year and clean checks. 2,757 legacy rows were deleted; 15 were kept because the legacy row had more citation rows than its twin. Backups: `backup.ca_dup_inspections_20261216`, `backup.ca_dup_deficiencies_20261216`, `backup.ca_dup_pairs_20261216`, `backup.ca_dup_delete_20261216`, `backup.ca_dup_twin_summaries_20261216`.
+
+**Why:** The duplicates inflated counts. Meadowbrook at Agoura Hills showed 65 visits and 48 citations since 2021; the true figures are 52 and 40.
+
+**Left for Blake:** 33 keyed-keyed pairs (the state published two reports with the same text) and about 130 legacy-legacy pairs whose types differ.
+
+## 2026-12-16: Summaries that contradict the file are blanked, then rewritten
+
+**Decided:** 3,003 summaries were set to null (backup `backup.blank_summaries_20261216`, full candidate list `backup.bad_summaries_v2_20261216`): 328 California summaries naming a year that is in neither the visit's raw data nor its citation text (e.g. "October 31, 2026" on a 2024 visit), and 2,675 MN, OR and WA summaries saying "No citation text was included" or "no deficiencies" on visits whose citation rows do have text. Countable rows exclude C0010, M9999, `^[A-Z]0000$` and Oregon rows with no code.
+
+**Rejected:** Year checks on Washington and Arizona. Their summaries come from PDF or settlement text that is not stored, so a missing year proves nothing.
+
+---
+
 ## 2026-12-16: Summary backlog runs draft, gate, sample, promote
 
 **Decided:** Bulk summaries go through `.github/workflows/summaries-manual.yml`. Code-written summaries (`plain_visit_summaries.py`) are simulated against live rows before `plain-apply`. Model drafts (`--cited-since`, `--skip-drafted`) land in `inspection_summary_drafts`, a person or agent reads a random sample against the narrative, then `promote` re-runs the gate and writes only null summaries. The visit-type gate (MODEL_TYPE) stays strict on purpose: the template states the type. After a bulk write, `revalidate-from-table.yml` rebuilds the touched homes' pages, which otherwise cache for seven days.

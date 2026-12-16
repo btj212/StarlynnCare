@@ -895,6 +895,16 @@ snapshot is missing or changed, plus the two homes absent from the bulk file.
 
 **Source:** scrapers/wa_pdf_backfill.py, Actions run 49724396813
 
+## 2026-12 — Summary checks that skipped citation text flagged clean visits
+
+**What didn't work:** Checking summary years and "clean" claims against `raw_data` alone. PA and CO visits have no raw narrative, so correct summaries looked invented. Counting every deficiency row also counted Oregon header rows (V0000 and the like) and inflated false clean claims to 2,914.
+
+**What worked instead:** Source text is `raw_data::text` plus every citation row's description, inspector narrative and plan of correction, with two-digit years accepted. Only countable rows count (not C0010, M9999, `^[A-Z]0000$`, or Oregon rows with no code). Washington and Arizona are left out of year checks because their source text is not stored.
+
+**Source:** `backup.bad_summaries_v2_20261216`.
+
+---
+
 <!-- New entries go above this line. Format:
 
 ## YYYY-MM — Short title
