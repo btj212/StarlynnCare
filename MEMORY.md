@@ -10,7 +10,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Decided:** Bulk summaries go through `.github/workflows/summaries-manual.yml`. Code-written summaries (`plain_visit_summaries.py`) are simulated against live rows before `plain-apply`. Model drafts (`--cited-since`, `--skip-drafted`) land in `inspection_summary_drafts`, a person or agent reads a random sample against the narrative, then `promote` re-runs the gate and writes only null summaries. The visit-type gate (MODEL_TYPE) stays strict on purpose: the template states the type. After a bulk write, `revalidate-from-table.yml` rebuilds the touched homes' pages, which otherwise cache for seven days.
 
-**Why:** On 2026-12-16 this wrote 3,512 code-written summaries (8 states), 4,709 California model summaries (about $12 on Haiku 4.5) and 1,229 Washington rule-only summaries. California coverage of cited visits went from about 2% new to 52%+; every other state is 98 to 100%.
+**Why:** On 2026-12-16 this wrote 3,512 code-written summaries (8 states), 4,709 California model summaries (about $12 on Haiku 4.5) and 1,229 Washington rule-only summaries. California summary coverage of cited visits (last 36 months) went from 26% to 74%; every other state is 98 to 100%.
 
 **Rejected:** Loosening the visit-type gate to pass ~300 held drafts. Re-drafting held visits (that is what `--skip-drafted` prevents).
 
