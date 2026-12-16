@@ -1,4 +1,5 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
+import { prefixedRuleCode } from "@/lib/facility/citationTextKind";
 import {
   isCountableCitationFor,
   OR_COUNTS_WITHHELD_SHORT,
@@ -79,7 +80,7 @@ function ExpandedRow({
         <ul className="mb-3 space-y-1.5">
           {cited.map((def) => {
             const tag = cfg.formatSeverityTag(def as unknown as Deficiency);
-            const regCode = def.code ? `${cfg.citationPrefix}${def.code}` : null;
+            const regCode = def.code ? prefixedRuleCode(cfg.citationPrefix, def.code) : null;
             if (!tag && !regCode) return null;
             return (
               <li key={def.id} className="flex flex-wrap items-center gap-2 font-[family-name:var(--font-mono)] text-[11px] tracking-[0.04em] text-ink-2">

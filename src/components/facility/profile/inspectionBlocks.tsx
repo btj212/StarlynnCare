@@ -3,6 +3,7 @@ import {
   CITATION_TEXT_LABEL,
   CITATION_TEXT_NOTE,
   citationTextKind,
+  prefixedRuleCode,
 } from "@/lib/facility/citationTextKind";
 import {
   isCountableCitationFor,
@@ -89,7 +90,7 @@ export function DeficiencyBlock({
 }) {
   const d = def as unknown as Deficiency;
   const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
-  const regCode = hideRuleCodes || !def.code ? null : `${cfg.citationPrefix}${def.code}`;
+  const regCode = hideRuleCodes || !def.code ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">

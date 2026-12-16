@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { prefixedRuleCode } from "@/lib/facility/citationTextKind";
 import type { FacilityProfile, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
 import type { CareCategory, Deficiency } from "@/lib/types";
 import {
@@ -140,7 +141,7 @@ export function severeFindingRuleCode(
   code: string | null | undefined,
 ): string {
   if (!code || orHomeWithholdsCitationClaims({ state: stateCode })) return "";
-  return ` · ${citationPrefix}${code}`;
+  return ` · ${prefixedRuleCode(citationPrefix, code)}`;
 }
 
 /**

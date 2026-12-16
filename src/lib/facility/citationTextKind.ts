@@ -38,3 +38,14 @@ export const CITATION_TEXT_NOTE: Record<CitationTextKind, string | null> = {
   summary:
     "StarlynnCare wrote this summary from the state's PDF report. Open the report for the exact wording.",
 };
+
+/**
+ * A state's rule prefix in front of a stored code, once. Washington rows can
+ * already hold "WAC 388-78A-2100", which rendered as "WAC §WAC 388-78A-2100".
+ */
+export function prefixedRuleCode(prefix: string, code: string): string {
+  const trimmed = code.trim();
+  const lead = prefix.replace(/[§\s]+$/u, "").trim();
+  if (lead && trimmed.toUpperCase().startsWith(`${lead.toUpperCase()} `)) return trimmed;
+  return `${prefix}${trimmed}`;
+}
