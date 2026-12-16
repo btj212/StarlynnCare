@@ -150,7 +150,7 @@ def fact_sentences(record: dict) -> list[str]:
         sentences.append(f'The visit type on record is "{kind}".')
     count = int(record.get("total_deficiency_count") or 0)
     if count > 0:
-        sentences.append(f"The record shows {count} cited {_noun(record, count)}.")
+        sentences.append(f"The record shows {count} {_noun(record, count)}.")
     fine = _fine_words(record.get("penalty"))
     if fine:
         sentences.append(f"Fines on record total {fine}.")
