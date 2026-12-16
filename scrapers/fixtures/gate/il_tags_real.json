@@ -9,5 +9,18 @@
   "see_above_repeats_once": "201402-.5000a)2)d)-T1-$2000._x000D_\n.6000a)5) REPEAT-$4000 **CA changed fine to $2k_x000D_\n201404-.4010a-b),1-3),c)-T1-$2000 **CA changed to T2 with $500 fine_x000D_\n.201433-.5000(see above )-.6000 (see above )_x000D_\n.201461-none_x000D_\n201465-none",
   "bare_section_with_tier": "185161 5000 T2 Meds_x000D_\n185510 none_x000D_\n185703(2) none [2567 should read 185702]_x000D_\n186122 none",
   "ti_typo_for_t1": "none_x000D_\nTI:6010a)2).",
-  "type_before_mixed_parts": "COI185170 ENTERED 2/20 NO VIOLATIO_x000D_\nFRI 186417 ENTERED 2/20 TYPE 2 296.6000, TYPE 3 295.6010_x000D_\nFRI 187137 NO VIOLATION ENTERED 2/27"
+  "type_before_mixed_parts": "COI185170 ENTERED 2/20 NO VIOLATIO_x000D_\nFRI 186417 ENTERED 2/20 TYPE 2 296.6000, TYPE 3 295.6010_x000D_\nFRI 187137 NO VIOLATION ENTERED 2/27",
+  "v_marks_one": "4020 V",
+  "v_marks_four": "4000 V_x000D_\n4060 V_x000D_\n6000 V_x000D_\n6010 V",
+  "v_marks_repeat_across_complaints": "177729- 4060 V_x000D_\n177716- 4060 V_x000D_\n178094- 4060 V_x000D_\n178132- 4060 V, 4020 T3_x000D_\n178084- 4060 V",
+  "dash_list_with_tiers": "4010-4060-6000-6010-2_x000D_\n7000-3",
+  "dash_single_with_tier": "6000-2",
+  "dash_pair_no_tier": "3000-6010",
+  "no_deficiencies_written": "COI:2573861/#IL 191062-Partially Substantiated.No deficiencies written_x000D_\nFRI:#191470-Substantiated; no deficiencies written",
+  "no_tags_written": "COMPLAINT_x000D_\n#2572766/#189095-UNSUBSTANTIATED_x000D_\nNO TAGS WRITTEN",
+  "type_words_and_sod_change": "Type One:  \t295.6000 $2000.00 SOD change T3_x000D_\nType Two:  \t295.9005 $500.00 SOD Change T3_x000D_\nType Three:\t295.4000 $0.00",
+  "section_not_ending_in_zero": "200310-_x000D_\n295.7000, T1, $2,000_x000D_\n295.9005, T2, $500",
+  "removed_per_review": "Violation 295.500 $2000.00 - Removed per PSA review 9/23/25_x000D_\nViolation 295.2000 $2000.00_x000D_\nViolation 295.4000 $2000.00_x000D_\nViolation 295.4010  $2000.00",
+  "type_hash": "295.1100-Type #2_x000D_\n295.4010-Type #1_x000D_\n295.6000-Type #1",
+  "ca_removed_keeps_violation": "COI_x000D_\n200353-199978-none_x000D_\nFRI-200331_x000D_\n.2010 b)c)-GV-$500 **CA removed as resident still resides in facility at time of survey_x000D_\n.4000h)-T2-$500_x000D_\n.4010d)h)-T2-$500_x000D_\n.7000 10)-T2-$500"
 }

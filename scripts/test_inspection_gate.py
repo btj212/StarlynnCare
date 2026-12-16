@@ -162,6 +162,19 @@ class IllinoisTagTests(unittest.TestCase):
             "see_above_repeats_once": 3,
             "bare_section_with_tier": 1,
             "ti_typo_for_t1": 1,
+            "v_marks_one": 1,
+            "v_marks_four": 4,
+            "v_marks_repeat_across_complaints": 2,
+            "dash_list_with_tiers": 5,
+            "dash_single_with_tier": 1,
+            "dash_pair_no_tier": 2,
+            "no_deficiencies_written": 0,
+            "no_tags_written": 0,
+            "type_words_and_sod_change": 3,
+            "section_not_ending_in_zero": 2,
+            "removed_per_review": 3,
+            "type_hash": 3,
+            "ca_removed_keeps_violation": 4,
         }
         for key, count in expected.items():
             self.assertEqual(citation_count_from_tags(tags[key], "00170000"), count, key)
@@ -181,6 +194,23 @@ class IllinoisTagTests(unittest.TestCase):
         typed = {c["code"]: c for c in parse_citations(tags["type_before_mixed_parts"], "v")}
         self.assertEqual(typed["296.6000"]["state_severity_raw"], "Type 2")
         self.assertEqual(typed["295.6010"]["state_severity_raw"], "Type 3")
+        dashed = {c["code"]: c for c in parse_citations(tags["dash_list_with_tiers"], "v")}
+        self.assertEqual(dashed["295.4010"]["state_severity_raw"], "Type 2")
+        self.assertEqual(dashed["295.7000"]["state_severity_raw"], "Type 3")
+        words = {c["code"]: c for c in parse_citations(tags["type_words_and_sod_change"], "v")}
+        # "Type One: 295.6000 ... SOD change T3": the change is the final tier.
+        self.assertEqual(words["295.6000"]["state_severity_raw"], "Type 3")
+        self.assertEqual(words["295.4000"]["state_severity_raw"], "Type 3")
+        hashed = {c["code"]: c for c in parse_citations(tags["type_hash"], "v")}
+        self.assertEqual(hashed["295.1100"]["state_severity_raw"], "Type 2")
+        self.assertEqual(hashed["295.4010"]["state_severity_raw"], "Type 1")
+
+    def test_a_withdrawn_citation_is_left_out_but_a_dropped_fine_is_not(self) -> None:
+        # Constructed cells, not from the FOIA file.
+        withdrawn = "Violation 295.6000 $2000.00 - Removed per PSA review_x000D_\nViolation 295.4010 $500.00"
+        self.assertEqual([c["code"] for c in parse_citations(withdrawn, "v")], ["295.4010"])
+        fine_dropped = ".2010 b)c)-GV-$500 **CA removed as resident still resides"
+        self.assertEqual([c["code"] for c in parse_citations(fine_dropped, "v")], ["295.2010"])
 
     def test_the_lookup_shell_is_not_a_survey_document(self) -> None:
         shell = "https://llcs.dph.illinois.gov/s/?language=en_US#license=00117480"
