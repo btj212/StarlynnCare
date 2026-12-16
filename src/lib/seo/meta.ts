@@ -556,6 +556,13 @@ const MIN_DESC = 110;
  * or the records we hold. A peer sentence is the measured value against the
  * peer median, and only when both numbers are present.
  */
+/**
+ * States whose stored citation text is the inspector's own finding. Elsewhere
+ * the text is the rule cited (CO, MO, IL) or our summary of a PDF (WA), so the
+ * description must not promise the inspector's words (2026-12-16 audit).
+ */
+const INSPECTOR_WORDS_STATES = new Set(["CA", "AZ", "MN", "OR", "PA", "UT"]);
+
 /** Inspections-page description. Non-Oregon wording is the previous sentence. */
 export function buildFacilityInspectionsDescription(input: {
   name: string;
@@ -567,7 +574,13 @@ export function buildFacilityInspectionsDescription(input: {
   if (orHomeWithholdsCitationClaims({ state: input.stateCode })) {
     return orInspectionsMetaDescription(input.name, input.city, input.stateName);
   }
-  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.`;
+  const code = (input.stateCode ?? "").toUpperCase();
+  const wording = INSPECTOR_WORDS_STATES.has(code)
+    ? "in the inspector's words"
+    : code === "WA"
+      ? "summarized from the state's reports, with links to the originals"
+      : "with the rule cited and a link to the state's report";
+  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, ${wording}. For the home's summary, costs, and nearby comparisons, open the profile.`;
 }
 
 export function buildFacilityDescription(f: {

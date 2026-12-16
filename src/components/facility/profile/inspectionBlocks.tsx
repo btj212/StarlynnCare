@@ -1,5 +1,11 @@
 import type { FacilityProfile, InspectionRow, DeficiencyRow } from "@/lib/facility/loadFacilityProfile";
 import {
+  CITATION_TEXT_LABEL,
+  CITATION_TEXT_NOTE,
+  citationTextKind,
+  prefixedRuleCode,
+} from "@/lib/facility/citationTextKind";
+import {
   isCountableCitationFor,
   OR_REPORT_TEXT_NOT_LOADED,
   orHomeWithholdsCitationClaims,
@@ -84,7 +90,7 @@ export function DeficiencyBlock({
 }) {
   const d = def as unknown as Deficiency;
   const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
-  const regCode = hideRuleCodes || !def.code ? null : `${cfg.citationPrefix}${def.code}`;
+  const regCode = hideRuleCodes || !def.code ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">
@@ -130,19 +136,30 @@ export function DeficiencyBlock({
           // rather than the inspector's finding (e.g. MO), relabel so we don't
           // imply this paragraph is the specific finding — unless a real
           // inspector_narrative has since been ingested.
-          const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !def.inspector_narrative;
+          const kind = citationTextKind({
+            stateCode: cfg.code,
+            code: def.code,
+            inspectorNarrative: def.inspector_narrative,
+            ruleOnlyState: !!cfg.deficiencyTextIsRuleOnly,
+          });
+          const note = CITATION_TEXT_NOTE[kind];
           return (
             <>
               <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
-                {ruleOnly ? "Regulation cited" : "Verbatim citation text"}{regCode ? ` · ${regCode}` : ""}
+                {CITATION_TEXT_LABEL[kind]}{regCode ? ` · ${regCode}` : ""}
               </div>
-              <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
-                &ldquo;{narrative}&rdquo;
-              </p>
-              {ruleOnly && (
+              {kind === "summary" ? (
+                <p className="font-[family-name:var(--font-display)] text-[18px] leading-[1.4] text-ink">
+                  {narrative}
+                </p>
+              ) : (
+                <p className="font-[family-name:var(--font-display)] text-[18px] italic leading-[1.4] text-ink">
+                  &ldquo;{narrative}&rdquo;
+                </p>
+              )}
+              {note && (
                 <p className="mt-2 font-[family-name:var(--font-mono)] text-[11px] leading-relaxed text-ink-3">
-                  This is the rule that was cited, not the inspector&rsquo;s specific
-                  finding.
+                  {note}
                 </p>
               )}
             </>

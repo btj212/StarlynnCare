@@ -107,7 +107,10 @@ assert.match(ca.recentEventsText, /trarining typo stays/);
 assert.equal(ca.recentEventsText.includes("survey header"), false);
 assert.equal(ca.recentEventsText.includes("The home's plan of correction"), false);
 assert.match(ca.recentEventsText, /signed up to hear when the state posts a new inspection/);
-assert.match(ca.recentEventsText, /They are not a translation/);
+// The email holds our summaries too, so it may not say everything is copied.
+assert.match(ca.recentEventsText, /Text marked verbatim is copied from the state file/);
+assert.match(ca.recentEventsText, /written by StarlynnCare/);
+assert.equal(ca.recentEventsText.includes("They are not a translation"), false);
 assert.equal(ca.recentEventsText.includes("peer median"), false);
 assert.equal(ca.recentEventsText.includes("Weighted citations"), false);
 assert.equal(ca.recentEventsText.includes("translated"), false);
@@ -144,6 +147,36 @@ assert.match(missouri.recentEventsText, /Class II/);
 assert.match(missouri.recentEventsText, /Regulation cited · 19 CSR §86\.047/);
 assert.match(missouri.recentEventsText, /not the inspector's specific finding/);
 assert.equal(missouri.recentEventsText.includes("Verbatim citation text"), false);
+
+// Washington DSHS rows hold a model summary of the PDF, not the state's words
+// (wa_pdf_parse.py asks for a plain-language description). Never "verbatim".
+const washington = formatInspectionRecord({
+  cfg: getStateProfileConfig("WA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [visit({ id: "wa", inspectionDate: "2025-04-01", inspectionType: "standard" })],
+  findings: [
+    finding({
+      id: "wa-f",
+      inspectionId: "wa",
+      code: "WAC 388-78A-2305",
+      description: "The facility failed to serve hot food at required holding temperatures during lunch service.",
+    }),
+    finding({
+      id: "wa-g",
+      inspectionId: "wa",
+      code: "F0689",
+      description: "Ensure that a nursing home area is free from accident hazards and provides adequate supervision.",
+    }),
+  ],
+});
+assert.equal(washington.recentEventsText.includes("Verbatim citation text"), false);
+assert.match(washington.recentEventsText, /Summary of the citation, from the state report/);
+assert.match(washington.recentEventsText, /StarlynnCare wrote this summary from the state's PDF report/);
+assert.equal(washington.recentEventsText.includes('"The facility failed to serve hot food'), false);
+// A CMS F-tag title is the rule, in every state.
+assert.match(washington.recentEventsText, /Regulation cited · [^\n]*F0689/);
 
 const pdfOnly = formatInspectionRecord({
   cfg: getStateProfileConfig("WA"),

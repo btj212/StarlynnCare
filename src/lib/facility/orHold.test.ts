@@ -545,7 +545,22 @@ assert.equal(
     agencyShort: "HHSC",
     stateCode: "TX",
   }),
-  inspectionsLegacy.replace("CDSS", "HHSC").replace("Sacramento", "Austin"),
+  // Texas stores no inspector text, so the description must not promise it.
+  inspectionsLegacy
+    .replace("CDSS", "HHSC")
+    .replace("Sacramento", "Austin")
+    .replace("in the inspector's words", "with the rule cited and a link to the state's report"),
+);
+// Washington citation text is our summary of the state PDF (2026-12-16 audit).
+assert.match(
+  buildFacilityInspectionsDescription({
+    name: "Cedar House",
+    city: "Seattle",
+    stateName: "Washington",
+    agencyShort: "DSHS",
+    stateCode: "WA",
+  }),
+  /summarized from the state's reports, with links to the originals/,
 );
 assert.equal(
   buildFacilityInspectionsDescription({
@@ -555,7 +570,10 @@ assert.equal(
     agencyShort: "DSHS",
     stateCode: "WA",
   }),
-  inspectionsLegacy.replace("CDSS", "DSHS").replace("Sacramento", "Seattle"),
+  inspectionsLegacy
+    .replace("CDSS", "DSHS")
+    .replace("Sacramento", "Seattle")
+    .replace("in the inspector's words", "summarized from the state's reports, with links to the originals"),
 );
 const orInspectionsMeta = buildFacilityInspectionsDescription({
   name: "Cedar House",
@@ -933,7 +951,9 @@ const waReport = reportText(waProfileConfig);
 assert.equal(waReport, reportText(waProfileConfig, false));
 assert.equal(waReport.includes("WAC §87468"), true);
 assert.equal(waReport.includes("V0142"), true);
-assert.equal(waReport.includes("Verbatim citation text"), true);
+// A Washington row with no inspector narrative is our summary of the PDF.
+assert.equal(waReport.includes("Verbatim citation text"), false);
+assert.equal(waReport.includes("Summary of the citation, from the state report"), true);
 assert.equal(waReport.includes("The inspector wrote a finding."), true);
 
 const orReport = reportText(orProfileConfig, true);
