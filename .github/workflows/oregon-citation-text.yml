@@ -1,0 +1,68 @@
+# Load Oregon citation text for visits that have a citation count but no text.
+#
+# Oregon citations stay hidden on the site (OR_CITATION_CLAIMS_ENABLED) until
+# their text is loaded and checked. This runs
+# `or_inspection_narratives.py --missing-text-only`, which reads each visit's
+# Details page on ltclicensing.oregon.gov (GET only, 2 seconds apart) and fills
+# deficiency rows. It never deletes a row. Published homes go first.
+#
+# Manual only. The weekly ingest runs a capped version of the same step.
+# Requires secret: DATABASE_URL.
+name: Oregon citation text (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run reads and compares only; write saves to the database"
+        required: true
+        default: "dry-run"
+        type: choice
+        options:
+          - dry-run
+          - write
+      limit:
+        description: "Most visits to read (blank for all)"
+        required: false
+        default: "50"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: oregon-citation-text
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scraper dependencies
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Load citation text
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONUNBUFFERED: "1"
+          MODE: ${{ inputs.mode }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -euo pipefail
+          ARGS=(--missing-text-only)
+          if [ "$MODE" = "write" ]; then ARGS+=(--write); else ARGS+=(--dry-run); fi
+          LIMIT="$(printf '%s' "$LIMIT" | tr -d '[:space:]')"
+          if [ -n "$LIMIT" ]; then
+            case "$LIMIT" in
+              *[!0-9]*) echo "limit must be a whole number"; exit 1 ;;
+            esac
+            ARGS+=(--limit "$LIMIT")
+          fi
+          python3 scrapers/or_inspection_narratives.py "${ARGS[@]}"

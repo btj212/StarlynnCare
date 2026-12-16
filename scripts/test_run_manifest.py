@@ -43,6 +43,8 @@ SUCCESS_SEQUENCE = [
     ("or_inspections_ingest.py", None),  # --input path filled in the test
     # The endorsement roster updates mce_endorsed before the recompute reads it.
     ("or_mce_sync.py", None),  # --input path filled in the test
+    # Citation text loads before the recompute so new visits can qualify.
+    ("or_inspection_narratives.py", ("--missing-text-only", "--write", "--limit", "400")),
     ("recompute_publishable.py", ("--state", "OR")),
     ("wa_geo_directory_ingest.py", ()),
     ("recompute_physical_city.py", ("--state", "WA", "--apply", "--created-since-days", "14")),

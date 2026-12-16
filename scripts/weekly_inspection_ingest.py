@@ -71,6 +71,7 @@ STEP_CLASS: dict[str, str] = {
     "CA citations ingest": "required",
     "OR CSV export": "required",
     "OR MCE sync": "optional",
+    "OR citation text": "optional",
     "OR inspections ingest": "required",
     "OR recompute publishable": "recompute",
     "WA Geo universe": "optional",
@@ -484,6 +485,15 @@ def ingest_or(conn) -> bool:
         label="OR MCE sync",
         allow_fail=True,
     )
+    # Citation text for visits that have a count and no text, published homes
+    # first, capped so the step stays near 15 minutes. A visit needs text or a
+    # citation row before the recompute's value rule will publish its home.
+    _step(
+        str(SCRAPERS / "or_inspection_narratives.py"),
+        "--missing-text-only", "--write", "--limit", "400",
+        label="OR citation text",
+        allow_fail=True,
+    )
     rc = _step(str(SCRAPERS / "recompute_publishable.py"), "--state", "OR", label="OR recompute publishable")
     return rc == 0 and not _state_failed()
 
@@ -794,6 +804,7 @@ def planned_steps(state: str) -> list[tuple[str, str, str]]:
             ("OR CSV export", "or_csv_export.py"),
             ("OR inspections ingest", "or_inspections_ingest.py"),
             ("OR MCE sync", "or_mce_sync.py"),
+            ("OR citation text", "or_inspection_narratives.py"),
             ("OR recompute publishable", "recompute_publishable.py"),
         ],
         "WA": [
