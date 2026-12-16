@@ -58,19 +58,25 @@ _FINE_RE = re.compile(r"^[\$,\s]*(?P<num>\d[\d,]*)(?P<k>[kK])?$")
 #   295.4010 a) 1)      296.6000        .4010a)d)       .40604)6)  (= 4060 4)6))
 #   .600013)  (= 6000 13))              5000 T2 Meds    TI:6010a)2).
 #   4060 V              6000-2          4010-4060-6000-6010-2   (tier last)
+#   2050 4010 5000 7000 2000, 4010, 7000   3000, type 3   4010gv-   295.400
 # Without the "295." prefix a section must end in 0, which keeps a six-digit
 # complaint number such as .201433 from reading as a rule. With the prefix any
-# four digits count (295.9005 is a real section).
+# three or four digits count (295.9005 and 295.400 are real sections).
 _SECTION_RE = re.compile(
-    r"(?:(?P<part>29[56])\s*\.\s*(?P<sec1>[1-9]\d{3})"
-    r"|(?<![\w$])\.\s*(?P<sec2>[1-9]\d{2}0)(?P<run2>\d*)"
-    r"|(?<![\w.$,/-])(?P<sec3>[1-9]\d{2}0)(?![\d,./]))",
+    r"(?:(?P<part>29[56])\s*\.\s*(?P<sec1>[1-9]\d{2,3})"
+    r"|(?<![\d$])\.\s*(?P<sec2>[1-9]\d{2}0)(?P<run2>\d*)"
+    r"|(?<![\d$])\.\s*(?P<sec4>[1-9]00)(?=[a-z]\))"
+    r"|(?<![\w.$,/-])(?P<sec3>[1-9]\d{2}0)(?![\d./]))",
     re.IGNORECASE,
 )
 _TIER = r"T\s?[123]|TI|GV|Type\s*#?\s*(?:[123]|One|Two|Three)"
 _SEVERITY_TOKEN_RE = re.compile(rf"\b({_TIER})\b", re.IGNORECASE)
-# A bare section number counts on a line that marks it as a violation.
-_VIOLATION_MARK_RE = re.compile(rf"\b({_TIER}|V|Violations?)\b", re.IGNORECASE)
+# A bare section number counts on a line that marks it as a violation,
+# including a tier glued to the number ("4010gv").
+_VIOLATION_MARK_RE = re.compile(
+    rf"\b({_TIER}|V|Violations?)\b|(?<=\d)(?:GV|T[123])\b",
+    re.IGNORECASE,
+)
 _SEVERITY_BEFORE_RE = re.compile(
     rf"\b({_TIER})\b(?:\s+violations?)?[\s:,-]*$",
     re.IGNORECASE,
@@ -79,8 +85,11 @@ _CHANGED_TO_RE = re.compile(
     rf"(?:changed|change)\s+(?:to\s+)?({_TIER})\b",
     re.IGNORECASE,
 )
-# Dash lists from older cells: "6000-2", "4010-4060-6000-6010-2", "3000-6010".
-_DASH_LIST_RE = re.compile(r"^\s*(?P<secs>[1-9]\d{2}0(?:\s*-\s*[1-9]\d{2}0)*)\s*(?:-\s*(?P<tier>[123]))?\s*$")
+# A line that is only section numbers: "6000-2", "4010-4060-6000-6010-2",
+# "3000-6010", "2050 4010 5000 7000", "2000, 4010, 7000".
+_DASH_LIST_RE = re.compile(
+    r"^\s*(?P<secs>[1-9]\d{2}0(?:\s*[-,\s]\s*[1-9]\d{2}0)*)\s*(?:-\s*(?P<tier>[123]))?\s*$"
+)
 _FINE_ANY_RE = re.compile(r"\$\s*(\d[\d,]*(?:\.\d{2})?)\s*([kK])?")
 _FINE_K_RE = re.compile(r"\b(\d+)\s*[kK]\s+fine\b")
 _SEVERITY_MAP: dict[str, tuple[int, str]] = {
@@ -90,8 +99,11 @@ _SEVERITY_MAP: dict[str, tuple[int, str]] = {
     "GV": (1, "General Violation"),
 }
 _NO_VIOLATION_PATTERNS = re.compile(
-    r"\bno\s+violations?\b|\bnone\b|\bnot\s+investigated\b|no\s+violation\s+found"
-    r"|\bno\s+(?:deficienc\w*|tags?)\b|\bnot\s+cited\b",
+    r"\bno\s+v\w*ations?\b|\bnone\b|\bnot\s+investigated\b"
+    r"|\bno\s+(?:def\w*|tags?|findings?|citations?|investigation)\b|\bnot\s+cited\b|\bnotags\b"
+    r"|\bunsub\w*|\bNV\b|\bwithout\s+violations?\b"
+    r"|\bwrong\s+(?:facility|establishment)\b"
+    r"|\bnot\s+AL\b|\bnever\s+received\s+AL\b",
     re.IGNORECASE,
 )
 # A citation the state withdrew. "CA removed" or "CA deleted" is the fine
@@ -183,6 +195,8 @@ def _sections_in_line(line: str) -> list[tuple[str, int, int]]:
             if len(digits) == 6 and digits[:2] in {"19", "20"} and not line[match.end():].lstrip().startswith(")"):
                 continue
             code = f"295.{match.group('sec2')}"
+        elif match.group("sec4"):
+            code = f"295.{match.group('sec4')}"
         else:
             # A bare number only counts on a line that also gives a tier.
             if not line_has_severity:

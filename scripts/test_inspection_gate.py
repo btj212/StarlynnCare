@@ -175,9 +175,32 @@ class IllinoisTagTests(unittest.TestCase):
             "removed_per_review": 3,
             "type_hash": 3,
             "ca_removed_keeps_violation": 4,
+            "zero_no_def": 0,
+            "zero_nv": 0,
+            "zero_typo_voilations": 0,
+            "zero_unsub_notags": 0,
+            "zero_wrong_facility": 0,
+            "zero_not_al": 0,
+            "zero_no_findings_no_fine": 0,
+            "comma_after_bare_section": 1,
+            "gv_then_section_comma": 1,
+            "tier_glued_to_section": 1,
+            "dot_after_word": 1,
+            "space_list": 4,
+            "comma_list": 3,
+            "three_digit_section": 1,
+            "three_digit_dotted": 1,
         }
         for key, count in expected.items():
             self.assertEqual(citation_count_from_tags(tags[key], "00170000"), count, key)
+        # These cells name no rule and do not say none. Unknown, never clean.
+        for key in (
+            "unknown_bare_complaint",
+            "unknown_see_above",
+            "unknown_substantiated_no_fines",
+            "unknown_type_without_rule",
+        ):
+            self.assertIsNone(citation_count_from_tags(tags[key], "00170000"), key)
 
     def test_a_cell_without_a_rule_or_a_none_line_is_unknown(self) -> None:
         """A note such as SEE ATTACHED must not read as a clean visit."""
