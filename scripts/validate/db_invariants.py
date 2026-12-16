@@ -296,16 +296,26 @@ def _check_cross_metric_contradictions(cur) -> None:
         ORDER BY rdc.repeat_deficiency_count DESC, pct.composite_pct DESC
         """
     )
-    contradictions = cur.fetchall()
-    if contradictions:
-        print(f"  Contradiction candidates ({len(contradictions)}):")
-        for row in contradictions:
-            print(
-                f"    • {row['name']} ({row['state_code']}) "
-                f"slug={row['slug']} "
-                f"repeat_def={row['repeat_deficiency_count']} "
-                f"composite_pct={row['composite_pct']}"
-            )
+    candidates = cur.fetchall()
+    # The proxy is only a prefilter. A candidate fails only when the grade the
+    # site shows (facility_snapshot) also puts it above 70. On 2026-12-16 the
+    # proxy said 76 for two Illinois homes that the site grades F (4th and 8th).
+    contradictions = []
+    for row in candidates:
+        cur.execute(
+            "SELECT (facility_snapshot(%s::uuid) -> 'grade' ->> 'composite_percentile')::numeric AS site_pct",
+            (str(row["id"]),),
+        )
+        site = cur.fetchone()
+        site_pct = site["site_pct"] if site else None
+        print(
+            f"    • {row['name']} ({row['state_code']}) "
+            f"slug={row['slug']} "
+            f"repeat_def={row['repeat_deficiency_count']} "
+            f"composite_pct={row['composite_pct']} site_pct={site_pct}"
+        )
+        if site_pct is None or site_pct > 70:
+            contradictions.append(row)
     check(
         "No repeat-flagged state has a 3-visit repeat code and composite_pct > 70",
         len(contradictions) == 0,
