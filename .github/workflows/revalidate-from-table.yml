@@ -1,0 +1,44 @@
+# Rebuild the pages of every home listed in a backup table, after a bulk
+# data fix. See scripts/revalidate_from_table.py.
+# Requires secrets: DATABASE_URL, REVALIDATE_SECRET.
+name: Revalidate homes from a table (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      table:
+        description: "backup.<name> with a facility_id column"
+        required: true
+        type: string
+      dry_run:
+        description: "Count only"
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  revalidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install "psycopg[binary]"
+      - name: Revalidate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
+          PYTHONUNBUFFERED: "1"
+          TABLE: ${{ inputs.table }}
+          DRY: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          ARGS=("$TABLE")
+          if [ "$DRY" = "true" ]; then ARGS+=(--dry-run); fi
+          python3 scripts/revalidate_from_table.py "${ARGS[@]}"
