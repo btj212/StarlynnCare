@@ -413,6 +413,13 @@ def _prune_headers(items: list[dict]) -> list[dict]:
     return kept
 
 
+def _citation_rank(item: dict) -> tuple[int, int]:
+    tier = {"Type 1": 0, "Type 2": 1, "Type 3": 2}.get(item.get("type") or "", 3)
+    fine = item.get("fine") or ""
+    digits = re.sub(r"[^0-9]", "", fine)
+    return (tier, -int(digits) if digits else 0)
+
+
 def illinois_summary(inspection_type: str | None, is_complaint: bool, lines: list[str]) -> str:
     phrase = visit_phrase(inspection_type, is_complaint)
     agency = AGENCY["IL"]
@@ -432,6 +439,8 @@ def illinois_summary(inspection_type: str | None, is_complaint: bool, lines: lis
         )
 
     if citations:
+        # Most serious first, so a Type 1 is never the one left off the list.
+        citations = sorted(citations, key=_citation_rank)
         shown = citations[:4]
         clauses = [_citation_clause(item) for item in shown]
         sentences = []
