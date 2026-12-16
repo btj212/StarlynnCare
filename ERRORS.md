@@ -887,6 +887,14 @@ snapshot is missing or changed, plus the two homes absent from the bulk file.
 
 ---
 
+## 2026-12 — A WA PDF read with zero citations cleared a cited visit
+
+**What didn't work:** The backlog trial (wa-pdf-backlog.yml, 25 PDFs) let `wa_pdf_backfill.py` delete the "WA DSHS report" placeholder whenever Haiku returned no citations. 10 of 24 visits dropped to 0. Chehalis West (license 783, complaint visit 2024-04) bundles a follow-up letter that says "found no deficiencies" with the January Statement of Deficiencies that cites WAC 388-78A-2040 (N95 fit testing). The site would have shown a clean visit.
+
+**What worked instead:** A read that plans no rows keeps the placeholder (`backfill_inspection`). The 10 visits were restored from the run log and reset to parse pending; their prior state is in `backup.wa_backlog_trial_20261216`. A zero read is never proof of a clean report.
+
+**Source:** scrapers/wa_pdf_backfill.py, Actions run 49724396813
+
 <!-- New entries go above this line. Format:
 
 ## YYYY-MM — Short title

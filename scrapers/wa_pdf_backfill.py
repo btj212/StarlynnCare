@@ -388,6 +388,15 @@ def backfill_inspection(
     print(f"    Found {placeholder_count} placeholder deficiencies to replace")
     planned = planned_deficiency_rows(inspection_id, parsed_deficiencies, report_text)
 
+    # A read that finds nothing never clears a report. DSHS bundles a
+    # follow-up letter ("found no deficiencies") with the original Statement of
+    # Deficiencies, and the model can return 0 for a report that cites
+    # (Chehalis West, compliance 35255, 2026-12-16). Keep the placeholder so
+    # the visit still points to the PDF instead of claiming a clean record.
+    if not planned and placeholder_count > 0:
+        print("    Kept placeholder: no citations read from this report")
+        return 0
+
     if dry_run:
         print(f"    DRY-RUN: would replace {placeholder_count} rows with {len(planned)} parsed rows")
         return 0
