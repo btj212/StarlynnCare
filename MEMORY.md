@@ -14,7 +14,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Decided:** A cost figure on a guide page is a published number with its source and date (for example CareScout's 2025 Pennsylvania median of $76,218 a year for assisted living), never a range we built. `/pennsylvania/personal-care-home-cost` was rewritten around the CareScout 2025 Pennsylvania release and the PA DHS September 2026 personal care home report. Its old regional ranges, the "$300 to $800" dementia premium, LIFE paying room and board, and CMS terms (Immediate Jeopardy) used for personal care homes were removed. The title now matches what people search ("assisted living cost in Pennsylvania"); Search Console showed 785 impressions at position 9.8 and a 0.4% click-through rate in the 28 days to December 13.
 
-**Open:** `/california/cost-guide` and `/california/cost-by-city` still print ranges described as Genworth 2024 plus editorial synthesis.
+**California (same day):** `/california/cost-guide` and `/california/cost-by-city` now read `src/lib/costs/carescout2025.ts`, which holds CareScout's 2025 California statewide and 25 metro-area medians copied from its data tables and cost-of-care tool (retrieved 2026-12-15). The old metro bands, the "$7,800 working median", level-of-care and community fee ranges, and the add-on price table were removed. There is no published California memory care median, and the pages say so. `/research/california-cost-vs-quality` is a dated May 2026 analysis on Genworth 2024 county medians and was left as published.
 
 **Source:** Blake, December 15 2026: "real inspection records and summaries throughout."
 
