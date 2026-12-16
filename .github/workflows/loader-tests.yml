@@ -28,5 +28,6 @@ jobs:
           scripts/test_run_manifest.py
           scripts/test_or_mce_sync.py
           scripts/test_or_missing_text.py
+          scripts/test_il_foia_recount.py
           scripts/test_state_watch_automation.py
           scripts/test_post_ingest_gate.py

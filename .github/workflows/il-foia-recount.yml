@@ -1,0 +1,55 @@
+# Recount Illinois FOIA citations with the rule-section parser.
+#
+# Leave confirm_changes blank for a dry run: it prints how many visits would
+# change and a sample. To write, run again with confirm_changes set to that
+# exact number. The script backs up the affected rows before writing.
+#
+# Manual only. Requires secret: DATABASE_URL.
+name: Illinois citation recount (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_changes:
+        description: "Blank = dry run. To write, the changed-visit count from the dry run."
+        required: false
+        default: ""
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: il-foia-recount
+  cancel-in-progress: false
+
+jobs:
+  recount:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install scraper dependencies
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Recount
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          PYTHONUNBUFFERED: "1"
+          CONFIRM: ${{ inputs.confirm_changes }}
+        run: |
+          set -euo pipefail
+          CONFIRM="$(printf '%s' "$CONFIRM" | tr -d '[:space:]')"
+          if [ -z "$CONFIRM" ]; then
+            python3 scrapers/il_foia_recount.py
+          else
+            case "$CONFIRM" in
+              *[!0-9]*) echo "confirm_changes must be a whole number"; exit 1 ;;
+            esac
+            python3 scrapers/il_foia_recount.py --write --confirm-changes "$CONFIRM"
+          fi
