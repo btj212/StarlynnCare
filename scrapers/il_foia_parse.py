@@ -57,20 +57,30 @@ _FINE_RE = re.compile(r"^[\$,\s]*(?P<num>\d[\d,]*)(?P<k>[kK])?$")
 # Section forms seen in the FOIA cells:
 #   295.4010 a) 1)      296.6000        .4010a)d)       .40604)6)  (= 4060 4)6))
 #   .600013)  (= 6000 13))              5000 T2 Meds    TI:6010a)2).
-# Part 295 and 296 section numbers end in 0, which keeps a six-digit complaint
-# number such as .201433 from reading as a rule.
+#   4060 V              6000-2          4010-4060-6000-6010-2   (tier last)
+# Without the "295." prefix a section must end in 0, which keeps a six-digit
+# complaint number such as .201433 from reading as a rule. With the prefix any
+# four digits count (295.9005 is a real section).
 _SECTION_RE = re.compile(
-    r"(?:(?P<part>29[56])\s*\.\s*(?P<sec1>[1-9]\d{2}0)"
+    r"(?:(?P<part>29[56])\s*\.\s*(?P<sec1>[1-9]\d{3})"
     r"|(?<![\w$])\.\s*(?P<sec2>[1-9]\d{2}0)(?P<run2>\d*)"
     r"|(?<![\w.$,/-])(?P<sec3>[1-9]\d{2}0)(?![\d,./]))",
     re.IGNORECASE,
 )
-_SEVERITY_TOKEN_RE = re.compile(r"\b(T\s?[123]|TI|GV|Type\s*[123])\b", re.IGNORECASE)
+_TIER = r"T\s?[123]|TI|GV|Type\s*#?\s*(?:[123]|One|Two|Three)"
+_SEVERITY_TOKEN_RE = re.compile(rf"\b({_TIER})\b", re.IGNORECASE)
+# A bare section number counts on a line that marks it as a violation.
+_VIOLATION_MARK_RE = re.compile(rf"\b({_TIER}|V|Violations?)\b", re.IGNORECASE)
 _SEVERITY_BEFORE_RE = re.compile(
-    r"\b(T\s?[123]|TI|GV|Type\s*[123])\b(?:\s+violations?)?[\s:,-]*$",
+    rf"\b({_TIER})\b(?:\s+violations?)?[\s:,-]*$",
     re.IGNORECASE,
 )
-_CHANGED_TO_RE = re.compile(r"changed\s+to\s+(T\s?[123]|TI|GV|Type\s*[123])\b", re.IGNORECASE)
+_CHANGED_TO_RE = re.compile(
+    rf"(?:changed|change)\s+(?:to\s+)?({_TIER})\b",
+    re.IGNORECASE,
+)
+# Dash lists from older cells: "6000-2", "4010-4060-6000-6010-2", "3000-6010".
+_DASH_LIST_RE = re.compile(r"^\s*(?P<secs>[1-9]\d{2}0(?:\s*-\s*[1-9]\d{2}0)*)\s*(?:-\s*(?P<tier>[123]))?\s*$")
 _FINE_ANY_RE = re.compile(r"\$\s*(\d[\d,]*(?:\.\d{2})?)\s*([kK])?")
 _FINE_K_RE = re.compile(r"\b(\d+)\s*[kK]\s+fine\b")
 _SEVERITY_MAP: dict[str, tuple[int, str]] = {
@@ -80,10 +90,16 @@ _SEVERITY_MAP: dict[str, tuple[int, str]] = {
     "GV": (1, "General Violation"),
 }
 _NO_VIOLATION_PATTERNS = re.compile(
-    r"\bno\s+violations?\b|\bnone\b|\bnot\s+investigated\b|no\s+violation\s+found",
+    r"\bno\s+violations?\b|\bnone\b|\bnot\s+investigated\b|no\s+violation\s+found"
+    r"|\bno\s+(?:deficienc\w*|tags?)\b|\bnot\s+cited\b",
     re.IGNORECASE,
 )
-_REMOVED_SOD_RE = re.compile(r"removed\s+per\s+sod", re.IGNORECASE)
+# A citation the state withdrew. "CA removed" or "CA deleted" is the fine
+# (conditional assessment) being dropped, not the violation, so it stays.
+_REMOVED_SOD_RE = re.compile(
+    r"(?<!CA )\bremoved\s+(?:per|through|by)\b",
+    re.IGNORECASE,
+)
 
 
 def normalize_facility_name(name: str) -> str:
@@ -117,12 +133,12 @@ def parse_date(value: Any) -> date | None:
 
 
 def _severity_key(token: str) -> str | None:
-    t = re.sub(r"\s+", "", token or "").upper()
-    if t in {"T1", "TI", "TYPE1"}:
+    t = re.sub(r"[\s#]+", "", token or "").upper()
+    if t in {"T1", "TI", "TYPE1", "TYPEONE"}:
         return "T1"
-    if t in {"T2", "TYPE2"}:
+    if t in {"T2", "TYPE2", "TYPETWO"}:
         return "T2"
-    if t in {"T3", "TYPE3"}:
+    if t in {"T3", "TYPE3", "TYPETHREE"}:
         return "T3"
     if t == "GV":
         return "GV"
@@ -151,7 +167,12 @@ def _split_citation_lines(raw: str) -> list[str]:
 def _sections_in_line(line: str) -> list[tuple[str, int, int]]:
     """(code, start, end) for each rule section the line names, in order."""
     found: list[tuple[str, int, int]] = []
-    line_has_severity = bool(_SEVERITY_TOKEN_RE.search(line))
+    dash = _DASH_LIST_RE.match(line)
+    if dash:
+        for sec in re.finditer(r"[1-9]\d{2}0", dash.group("secs")):
+            found.append((f"295.{sec.group(0)}", sec.start(), sec.end()))
+        return found
+    line_has_severity = bool(_VIOLATION_MARK_RE.search(line))
     for match in _SECTION_RE.finditer(line):
         if match.group("sec1"):
             code = f"{match.group('part')}.{match.group('sec1')}"
@@ -173,8 +194,11 @@ def _sections_in_line(line: str) -> list[tuple[str, int, int]]:
 
 def _citation_from_segment(code: str, before: str, after: str, line: str) -> dict[str, Any]:
     severity_token = None
+    dash = _DASH_LIST_RE.match(line)
+    if dash and dash.group("tier"):
+        severity_token = f"T{dash.group('tier')}"
     changed = _CHANGED_TO_RE.search(after)
-    if changed:
+    if changed and severity_token is None:
         severity_token = _severity_key(changed.group(1))
     if severity_token is None:
         prior = _SEVERITY_BEFORE_RE.search(before)
