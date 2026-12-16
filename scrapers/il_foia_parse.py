@@ -109,9 +109,12 @@ _NO_VIOLATION_PATTERNS = re.compile(
 # A citation the state withdrew. "CA removed" or "CA deleted" is the fine
 # (conditional assessment) being dropped, not the violation, so it stays.
 _REMOVED_SOD_RE = re.compile(
-    r"(?<!CA )\bremoved\s+(?:per|through|by)\b",
+    r"(?<!CA )\bremoved\s+(?:per|through|by)\b|\*\*\s*removed\b",
     re.IGNORECASE,
 )
+# "Technical Infraction 295.1040 cited for violation of 295.2000a) and
+# 295.4060": one citation (295.1040); the other sections are its context.
+_TECHNICAL_INFRACTION_RE = re.compile(r"technical\s+infraction", re.IGNORECASE)
 
 
 def normalize_facility_name(name: str) -> str:
@@ -258,6 +261,8 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
         if _REMOVED_SOD_RE.search(line):
             continue
         sections = _sections_in_line(line)
+        if sections and _TECHNICAL_INFRACTION_RE.search(line):
+            sections = sections[:1]
         for index, (code, start, end) in enumerate(sections):
             prev_end = sections[index - 1][2] if index else 0
             next_start = sections[index + 1][1] if index + 1 < len(sections) else len(line)

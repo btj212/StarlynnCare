@@ -190,6 +190,9 @@ class IllinoisTagTests(unittest.TestCase):
             "comma_list": 3,
             "three_digit_section": 1,
             "three_digit_dotted": 1,
+            "technical_infraction_one": 1,
+            "technical_infraction_with_others": 3,
+            "bare_removed_marker": 2,
         }
         for key, count in expected.items():
             self.assertEqual(citation_count_from_tags(tags[key], "00170000"), count, key)
