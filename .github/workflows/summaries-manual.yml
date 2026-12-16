@@ -1,6 +1,6 @@
 # Inspection summaries, run by hand.
 #
-#   plain-dry / plain-apply: scrapers/plain_visit_summaries.py (code-written,
+#   plain-dry / plain-apply / plain-refresh (rewrite this script's own summaries): scrapers/plain_visit_summaries.py (code-written,
 #     no model calls). Illinois FOIA lines and visits without inspector text.
 #   draft: scrapers/summarize_inspections.py writes model drafts to
 #     inspection_summary_drafts only. Nothing reaches the site.
@@ -22,6 +22,7 @@ on:
         options:
           - plain-dry
           - plain-apply
+          - plain-refresh
           - draft
           - promote
       state:
@@ -80,6 +81,7 @@ jobs:
           case "$MODE" in
             plain-dry)   python3 scrapers/plain_visit_summaries.py --state "$STATE" ;;
             plain-apply) python3 scrapers/plain_visit_summaries.py --state "$STATE" --apply ;;
+            plain-refresh) python3 scrapers/plain_visit_summaries.py --state "$STATE" --refresh-plain --apply ;;
             draft)
               [ "$STATE" = "ALL" ] && { echo "draft needs one state"; exit 1; }
               ARGS=(--state "$STATE" --publishable --skip-drafted)
