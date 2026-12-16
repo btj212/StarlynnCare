@@ -51,6 +51,9 @@ class MissingTextOnlyTests(unittest.TestCase):
         self.assertIn("COALESCE(i.total_deficiency_count, 0) > 0", sql)
         self.assertIn("NOT EXISTS", sql)
         self.assertIn("NULLIF(BTRIM(d.description), '') IS NOT NULL", sql)
+        # V-code citations keep their text in the narrative; a visit with one
+        # of those already has text and must not be read again every week.
+        self.assertIn("NULLIF(BTRIM(d.inspector_narrative), '') IS NOT NULL", sql)
         self.assertIn("INTERVAL '36 months'", sql)
         self.assertIn("i.complaint_id IS NOT NULL", sql)
 

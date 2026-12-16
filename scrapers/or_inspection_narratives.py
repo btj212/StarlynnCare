@@ -111,6 +111,8 @@ ATTACHED_ONLY_SQL = (
 
 # Visits in the 36-month window that carry a citation count but no citation
 # text. Oregon profiles cannot show these citations yet (MEMORY.md 2026-12-15).
+# Adult foster home citations (V codes) keep their text in the narrative with
+# an empty description, so either column counts as text.
 MISSING_TEXT_SQL = (
     "SELECT i.id, i.complaint_id, i.inspection_date, i.inspection_type, "
     "f.name, f.external_id "
@@ -120,7 +122,8 @@ MISSING_TEXT_SQL = (
     "AND i.inspection_date >= CURRENT_DATE - INTERVAL '36 months' "
     "AND COALESCE(i.total_deficiency_count, 0) > 0 "
     "AND NOT EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id "
-    "AND NULLIF(BTRIM(d.description), '') IS NOT NULL)"
+    "AND (NULLIF(BTRIM(d.description), '') IS NOT NULL "
+    "OR NULLIF(BTRIM(d.inspector_narrative), '') IS NOT NULL))"
 )
 
 IDS_SQL = (
