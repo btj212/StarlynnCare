@@ -1,0 +1,98 @@
+# Inspection summaries, run by hand.
+#
+#   plain-dry / plain-apply: scrapers/plain_visit_summaries.py (code-written,
+#     no model calls). Illinois FOIA lines and visits without inspector text.
+#   draft: scrapers/summarize_inspections.py writes model drafts to
+#     inspection_summary_drafts only. Nothing reaches the site.
+#   promote: writes one checked draft batch (version) to narrative_summary,
+#     only where the visit has no summary.
+#
+# Back up the target rows before plain-apply or promote. Requires secrets:
+# DATABASE_URL, ANTHROPIC_API_KEY (draft only).
+name: Inspection summaries (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "plain-dry, plain-apply, draft or promote"
+        required: true
+        default: "plain-dry"
+        type: choice
+        options:
+          - plain-dry
+          - plain-apply
+          - draft
+          - promote
+      state:
+        description: "Two-letter state code (plain also takes ALL)"
+        required: true
+        type: string
+      cited_since:
+        description: "draft: only cited visits on or after this date (YYYY-MM-DD)"
+        required: false
+        type: string
+      limit:
+        description: "draft: most visits to draft"
+        required: false
+        default: "200"
+        type: string
+      version:
+        description: "promote: the draft batch version to write"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: summaries-manual
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install "psycopg[binary]" python-dotenv anthropic
+
+      - name: Run
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+          MODE: ${{ inputs.mode }}
+          STATE: ${{ inputs.state }}
+          CITED_SINCE: ${{ inputs.cited_since }}
+          LIMIT: ${{ inputs.limit }}
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          STATE="$(printf '%s' "$STATE" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')"
+          case "$STATE" in ALL|[A-Z][A-Z]) ;; *) echo "state must be two letters or ALL"; exit 1 ;; esac
+          case "$MODE" in
+            plain-dry)   python3 scrapers/plain_visit_summaries.py --state "$STATE" ;;
+            plain-apply) python3 scrapers/plain_visit_summaries.py --state "$STATE" --apply ;;
+            draft)
+              [ "$STATE" = "ALL" ] && { echo "draft needs one state"; exit 1; }
+              ARGS=(--state "$STATE" --publishable)
+              LIMIT="$(printf '%s' "$LIMIT" | tr -d '[:space:]')"
+              case "$LIMIT" in ''|*[!0-9]*) echo "limit must be a whole number"; exit 1 ;; esac
+              ARGS+=(--limit "$LIMIT")
+              CITED_SINCE="$(printf '%s' "$CITED_SINCE" | tr -d '[:space:]')"
+              if [ -n "$CITED_SINCE" ]; then
+                case "$CITED_SINCE" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "cited_since must be YYYY-MM-DD"; exit 1 ;; esac
+                ARGS+=(--cited-since "$CITED_SINCE")
+              fi
+              python3 scrapers/summarize_inspections.py "${ARGS[@]}" --workers 4 ;;
+            promote)
+              [ -z "$VERSION" ] && { echo "promote needs a version"; exit 1; }
+              python3 scrapers/summarize_inspections.py --state "$STATE" --promote "$VERSION" ;;
+          esac
