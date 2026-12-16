@@ -319,6 +319,11 @@ def run(path: Path, dry_run: bool, smoke: bool, visit_id: str | None) -> None:
                     for inspection_id, source_event_id in claims:
                         claim_visit(cur, inspection_id, visit_by_id[source_event_id])
                         claimed += 1
+                        # A matched visit needs its citations too. Without this,
+                        # 31 claimed visits kept a count with no citation rows.
+                        inserted_findings += insert_missing_citations(
+                            cur, inspection_id, visit_by_id[source_event_id]
+                        )
                     for visit in inserts:
                         inspection_id = insert_visit(cur, visit, scrape_run_id)
                         if inspection_id is None:
