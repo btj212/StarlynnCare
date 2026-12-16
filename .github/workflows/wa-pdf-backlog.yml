@@ -1,0 +1,66 @@
+# Read Washington inspection reports the weekly job never reached.
+#
+# The weekly ingest only reads PDFs it found in that run. Older inspection and
+# complaint reports at published homes (last 36 months) sat unread, so their
+# citations never reached the site. This job downloads them again (files from
+# earlier runs are gone), reads each with Claude Haiku (one paid call per PDF),
+# and backfills citations with wa_pdf_backfill.py.
+#
+# Manual only. Approved by Blake 2026-12-16. Requires secrets: DATABASE_URL,
+# ANTHROPIC_API_KEY.
+name: Washington PDF backlog (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Most PDFs to download and read this run (blank for all)"
+        required: false
+        default: "25"
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wa-pdf-backlog
+  cancel-in-progress: false
+
+jobs:
+  backlog:
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install OCR tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils tesseract-ocr
+
+      - name: Install scraper dependencies
+        run: pip install -r scrapers/requirements.txt
+
+      - name: Download, read and backfill
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          PYTHONUNBUFFERED: "1"
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          set -euo pipefail
+          ARGS=(--backlog)
+          LIMIT="$(printf '%s' "$LIMIT" | tr -d '[:space:]')"
+          if [ -n "$LIMIT" ]; then
+            case "$LIMIT" in
+              *[!0-9]*) echo "limit must be a whole number"; exit 1 ;;
+            esac
+            ARGS+=(--limit "$LIMIT")
+          fi
+          python3 scrapers/wa_pdf_download.py "${ARGS[@]}"
+          python3 scrapers/wa_pdf_parse.py "${ARGS[@]}"
+          python3 scrapers/wa_pdf_backfill.py

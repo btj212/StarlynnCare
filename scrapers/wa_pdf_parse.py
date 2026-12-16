@@ -39,6 +39,8 @@ SCRAPERS_DIR = Path(__file__).resolve().parent
 if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
+from wa_pdf_download import BACKLOG_FILTER  # noqa: E402
+
 PDF_CACHE_DIR = REPO_ROOT / ".firecrawl" / "wa-pdfs"
 
 # Minimum characters of text before we consider a page "has text"
@@ -274,6 +276,11 @@ def main(argv: list[str] | None = None) -> None:
         action="store_true",
         help="Only Washington homes a person has approved",
     )
+    parser.add_argument(
+        "--backlog",
+        action="store_true",
+        help="Only unread inspection reports for published homes (see wa_pdf_download.BACKLOG_FILTER)",
+    )
     args = parser.parse_args(argv)
 
     load_env()
@@ -289,10 +296,12 @@ def main(argv: list[str] | None = None) -> None:
           {sha_filter}
           {created_after_filter}
           {approved_filter}
+          {backlog_filter}
         ORDER BY created_at
     """
     sha_filter = "AND sha256 LIKE %s" if args.sha256 else ""
-    created_after = os.environ.get("STATE_SCAN_STARTED_AT")
+    created_after = None if args.backlog else os.environ.get("STATE_SCAN_STARTED_AT")
+    backlog_filter = BACKLOG_FILTER if args.backlog else ""
     created_after_filter = "AND created_at >= %s::timestamptz" if created_after else ""
     approved_filter = """
           AND facility_id IN (
@@ -310,12 +319,14 @@ def main(argv: list[str] | None = None) -> None:
             sha_filter=sha_filter,
             created_after_filter=created_after_filter,
             approved_filter=approved_filter,
+            backlog_filter=backlog_filter,
         ) + f" LIMIT {args.limit}"
     else:
         sql_with_limit = sql.format(
             sha_filter=sha_filter,
             created_after_filter=created_after_filter,
             approved_filter=approved_filter,
+            backlog_filter=backlog_filter,
         )
 
     with conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
