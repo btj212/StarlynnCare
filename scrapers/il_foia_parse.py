@@ -48,15 +48,31 @@ _SUBTYPE_KEY_RE = re.compile(
     re.IGNORECASE,
 )
 
-_CITATION_RE = re.compile(
-    r"(?P<repeat>(?:repeat)\s+)?"
-    r"(?P<code>295\.\d{4}(?:\s*[a-zA-Z0-9() -]*)?)?"
-    r"(?:,\s*(?P<sev>T[123]|GV))?"
-    r"(?:[,\s]*\$?(?P<fine>[\d,]+[kK]?))?"
-    r"(?:\s*\*{0,2}(?P<note>[A-Z][A-Z ]+)\*{0,2})?",
+_FINE_RE = re.compile(r"^[\$,\s]*(?P<num>\d[\d,]*)(?P<k>[kK])?$")
+# Citations are read rule by rule (MEMORY.md 2026-12-15). A line that names no
+# rule section, such as a complaint number, "COI", or "SEE EMAIL", is not a
+# citation. One citation per distinct section per visit: IDPH cites a rule once
+# on the statement of deficiencies even when several complaints found it.
+#
+# Section forms seen in the FOIA cells:
+#   295.4010 a) 1)      296.6000        .4010a)d)       .40604)6)  (= 4060 4)6))
+#   .600013)  (= 6000 13))              5000 T2 Meds    TI:6010a)2).
+# Part 295 and 296 section numbers end in 0, which keeps a six-digit complaint
+# number such as .201433 from reading as a rule.
+_SECTION_RE = re.compile(
+    r"(?:(?P<part>29[56])\s*\.\s*(?P<sec1>[1-9]\d{2}0)"
+    r"|(?<![\w$])\.\s*(?P<sec2>[1-9]\d{2}0)(?P<run2>\d*)"
+    r"|(?<![\w.$,/-])(?P<sec3>[1-9]\d{2}0)(?![\d,./]))",
     re.IGNORECASE,
 )
-_FINE_RE = re.compile(r"^[\$,\s]*(?P<num>\d[\d,]*)(?P<k>[kK])?$")
+_SEVERITY_TOKEN_RE = re.compile(r"\b(T\s?[123]|TI|GV|Type\s*[123])\b", re.IGNORECASE)
+_SEVERITY_BEFORE_RE = re.compile(
+    r"\b(T\s?[123]|TI|GV|Type\s*[123])\b(?:\s+violations?)?[\s:,-]*$",
+    re.IGNORECASE,
+)
+_CHANGED_TO_RE = re.compile(r"changed\s+to\s+(T\s?[123]|TI|GV|Type\s*[123])\b", re.IGNORECASE)
+_FINE_ANY_RE = re.compile(r"\$\s*(\d[\d,]*(?:\.\d{2})?)\s*([kK])?")
+_FINE_K_RE = re.compile(r"\b(\d+)\s*[kK]\s+fine\b")
 _SEVERITY_MAP: dict[str, tuple[int, str]] = {
     "T1": (3, "Type 1"),
     "T2": (2, "Type 2"),
@@ -64,7 +80,7 @@ _SEVERITY_MAP: dict[str, tuple[int, str]] = {
     "GV": (1, "General Violation"),
 }
 _NO_VIOLATION_PATTERNS = re.compile(
-    r"\bno\s+violations?\b|\bnone\b|^none$|^no violation|no\s+violation\s+found",
+    r"\bno\s+violations?\b|\bnone\b|\bnot\s+investigated\b|no\s+violation\s+found",
     re.IGNORECASE,
 )
 _REMOVED_SOD_RE = re.compile(r"removed\s+per\s+sod", re.IGNORECASE)
@@ -100,6 +116,19 @@ def parse_date(value: Any) -> date | None:
     return None
 
 
+def _severity_key(token: str) -> str | None:
+    t = re.sub(r"\s+", "", token or "").upper()
+    if t in {"T1", "TI", "TYPE1"}:
+        return "T1"
+    if t in {"T2", "TYPE2"}:
+        return "T2"
+    if t in {"T3", "TYPE3"}:
+        return "T3"
+    if t == "GV":
+        return "GV"
+    return None
+
+
 def _parse_fine(raw: str) -> float | None:
     if not raw:
         return None
@@ -119,96 +148,105 @@ def _split_citation_lines(raw: str) -> list[str]:
     return [line.strip() for line in text.splitlines() if line.strip()]
 
 
-def _parse_citation_line(line: str, visit_id: str, line_index: int) -> dict[str, Any] | None:
-    if _NO_VIOLATION_PATTERNS.search(line):
-        return None
-    removed = bool(_REMOVED_SOD_RE.search(line))
-    if removed and not re.search(r"295\.", line):
-        return {
-            "code": f"IL-{visit_id}-{line_index}",
-            "state_severity_raw": None,
-            "severity": None,
-            "is_repeat": False,
-            "civil_money_penalty": None,
-            "status": "removed_per_sod",
-            "raw_line": line,
-        }
+def _sections_in_line(line: str) -> list[tuple[str, int, int]]:
+    """(code, start, end) for each rule section the line names, in order."""
+    found: list[tuple[str, int, int]] = []
+    line_has_severity = bool(_SEVERITY_TOKEN_RE.search(line))
+    for match in _SECTION_RE.finditer(line):
+        if match.group("sec1"):
+            code = f"{match.group('part')}.{match.group('sec1')}"
+        elif match.group("sec2"):
+            run = match.group("run2") or ""
+            digits = match.group("sec2") + run
+            # A bare six-digit run starting 19 or 20 is a complaint number.
+            if len(digits) == 6 and digits[:2] in {"19", "20"} and not line[match.end():].lstrip().startswith(")"):
+                continue
+            code = f"295.{match.group('sec2')}"
+        else:
+            # A bare number only counts on a line that also gives a tier.
+            if not line_has_severity:
+                continue
+            code = f"295.{match.group('sec3')}"
+        found.append((code, match.start(), match.end()))
+    return found
 
-    match = _CITATION_RE.match(line)
-    if not match or not match.group("code"):
-        return {
-            "code": f"IL-{visit_id}-{line_index}",
-            "state_severity_raw": None,
-            "severity": None,
-            "is_repeat": False,
-            "civil_money_penalty": None,
-            "status": "open",
-            "raw_line": line,
-        }
 
-    raw_code = re.sub(r"\s+", " ", (match.group("code") or "").strip().rstrip(","))
-    raw_code = re.sub(r"\s+(?:T[123]|GV)\s*$", "", raw_code, flags=re.IGNORECASE).strip()
-    had_inline_repeat = bool(re.search(r"\brepeat\b\s*$", raw_code, re.IGNORECASE))
-    raw_code = re.sub(r"\s+repeat\s*$", "", raw_code, flags=re.IGNORECASE).strip()
-
-    severity_token = (match.group("sev") or "").upper().strip()
-    if not severity_token:
-        anywhere = re.search(r"\b(T[123]|GV)\b", line, re.IGNORECASE)
-        if anywhere:
-            severity_token = anywhere.group(1).upper()
-    severity, severity_raw = _SEVERITY_MAP.get(severity_token, (None, None))
-    is_repeat = bool(match.group("repeat")) or had_inline_repeat
-    if not is_repeat and re.search(r"\brepeat\b", line, re.IGNORECASE):
-        is_repeat = True
-    fine = _parse_fine(match.group("fine") or "")
-    if fine is None:
-        anywhere_fine = re.search(r"\$\s*(\d[\d,]*[kK]?)", line, re.IGNORECASE)
-        if anywhere_fine:
-            fine = _parse_fine(anywhere_fine.group(1))
-    note = (match.group("note") or "").strip()
-    status = "removed_per_sod" if removed or "REMOVED PER SOD" in note.upper() else "open"
-    if status == "removed_per_sod":
-        severity = None
-        severity_raw = None
+def _citation_from_segment(code: str, before: str, after: str, line: str) -> dict[str, Any]:
+    severity_token = None
+    changed = _CHANGED_TO_RE.search(after)
+    if changed:
+        severity_token = _severity_key(changed.group(1))
+    if severity_token is None:
+        prior = _SEVERITY_BEFORE_RE.search(before)
+        if prior:
+            severity_token = _severity_key(prior.group(1))
+    if severity_token is None:
+        later = _SEVERITY_TOKEN_RE.search(after)
+        if later:
+            severity_token = _severity_key(later.group(1))
+    if severity_token is None:
+        tokens = {_severity_key(m.group(1)) for m in _SEVERITY_TOKEN_RE.finditer(line)}
+        tokens.discard(None)
+        if len(tokens) == 1:
+            severity_token = tokens.pop()
+    severity, severity_raw = _SEVERITY_MAP.get(severity_token or "", (None, None))
+    fine = None
+    fine_match = _FINE_ANY_RE.search(after) or _FINE_ANY_RE.search(before)
+    if fine_match:
+        fine = _parse_fine(fine_match.group(1).split(".")[0] + (fine_match.group(2) or ""))
+    is_repeat = bool(re.search(r"\brepeat\b", before[-20:] + " " + after, re.IGNORECASE))
     return {
-        "code": raw_code[:200] if raw_code else f"IL-{visit_id}-{line_index}",
+        "code": code,
         "state_severity_raw": severity_raw,
         "severity": severity,
         "is_repeat": is_repeat,
         "civil_money_penalty": fine,
-        "status": status,
+        "status": "open",
         "raw_line": line,
     }
 
 
 def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
-    """Citations on the visit. A 'no violation' line is skipped, not a wipe of the cell.
+    """Citations on the visit: one per distinct rule section the cell names.
 
-    An empty cell and a cell that only says there was no violation both return
-    an empty list. That empty list is a count of zero. A line that cites 295
-    stays even when another line in the same cell says none.
+    A line that names no section is not a citation. A citation removed per the
+    statement of deficiencies is left out. An empty list is a count of zero only
+    when citation_count_from_tags also finds a no-violation line (see there).
     """
-    lines = _split_citation_lines(raw)
-    if not lines:
-        return []
+    del visit_id  # codes are the rule sections themselves
     parsed: list[dict[str, Any]] = []
-    for index, line in enumerate(lines, start=1):
-        item = _parse_citation_line(line, visit_id, index)
-        if item is None:
+    seen: set[str] = set()
+    for line in _split_citation_lines(raw):
+        if _REMOVED_SOD_RE.search(line):
             continue
-        parsed.append(item)
+        sections = _sections_in_line(line)
+        for index, (code, start, end) in enumerate(sections):
+            prev_end = sections[index - 1][2] if index else 0
+            next_start = sections[index + 1][1] if index + 1 < len(sections) else len(line)
+            if code in seen:
+                continue
+            seen.add(code)
+            parsed.append(
+                _citation_from_segment(code, line[prev_end:start], line[end:next_start], line)
+            )
     return parsed
 
 
 def citation_count_from_tags(raw: str, visit_id: str = "visit") -> int | None:
     """How many citations the FOIA cell records.
 
-    A blank cell is unknown, not zero. A cell that only says there was no
-    violation is zero. A cited line stays when another line in the cell says none.
+    A blank cell is unknown, not zero. A cell that names no rule section is
+    zero only when it also says none or no violation; otherwise it is unknown,
+    so a note like "SEE ATTACHED" never reads as a clean visit.
     """
     if not str(raw or "").strip():
         return None
-    return len(parse_citations(raw, visit_id))
+    citations = parse_citations(raw, visit_id)
+    if citations:
+        return len(citations)
+    if any(_NO_VIOLATION_PATTERNS.search(line) for line in _split_citation_lines(raw)):
+        return 0
+    return None
 
 
 def _subtype_token(token: str) -> str | None:

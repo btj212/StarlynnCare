@@ -139,8 +139,48 @@ class IllinoisTagTests(unittest.TestCase):
         self.assertIn("295.4010", codes)
         self.assertIn("295.4060", codes)
         self.assertIn("295.6000", codes)
-        self.assertGreaterEqual(citation_count_from_tags(tags["mixed_none_and_rules"], "00120001") or 0, 4)
+        # The complaint-number line "20031, 200769, 200685:" is not a fifth citation.
+        self.assertEqual(citation_count_from_tags(tags["mixed_none_and_rules"], "00120001"), 4)
         self.assertEqual(citation_count_from_tags(tags["one_rule"], "00120001"), 1)
+
+    def test_real_idph_cells_count_one_citation_per_named_rule(self) -> None:
+        """Counts a person gets by reading each real FOIA cell (December 2026).
+
+        The old parser counted complaint numbers, COI/FRI headers and notes as
+        citations, so visits the state marked "none" showed citations on the
+        site, and a line naming two rules counted once.
+        """
+        tags = json.loads(_text("il_tags_real.json"))
+        expected = {
+            "referred_not_investigated": 0,
+            "fri_coi_all_none": 0,
+            "ids_then_none": 0,
+            "none_with_email_note": 0,
+            "seven_rules_with_ca_note": 7,
+            "two_rules_one_line_type_before": 2,
+            "dotted_runs_and_see_above": 5,
+            "see_above_repeats_once": 3,
+            "bare_section_with_tier": 1,
+            "ti_typo_for_t1": 1,
+        }
+        for key, count in expected.items():
+            self.assertEqual(citation_count_from_tags(tags[key], "00170000"), count, key)
+
+    def test_a_cell_without_a_rule_or_a_none_line_is_unknown(self) -> None:
+        """A note such as SEE ATTACHED must not read as a clean visit."""
+        self.assertIsNone(citation_count_from_tags("SEE ATTACHED_x000D_\nCOI", "00170000"))
+
+    def test_tier_reads_before_or_after_the_rule_and_follows_a_change(self) -> None:
+        tags = json.loads(_text("il_tags_real.json"))
+        by_code = {c["code"]: c for c in parse_citations(tags["two_rules_one_line_type_before"], "v")}
+        self.assertEqual(by_code["295.4010"]["state_severity_raw"], "Type 2")
+        self.assertEqual(by_code["295.4060"]["state_severity_raw"], "Type 2")
+        changed = {c["code"]: c for c in parse_citations(tags["see_above_repeats_once"], "v")}
+        # "-T1-$2000 **CA changed to T2 with $500 fine"
+        self.assertEqual(changed["295.4010"]["state_severity_raw"], "Type 2")
+        typed = {c["code"]: c for c in parse_citations(tags["type_before_mixed_parts"], "v")}
+        self.assertEqual(typed["296.6000"]["state_severity_raw"], "Type 2")
+        self.assertEqual(typed["295.6010"]["state_severity_raw"], "Type 3")
 
     def test_the_lookup_shell_is_not_a_survey_document(self) -> None:
         shell = "https://llcs.dph.illinois.gov/s/?language=en_US#license=00117480"

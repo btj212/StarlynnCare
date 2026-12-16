@@ -157,8 +157,12 @@ class IllinoisVisitTests(unittest.TestCase):
             "295.4010 a) 1), T2, $500",
             500,
         ), 4)
-        self.assertEqual(visit["citations"][0]["code"], "295.4010 a) 1)")
+        # The code is the rule section, so every run gives the same id.
+        self.assertEqual(visit["citations"][0]["code"], "295.4010")
         self.assertEqual(visit["citations"][0]["state_severity_raw"], "Type 2")
+        self.assertEqual(visit["citations"][0]["civil_money_penalty"], 500)
+        # A note that names no rule section is not a citation (MEMORY.md
+        # 2026-12-15): it used to become a placeholder finding "IL-<visit>-1".
         again = parse_visit_row((
             "Example Home",
             "00120001",
@@ -167,7 +171,7 @@ class IllinoisVisitTests(unittest.TestCase):
             "Unstructured note without a code",
             None,
         ), 4)
-        self.assertEqual(again["citations"][0]["code"], "IL-00120001-1")
+        self.assertEqual(again["citations"], [])
 
     def test_bootstrap_cannot_turn_visit_ids_into_facilities(self) -> None:
         with self.assertRaises(SystemExit) as caught:
