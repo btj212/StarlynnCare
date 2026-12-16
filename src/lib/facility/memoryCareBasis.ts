@@ -213,6 +213,9 @@ export const CA_DEMENTIA_CLIENT_CODE = "983";
 export const CA_DEMENTIA_CLIENT_LABEL =
   "California CDSS lists this home's client type as 983 - RCFE / Dementia, which means it accepts residents with dementia. That is not a memory care designation.";
 
+/** Card chip for CA client type 983. Never counted as memory care. */
+export const CA_ACCEPTS_DEMENTIA_CHIP = "Accepts residents with dementia";
+
 export function hasCaDementiaClientCode(values: string[] | null | undefined): boolean {
   return (values ?? []).some((v) => {
     const code = v?.trim().split(/\s*-\s*/)[0];

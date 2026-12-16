@@ -5,7 +5,11 @@ import type {
   HubFacilityRow,
 } from "@/lib/city-hub/loadCityHubSource";
 import { listCareChip } from "@/lib/city-hub/careSetting";
-import { CONFIRMED_ACCEPTS_CHIP, DEMENTIA_CREDENTIAL_CHIP } from "@/lib/facility/memoryCareBasis";
+import {
+  CA_ACCEPTS_DEMENTIA_CHIP,
+  CONFIRMED_ACCEPTS_CHIP,
+  DEMENTIA_CREDENTIAL_CHIP,
+} from "@/lib/facility/memoryCareBasis";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { displayMunicipality } from "@/lib/city-hub/municipality";
 import { isSeriousCityFinding } from "@/lib/city-hub/stats";
@@ -91,6 +95,10 @@ export function memoryCareCardChip(
   chip: string | null,
 ): string | null {
   if (chip === CONFIRMED_ACCEPTS_CHIP || chip === DEMENTIA_CREDENTIAL_CHIP) return chip;
+  // A 983 home that also carries the memory care label shows "Memory care".
+  if (chip === CA_ACCEPTS_DEMENTIA_CHIP) {
+    return row.serves_memory_care === true ? "Memory care" : chip;
+  }
   if (row.serves_memory_care !== true) return null;
   if (chip) return chip;
   return stateCode.toUpperCase() === "WA" ? null : "Memory care";

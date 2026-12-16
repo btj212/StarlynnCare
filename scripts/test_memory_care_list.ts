@@ -31,7 +31,12 @@ import {
 } from "../src/lib/city-hub/copy";
 import { buildStateHubTitle, buildStateMemoryCareTitle } from "../src/lib/seo/meta";
 import { memoryCareCardChip } from "../src/lib/city-hub/hubListFacility";
-import { CONFIRMED_ACCEPTS_CHIP, memoryCareBasis } from "../src/lib/facility/memoryCareBasis";
+import {
+  CA_ACCEPTS_DEMENTIA_CHIP,
+  CONFIRMED_ACCEPTS_CHIP,
+  memoryCareBasis,
+} from "../src/lib/facility/memoryCareBasis";
+import { listCareChip, listedInMemoryCareGroup } from "../src/lib/city-hub/careSetting";
 
 // 1. Only labeled homes. Another signal alone (a filed disclosure) is not enough.
 const labeled = { serves_memory_care: true, memory_care_disclosure_filed: false };
@@ -117,6 +122,27 @@ for (const s of [title, lede, noRead, zero, buildStateHubTitle("Minnesota", "MDH
   } as Parameters<typeof memoryCareBasis>[0]);
   assert.notEqual(ca983.kind, "memory-care");
   assert.match(ca983.label, /not a memory care designation/);
+
+  // 7. A 983 card still tells families the home accepts dementia, without
+  // calling it memory care or counting it in the memory care section.
+  const chip983 = listCareChip({ stateCode: "CA", basis: ca983 });
+  assert.equal(chip983, CA_ACCEPTS_DEMENTIA_CHIP);
+  assert.doesNotMatch(chip983 ?? "", /memory care/i);
+  assert.equal(memoryCareCardChip({ serves_memory_care: false }, "CA", chip983), CA_ACCEPTS_DEMENTIA_CHIP);
+  // A labeled 983 home shows the stronger claim.
+  assert.equal(memoryCareCardChip({ serves_memory_care: true }, "CA", chip983), "Memory care");
+  assert.equal(
+    listedInMemoryCareGroup({
+      stateSlug: "california",
+      careChip: CA_ACCEPTS_DEMENTIA_CHIP,
+      servesMemoryCare: false,
+      memoryCareDisclosureFiled: false,
+    }),
+    false,
+    "a 983 home must not count in the memory care section",
+  );
+  // Same 983 wording outside California gets no chip.
+  assert.equal(listCareChip({ stateCode: "OR", basis: ca983 }), null);
 }
 
 console.log("memory care list: ok");

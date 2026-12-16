@@ -19,6 +19,8 @@
 
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import {
+  CA_ACCEPTS_DEMENTIA_CHIP,
+  CA_DEMENTIA_CLIENT_LABEL,
   CONFIRMED_ACCEPTS_CHIP,
   DEMENTIA_CREDENTIAL_CHIP,
   type DementiaAcceptanceTier,
@@ -212,7 +214,8 @@ export function listedInMemoryCareGroup(input: {
   if (input.careChip !== undefined) {
     if (
       input.careChip === CONFIRMED_ACCEPTS_CHIP ||
-      input.careChip === DEMENTIA_CREDENTIAL_CHIP
+      input.careChip === DEMENTIA_CREDENTIAL_CHIP ||
+      input.careChip === CA_ACCEPTS_DEMENTIA_CHIP
     ) {
       return false;
     }
@@ -254,6 +257,11 @@ export function listCareChip(input: {
   }
   if (code === "WA" && /not a secured memory-care unit/i.test(input.basis.label)) {
     return DEMENTIA_CREDENTIAL_CHIP;
+  }
+  // California client type 983: accepts residents with dementia, a care
+  // level, never memory care (MEMORY.md 2026-12-15).
+  if (code === "CA" && input.basis.kind === "care-level" && input.basis.label === CA_DEMENTIA_CLIENT_LABEL) {
+    return CA_ACCEPTS_DEMENTIA_CHIP;
   }
   return null;
 }
