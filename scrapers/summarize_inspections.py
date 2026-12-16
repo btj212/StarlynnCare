@@ -485,6 +485,11 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
             "GREATEST(COALESCE(i.total_deficiency_count, 0), "
             "(SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)) > 0"
         )
+    if ids is None and getattr(args, "skip_drafted", False):
+        where_parts.append(
+            "NOT EXISTS (SELECT 1 FROM inspection_summary_drafts sd "
+            "WHERE sd.inspection_id = i.id AND sd.promoted_at IS NULL AND sd.undone_at IS NULL)"
+        )
     order_by = "i.inspection_date DESC, f.name" if cited_since else "f.name, i.inspection_date DESC"
     if args.state.upper() == "CO":
         columns = f"""
@@ -793,6 +798,11 @@ def _parse_args(argv):
         type=int,
         default=None,
         help="Max inspections to summarize this run.",
+    )
+    parser.add_argument(
+        "--skip-drafted",
+        action="store_true",
+        help="Leave out visits that already have an unpromoted draft (a held draft is not paid for twice).",
     )
     parser.add_argument(
         "--cited-since",

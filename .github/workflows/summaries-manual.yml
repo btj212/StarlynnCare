@@ -82,7 +82,7 @@ jobs:
             plain-apply) python3 scrapers/plain_visit_summaries.py --state "$STATE" --apply ;;
             draft)
               [ "$STATE" = "ALL" ] && { echo "draft needs one state"; exit 1; }
-              ARGS=(--state "$STATE" --publishable)
+              ARGS=(--state "$STATE" --publishable --skip-drafted)
               LIMIT="$(printf '%s' "$LIMIT" | tr -d '[:space:]')"
               case "$LIMIT" in ''|*[!0-9]*) echo "limit must be a whole number"; exit 1 ;; esac
               ARGS+=(--limit "$LIMIT")
