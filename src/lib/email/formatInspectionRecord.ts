@@ -1,5 +1,6 @@
 /**
- * The records email quotes the state file. It does not rewrite citations,
+ * The records email quotes the state file where it holds the state's words, and
+ * labels our summaries as ours (2026-12-16). It does not rewrite citations,
  * and it does not include the per-bed comparison the profile page can show.
  *
  * Gmail hides the rest of a message near 102KB. The cap stops on a finding
@@ -13,6 +14,11 @@ import {
   orTextHasRuleCode,
 } from "@/lib/facility/orHold";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
+import {
+  CITATION_TEXT_LABEL,
+  CITATION_TEXT_NOTE,
+  citationTextKind,
+} from "@/lib/facility/citationTextKind";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
 
@@ -211,13 +217,17 @@ function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string 
   } else if (!quote) {
     lines.push("The state file has no written note for this finding.");
   } else {
-    const ruleOnly = !!cfg.deficiencyTextIsRuleOnly && !finding.inspectorNarrative?.trim();
-    const label = ruleOnly ? "Regulation cited" : "Verbatim citation text";
+    const kind = citationTextKind({
+      stateCode: cfg.code,
+      code: finding.code,
+      inspectorNarrative: finding.inspectorNarrative,
+      ruleOnlyState: !!cfg.deficiencyTextIsRuleOnly,
+    });
+    const label = CITATION_TEXT_LABEL[kind];
     lines.push(regCode ? `${label} · ${regCode}:` : `${label}:`);
-    lines.push(`"${quote}"`);
-    if (ruleOnly) {
-      lines.push("This is the rule that was cited, not the inspector's specific finding.");
-    }
+    lines.push(kind === "summary" ? quote : `"${quote}"`);
+    const note = CITATION_TEXT_NOTE[kind];
+    if (note) lines.push(note);
   }
   lines.push(...followUpLines(cfg, finding));
   return lines.join("\n");
@@ -413,7 +423,8 @@ export function formatInspectionRecord(input: {
   const suffix = input.alerts
     ? "You are also signed up to hear when the state posts a new inspection of this home."
     : "";
-  const preface = "The notes below are copied from the state file. They are not a translation.";
+  const preface =
+    "Text marked verbatim is copied from the state file. Plain-language summaries, and any text marked as a summary, are written by StarlynnCare from that file.";
   const cap = input.charCap ?? RECORDS_EMAIL_CHAR_CAP;
   const room = Math.max(0, cap - preface.length - SEPARATOR.length);
   const packed = pack(pieces, suffix, room, input.facilityUrl);
