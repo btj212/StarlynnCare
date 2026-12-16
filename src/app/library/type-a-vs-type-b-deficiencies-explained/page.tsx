@@ -109,7 +109,7 @@ export default function TypeATypeBPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav stateSlug="california" />
 
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         {/* ── Header ── */}

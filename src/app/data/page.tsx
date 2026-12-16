@@ -93,7 +93,7 @@ export default async function DataPage() {
   return (
     <>
       <JsonLd objects={dataJsonLd} />
-      <SiteNav />
+      <SiteNav national />
       <main className="border-b border-sc-border bg-warm-white">
         <article className="mx-auto max-w-[760px] px-6 py-14 md:px-8 md:py-20">
           <p className="text-xs font-medium uppercase tracking-[0.2em] text-muted">

@@ -107,7 +107,7 @@ export default function WaSnfPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav stateSlug="washington" />
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
           <div className="mx-auto max-w-[860px] px-4 sm:px-6 md:px-10 py-14">

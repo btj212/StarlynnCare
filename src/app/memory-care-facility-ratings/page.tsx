@@ -167,7 +167,7 @@ export default function MemoryCareFacilityRatingsPage() {
       <div className="flex flex-col">
         <div className="-order-1">
           <GovernanceBar scope="national" />
-          <SiteNav />
+          <SiteNav national />
         </div>
 
         <main style={{ background: "var(--color-paper)" }}>

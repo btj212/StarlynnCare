@@ -80,7 +80,7 @@ export default function CaliforniaGlossaryPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav stateSlug="california" />
 
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>

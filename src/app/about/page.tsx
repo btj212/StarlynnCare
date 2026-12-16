@@ -63,7 +63,7 @@ export default function AboutPage() {
     <>
       <JsonLd objects={aboutJsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav national />
       <main className="bg-warm-white">
         {/* ── Hero ─────────────────────────────────────────────────────────── */}
         <section className="border-b border-sc-border">

@@ -51,7 +51,7 @@ export default async function SeriousCitationsByStatePage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav national />
       <main className="mx-auto max-w-[1100px] px-6 py-12 md:py-16">
         <article>
           <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.14em] text-ink-4">

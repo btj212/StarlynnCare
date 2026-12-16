@@ -92,7 +92,7 @@ export default function ContractReviewPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav />
+      <SiteNav national />
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         {/* Hero */}
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
