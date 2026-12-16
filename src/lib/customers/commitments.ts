@@ -42,7 +42,8 @@ export type DeliveryKind =
   | "confirmation"
   | "admin";
 
-export type DeliveryStatus = "pending" | "sent" | "failed" | "skipped";
+/** "bounced": Loops accepted it, then the receiving server rejected it (set by /api/loops/webhook). */
+export type DeliveryStatus = "pending" | "sent" | "failed" | "skipped" | "bounced";
 
 const ONE_TIME_FULFILLMENT = new Set<CommitmentProduct>([
   "records_email",

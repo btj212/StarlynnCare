@@ -9,6 +9,7 @@ const TYPE_LABEL: Record<string, string> = {
   listing_report:    "Listing Report",
   review:            "Review",
   waitlist:          "Waitlist",
+  email_bounce:      "Email Bounce",
 };
 
 export async function sendAdminAlert({
