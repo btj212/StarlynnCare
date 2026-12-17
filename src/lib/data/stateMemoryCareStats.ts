@@ -1,15 +1,14 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COVERED_STATES } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
-import { collectInPages } from "@/lib/data/pageSelect";
-import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 
 /**
  * Live counts for /data. A serious citation is the same rule the city hubs
  * use: a Type A finding, or a finding stored at severity 3 or higher.
- * The serious column counts homes, not findings. Nested PostgREST joins
- * used to fail the whole table; counts now walk facility IDs in chunks,
- * the same way state hubs do. One state's failure no longer blanks /data.
+ * The serious column counts homes, not findings. All states come from one
+ * SQL function (state_memory_care_stats, migration 0103); the old per-state
+ * walk in 150-id batches ran past the 60 s build limit. A state with no
+ * published homes gets a zero row.
  * findings and uncodedFindings are for the research report. /data does not show them.
  */
 
@@ -48,8 +47,6 @@ const OFFICES: Record<string, string> = {
 };
 
 const ID_PAGE = 1000;
-const ID_CHUNK = 150;
-const STATE_WALK_CONCURRENCY = 3;
 
 const facilityIdCache = new Map<string, Promise<string[] | null>>();
 
@@ -67,27 +64,6 @@ export function publishedFacilityIds(
   });
   facilityIdCache.set(key, pending);
   return pending;
-}
-
-async function mapAtMost<T, R>(
-  items: readonly T[],
-  limit: number,
-  fn: (item: T) => Promise<R>,
-): Promise<R[]> {
-  const out: R[] = new Array(items.length);
-  let next = 0;
-  const workers = Math.min(limit, items.length);
-  await Promise.all(
-    Array.from({ length: workers }, async () => {
-      for (;;) {
-        const index = next;
-        next += 1;
-        if (index >= items.length) return;
-        out[index] = await fn(items[index]);
-      }
-    }),
-  );
-  return out;
 }
 
 export function seriousCitationCutoff(now = new Date()): string {
@@ -109,12 +85,6 @@ export function formatRecordDate(iso: string | null | undefined): string | null 
     year: "numeric",
     timeZone: "UTC",
   }).format(date);
-}
-
-function chunk<T>(arr: T[], size: number): T[][] {
-  const out: T[][] = [];
-  for (let i = 0; i < arr.length; i += size) out.push(arr.slice(i, i + size));
-  return out;
 }
 
 async function facilityIdsForState(
@@ -141,111 +111,6 @@ async function facilityIdsForState(
   return ids;
 }
 
-type WindowFinding = {
-  facility_id: string;
-  class: string | null;
-  severity: number | null;
-};
-
-async function windowFindings(
-  supabase: SupabaseClient,
-  facilityIds: string[],
-  cutoff: string,
-  today: string,
-  stateCode: string,
-): Promise<WindowFinding[] | null> {
-  const findings: WindowFinding[] = [];
-  for (const ids of chunk(facilityIds, ID_CHUNK)) {
-    let from = 0;
-    const inspRows: Array<{ id: string; facility_id: string }> = [];
-    for (;;) {
-      const { data, error } = await supabase
-        .from("inspections")
-        .select("id, facility_id")
-        .in("facility_id", ids)
-        .gte("inspection_date", cutoff)
-        .lte("inspection_date", today)
-        .order("id", { ascending: true })
-        .range(from, from + ID_PAGE - 1);
-      if (error) {
-        console.error("[stateMemoryCareStats] window inspections:", error.message);
-        return null;
-      }
-      const page = (data ?? []) as Array<{ id: string; facility_id: string }>;
-      inspRows.push(...page);
-      if (page.length < ID_PAGE) break;
-      from += ID_PAGE;
-    }
-    if (inspRows.length === 0) continue;
-    const inspFac = new Map(inspRows.map((i) => [i.id, i.facility_id]));
-    for (const inspChunk of chunk(inspRows.map((i) => i.id), ID_CHUNK)) {
-      const page = await collectInPages<{
-        inspection_id: string;
-        class: string | null;
-        severity: number | null;
-        code: string | null;
-      }>((from, to) =>
-        supabase
-          .from("deficiencies")
-          .select("inspection_id, class, severity, code")
-          .in("inspection_id", inspChunk)
-          .order("id", { ascending: true })
-          .range(from, to),
-      );
-      if (page.error) {
-        console.error("[stateMemoryCareStats] window deficiencies:", page.error);
-        return null;
-      }
-      for (const d of page.rows) {
-        const facility_id = inspFac.get(d.inspection_id);
-        if (!facility_id) continue;
-        if (isHiddenOrAttachedRow(stateCode, d.code)) continue;
-        findings.push({ facility_id, class: d.class, severity: d.severity });
-      }
-    }
-  }
-  return findings;
-}
-
-async function countWithInspection(
-  supabase: SupabaseClient,
-  facilityIds: string[],
-  today: string,
-): Promise<{ homes: number; newest: string | null } | null> {
-  const seen = new Set<string>();
-  let newest: string | null = null;
-  for (const ids of chunk(facilityIds, ID_CHUNK)) {
-    let from = 0;
-    for (;;) {
-      const { data, error } = await supabase
-        .from("inspections")
-        .select("facility_id, inspection_date")
-        .in("facility_id", ids)
-        .lte("inspection_date", today)
-        .not("inspection_date", "is", null)
-        .order("id", { ascending: true })
-        .range(from, from + ID_PAGE - 1);
-      if (error) {
-        console.error("[stateMemoryCareStats] withInspection:", error.message);
-        return null;
-      }
-      const page = (data ?? []) as Array<{ facility_id: string; inspection_date: string | null }>;
-      for (const row of page) {
-        seen.add(row.facility_id);
-        const day = row.inspection_date?.slice(0, 10) ?? null;
-        if (day && (newest == null || day > newest)) newest = day;
-      }
-      if (page.length < ID_PAGE) break;
-      from += ID_PAGE;
-    }
-  }
-  return { homes: seen.size, newest };
-}
-
-function isSerious(d: WindowFinding): boolean {
-  return d.class === "Type A" || (d.severity ?? 0) >= 3;
-}
-
 let cachedStats: Promise<StateMemoryCareStats | null> | null = null;
 let cachedStatsKey: string | null = null;
 
@@ -256,48 +121,45 @@ export function clearStateMemoryCareStatsCache(): void {
   facilityIdCache.clear();
 }
 
+type StatsRow = {
+  state_code: string;
+  published: number;
+  with_inspection: number;
+  newest: string | null;
+  findings: number;
+  uncoded: number;
+  serious_homes: number;
+};
+
 async function walkStateMemoryCareStats(
   supabase: SupabaseClient,
   cutoff: string,
   today: string,
 ): Promise<StateMemoryCareStats | null> {
-  const settled = await mapAtMost(COVERED_STATES, STATE_WALK_CONCURRENCY, async (state) => {
-    const facilityIds = await publishedFacilityIds(supabase, state.code);
-    if (!facilityIds) {
-      console.error(`[stateMemoryCareStats] skipped ${state.code}: facility ids`);
-      return null;
-    }
-    const [withInspection, findings] = await Promise.all([
-      countWithInspection(supabase, facilityIds, today),
-      windowFindings(supabase, facilityIds, cutoff, today, state.code),
-    ]);
-    if (withInspection == null || findings == null) {
-      const failed = [
-        withInspection == null ? "withInspection" : "",
-        findings == null ? "findings" : "",
-      ].filter(Boolean);
-      console.error(`[stateMemoryCareStats] skipped ${state.code}: ${failed.join(", ")}`);
-      return null;
-    }
-    const seriousHomes = new Set(findings.filter(isSerious).map((d) => d.facility_id)).size;
-    const uncodedFindings = findings.filter((d) => d.class == null && d.severity == null).length;
-    const row: StateMemoryCareStat = {
+  const { data, error } = await supabase.rpc("state_memory_care_stats", {
+    p_cutoff: cutoff,
+    p_today: today,
+  });
+  if (error || !Array.isArray(data)) {
+    console.error("[stateMemoryCareStats] counts:", error?.message ?? "no rows");
+    return null;
+  }
+  const byState = new Map((data as StatsRow[]).map((r) => [r.state_code.trim().toUpperCase(), r]));
+  const rows: StateMemoryCareStat[] = COVERED_STATES.map((state) => {
+    const r = byState.get(state.code);
+    return {
       code: state.code,
       name: state.name,
       slug: state.slug,
       regulatorLong: OFFICES[state.code],
-      published: facilityIds.length,
-      withInspection: withInspection.homes,
-      seriousHomes,
-      newestInspection: withInspection.newest,
-      findings: findings.length,
-      uncodedFindings,
+      published: r?.published ?? 0,
+      withInspection: r?.with_inspection ?? 0,
+      seriousHomes: r?.serious_homes ?? 0,
+      newestInspection: r?.newest ? r.newest.slice(0, 10) : null,
+      findings: r?.findings ?? 0,
+      uncodedFindings: r?.uncoded ?? 0,
     };
-    return row;
   });
-
-  const rows = settled.filter((row): row is StateMemoryCareStat => row != null);
-  if (rows.length === 0) return null;
   return { cutoff, rows };
 }
 
