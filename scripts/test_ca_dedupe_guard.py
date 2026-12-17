@@ -15,7 +15,7 @@ from pathlib import Path
 from typing import Any
 
 from scrapers import ccld_citations_ingest as ingest
-from scrapers.inspection_dedupe import ca_find_duplicate
+from scrapers.inspection_dedupe import ca_find_duplicate, ca_legacy_twins
 
 FIXTURE = Path(__file__).resolve().parent / "fixtures" / "ca_dedupe" / "ca_dedupe_cases.json"
 
@@ -283,6 +283,72 @@ class CaliforniaDedupeGuardTests(unittest.TestCase):
             source,
         )
         self.assertIn("AND complaint_id IS NOT DISTINCT FROM %s", source)
+
+
+class CaliforniaLegacyTwinTests(unittest.TestCase):
+    """A keyed CDSS report replaces the positional loader's copy of the same visit.
+
+    2026-12-16: 345 keyed reports loaded next to their legacy copies because the
+    legacy row carried a wrong complaint number, so a home showed the visit twice.
+    """
+
+    TEXT = "The licensee failed to ensure medications were stored securely. " * 6
+
+    def _keyed(self, findings: int = 1, **over: Any) -> dict[str, Any]:
+        parsed = {
+            "inspection_date": "2025-03-04",
+            "inspection_type": "Complaint",
+            "complaint_id": "26-CR-20250304",
+            "narrative_text": self.TEXT,
+            "report_index_metadata": {"report_key": "ABC123"},
+            "deficiencies": [{"section": "87465", "class": "TYPE B"}] * findings,
+        }
+        parsed.update(over)
+        return parsed
+
+    def _legacy(self, findings: int = 1, **over: Any) -> dict[str, Any]:
+        row = {
+            "id": "legacy-1",
+            "inspection_date": "2025-03-04",
+            "inspection_type": "Case Management",
+            "complaint_id": "99-WRONG",
+            "source_event_id": "inx=7",
+            "raw_data": {"narrative": self.TEXT},
+            "deficiencies": [{"code": "87465", "class": "Type B"}] * findings,
+        }
+        row.update(over)
+        return row
+
+    def test_legacy_copy_with_wrong_complaint_number_is_replaced(self) -> None:
+        legacy = self._legacy()
+        self.assertIsNone(ca_find_duplicate(self._keyed(), [legacy]), "R3 lets it through; this rule must catch it")
+        self.assertEqual(ca_legacy_twins(self._keyed(), [legacy]), ["legacy-1"])
+
+    def test_every_legacy_copy_is_replaced(self) -> None:
+        rows = [self._legacy(), self._legacy(id="legacy-2")]
+        self.assertEqual(ca_legacy_twins(self._keyed(), rows), ["legacy-1", "legacy-2"])
+
+    def test_legacy_with_more_citations_is_kept(self) -> None:
+        # Replacing it would drop a citation a family or lawyer can see today.
+        self.assertEqual(ca_legacy_twins(self._keyed(findings=1), [self._legacy(findings=2)]), [])
+
+    def test_keyed_rows_are_never_replaced(self) -> None:
+        other_keyed = self._legacy(raw_data={"narrative": self.TEXT, "report_key": "XYZ999"})
+        self.assertEqual(ca_legacy_twins(self._keyed(), [other_keyed]), [])
+
+    def test_different_text_or_day_is_a_different_visit(self) -> None:
+        self.assertEqual(ca_legacy_twins(self._keyed(), [self._legacy(raw_data={"narrative": "Other findings. " * 30})]), [])
+        self.assertEqual(ca_legacy_twins(self._keyed(), [self._legacy(inspection_date="2025-03-05")]), [])
+
+    def test_report_without_a_key_replaces_nothing(self) -> None:
+        self.assertEqual(ca_legacy_twins(self._keyed(report_index_metadata={}), [self._legacy()]), [])
+
+    def test_short_text_is_not_enough_to_match(self) -> None:
+        short = "No deficiencies."
+        self.assertEqual(
+            ca_legacy_twins(self._keyed(narrative_text=short), [self._legacy(raw_data={"narrative": short})]),
+            [],
+        )
 
 
 if __name__ == "__main__":
