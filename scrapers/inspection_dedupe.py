@@ -106,6 +106,44 @@ def ca_find_duplicate(
     return None
 
 
+def _is_legacy(row: dict[str, Any]) -> bool:
+    """A row from the positional loader: no CDSS report key in its raw data."""
+    return not (_raw(row).get("report_key") or _report_index(row).get("report_key"))
+
+
+def ca_legacy_twins(
+    parsed: dict[str, Any],
+    existing_rows: list[dict[str, Any]],
+) -> list[Any]:
+    """Legacy rows that a keyed CDSS report should replace.
+
+    Runs only after ca_find_duplicate found nothing. A legacy row (no report
+    key) with the same date and the same long text is the same visit; the
+    positional loader often stored the wrong complaint number, so the number
+    is not compared here (2026-12-16: 344 of 364 such pairs differed only by
+    it). The keyed report replaces the legacy row only when it carries at
+    least as many findings, so a citation is never dropped.
+    """
+    meta = parsed.get("report_index_metadata") or {}
+    if not str((meta or {}).get("report_key") or "").strip():
+        return []
+    text = norm_text(parsed.get("narrative_text"))
+    if len(text) < MIN_TEXT_CHARS:
+        return []
+    inspection_date = parsed.get("inspection_date")
+    new_count = len(parsed.get("deficiencies") or [])
+    twins = []
+    for existing in existing_rows:
+        if not _is_legacy(existing) or existing.get("inspection_date") != inspection_date:
+            continue
+        if norm_text(_raw(existing).get("narrative")) != text:
+            continue
+        if len(existing.get("deficiencies") or []) > new_count:
+            continue
+        twins.append(existing["id"])
+    return twins
+
+
 def _mo_findings(items: list[dict[str, Any]] | None, tag_key: str) -> list[tuple[str, str]]:
     return sorted(
         (

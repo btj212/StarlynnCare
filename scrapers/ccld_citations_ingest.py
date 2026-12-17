@@ -1797,9 +1797,34 @@ def inspection_already_exists(
         same_day = _same_day_rows(cur.fetchall())
     found = inspection_dedupe.ca_find_duplicate(parsed, same_day)
     if found is None:
+        twins = inspection_dedupe.ca_legacy_twins(parsed, same_day)
+        if twins:
+            replace_legacy_twins(conn, twins, report_key)
         return False
     _remember_dedupe_skip(found[0], parsed)
     return True
+
+
+def replace_legacy_twins(conn: psycopg.Connection, legacy_ids: list[Any], report_key: str) -> None:
+    """Back up and delete legacy rows a keyed report replaces.
+
+    No commit here: the delete commits with the keyed insert that follows, and
+    a failed insert rolls both back. Rows are kept in backup.ca_legacy_replaced
+    (migration 0105).
+    """
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            INSERT INTO backup.ca_legacy_replaced (inspection_id, replaced_by_report_key, inspection_row, deficiency_rows)
+            SELECT i.id, %s, to_jsonb(i),
+                   COALESCE((SELECT jsonb_agg(to_jsonb(d)) FROM deficiencies d WHERE d.inspection_id = i.id), '[]'::jsonb)
+            FROM inspections i
+            WHERE i.id = ANY(%s::uuid[])
+            """,
+            (report_key, [str(i) for i in legacy_ids]),
+        )
+        cur.execute("DELETE FROM inspections WHERE id = ANY(%s::uuid[])", ([str(i) for i in legacy_ids],))
+    print(f"    replaced {len(legacy_ids)} legacy row(s) with {report_key}")
 
 
 def insert_deficiencies(
