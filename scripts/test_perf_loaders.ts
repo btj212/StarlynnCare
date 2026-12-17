@@ -13,6 +13,7 @@ import { COVERED_STATES } from "../src/lib/states";
 import {
   clearStateMemoryCareStatsCache,
   loadStateMemoryCareStats,
+  publishedFacilityIds,
 } from "../src/lib/data/stateMemoryCareStats";
 import {
   caTypeDistributionSentence,
@@ -77,8 +78,18 @@ function fakeClient(respond: () => Page): {
       });
     },
   };
+  const rpc = () => {
+    requests += 1;
+    inFlight += 1;
+    peak = Math.max(peak, inFlight);
+    const page = respond();
+    return Promise.resolve().then(() => {
+      inFlight -= 1;
+      return page;
+    });
+  };
   return {
-    client: { from: () => builder } as unknown as SupabaseClient,
+    client: { from: () => builder, rpc } as unknown as SupabaseClient,
     requests: () => requests,
     maxInFlight: () => peak,
     reset() {
@@ -94,42 +105,28 @@ async function main(): Promise<void> {
     fail ? { data: null, error: { message: "statement timeout" } } : { data: [], error: null },
   );
 
+  // /data and the state guides are built during deploys. The counts come from
+  // one SQL call (migration 0103); the old per-state walk ran past 60 s.
   const failed = await loadStateMemoryCareStats(fake.client);
-  assert.equal(failed, null, "a timed-out id walk is a failed walk, not an empty table");
-  const failedRequests = fake.requests();
-  assert.equal(
-    failedRequests,
-    COVERED_STATES.length,
-    "one failed walk reads each state's facility ids once",
-  );
+  assert.equal(failed, null, "a timed-out count is a failed load, not an empty table");
+  assert.equal(fake.requests(), 1, "all states come from one request");
 
   const retried = await loadStateMemoryCareStats(fake.client);
   assert.equal(retried, null);
-  assert.equal(
-    fake.requests(),
-    failedRequests * 2,
-    "a failed walk is not memoized, so the next call walks again",
-  );
+  assert.equal(fake.requests(), 2, "a failed load is not memoized, so the next call asks again");
 
   fail = false;
   fake.reset();
   const first = await loadStateMemoryCareStats(fake.client);
   assert.ok(first);
-  assert.equal(first.rows.length, COVERED_STATES.length);
-  const oneWalk = fake.requests();
-  assert.equal(oneWalk, COVERED_STATES.length, "an empty state is one facility-id request");
-  assert.ok(fake.maxInFlight() <= 3, "the walk keeps at most three states in flight");
-  assert.equal(fake.maxInFlight(), 3, "the walk actually overlaps states");
+  assert.equal(first.rows.length, COVERED_STATES.length, "a state with no published homes still gets a zero row");
+  assert.ok(first.rows.every((r) => r.published === 0 && r.newestInspection === null));
 
   for (let i = 0; i < 9; i += 1) {
     const again = await loadStateMemoryCareStats(fake.client);
     assert.equal(again, first);
   }
-  assert.equal(
-    fake.requests(),
-    oneWalk,
-    "ten calls in one process, including the first, make the walk once",
-  );
+  assert.equal(fake.requests(), 1, "ten calls in one process, including the first, make one request");
 
   const today = "2026-11-27";
   const visits: CitationInspectionInput[] = [];
@@ -346,15 +343,13 @@ async function main(): Promise<void> {
   assert.doesNotMatch(visitMarkup, /0 citations/);
   assert.doesNotMatch(visitMarkup, /clean record/i);
 
+  // The state counts now come from SQL (no paging). The id list still pages,
+  // and inspectionWindow uses it: it must not skip or repeat the 1,001st home.
   clearStateMemoryCareStatsCache();
-  const paged = await loadStateMemoryCareStats(orderedPageClient());
-  assert.ok(paged);
-  const california = paged.rows.find((row) => row.code === "CA");
-  assert.ok(california);
-  assert.equal(california.published, 1001, "facility pages must not skip or repeat the 1,001st home");
-  assert.equal(california.withInspection, 1001, "inspection pages must not skip a home past the 1,000-row boundary");
-  assert.equal(california.findings, 1852, "a repeated inspection page would count the same finding twice");
-  assert.equal(california.seriousHomes, 1001);
+  const pagedIds = await publishedFacilityIds(orderedPageClient(), "CA");
+  assert.ok(pagedIds);
+  assert.equal(pagedIds.length, 1001, "facility pages must not skip or repeat the 1,001st home");
+  assert.equal(new Set(pagedIds).size, 1001);
 
   const tailVisits: CitationInspectionInput[] = [];
   const tailDefs: CitationDeficiencyInput[] = [];
