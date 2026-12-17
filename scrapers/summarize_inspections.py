@@ -477,6 +477,11 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
     params.append(args.state.upper())
     if ids is None and args.publishable:
         where_parts.append("f.publishable = true")
+    only_table = getattr(args, "only_table", None) if ids is None else None
+    if only_table:
+        if not re.fullmatch(r"backup\.[a-z0-9_]+", only_table):
+            raise SystemExit("--only-table must be backup.<lowercase_name>")
+        where_parts.append(f"i.id IN (SELECT id FROM {only_table})")
     cited_since = getattr(args, "cited_since", None) if ids is None else None
     if cited_since:
         where_parts.append("i.inspection_date >= %s::date")
@@ -803,6 +808,11 @@ def _parse_args(argv):
         "--skip-drafted",
         action="store_true",
         help="Leave out visits that already have an unpromoted draft (a held draft is not paid for twice).",
+    )
+    parser.add_argument(
+        "--only-table",
+        metavar="backup.TABLE",
+        help="Only visits whose id is in this backup table (column id), e.g. summaries blanked by an audit.",
     )
     parser.add_argument(
         "--cited-since",

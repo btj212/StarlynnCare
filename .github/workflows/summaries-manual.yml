@@ -38,6 +38,10 @@ on:
         required: false
         default: "200"
         type: string
+      only_table:
+        description: "draft: only visits whose id is in this backup table (backup.name)"
+        required: false
+        type: string
       version:
         description: "promote: the draft batch version to write"
         required: false
@@ -74,6 +78,7 @@ jobs:
           CITED_SINCE: ${{ inputs.cited_since }}
           LIMIT: ${{ inputs.limit }}
           VERSION: ${{ inputs.version }}
+          ONLY_TABLE: ${{ inputs.only_table }}
         run: |
           set -euo pipefail
           STATE="$(printf '%s' "$STATE" | tr '[:lower:]' '[:upper:]' | tr -d '[:space:]')"
@@ -92,6 +97,11 @@ jobs:
               if [ -n "$CITED_SINCE" ]; then
                 case "$CITED_SINCE" in [0-9][0-9][0-9][0-9]-[0-9][0-9]-[0-9][0-9]) ;; *) echo "cited_since must be YYYY-MM-DD"; exit 1 ;; esac
                 ARGS+=(--cited-since "$CITED_SINCE")
+              fi
+              ONLY_TABLE="$(printf '%s' "$ONLY_TABLE" | tr -d '[:space:]')"
+              if [ -n "$ONLY_TABLE" ]; then
+                case "$ONLY_TABLE" in backup.*) ;; *) echo "only_table must be backup.<name>"; exit 1 ;; esac
+                ARGS+=(--only-table "$ONLY_TABLE")
               fi
               python3 scrapers/summarize_inspections.py "${ARGS[@]}" --workers 4 ;;
             promote)
