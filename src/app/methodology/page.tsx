@@ -285,8 +285,7 @@ export default async function MethodologyPage() {
             <p>
               Data is refreshed via automated scrapers; production runs target a{" "}
               <strong className="font-medium text-ink">weekly cadence</strong> on CI/CD schedules,
-              with facility rows reflecting the latest successful ingest in{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">updated_at</code>.
+              with each facility row reflecting its latest successful ingest.
               See also the <Link href="/data" className="font-medium text-teal underline underline-offset-4 hover:underline">dataset page</Link>.
             </p>
           </Section>
@@ -383,6 +382,15 @@ export default async function MethodologyPage() {
                 regional or national chains. Typically have a dedicated memory-care wing.
               </li>
             </ul>
+            <p>
+              Those three labels are the size filters on city and county lists: ≤ 6 beds, 7–49 beds, and 50+ beds. They are not the peer-comparison groups.
+            </p>
+            <p>
+              Peer comparison uses licensed bed count in these bands: ≤ 6, 7–24,
+              25–60, 61–100, and 101+ beds, with facilities without a reported
+              licensed bed count grouped separately. A home is compared only with
+              homes in the same state and the same band.
+            </p>
 
             <p className="font-semibold text-ink">Axis 2 — Memory-care designation</p>
             <p>
@@ -439,7 +447,7 @@ export default async function MethodologyPage() {
               />
               <MetricCard
                 label="Deficiencies per inspection"
-                what="The profile labels this Frequency."
+                what="The profile labels this Frequency. Frequency divides total citations in the 36-month window by all visits and inspections in that window, including complaint investigations. A citation that was later corrected still counts in that 36-month window."
                 when="Shown next to the same peer median when both numbers exist and at least 10 homes are in the cohort. Otherwise the page says No peer comparison."
               />
             </div>
