@@ -187,7 +187,9 @@ function parseHomes(sql: string): Home[] {
   }));
 }
 
-function bedBand(beds: number): string {
+function bedBand(beds: number | null): string {
+  if (beds == null) return "unknown";
+  if (beds <= 6) return "xs";
   if (beds <= 24) return "small";
   if (beds <= 60) return "medium";
   if (beds <= 100) return "large";

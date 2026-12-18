@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-18: Frequency uses every visit; peer bands split <= 6 and NULL beds
+
+**Decided:** Draft migration `0106_facility_snapshot_frequency_and_6bed_peers.sql` changes `facility_snapshot` so Frequency divides 36-month citations by every visit in that window, including complaint investigations. Peer bands are Option A: `unknown` (beds NULL), `xs` (<= 6), `small` (7-24), `medium` (25-60), `large` (61-100), `xl` (101+). `beds IS NULL` is never grouped with <= 6. Corrected citations in the 36-month window still count. `src/lib/facility/peerCohort.ts` `sizeBand` mirrors the SQL. Listing chips stay `facilities.capacity_tier` (<= 6 / 7-49 / 50+). Blake applies 0106 and refreshes `facility_snapshot_store`; this change does not apply the migration.
+
+**Why:** 0091 counted complaint citations in the Frequency numerator while excluding complaint visits from the denominator. The old `<= 24` band mixed 6-bed homes with larger homes and put unreported bed counts in that same group. Illinois published homes have `beds IS NULL` and must stay in their own band.
+
+**Rejected:** Collapsing NULL beds into `<= 6`. Discounting corrected citations. Changing `facilities.capacity_tier` or `pa_bed_tier_severity()`.
+
+**Source:** Methodology fix draft, December 18 2026. Not applied.
+
 ## 2026-12-16: Citation text is labeled by where it came from
 
 **Decided:** `citationTextKind()` (`src/lib/facility/citationTextKind.ts`) labels every citation block on the profile and in the records email. Inspector text is "Verbatim citation text". A CMS F-tag row or a rule-only state is "Regulation cited". Washington text read from the DSHS PDF by the model is "Summary of the citation, from the state report", shown without quotes, with a note that StarlynnCare wrote it. The email preface says plain-language summaries are StarlynnCare's. Meta descriptions promise "in the inspector's words" only for CA, AZ, MN, OR, PA and UT.

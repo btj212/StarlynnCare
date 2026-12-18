@@ -383,6 +383,18 @@ export default async function MethodologyPage() {
                 regional or national chains. Typically have a dedicated memory-care wing.
               </li>
             </ul>
+            <p>
+              Those three labels are listing capacity chips
+              (<span className="font-[family-name:var(--font-mono)] text-sm">facilities.capacity_tier</span>):
+              ≤ 6 beds, 7–49 beds, and 50+ beds. They control which homes a city or
+              county list shows by default. They are not the peer-comparison groups.
+            </p>
+            <p>
+              Peer comparison uses licensed bed count in these bands: ≤ 6, 7–24,
+              25–60, 61–100, and 101+ beds, with facilities without a reported
+              licensed bed count grouped separately. A home is compared only with
+              homes in the same state and the same band.
+            </p>
 
             <p className="font-semibold text-ink">Axis 2 — Memory-care designation</p>
             <p>
@@ -439,7 +451,7 @@ export default async function MethodologyPage() {
               />
               <MetricCard
                 label="Deficiencies per inspection"
-                what="The profile labels this Frequency."
+                what="The profile labels this Frequency. Frequency divides total citations in the 36-month window by all visits and inspections in that window, including complaint investigations. A citation that was later corrected still counts in that 36-month window."
                 when="Shown next to the same peer median when both numbers exist and at least 10 homes are in the cohort. Otherwise the page says No peer comparison."
               />
             </div>

@@ -276,7 +276,7 @@ export default function MemoryCareFacilityRatingsPage() {
                   {
                     n: "03",
                     label: "Deficiencies per inspection",
-                    desc: "The profile labels this Frequency. It is the deficiencies per inspection, next to the same peer median.",
+                    desc: "The profile labels this Frequency. It divides total citations in the 36-month window by all visits and inspections in that window, including complaint investigations, next to the same peer median.",
                   },
                 ].map(({ n, label, desc }) => (
                   <div

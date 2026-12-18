@@ -73,7 +73,9 @@ SELECT
   ((coalesce(facility_type,'') = 'Nursing Home' OR btrim(coalesce(license_type,'')) IN ('NF','Nursing Care Facility')) IS TRUE) AS new_nursing,
   state_code = 'AZ'
     AND license_type = 'Assisted Living Home'
-    AND (CASE WHEN beds IS NULL OR beds <= 24 THEN 'small'
+    AND (CASE WHEN beds IS NULL THEN 'unknown'
+              WHEN beds <= 6 THEN 'xs'
+              WHEN beds <= 24 THEN 'small'
               WHEN beds <= 60 THEN 'medium'
               WHEN beds <= 100 THEN 'large'
               ELSE 'xl' END) = 'small' AS same_cohort
