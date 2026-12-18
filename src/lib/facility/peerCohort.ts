@@ -8,7 +8,7 @@
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { listingBucket } from "@/lib/facility/productionAllowList";
 
-export type SizeBand = "small" | "medium" | "large" | "xl";
+export type SizeBand = "unknown" | "xs" | "small" | "medium" | "large" | "xl";
 
 export type PeerSetShape = {
   n?: number | null;
@@ -44,8 +44,14 @@ export type DraftLayerFigures = {
 
 const MIN_PEERS = 10;
 
+/**
+ * Peer-comparison bed bands. Mirrors facility_snapshot in migration 0106.
+ * beds == null is its own band and is never grouped with <= 6.
+ */
 export function sizeBand(beds: number | null | undefined): SizeBand {
-  if (beds == null || beds <= 24) return "small";
+  if (beds == null) return "unknown";
+  if (beds <= 6) return "xs";
+  if (beds <= 24) return "small";
   if (beds <= 60) return "medium";
   if (beds <= 100) return "large";
   return "xl";
