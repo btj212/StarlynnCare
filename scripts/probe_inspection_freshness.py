@@ -482,13 +482,27 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   source max=2026-11-03 unchanged; CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (need DB
 #   or manual; last full source refresh was Sunday GHA <24h ago). Automation env has no DATABASE_URL;
 #   workflow_dispatch blocked (HTTP 403) — no ingest triggered this run.
+# Sunday GHA 47674304757 (2026-12-06T16:38 UTC): OR +10173 inspections, max=2026-11-24; MN +43,
+#   max=2026-11-23; AZ/WA/PA ingest jobs timed out; UT/IL/MO/TX idempotent +0.
+# Cron probe 2026-12-08T23:04 UTC: OR source max=2026-11-24 (0 rows after 11/24 — matches GHA
+#   47674304757); MN resolved max=2026-11-30 (+5 visits after ingested 11/23: ARDEN HOMES LLC,
+#   AZALEA HOMES LLC ×2, BRIGHT SIDE COMMUNITY LIVING L, BETHESDA NORTH POINTE); MN insertDate
+#   max=2026-12-08 (+31 events after LAST_MN_INSERT_BASELINE 2026-12-06); ingest blocked (no
+#   DATABASE_URL; workflow_dispatch HTTP 403). PR cursor/nightly-probe-baselines-2026-12-08.
+# Cron probe 2026-12-09T23:03 UTC: OR source max=2026-11-24 (0 rows after 11/24 — current); MN
+#   resolved max=2026-11-30 (same 5 complaint visits vs ingested max 2026-11-23); MN insertDate
+#   max=2026-12-09 (+6 posting-delay surveys: SUNNYSIDE OASIS LLC, ALABAMA RESIDENCE, NERVANA'S
+#   CARING HANDS INC, BETHEL PAVILION HOMECARE LLC, THE LODGES OF ELKO, BRANDON'S ASSISTED LIVING);
+#   all other states no downloadable probe delta (CA Mac ca-watch; TX TULIP manual; WA/UT/IL/PA/AZ
+#   need DATABASE_URL full scrape — AZ/WA/PA Sunday jobs timed out 2026-12-06; MO FOIA; CO HFQ).
+#   Ingest not run (no DATABASE_URL; workflow_dispatch HTTP 403).
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 10),  # GHA 45039897772
+    "OR": date(2026, 11, 24),  # GHA 47674304757
     "WA": date(2026, 12, 1),  # known data-quality outlier in source
-    "MN": date(2026, 11, 3),  # GHA 45039897772
+    "MN": date(2026, 11, 23),  # GHA 47674304757; probe 2026-12-09 has +5 resolved through 11/30 pending ingest
     "UT": date(2026, 10, 26),  # GHA 45039897772
     "IL": date(2026, 5, 6),
     "PA": date(2026, 11, 2),  # GHA 45039897772
@@ -497,7 +511,7 @@ LAST_INGEST_BASELINES: dict[str, date] = {
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 11, 21)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 9)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
