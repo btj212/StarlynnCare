@@ -285,8 +285,7 @@ export default async function MethodologyPage() {
             <p>
               Data is refreshed via automated scrapers; production runs target a{" "}
               <strong className="font-medium text-ink">weekly cadence</strong> on CI/CD schedules,
-              with facility rows reflecting the latest successful ingest in{" "}
-              <code className="rounded bg-muted px-1 py-0.5 text-xs">updated_at</code>.
+              with each facility row reflecting its latest successful ingest.
               See also the <Link href="/data" className="font-medium text-teal underline underline-offset-4 hover:underline">dataset page</Link>.
             </p>
           </Section>
@@ -384,10 +383,7 @@ export default async function MethodologyPage() {
               </li>
             </ul>
             <p>
-              Those three labels are listing capacity chips
-              (<span className="font-[family-name:var(--font-mono)] text-sm">facilities.capacity_tier</span>):
-              ≤ 6 beds, 7–49 beds, and 50+ beds. They control which homes a city or
-              county list shows by default. They are not the peer-comparison groups.
+              Those three labels are the size filters on city and county lists: ≤ 6 beds, 7–49 beds, and 50+ beds. They are not the peer-comparison groups.
             </p>
             <p>
               Peer comparison uses licensed bed count in these bands: ≤ 6, 7–24,

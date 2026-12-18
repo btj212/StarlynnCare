@@ -116,6 +116,20 @@ assert.equal(
   ),
   true,
 );
-assert.equal(methodology.includes("facilities.capacity_tier"), true);
+assert.equal(methodology.includes("facilities.capacity_tier"), false);
+assert.equal(methodology.includes("updated_at"), false);
+assert.equal(
+  methodology.includes(
+    "Those three labels are the size filters on city and county lists: ≤ 6 beds, 7–49 beds, and 50+ beds. They are not the peer-comparison groups.",
+  ),
+  true,
+);
+
+const comments = [...sql.matchAll(/comment on function public\.facility_snapshot\(uuid\) is\s+'([^']*(?:''[^']*)*)';/gi)];
+assert.equal(comments.length, 1);
+assert.equal((comments[0]?.[1] ?? "").includes("DRAFT"), false);
+assert.match(comments[0]?.[1] ?? "", /including complaint visits/);
+assert.match(comments[0]?.[1] ?? "", /xs/);
+assert.match(comments[0]?.[1] ?? "", /unknown when beds is null/);
 
 console.log("test_facility_snapshot_frequency_and_6bed_peers: ok");
