@@ -1,3 +1,4 @@
+-- 0107 (renumbered from 0106, which #382 took for facility_snapshot).
 -- state_browse_counts, rewritten so each page of the browse list stays well
 -- inside the anon role's 3 s statement_timeout.
 --
