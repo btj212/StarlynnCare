@@ -763,6 +763,61 @@ def cells(tbl: Any) -> list[str]:
     return [td.get_text(" ", strip=True) for td in tbl.find_all(["td", "th"])]
 
 
+_FINDINGS_HEADING_RE = re.compile(r"^INVESTIGATION FINDINGS:?$", re.IGNORECASE)
+_FINDINGS_OUTCOME_WORDS = frozenset({
+    "substantiated",
+    "unsubstantiated",
+    "inconclusive",
+    "unfounded",
+})
+_ESTIMATED_DAYS_RE = re.compile(
+    r"estimated\s+days\s+of\s+completion\s*:?",
+    re.IGNORECASE,
+)
+
+
+def text_before_table(tbl: Any) -> str:
+    """Text of the nearest previous sibling, skipping blank whitespace."""
+    sib = tbl.previous_sibling
+    while sib is not None:
+        if getattr(sib, "name", None) is None:
+            if str(sib).strip():
+                return " ".join(str(sib).split())
+            sib = sib.previous_sibling
+            continue
+        return sib.get_text(" ", strip=True)
+    return ""
+
+
+def _is_findings_banner(text: str) -> bool:
+    """Outcome row under the findings paragraph, not the paragraph itself."""
+    cleaned = _ESTIMATED_DAYS_RE.sub(" ", text)
+    words = re.findall(r"[A-Za-z]+", cleaned)
+    if not words:
+        return True
+    return all(word.lower() in _FINDINGS_OUTCOME_WORDS for word in words)
+
+
+def findings_paragraphs(tbl_cells: list[str]) -> list[str]:
+    """Paragraph cells from an INVESTIGATION FINDINGS table.
+
+    Pure line-number cells ("1" or "1 2 3 ... 13") are the form's margin.
+    The outcome banner ("Substantiated", "Unfounded", "Estimated Days of
+    Completion") is not the finding.
+    """
+    paragraphs: list[str] = []
+    for cell_txt in tbl_cells:
+        if (
+            not cell_txt
+            or LINE_NUM_RE.match(cell_txt)
+            or _FINDINGS_HEADING_RE.match(cell_txt)
+            or _is_findings_banner(cell_txt)
+        ):
+            continue
+        paragraphs.append(cell_txt)
+    return paragraphs
+
+
 def find_cell_after(tbl_cells: list[str], label: str) -> str | None:
     """Return the cell immediately following the one containing label."""
     lower = [c.lower() for c in tbl_cells]
@@ -1131,6 +1186,9 @@ def parse_report(
     outcomes_seen: list[str] = []   # tracks each allegation outcome for mixed detection
     inspector_name: str | None = None
     narrative_parts: list[str] = []
+    # Findings paragraphs are used only when the page has no NARRATIVE table.
+    findings_parts: list[str] = []
+    saw_narrative_table = False
     deficiencies: list[dict[str, Any]] = []
     # Blocks whose Section Cited cell names a code (HSC, CCR, ...) but prints
     # no section number. They are not stored. A backfill can hold the report
@@ -1191,12 +1249,21 @@ def parse_report(
                         break
 
         # ── Narrative blocks ─────────────────────────────────────────────
-        # NARRATIVE tables start with "NARRATIVE" followed by page numbers
+        # NARRATIVE tables start with "NARRATIVE" followed by page numbers.
+        # That path is unchanged: a single line-number cell is skipped, and
+        # a run such as "1 2 3" is kept, matching reports already stored.
+        #
+        # Some complaint reports have no NARRATIVE table. The findings sit
+        # under an "INVESTIGATION FINDINGS:" heading (a line-number cell,
+        # then the paragraphs). Those pages used to store a blank narrative.
         if c and c[0] == "NARRATIVE":
+            saw_narrative_table = True
             # Collect all text that isn't just numbers (the page-number columns)
             for cell_txt in c[1:]:
                 if not re.match(r"^\d+$", cell_txt):
                     narrative_parts.append(cell_txt)
+        elif _FINDINGS_HEADING_RE.match(text_before_table(tbl)):
+            findings_parts.extend(findings_paragraphs(c))
 
         # ── Deficiency tables (new CDSS format) ─────────────────────────
         # Modern CDSS format: one table per deficiency *page*, identified by
@@ -1337,6 +1404,13 @@ def parse_report(
                 "immediate_jeopardy": immediate,
                 "class": legacy_type,
             })
+
+    # A page that also has a NARRATIVE table keeps that text only. Adding the
+    # findings paragraphs would change every saved report that prints both,
+    # and would repeat text where the opening was copied into the NARRATIVE
+    # cell. There is no length cap.
+    if not saw_narrative_table:
+        narrative_parts.extend(findings_parts)
 
     narrative_text = " ".join(narrative_parts).strip()
 
