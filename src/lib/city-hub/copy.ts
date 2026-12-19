@@ -305,7 +305,8 @@ export function cityDirectAnswer(input: {
       ? ` Listed prices run ${listedPrice.low} to ${listedPrice.high} a month (middle half of ${pluralize(listedPrice.homes, "home")} with a listed price).`
       : "";
     return {
-      q: `How do I check ${withIndefiniteArticle(city)} memory care facility's record?`,
+      // The list mixes RCFEs and nursing homes, so the question names any listed home.
+      q: `How do I check ${withIndefiniteArticle(city)} care home's inspection record?`,
       a: `A listed California home holds an RCFE, RCFE-CCRC, or Residential Care Elderly license, or it is a nursing home. Memory care is a label on that home's own record.${
         glance.withCitation > 0
           ? ` Of the ${cityHomes(n, city)} on this page, ${glance.withCitation} have a citation on file.`
