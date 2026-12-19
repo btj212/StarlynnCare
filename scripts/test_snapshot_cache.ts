@@ -673,6 +673,7 @@ async function read<T>(args: {
         const builder = {
           select() { return builder; },
           eq() { return builder; },
+          in() { return builder; },
           like() { return builder; },
           limit() { return builder; },
           then(

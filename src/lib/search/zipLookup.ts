@@ -1,3 +1,4 @@
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { COVERED_STATES, isHiddenState, stateFromCode } from "@/lib/states";
 
 export function normalizeZip(raw: string): string | null {
@@ -40,7 +41,8 @@ export function pickCityHub(rows: ZipHubRow[]): { stateCode: string; citySlug: s
   const counts = new Map<string, { stateCode: string; citySlug: string; n: number }>();
   for (const row of rows) {
     const stateCode = row.state_code?.trim().toUpperCase() ?? "";
-    const citySlug = row.city_slug?.trim() ?? "";
+    const rawSlug = row.city_slug?.trim() ?? "";
+    const citySlug = rawSlug ? canonicalCitySlug(stateCode, rawSlug) : "";
     if (!stateCode || !citySlug || isHiddenState(stateCode)) continue;
     const key = `${stateCode}:${citySlug}`;
     const cur = counts.get(key);

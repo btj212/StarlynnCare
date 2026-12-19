@@ -11,6 +11,7 @@
  * list below to build their city_slug IN (...) filter.
  */
 
+import { canonicalCitySlug } from "./redirects/saintCityAliases";
 import { stateFromSlug, type StateInfo } from "./states";
 
 export type RegionKind = "county" | "city";
@@ -1983,13 +1984,15 @@ export function parentCountyForCity(
   citySlug: string,
 ): Region | null {
   const code = stateCode.toUpperCase();
-  const city = citySlug.toLowerCase();
+  const city = canonicalCitySlug(stateCode, citySlug).toLowerCase();
   return (
     REGIONS.find(
       (r) =>
         r.state.code === code &&
         r.kind === "county" &&
-        (r.citySlugs as readonly string[]).includes(city),
+        (r.citySlugs as readonly string[]).some(
+          (slug) => canonicalCitySlug(stateCode, slug).toLowerCase() === city,
+        ),
     ) ?? null
   );
 }

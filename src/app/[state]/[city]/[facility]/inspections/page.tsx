@@ -30,6 +30,7 @@ import { canonicalFor } from "@/lib/seo/canonical";
 import { profileRobotsNoindex } from "@/lib/quality/gate";
 import { buildFacilityInspectionsDescription, buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
@@ -74,7 +75,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const name = facilityDisplayName(facility);
   const title = buildFacilityReportsTitle({ name, stateName: state.name, city });
   const canonical = canonicalFor(
-    `/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`,
+    `/${state.slug}/${canonicalCitySlug(state.code, facility.city_slug)}/${facility.slug}/inspections`,
   );
   const description = result.degraded
     ? clipMetaDescription(`${name} in ${city}, ${state.name}. ${INSPECTION_RECORDS_UNAVAILABLE}`)

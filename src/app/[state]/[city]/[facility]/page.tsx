@@ -17,6 +17,7 @@ import { buildFacilityDescription, buildFacilityTitle, clipMetaDescription } fro
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { facilityDisplayName } from "@/lib/facility/aliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 
 import { loadFacilityProfile } from "@/lib/facility/loadFacilityProfile";
@@ -180,7 +181,9 @@ export async function generateFacilityMetadata(
   // stored: the record renders without the comparison block.
   if (profileSkipsStoredPage(profile)) await connection();
   const { facility } = profile;
-  const canonical = canonicalFor(`/${state.slug}/${facility.city_slug}/${facility.slug}`);
+  const canonical = canonicalFor(
+    `/${state.slug}/${canonicalCitySlug(state.code, facility.city_slug)}/${facility.slug}`,
+  );
 
   // Data-driven meta title + description. Same last visit as the profile header.
   const lastInspectionDate = profile.latestInspection?.date ?? null;

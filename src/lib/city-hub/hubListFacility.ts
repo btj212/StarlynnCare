@@ -19,6 +19,7 @@ import { dementiaAcceptanceTier, memoryCareBasis } from "@/lib/facility/memoryCa
 import { isCountableCitationFor } from "@/lib/facility/orHold";
 import { gateApplies, headlineLabel } from "@/lib/quality/gate";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import type { CareCategory } from "@/lib/types";
 
@@ -150,7 +151,7 @@ export function toHubListFacility(
       city: muni?.name ?? displayCityName(f.city, f.city_slug),
       street: f.street,
       zip: f.zip,
-      city_slug: f.city_slug,
+      city_slug: canonicalCitySlug(stateCode, f.city_slug),
       slug: f.slug,
       beds: f.beds,
       care_category: f.care_category as CareCategory,

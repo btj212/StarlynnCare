@@ -80,6 +80,7 @@ import {
   RecentInspectionReports,
   type RecentReport,
 } from "@/components/facility/RecentInspectionReports";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
@@ -273,7 +274,7 @@ export default async function RegionPage({ params }: PageProps) {
           .flatMap((f) => {
             const latest = latestCited.get(f.id);
             return latest
-              ? [{ id: f.id, name: f.name, slug: f.slug, city_slug: f.city_slug, ...latest }]
+              ? [{ id: f.id, name: f.name, slug: f.slug, city_slug: canonicalCitySlug(region.state.code, f.city_slug), ...latest }]
               : [];
           })
           .sort((a, b) => b.date.localeCompare(a.date) || b.findings - a.findings)
@@ -544,7 +545,7 @@ export default async function RegionPage({ params }: PageProps) {
           id: f.id,
           name: f.name,
           slug: f.slug,
-          city_slug: f.city_slug,
+          city_slug: canonicalCitySlug(region.state.code, f.city_slug),
           typeACount,
         };
       })

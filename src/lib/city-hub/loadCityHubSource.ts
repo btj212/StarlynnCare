@@ -11,6 +11,7 @@ import {
 } from "@/lib/city-hub/municipality";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { collectInPages } from "@/lib/data/pageSelect";
+import { expandCitySlugs } from "@/lib/redirects/saintCityAliases";
 import { resolveListingRegion } from "@/lib/resolveListingRegion";
 import type { Region } from "@/lib/regions";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
@@ -188,8 +189,12 @@ function mergeRows(base: HubFacilityRow[], extras: HubFacilityRow[]): HubFacilit
 
 async function queryCityHub(stateSlug: string, regionSlug: string): Promise<CityHubSource> {
   const supabase = tryPublicSupabaseClient();
-  const region = await resolveListingRegion(stateSlug, regionSlug, supabase);
-  if (!region) return { status: "not_found" };
+  const resolved = await resolveListingRegion(stateSlug, regionSlug, supabase);
+  if (!resolved) return { status: "not_found" };
+  const region: Region = {
+    ...resolved,
+    citySlugs: expandCitySlugs(resolved.state.code, resolved.citySlugs),
+  };
   if (!supabase) return { status: "unconfigured", region };
 
   const pageSize = 1000;

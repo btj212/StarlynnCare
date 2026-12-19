@@ -4,6 +4,7 @@ import { LruMap } from "@/lib/cache/lruMap";
 import { countSeriousDeficiencies } from "@/lib/data/seriousDeficiencyCount";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { COVERED_STATES, HIDDEN_STATE_CODES, isHiddenState, stateFromCode } from "@/lib/states";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { AZ_SMALL_BED_LIMIT, cityHubPageExists, facilityListedOnHub } from "@/lib/seo/indexability";
@@ -180,7 +181,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
   for (const row of citySourceRows) {
     const code = row.state_code;
-    const citySlug = row.city_slug;
+    const citySlug = row.city_slug ? canonicalCitySlug(code, row.city_slug) : "";
     if (!code || !citySlug || isHiddenState(code)) continue;
 
     // Same listed set as the city page. A city with no listed home has no hub page.
@@ -200,7 +201,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
   for (const [, list] of listedByCity) {
     const code = list[0]?.state_code;
-    const citySlug = list[0]?.city_slug;
+    const citySlug = list[0]?.city_slug ? canonicalCitySlug(code, list[0].city_slug) : "";
     if (!code || !citySlug) continue;
     const quoted = quoteHomesOnPage(
       list.map((row) => ({

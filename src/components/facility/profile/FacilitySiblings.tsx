@@ -5,6 +5,7 @@ import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { siblingCardLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { loadLatestInspectionDates } from "@/lib/data/inspectionDates";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 
 const SIBLING_SELECT =
   "id, name, city, slug, city_slug, beds, photo_url, last_inspection_date, license_type, facility_type, care_category, or_facility_type, wa_facility_type, mo_level_of_care, mn_dementia_care_licensed, az_license_level";
@@ -42,7 +43,7 @@ async function loadSiblings(
     .from("facilities")
     .select(SIBLING_SELECT)
     .eq("state_code", stateCode)
-    .eq("city_slug", citySlug)
+    .in("city_slug", citySlugGroup(stateCode, citySlug))
     .eq("publishable", true)
     .neq("id", facilityId)
     .limit(4);
@@ -143,7 +144,7 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
             return (
               <Link
                 key={s.id}
-                href={`/${state.slug}/${s.city_slug}/${s.slug}`}
+                href={`/${state.slug}/${canonicalCitySlug(state.code, s.city_slug)}/${s.slug}`}
                 className="card-lift flex flex-col overflow-hidden rounded-2xl border border-clearing-rule-2 bg-clearing-card text-ink no-underline shadow-[var(--shadow-card)] transition-shadow"
               >
                 {/* Photo band */}

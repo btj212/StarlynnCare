@@ -1,5 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { regionFromSlug, type Region } from "@/lib/regions";
+import {
+  canonicalCitySlug,
+  citySlugGroup,
+  expandCitySlugs,
+} from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 
 const CITY_SMALL_WORDS = new Set(["of", "the", "and", "de", "del", "la", "las", "los"]);
@@ -64,18 +69,27 @@ export async function resolveListingRegion(
   regionSlug: string,
   supabase: SupabaseClient | null,
 ): Promise<Region | null> {
-  const fromStatic = regionFromSlug(stateSlug, regionSlug);
-  if (fromStatic) return fromStatic;
+  const requested = regionSlug.toLowerCase();
+  const canonical = canonicalCitySlug(stateSlug, requested);
+  const fromStatic = regionFromSlug(stateSlug, canonical);
+  if (fromStatic) {
+    return {
+      ...fromStatic,
+      slug: fromStatic.kind === "city" ? canonicalCitySlug(stateSlug, fromStatic.slug) : fromStatic.slug,
+      citySlugs: expandCitySlugs(stateSlug, fromStatic.citySlugs),
+    };
+  }
 
   const state = stateFromSlug(stateSlug);
   if (!state || !supabase) return null;
 
-  const slug = regionSlug.toLowerCase();
+  const slug = canonical;
+  const group = citySlugGroup(state.code, slug);
   const { data, error } = await supabase
     .from("facilities")
     .select("city")
     .eq("state_code", state.code)
-    .eq("city_slug", slug)
+    .in("city_slug", group)
     .eq("publishable", true)
     .limit(1)
     .maybeSingle();
@@ -89,6 +103,6 @@ export async function resolveListingRegion(
     name: displayCityName(city, slug),
     kind: "city",
     state,
-    citySlugs: [slug],
+    citySlugs: group,
   };
 }

@@ -26,6 +26,7 @@ import { getStateHubConfig } from "@/lib/stateHubConfigs";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { loadPublishableCityRows, loadStateHubData } from "@/lib/data/stateHub";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 import { cooldownOpenNow } from "@/lib/cache/failureCooldown";
 import { settleLastGoodNow } from "@/lib/cache/lastGood";
 import { LruMap } from "@/lib/cache/lruMap";
@@ -248,7 +249,7 @@ export default async function StatePage({ params }: PageProps) {
       sourceRows = cityRes.rows;
       const bySlug = new Map<string, CitySourceRow[]>();
       for (const row of cityRes.rows) {
-        const slug = row.city_slug ?? "";
+        const slug = row.city_slug ? canonicalCitySlug(state.code, row.city_slug) : "";
         const cityLabel = row.city?.trim();
         if (!slug) continue;
         if (cityLabel && !slugDisplayName.has(slug)) slugDisplayName.set(slug, cityLabel);
@@ -297,7 +298,7 @@ export default async function StatePage({ params }: PageProps) {
   const listedInCity = (slug: string) => countsByCity.get(slug) ?? 0;
 
   const countyCount = (region: Region) => {
-    const slugSet = new Set(region.citySlugs);
+    const slugSet = new Set(region.citySlugs.flatMap((s) => citySlugGroup(state.code, s)));
     return quoteHomesOnPage(
       sourceRows
         .filter((row) => row.city_slug && slugSet.has(row.city_slug))

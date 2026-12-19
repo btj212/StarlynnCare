@@ -3,6 +3,7 @@ import { SectionHead } from "@/components/editorial/SectionHead";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityAliases, facilityDisplayName } from "@/lib/facility/aliases";
 import { OR_CITY_INDEX_DECK, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 
 type IndexHome = {
   id: string;
@@ -61,7 +62,7 @@ export function CityHomeIndex({ homes, stateSlug, regionName }: Props) {
             return (
             <li key={home.id} className="min-w-0">
               <Link
-                href={`/${stateSlug}/${home.city_slug}/${home.slug}`}
+                href={`/${stateSlug}/${canonicalCitySlug(stateSlug, home.city_slug)}/${home.slug}`}
                 className="block text-[15px] leading-snug text-teal underline-offset-4 hover:underline"
               >
                 {facilityDisplayName(home)}

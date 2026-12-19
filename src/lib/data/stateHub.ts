@@ -11,6 +11,7 @@ import {
 } from "@/components/home/homeSampleFacilityTypes";
 import type { CareCategory } from "@/lib/types";
 import { stateFromCode } from "@/lib/states";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
@@ -85,7 +86,7 @@ function cityTallies(
 ): Map<string, { name: string; slug: string; count: number }> {
   const bySlug = new Map<string, PublishableCityRow[]>();
   for (const row of rows) {
-    const slug = row.city_slug ?? "";
+    const slug = row.city_slug ? canonicalCitySlug(stateCode, row.city_slug) : "";
     if (!slug) continue;
     const list = bySlug.get(slug);
     if (list) list.push(row);
@@ -441,7 +442,7 @@ export async function loadCaliforniaStateHubData(): Promise<CaliforniaStateHubDa
   const counties: CountyRow[] = regionsForState("CA")
     .filter((r) => r.kind === "county")
     .map((region) => {
-      const slugSet = new Set(region.citySlugs);
+      const slugSet = new Set(region.citySlugs.flatMap((s) => citySlugGroup("CA", s)));
       const count = quotedRows(
         citySourceRows.filter((row) => row.city_slug && slugSet.has(row.city_slug)),
         "CA",
@@ -580,7 +581,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   const counties: CountyRow[] = regionsForState(stateCode)
     .filter((r) => r.kind === "county")
     .map((region) => {
-      const slugSet = new Set(region.citySlugs);
+      const slugSet = new Set(region.citySlugs.flatMap((s) => citySlugGroup(stateCode, s)));
       const count = quotedRows(
         citySourceRows.filter((row) => row.city_slug && slugSet.has(row.city_slug)),
         stateCode,
