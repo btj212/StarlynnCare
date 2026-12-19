@@ -217,6 +217,9 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     { path: "/pennsylvania/is-it-licensed-for-memory-care", priority: "0.78", changefreq: "monthly" },
     { path: "/pennsylvania/how-to-check-a-memory-care-record", priority: "0.78", changefreq: "monthly" },
     { path: "/pennsylvania/memory-care-vs-nursing-home", priority: "0.78", changefreq: "monthly" },
+    { path: "/pennsylvania/personal-care-home-cost", priority: "0.78", changefreq: "monthly" },
+    { path: "/pennsylvania/what-is-a-personal-care-home", priority: "0.78", changefreq: "monthly" },
+    { path: "/pennsylvania/personal-care-home-vs-assisted-living", priority: "0.78", changefreq: "monthly" },
     // Pennsylvania insights data stories (live)
     { path: "/pennsylvania/insights", priority: "0.80", changefreq: "monthly" },
     { path: "/pennsylvania/insights/pa-rural-home-highest-immediate-jeopardy", priority: "0.78", changefreq: "monthly" },

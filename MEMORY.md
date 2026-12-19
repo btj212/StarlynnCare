@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-19: Zero-inspection homes stay in the sitemap
+
+**Decided:** Keep published homes with zero inspection rows on file (274 homes as of the Dec 19 audit: 268 in Washington, 6 in Arizona) in the sitemap and indexable. Do not filter them out in `withoutZeroInspectionHomes` (`src/lib/sitemap/buildSitemapEntries.ts`).
+
+**Why:** City lists already link these Washington and Arizona pages. Leaving them out of the sitemap hid live, indexable homes.
+
+**Supersedes:** The Dec 3, 2026 notes that kept zero-inspection homes out of the sitemap: "An empty inspection file is not a peer" and "A live home with no inspection row stays listed." Formally records commit `06ab0ac` (Dec 4, 2026), which put them back into the sitemap so city-linked WA and AZ homes were not hidden.
+
+**Rejected:** Filtering published homes with zero inspection rows out of the sitemap.
+
+**Evidence & Source:** Dec 19, 2026 read-only GSC/thin-page audit showed Washington zero-inspection homes already earn search traffic (163 of 268 pages had impressions and 13 clicks in 28 days). Explicitly approved by Blake on Dec 19, 2026.
+
+---
+
 ## 2026-12-18: Frequency uses every visit; peer bands split <= 6 and NULL beds
 
 **Decided:** Draft migration `0106_facility_snapshot_frequency_and_6bed_peers.sql` changes `facility_snapshot` so Frequency divides 36-month citations by every visit in that window, including complaint investigations. Peer bands are Option A: `unknown` (beds NULL), `xs` (<= 6), `small` (7-24), `medium` (25-60), `large` (61-100), `xl` (101+). `beds IS NULL` is never grouped with <= 6. Corrected citations in the 36-month window still count. `src/lib/facility/peerCohort.ts` `sizeBand` mirrors the SQL. Listing chips stay `facilities.capacity_tier` (<= 6 / 7-49 / 50+). Blake applies 0106 and refreshes `facility_snapshot_store`; this change does not apply the migration.
