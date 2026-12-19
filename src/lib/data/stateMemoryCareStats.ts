@@ -174,16 +174,22 @@ const STATS_UNAVAILABLE = "state memory care stats unavailable";
  * calls hit the anon role's 3 s timeout under load (four production errors,
  * 2026-12-18 to 2026-12-19, while the query takes about 0.5 s when idle).
  * A failed count throws, so Next does not store it. Outside a Next request
- * (the tsx tests) unstable_cache cannot run, so the walk is called directly.
+ * (the tsx tests) unstable_cache throws before the callback runs, so only
+ * then is the walk called directly.
  */
 async function walkThroughDataCache(
   supabase: SupabaseClient,
   cutoff: string,
   today: string,
 ): Promise<StateMemoryCareStats | null> {
+  // Set once the callback starts. A failure after that is a failed count, not
+  // a missing cache, so it is never retried here: a retry would double the
+  // load during the very bursts that cause the timeouts.
+  let walked = false;
   try {
     return await unstable_cache(
       async () => {
+        walked = true;
         const result = await walkStateMemoryCareStats(supabase, cutoff, today);
         if (result == null) throw new Error(STATS_UNAVAILABLE);
         return result;
@@ -192,7 +198,12 @@ async function walkThroughDataCache(
       { revalidate: 86_400, tags: ["state-memory-care-stats"] },
     )();
   } catch (err) {
-    if (err instanceof Error && err.message === STATS_UNAVAILABLE) return null;
+    if (walked) {
+      if (!(err instanceof Error && err.message === STATS_UNAVAILABLE)) {
+        console.error("[stateMemoryCareStats] counts:", err instanceof Error ? err.message : err);
+      }
+      return null;
+    }
     return walkStateMemoryCareStats(supabase, cutoff, today);
   }
 }
