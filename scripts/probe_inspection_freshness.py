@@ -482,13 +482,20 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   source max=2026-11-03 unchanged; CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (need DB
 #   or manual; last full source refresh was Sunday GHA <24h ago). Automation env has no DATABASE_URL;
 #   workflow_dispatch blocked (HTTP 403) — no ingest triggered this run.
+# Sunday GHA 49177639147 (2026-12-13T23:16 UTC): MN +0 max=2026-11-30; OR +0 max=2026-11-24;
+#   WA/AZ/PA/UT/IL/MO/TX full scan idempotent; validate job OK.
+# Cron probe 2026-12-17T23:02 UTC: OR source max=2026-11-24 (0 rows after ingested max); MN MDH
+#   resolved max=2026-12-21 (+13 events with resolvedDate > DB 2026-11-30 incl. Meadow Place,
+#   Havenwood of Burnsville, Praha Village); MN insertDate max=2026-12-17; CA/TX/WA/UT/IL/PA/AZ/MO/CO
+#   no new probe-layer signal since Sunday scan. No DATABASE_URL on automation VM; workflow_dispatch
+#   HTTP 403 — MN ingest not run this cycle.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 10),  # GHA 45039897772
+    "OR": date(2026, 11, 24),  # GHA 49177639147
     "WA": date(2026, 12, 1),  # known data-quality outlier in source
-    "MN": date(2026, 11, 3),  # GHA 45039897772
+    "MN": date(2026, 11, 30),  # GHA 49177639147
     "UT": date(2026, 10, 26),  # GHA 45039897772
     "IL": date(2026, 5, 6),
     "PA": date(2026, 11, 2),  # GHA 45039897772
