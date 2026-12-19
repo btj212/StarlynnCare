@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 
 /**
@@ -28,5 +29,5 @@ export async function legacyProfilePath(
   if (error || !data || data.length !== 1) return null;
   const row = data[0] as { city_slug: string | null; slug: string };
   if (!row.city_slug) return null;
-  return `/${state.slug}/${row.city_slug}/${row.slug}`;
+  return `/${state.slug}/${canonicalCitySlug(state.code, row.city_slug)}/${row.slug}`;
 }

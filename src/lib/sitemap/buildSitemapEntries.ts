@@ -4,6 +4,7 @@ import { SITE_ORIGIN } from "@/lib/seo/canonical";
 import { cityHubPageExists } from "@/lib/seo/indexability";
 import { gateApplies, isIndexable, rowsForSitemap, type GateHome, type GateInspection } from "@/lib/quality/gate";
 import { regionsForState } from "@/lib/regions";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { COVERED_STATES, isHiddenPublicPath } from "@/lib/states";
 import { RESEARCH_INDEX } from "@/lib/content/research";
 
@@ -316,7 +317,7 @@ export async function collectHubEntriesForState(
   const memoryCareBySlug = new Map<string, number>();
   const lastmodBySlug = new Map<string, string>();
   for (const r of rows) {
-    const slug = r.city_slug;
+    const slug = r.city_slug ? canonicalCitySlug(stateCode, r.city_slug) : "";
     if (!slug) continue;
     countBySlug.set(slug, (countBySlug.get(slug) ?? 0) + 1);
     if (r.serves_memory_care === true) {
@@ -334,12 +335,13 @@ export async function collectHubEntriesForState(
 
   for (const region of regionsForState(stateCode)) {
     if (region.kind !== "county") continue;
-    const n = region.citySlugs.reduce((acc, s) => acc + (countBySlug.get(s) ?? 0), 0);
+    const countySlugs = [...new Set(region.citySlugs.map((s) => canonicalCitySlug(stateCode, s)))];
+    const n = countySlugs.reduce((acc, s) => acc + (countBySlug.get(s) ?? 0), 0);
     if (!cityHubPageExists(n)) continue;
-    const mc = region.citySlugs.reduce((acc, s) => acc + (memoryCareBySlug.get(s) ?? 0), 0);
+    const mc = countySlugs.reduce((acc, s) => acc + (memoryCareBySlug.get(s) ?? 0), 0);
     if (memoryCareListPageExists(stateCode, mc)) memoryCareHubs.add(region.slug);
 
-    const latest = region.citySlugs.reduce(
+    const latest = countySlugs.reduce(
       (max, slug) => {
         const updated = lastmodBySlug.get(slug);
         return updated && updated > max ? updated : max;
@@ -462,7 +464,8 @@ export async function collectFacilityEntriesForState(
   );
   const entries: SitemapUrlRow[] = [];
   for (const f of sorted) {
-    const base = `${SITE_ORIGIN}/${stateSlug}/${f.city_slug}/${f.slug}`;
+    const citySlug = canonicalCitySlug(stateCode, f.city_slug);
+    const base = `${SITE_ORIGIN}/${stateSlug}/${citySlug}/${f.slug}`;
     const lastmod = {
       lastmod: withTemplateFloor(f.updated_at?.split("T")[0], TEMPLATE_CHANGED.facility),
     };
@@ -595,7 +598,9 @@ async function indexableFacilityIds(
       title: name && city ? `${name}, ${city}` : "",
       h1: name,
       canonical:
-        row.city_slug && row.slug ? `${SITE_ORIGIN}/${stateSlug}/${row.city_slug}/${row.slug}` : "",
+        row.city_slug && row.slug
+          ? `${SITE_ORIGIN}/${stateSlug}/${canonicalCitySlug(stateCode, row.city_slug)}/${row.slug}`
+          : "",
     });
     if (ok) passing.add(row.id);
   }

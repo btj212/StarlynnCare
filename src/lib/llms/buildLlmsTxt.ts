@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { canonicalFor, SITE_ORIGIN } from "@/lib/seo/canonical";
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
 import { regionsForState } from "@/lib/regions";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { COVERED_STATES, isHiddenState } from "@/lib/states";
 import { joinAnd, regulatorFor } from "@/lib/states/regulators";
 import { keepApproved, loadApprovedPaths } from "@/lib/content/articleReview";
@@ -86,7 +87,8 @@ export async function buildLlmsTxtBody(supabase: SupabaseClient | null): Promise
 
       const countBySlug = new Map<string, number>();
       for (const r of rows ?? []) {
-        const slug = (r as { city_slug: string }).city_slug;
+        const rawSlug = (r as { city_slug: string }).city_slug;
+        const slug = rawSlug ? canonicalCitySlug(st.code, rawSlug) : "";
         if (!slug) continue;
         countBySlug.set(slug, (countBySlug.get(slug) ?? 0) + 1);
       }

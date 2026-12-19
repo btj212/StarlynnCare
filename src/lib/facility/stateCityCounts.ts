@@ -1,5 +1,6 @@
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { cityHubPageExists, facilityListedInSitemap } from "@/lib/seo/indexability";
+import { canonicalCitySlug, expandCitySlugs } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
@@ -38,7 +39,7 @@ async function listedCountByCity(
       .eq("publishable", true)
       .order("id")
       .range(from, from + PAGE_SIZE - 1);
-    if (slugs && slugs.length > 0) q = q.in("city_slug", slugs);
+    if (slugs && slugs.length > 0) q = q.in("city_slug", expandCitySlugs(stateCode, slugs));
     const { data, error } = await q;
     if (error) return [];
     const page = (data ?? []) as FacRow[];
@@ -110,9 +111,10 @@ async function listedCountByCity(
     ) {
       continue;
     }
-    const list = listedByCity.get(row.city_slug);
+    const slug = canonicalCitySlug(stateCode, row.city_slug);
+    const list = listedByCity.get(slug);
     if (list) list.push(row);
-    else listedByCity.set(row.city_slug, [row]);
+    else listedByCity.set(slug, [row]);
   }
 
   const byCity = new Map<string, StateCityCount>();

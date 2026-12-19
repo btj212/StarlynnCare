@@ -7,6 +7,7 @@ import type { CareCategory } from "@/lib/types";
 import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { facilityDisplayName, nameMatchesQuery } from "@/lib/facility/aliases";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import {
   cityHubCardGroup,
   listedInMemoryCareGroup,
@@ -177,7 +178,7 @@ function TrustBadge({ signal, stateSlug }: { signal: TrustSignal; stateSlug: str
 const HideCitationCounts = createContext(false);
 
 function FacilityCard({ f, stateSlug }: { f: ListFacility; stateSlug: string }) {
-  const href = `/${stateSlug}/${f.city_slug}/${f.slug}`;
+  const href = `/${stateSlug}/${canonicalCitySlug(stateSlug, f.city_slug)}/${f.slug}`;
   const displayName = facilityDisplayName(f);
   const hideCitationCounts = useContext(HideCitationCounts);
   const signal = hideCitationCounts ? null : trustSignal(f, stateSlug);

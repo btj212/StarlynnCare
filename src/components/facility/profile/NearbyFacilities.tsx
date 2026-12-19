@@ -3,6 +3,7 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { facilityDisplayName } from "@/lib/facility/aliases";
 import { pickNearbyFacilities, type NearbyHome } from "@/lib/facility/nearbyFacilities";
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 
 const SELECT =
   "id, name, city, slug, city_slug, latitude, longitude, marketing_name, content, publishable";
@@ -19,7 +20,7 @@ async function loadCandidates(
     .from("facilities")
     .select(SELECT)
     .eq("state_code", stateCode)
-    .eq("city_slug", citySlug)
+    .in("city_slug", citySlugGroup(stateCode, citySlug))
     .eq("publishable", true)
     .neq("id", facilityId);
   if (error) {
@@ -29,26 +30,36 @@ async function loadCandidates(
   const city = (cityRows ?? []) as NearbyHome[];
   if (city.length >= 3) return city;
 
-  const { data: stateRows, error: stateError } = await supabase
+  let stateQuery = supabase
     .from("facilities")
     .select(SELECT)
     .eq("state_code", stateCode)
     .eq("publishable", true)
-    .neq("city_slug", citySlug)
     .neq("id", facilityId);
+  for (const slug of citySlugGroup(stateCode, citySlug)) {
+    stateQuery = stateQuery.neq("city_slug", slug);
+  }
+  const { data: stateRows, error: stateError } = await stateQuery;
   if (stateError) {
     console.error("[nearby] state query failed:", stateError.message);
     return city;
   }
-  return [...city, ...((stateRows ?? []) as NearbyHome[])];
+  const group = new Set(citySlugGroup(stateCode, citySlug));
+  const others = ((stateRows ?? []) as NearbyHome[]).filter(
+    (home) => !home.city_slug || !group.has(home.city_slug),
+  );
+  return [...city, ...others];
 }
 
 export async function NearbyFacilities({ profile }: { profile: FacilityProfile }) {
   const { facility, state } = profile;
-  const homes = await loadCandidates(facility.id, facility.city_slug, state.code);
+  const homes = (await loadCandidates(facility.id, facility.city_slug, state.code)).map((home) => ({
+    ...home,
+    city_slug: home.city_slug ? canonicalCitySlug(state.code, home.city_slug) : home.city_slug,
+  }));
   const nearby = pickNearbyFacilities({
     selfId: facility.id,
-    citySlug: facility.city_slug,
+    citySlug: canonicalCitySlug(state.code, facility.city_slug),
     latitude: facility.latitude,
     longitude: facility.longitude,
     homes,
@@ -65,7 +76,7 @@ export async function NearbyFacilities({ profile }: { profile: FacilityProfile }
           {nearby.map((home) => (
             <li key={home.id}>
               <Link
-                href={`/${state.slug}/${home.city_slug}/${home.slug}`}
+                href={`/${state.slug}/${canonicalCitySlug(state.code, home.city_slug)}/${home.slug}`}
                 className="block rounded-2xl border border-clearing-rule-2 bg-clearing-card px-5 py-5 font-[family-name:var(--font-sans)] text-[18px] font-semibold leading-[1.15] text-ink no-underline shadow-[var(--shadow-card)] hover:border-teal/25"
               >
                 {facilityDisplayName(home)}

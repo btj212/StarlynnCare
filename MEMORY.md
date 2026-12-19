@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-19: saint-* city hubs fold into explicit st-* canonicals
+
+**Decided:** Six city pairs resolve to one `st-*` hub: Minnesota `saint-anthony`→`st-anthony` and `saint-paul`→`st-paul`; Missouri `saint-charles`→`st-charles` and `saint-louis`→`st-louis`; Pennsylvania `saint-marys`→`st-marys` and `upper-saint-clair`→`upper-st-clair`. `src/lib/redirects/saintCityAliases.ts` is the map. Alias URLs 308 to the canonical hub. Hub and profile queries use `citySlugGroup` so `saint-*` rows still match before the companion `facilities.city_slug` cleanup. Sitemaps and state-hub city lists emit only the canonical slug.
+
+**Why:** Split slugs produced duplicate city hubs and 404 risk on the unused form. Census/physical-city ingest can still write `saint-*` until the 15-row cleanup lands.
+
+**Rejected:** A blanket `saint-`→`st-` rewrite. Single-form cities (`oregon/saint-helens`, `utah/saint-george`, `missouri/saint-james`) stay unchanged.
+
+**Source:** City-alias consolidation, December 19 2026. Code-only; no database write.
+
+---
+
 ## 2026-12-19: Zero-inspection homes stay in the sitemap
 
 **Decided:** Keep published homes with zero inspection rows on file (274 homes as of the Dec 19 audit: 268 in Washington, 6 in Arizona) in the sitemap and indexable. Do not filter them out in `withoutZeroInspectionHomes` (`src/lib/sitemap/buildSitemapEntries.ts`).

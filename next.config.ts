@@ -1,6 +1,7 @@
 import type { NextConfig } from "next";
 import path from "path";
 import { CA_SUCCESSOR_REDIRECTS } from "./src/lib/redirects/caSuccessorRedirects";
+import { saintCityAliasRedirects } from "./src/lib/redirects/saintCityAliases";
 import { isHiddenState } from "./src/lib/states";
 
 const nextConfig: NextConfig = {
@@ -83,6 +84,10 @@ const nextConfig: NextConfig = {
     return [
       { source: "/signin", destination: "/sign-in", permanent: true },
       { source: "/signup", destination: "/sign-in", permanent: true },
+      // saint-* city hubs → canonical st-* (explicit pairs only). Listed
+      // before /mn/:path* so /mn/saint-paul lands on /minnesota/st-paul
+      // in one hop. /facilities skips the unfiltered browse URL.
+      ...saintCityAliasRedirects(),
       {
         source: "/library/memory-care-cost-california",
         destination: "/california/cost-guide",

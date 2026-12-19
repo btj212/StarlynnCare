@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import type { ListFacility } from "@/components/facility/FacilityListClient";
 import type { CareCategory } from "@/lib/types";
@@ -133,7 +134,7 @@ export const loadStateFacilitiesBrowse = cache(async function loadStateFacilitie
           city: f.city,
           street: f.street,
           zip: f.zip,
-          city_slug: f.city_slug,
+          city_slug: canonicalCitySlug(stateCode, f.city_slug),
           slug: f.slug,
           beds: f.beds,
           care_category: f.care_category as CareCategory,

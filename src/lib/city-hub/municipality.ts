@@ -1,3 +1,5 @@
+import { citySlugsMatch } from "@/lib/redirects/saintCityAliases";
+
 /**
  * Display-layer municipality for homes whose mailing city_slug is wrong.
  * No database writes. Facility URLs keep the stored city_slug.
@@ -65,14 +67,14 @@ export function belongsOnCityPage(input: MunicipalityInput, pageSlug: string): b
   const state = input.stateCode.toUpperCase();
   if (state === "PA") {
     const override = displayMunicipality(input);
-    if (!override) return input.citySlug === pageSlug;
-    return override.slug === pageSlug;
+    if (!override) return citySlugsMatch(state, input.citySlug, pageSlug);
+    return citySlugsMatch(state, override.slug, pageSlug);
   }
   if (state === "WA") {
     const fairwoodHub = waFairwoodHub(input);
     if (fairwoodHub) return fairwoodHub === pageSlug;
   }
-  return input.citySlug === pageSlug;
+  return citySlugsMatch(state, input.citySlug, pageSlug);
 }
 
 export function paOverridePageSlugs(): string[] {

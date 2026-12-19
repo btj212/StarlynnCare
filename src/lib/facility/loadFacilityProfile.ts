@@ -68,6 +68,7 @@ import {
   type TitleCitationInspection,
 } from "@/lib/facility/titleCitations";
 import { countyRegionContainingCitySlug } from "@/lib/regionsCountyLookup";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 import { getStateProfileConfig, profileFacilityType } from "@/lib/states/profileConfig";
 import { citationCarriesScaleValue, regulatorPublishesSeverityScale } from "@/lib/states/severityScale";
@@ -595,7 +596,7 @@ async function fetchFacility(
     .from("facilities")
     .select(PROFILE_FACILITY_SELECT)
     .eq("state_code", stateCode)
-    .eq("city_slug", citySlug)
+    .in("city_slug", citySlugGroup(stateCode, citySlug))
     .eq("slug", facilitySlug);
   if (!includeUnpublished) query = query.eq("publishable", true);
   const { data, error } = await query.limit(1);
@@ -1324,6 +1325,7 @@ export interface SlugLookupBuilder extends PromiseLike<{
 }> {
   select(columns: string): SlugLookupBuilder;
   eq(column: string, value: unknown): SlugLookupBuilder;
+  in(column: string, values: readonly unknown[]): SlugLookupBuilder;
   like(column: string, pattern: string): SlugLookupBuilder;
   limit(count: number): SlugLookupBuilder;
 }
@@ -1343,11 +1345,12 @@ export async function lookupFacilityRedirect(
   }
 
   const statePrefix = input.stateCode.toLowerCase();
+  const cityGroup = citySlugGroup(input.stateCode, input.citySlug);
   const prefixed = await db
     .from("facilities")
     .select("slug")
     .eq("state_code", input.stateCode)
-    .eq("city_slug", input.citySlug)
+    .in("city_slug", cityGroup)
     .eq("publishable", true)
     .like("slug", `${input.facilitySlug}-${statePrefix}%`)
     .limit(2);
@@ -1365,7 +1368,7 @@ export async function lookupFacilityRedirect(
     .from("facilities")
     .select("slug")
     .eq("state_code", input.stateCode)
-    .eq("city_slug", input.citySlug)
+    .in("city_slug", cityGroup)
     .eq("publishable", true)
     .like("slug", `${input.facilitySlug}-%`)
     .limit(2);
@@ -1398,11 +1401,11 @@ export async function lookupFacilityRedirect(
   }>;
   if (historicalRows.length === 1) {
     const row = historicalRows[0];
-    if (row.historical_city_slugs?.includes(input.citySlug)) {
+    if (cityGroup.some((slug) => row.historical_city_slugs?.includes(slug))) {
       return {
         kind: "redirect",
         canonicalSlug: row.slug,
-        canonicalCitySlug: row.city_slug,
+        canonicalCitySlug: canonicalCitySlug(input.stateCode, row.city_slug),
       };
     }
   }
@@ -1434,7 +1437,11 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // Display-time name formatting (comma-inverted articles, all-caps rows).
   // Do not mutate facilities.name in the DB — slugs are derived from the stored name.
   const facility = rawFacility
-    ? { ...rawFacility, name: formatFacilityName(rawFacility.name) }
+    ? {
+        ...rawFacility,
+        name: formatFacilityName(rawFacility.name),
+        city_slug: canonicalCitySlug(state.code, rawFacility.city_slug),
+      }
     : null;
 
   // If no exact match, check whether this is a "clean" slug that corresponds to
@@ -1450,8 +1457,9 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     });
   }
 
-  const region = regionFromSlug(stateSlug, regionSlug);
-  const countyHub = countyRegionContainingCitySlug(state.code, facility.city_slug);
+  const publicCitySlug = canonicalCitySlug(state.code, facility.city_slug);
+  const region = regionFromSlug(stateSlug, publicCitySlug);
+  const countyHub = countyRegionContainingCitySlug(state.code, publicCitySlug);
 
   const [bundle, snapshot, reviewLoad, complianceLoad, waLoad, addressHistory, previousLicenseLoad, costLoad, orReports] =
     await Promise.all([
@@ -1633,12 +1641,12 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
   // Navigation
   const backHref = region
     ? `/${state.slug}/${region.slug}`
-    : `/${state.slug}/${facility.city_slug}`;
+    : `/${state.slug}/${publicCitySlug}`;
   const backLabel = region ? region.name : facility.city ?? state.name;
 
   // SEO
   const canonicalUrl = canonicalFor(
-    `/${state.slug}/${facility.city_slug}/${facility.slug}`,
+    `/${state.slug}/${publicCitySlug}/${facility.slug}`,
   );
   const businessId = `${canonicalUrl}#business`;
   const breadcrumbTrail = [

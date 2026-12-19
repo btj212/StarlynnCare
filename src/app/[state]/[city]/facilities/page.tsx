@@ -10,6 +10,7 @@ import { FacilityListClient, type ListFacility } from "@/components/facility/Fac
 import { canonicalFor } from "@/lib/seo/canonical";
 import { buildBreadcrumbList, buildItemListSchema, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { REGULATOR_ABBR, clipMetaDescription } from "@/lib/seo/meta";
+import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName, resolveListingRegion } from "@/lib/resolveListingRegion";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { CITY_BROWSE_PAGE_SIZE } from "@/lib/facility/hubPreview";
@@ -249,7 +250,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
           city: displayCityName(facility.city, facility.city_slug),
           street: facility.street,
           zip: facility.zip,
-          city_slug: facility.city_slug,
+          city_slug: canonicalCitySlug(region.state.code, facility.city_slug),
           slug: facility.slug,
           beds: facility.beds,
           care_category: facility.care_category as CareCategory,

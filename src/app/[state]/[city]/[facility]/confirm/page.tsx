@@ -8,6 +8,7 @@ import { HomeResponseForm } from "@/components/facility/HomeResponseForm";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { canonicalFor } from "@/lib/seo/canonical";
+import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
 import {
   shownListingFacts,
@@ -30,7 +31,7 @@ async function loadHome(stateSlug: string, citySlug: string, facilitySlug: strin
     .from("facilities")
     .select("*")
     .eq("state_code", state.code)
-    .eq("city_slug", citySlug)
+    .in("city_slug", citySlugGroup(state.code, citySlug))
     .eq("slug", facilitySlug)
     .eq("publishable", true)
     .maybeSingle();
@@ -47,9 +48,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { state, city, facility } = await params;
   const found = await loadHome(state, city, facility);
   const name = found ? formatFacilityName(found.home.name) : "your home";
+  const canonicalCity = canonicalCitySlug(state, city);
   return {
     title: `Confirm the details for ${name} | StarlynnCare`,
-    alternates: { canonical: canonicalFor(`/${state}/${city}/${facility}`) },
+    alternates: { canonical: canonicalFor(`/${state}/${canonicalCity}/${facility}`) },
     robots: { index: false, follow: false },
   };
 }
@@ -61,7 +63,7 @@ export default async function ConfirmHomePage({ params, searchParams }: PageProp
   if (!found) notFound();
   const { home, state } = found;
   const name = formatFacilityName(home.name);
-  const profileHref = `/${state.slug}/${home.city_slug}/${home.slug}`;
+  const profileHref = `/${state.slug}/${canonicalCitySlug(state.code, home.city_slug)}/${home.slug}`;
   const token = typeof t === "string" && t.trim() ? t.trim() : null;
   const tokenOk = verifyOutreachToken(token, home.id);
 
