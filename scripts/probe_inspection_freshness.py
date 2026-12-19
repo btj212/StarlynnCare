@@ -482,13 +482,19 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   source max=2026-11-03 unchanged; CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (need DB
 #   or manual; last full source refresh was Sunday GHA <24h ago). Automation env has no DATABASE_URL;
 #   workflow_dispatch blocked (HTTP 403) — no ingest triggered this run.
+# Sunday GHA 49177639147 (2026-12-13T23:16 UTC schedule): all matrix states success; OR db max=2026-11-24
+#   (+0 at scrape); MN db max=2026-11-30 (+0 at scrape); WA/AZ/PA full pipelines; Layer 5 validate OK.
+# Cron probe 2026-12-14T23:04 UTC: OR source max=2026-11-24 (matches GHA 49177639147 — not pending);
+#   MN insertDate max=2026-12-14; MN resolved source max=2026-12-10 (+10d vs ingested max 2026-11-30);
+#   CA/TX/WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal (<24h since Sunday matrix). MN needs
+#   weekly_inspection_ingest.py — automation env has no DATABASE_URL; workflow_dispatch HTTP 403.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 10),  # GHA 45039897772
+    "OR": date(2026, 11, 24),  # GHA 49177639147
     "WA": date(2026, 12, 1),  # known data-quality outlier in source
-    "MN": date(2026, 11, 3),  # GHA 45039897772
+    "MN": date(2026, 11, 30),  # GHA 49177639147
     "UT": date(2026, 10, 26),  # GHA 45039897772
     "IL": date(2026, 5, 6),
     "PA": date(2026, 11, 2),  # GHA 45039897772
