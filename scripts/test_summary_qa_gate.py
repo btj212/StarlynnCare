@@ -842,6 +842,78 @@ def test_input_hash_changes_with_the_record() -> None:
     assert si.input_sha256(rec) == before
 
 
+def _ca_causal_row(citation: str, walkthrough: str) -> dict:
+    return {
+        "inspection_date": "2026-09-04",
+        "inspection_type": None,
+        "state_code": "CA",
+        "source_agency": "CA-CDSS",
+        "total_deficiency_count": 1,
+        "deficiency_codes": ["87411(c)(3)(B)"],
+        "source_text": f"{walkthrough}\n\n{citation}",
+        "narrative": walkthrough,
+        "facility_name": "Fixture Care Home",
+        "inspector_narratives": [citation],
+        "deficiency_rules": [("87411(c)(3)(B)", "rule")],
+    }
+
+
+def test_tb_results_and_lead_paint_do_not_ground_causal_claims() -> None:
+    citation = (
+        "Based on record review, TB test results were missing for two caregivers, "
+        "and lead paint was present on a resident windowsill."
+    )
+    walkthrough = "Failure to correct the deficiency may result in civil penalties."
+    row = _ca_causal_row(citation, walkthrough)
+    resulted = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "Missing TB tests resulted in the caregivers working without clearance."
+    )
+    led = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "The windowsill paint led to a resident being exposed."
+    )
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(resulted, row).codes
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(led, row).codes
+
+
+@pytest.mark.parametrize(
+    "citation, observation",
+    [
+        (
+            "Based on observation, the wet floor resulted in a fall.",
+            "The wet floor resulted in a fall.",
+        ),
+        (
+            "Based on record review, the missed dose led to a medication error.",
+            "The missed dose led to a medication error.",
+        ),
+        (
+            "Based on observation, the uncovered heater caused a burn.",
+            "The uncovered heater caused a burn.",
+        ),
+    ],
+)
+def test_genuine_causal_statement_in_the_citation_passes(citation: str, observation: str) -> None:
+    row = _ca_causal_row(citation, "The inspector toured the home.")
+    text = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        f"{observation}"
+    )
+    result = gate.check(text, row)
+    assert "UNGROUNDED_CAUSAL_CLAIM" not in result.codes, result.reasons
+
+
+def test_for_cause_wording_does_not_ground_caused() -> None:
+    citation = "Based on record review, the employee was terminated for cause after the inquiry."
+    row = _ca_causal_row(citation, "The inspector reviewed the personnel file.")
+    text = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "The inquiry caused the employee to be terminated."
+    )
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(text, row).codes
+
+
 def test_source_has_no_run_date_or_narrative_slice() -> None:
     source = (ROOT / "scrapers" / "summarize_inspections.py").read_text()
     assert "TODAY" not in source and "Today is" not in source

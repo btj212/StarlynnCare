@@ -861,3 +861,85 @@ def test_in_compliance_is_held_on_a_cited_visit_and_allowed_when_uncited() -> No
     )
     uncited_result = gate.check(uncited_text, _gate_row(uncited))
     assert "CA_REASSURANCE" not in uncited_result.codes, uncited_result.reasons
+
+
+def test_582ba17c_causal_draft_is_held_despite_walkthrough_boilerplate() -> None:
+    walkthrough = (
+        "TB test results were reviewed during the tour. "
+        "Failure to correct the deficiency may result in civil penalties."
+    )
+    rec = _ca_record(
+        id="582ba17c-0072-48fe-abaa-ef4e3ded0751",
+        narrative=walkthrough,
+        raw_narrative=walkthrough,
+        total_deficiency_count=3,
+        deficiencies=[
+            {
+                "id": "582ba17c-d1",
+                "code": "87411(c)(3)(B)",
+                "description": "rule",
+                "inspector_narrative": (
+                    "Based on observation, staff did not reposition a resident in bed "
+                    "as directed. This posed a potential health & safety risk to "
+                    "resident in care."
+                ),
+            },
+            {
+                "id": "582ba17c-d2",
+                "code": "87464(f)(4)",
+                "description": "rule",
+                "inspector_narrative": (
+                    "Based on record review, a resident had pressure injuries while "
+                    "in care. This posed a potential health & safety risk to "
+                    "resident in care."
+                ),
+            },
+            {
+                "id": "582ba17c-d3",
+                "code": "87468.2(a)(4)",
+                "description": "rule",
+                "inspector_narrative": (
+                    "Based on record review, the care plan did not address the "
+                    "resident's skin care. This posed a potential health & safety "
+                    "risk to resident in care."
+                ),
+            },
+        ],
+    )
+    text = _summary(
+        "Staff failed to reposition a resident in bed as directed, which resulted "
+        "in the resident sustaining pressure injuries while in care.",
+        count=3,
+    )
+    row = _gate_row(rec)
+    assert "may result in civil penalties" in (row.get("source_text") or "")
+    assert "TB test results" in (row.get("narrative") or "")
+    result = gate.check(text, row)
+    assert "UNGROUNDED_CAUSAL_CLAIM" in result.codes, result.reasons
+
+
+@pytest.mark.parametrize(
+    "item_id, observation",
+    [
+        (
+            "675e44a8",
+            "The kitchen floor had a sticky residue and uncovered food sat on the prep counter.",
+        ),
+        (
+            "c6560411",
+            "Window blinds in two resident rooms were broken and missing slats.",
+        ),
+        (
+            "d835ae36",
+            "A resident was given the wrong dose of a prescribed blood-pressure medicine.",
+        ),
+        (
+            "65aa5fd4",
+            "A hand shovel was left outside by the canopy where residents walk.",
+        ),
+    ],
+)
+def test_recheck_drafts_still_pass_the_gate(item_id: str, observation: str) -> None:
+    rec = _record_from_held(next(row for row in HELD_CA if row["id"] == item_id))
+    result = gate.check(_summary(observation), _gate_row(rec))
+    assert result.passed, (item_id, result.reasons)

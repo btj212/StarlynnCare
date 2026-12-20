@@ -729,44 +729,74 @@ def _ca_reassurance_reasons(summary: str, row: dict) -> list[str]:
     return unique
 
 
-# Cause-and-effect wording is allowed only when the citation or source text
-# states that same causal link, or the same causal verb stem.
+# Cause-and-effect wording is allowed only when the grounding text states
+# that same causal phrase. Bare nouns such as "results" or "lead paint"
+# do not count, and regulatory penalty boilerplate is stripped first.
 _CAUSAL_FAMILIES = (
     (
         re.compile(
             r"(?<![\w-])(?:resulted\s+in|resulting\s+in)(?![\w-])",
             re.I,
         ),
-        re.compile(r"(?<![\w-])result(?:s|ed|ing)?(?![\w-])", re.I),
+        re.compile(r"(?<![\w-])result(?:s|ed|ing)?\s+in(?![\w-])", re.I),
     ),
     (
         re.compile(
             r"(?<![\w-])(?:led\s+to|leading\s+to)(?![\w-])",
             re.I,
         ),
-        re.compile(r"(?<![\w-])(?:lead(?:s|ing)?|led)(?![\w-])", re.I),
+        re.compile(r"(?<![\w-])(?:lead(?:s|ing)?|led)\s+to(?![\w-])", re.I),
     ),
     (
         re.compile(r"(?<![\w-])caus(?:ed|ing)(?![\w-])", re.I),
         re.compile(r"(?<![\w-])caus(?:e|es|ed|ing)(?![\w-])", re.I),
     ),
 )
+_CAUSAL_BOILERPLATE = (
+    re.compile(
+        r"\b(?:may|could|will|can|might|shall)\s+result\s+in\s+(?:a\s+)?"
+        r"(?:civil\s+penalt(?:y|ies)|citation(?:s)?|deficienc(?:y|ies)|fine(?:s)?|"
+        r"enforcement(?:\s+action)?)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\bresult(?:s|ed|ing)?\s+in\s+(?:a\s+)?"
+        r"(?:civil\s+penalt(?:y|ies)|citation(?:s)?|deficienc(?:y|ies)|fine(?:s)?)\b",
+        re.I,
+    ),
+)
+_NON_CAUSAL_CAUSE = re.compile(
+    r"(?<![\w-])(?:for|probable|good)\s+cause(?![\w-])",
+    re.I,
+)
+
+
+def _strip_causal_boilerplate(text: str) -> str:
+    cleaned = text or ""
+    for pattern in _CAUSAL_BOILERPLATE:
+        cleaned = pattern.sub(" ", cleaned)
+    return cleaned
 
 
 def _causal_source_text(row: dict) -> str:
+    # Cited California drafts are judged against the LIC 809-D findings only.
+    # The walk-through often carries "may result in civil penalties".
+    if _cited_ca(row):
+        return _strip_causal_boilerplate("\n".join(_usable_citation_texts(row)))
     parts = [row.get("source_text") or "", row.get("narrative") or ""]
     parts.extend(row.get("inspector_narratives") or [])
-    return "\n".join(part for part in parts if part)
+    return _strip_causal_boilerplate("\n".join(part for part in parts if part))
 
 
 def _causal_reasons(summary: str, row: dict) -> list[str]:
-    source = _causal_source_text(row)
+    # "for cause", "probable cause", and "good cause" are not causal findings.
+    source = _NON_CAUSAL_CAUSE.sub(" ", _causal_source_text(row))
     reasons: list[str] = []
-    for phrase_re, stem_re in _CAUSAL_FAMILIES:
+    for phrase_re, ground_re in _CAUSAL_FAMILIES:
         hit = phrase_re.search(summary or "")
         if not hit:
             continue
-        if phrase_re.search(source) or stem_re.search(source):
+        if ground_re.search(source):
             continue
         reasons.append(f"UNGROUNDED_CAUSAL_CLAIM: {hit.group(0)!r}")
     return reasons
