@@ -156,16 +156,18 @@ def inspection_exists(
     cur: psycopg.Cursor,
     facility_id: str,
     source_url: str,
-    inspection_date: date,
 ) -> str | None:
+    # Matched on the report PDF alone, not the date. A visit stored under an
+    # older date rule (resolvedDate after posting) must not come back as a
+    # second row when mn_mdh_to_bundle now dates it by the posting date.
     cur.execute(
         """
         SELECT id::text FROM inspections
         WHERE facility_id = %s::uuid
           AND source_url = %s
-          AND inspection_date = %s
+        LIMIT 1
         """,
-        (facility_id, source_url, inspection_date),
+        (facility_id, source_url),
     )
     row = cur.fetchone()
     return str(row[0]) if row else None
@@ -352,7 +354,7 @@ def process_bundle_for_facility(
 
         assert conn is not None
         with conn.cursor() as cur:
-            existing = inspection_exists(cur, fac_id, payload["source_url"], idate_p)
+            existing = inspection_exists(cur, fac_id, payload["source_url"])
         if existing:
             stats["skipped"] += 1
             continue

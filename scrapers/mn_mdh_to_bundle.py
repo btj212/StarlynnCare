@@ -56,8 +56,16 @@ def build_inspection_entry(insp: dict, inspection_type: str) -> dict:
     resolved_date = parse_mdh_date(insp.get("resolvedDate"))
     insert_date = parse_mdh_date(insp.get("insertDate"))
     # Use resolvedDate as the inspection_date (when the inspection concluded)
-    # fall back to insertDate (posted date) if not available
-    inspection_date = resolved_date or insert_date or ""
+    # fall back to insertDate (posted date) if not available.
+    # A report cannot conclude after MDH posts it, so the posting date caps it.
+    # On 2026-12-20, 106 of 5,592 stored MN visits had resolvedDate after
+    # insertDate (up to 680 days later, one in the future). Their PDFs give the
+    # real conclusion date before the posting date (e.g. "Date Concluded:
+    # February 18, 2025", posted 2025-03-11, resolvedDate 2026-10-28).
+    if resolved_date and insert_date and resolved_date > insert_date:
+        inspection_date = insert_date
+    else:
+        inspection_date = resolved_date or insert_date or ""
 
     nbr = insp.get("nbr") or ""
     nbr2 = insp.get("nbr2") or ""
