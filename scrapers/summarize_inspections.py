@@ -70,7 +70,7 @@ MODEL = "claude-haiku-4-5-20251001"  # fast + cheap for summarization
 # Bump when OBSERVE_SYSTEM_PROMPT / USER_TEMPLATE or the code templates change.
 # The stamp on every draft and promoted row is "<prompt>.<template>@<git sha>/<batch>".
 OBSERVE_PROMPT_VERSION = "obs-1"
-TEMPLATE_VERSION = "tmpl-3"
+TEMPLATE_VERSION = "tmpl-4"
 
 # Nothing longer is sent to the model; the row is held as "long_input" for the
 # per-finding path instead of being summarized from a part of the report.
@@ -200,6 +200,18 @@ def rule_only_summary(record: dict) -> str:
     return text
 
 
+def _deficiency_hash_key(row: dict) -> tuple:
+    """Canonical order for the hashed deficiency fields only."""
+    code = row.get("code")
+    code_text = str(code).strip() if code else ""
+    return (
+        code_text == "",
+        code_text,
+        str(row.get("description") or ""),
+        str(row.get("inspector_narrative") or ""),
+    )
+
+
 def deficiency_sort_key(row: dict) -> tuple:
     """Total order for citation rows: code, cited date, id, then the stored text."""
     code = row.get("code") or row.get("ftag")
@@ -231,6 +243,14 @@ def ca_cited_rows(record: dict) -> list[dict]:
 
 def ca_has_usable_citations(record: dict) -> bool:
     return any(usable_citation_text(row.get("inspector_narrative")) for row in ca_cited_rows(record))
+
+
+def ca_missing_usable_citations(record: dict) -> bool:
+    """Cited California visit whose deficiency rows have no usable finding text."""
+    if (record.get("state_code") or "").upper() != "CA":
+        return False
+    cited = int(record.get("total_deficiency_count") or 0) > 0 or bool(record.get("deficiencies"))
+    return cited and not ca_has_usable_citations(record)
 
 
 def _cited_code_label(row: dict) -> str:
@@ -333,6 +353,7 @@ California cited-inspection rules:
 - Never present advisory notes, technical assistance (LIC 9102 / LIC 9102AN), follow-up checklists, or uncited walk-through observations as cited findings.
 - Never write partial-conformity or reassurance language claiming or implying other areas were fine (no "otherwise", "all other areas", "all other", "in good repair", "in compliance", "in conformity", "appeared clean", "clean and in good repair", "found to be in order", "no other observations").
 - Never adopt the facility's explanation or excuse in place of what the state inspector cited.
+- Never state a cause-and-effect claim ("resulted in", "led to", "caused") unless that exact causal link is explicitly stated in the citation text.
 - Describe every cited deficiency when there are a few, or the main cited deficiencies when there are many.
 
 Describe only what the inspector observed. Do not name a visit type. Do not state a date, a count, or a fine."""
@@ -451,16 +472,20 @@ def input_sha256(record: dict) -> str:
             "state_code", "facility_name",
         )
     }
-    # Keep the pre-existing content fields so an unchanged pending draft still
-    # promotes. Sort so duplicate or NULL codes cannot flip the hash.
-    payload["deficiencies"] = [
-        {
-            "code": row.get("code"),
-            "description": row.get("description"),
-            "inspector_narrative": row.get("inspector_narrative"),
-        }
-        for row in sorted_deficiencies(record.get("deficiencies") or [])
-    ]
+    # Hash only the pre-PR content fields so an unchanged pending draft keeps
+    # its stored hash. Sort by those same fields so duplicate or NULL codes
+    # cannot flip the hash, while a single or non-tied row keeps the old order.
+    payload["deficiencies"] = sorted(
+        (
+            {
+                "code": row.get("code"),
+                "description": row.get("description"),
+                "inspector_narrative": row.get("inspector_narrative"),
+            }
+            for row in record.get("deficiencies") or []
+        ),
+        key=_deficiency_hash_key,
+    )
     blob = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
@@ -479,6 +504,10 @@ def draft_for(record: dict, client: object | None, *, dry_run: bool) -> dict:
         summary = rule_only_summary(record)
     elif _model_input_chars(record) > LONG_INPUT_CHARS:
         path, reasons = "held", ["long_input"]
+    elif ca_missing_usable_citations(record):
+        # Cited California rows with no usable LIC 809-D text are held for
+        # review. Calling the model would only spend money on a guaranteed hold.
+        path, reasons = "held", ["NO_USABLE_CITATION_TEXT"]
     elif dry_run:
         pass
     elif meter is None:
@@ -607,7 +636,7 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
         )
     if ids is None and getattr(args, "skip_drafted", False):
         # Skip only a draft from this prompt/template pair. A tmpl-2 hold must
-        # not block the citation-based tmpl-3 redraft.
+        # not block the citation-based current-template redraft.
         where_parts.append(
             "NOT EXISTS (SELECT 1 FROM inspection_summary_drafts sd "
             "WHERE sd.inspection_id = i.id AND sd.promoted_at IS NULL AND sd.undone_at IS NULL "

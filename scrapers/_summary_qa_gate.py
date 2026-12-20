@@ -22,7 +22,8 @@ row keys:
 
 California cited visits also run CA_REASSURANCE, NO_USABLE_CITATION_TEXT,
 and NOT_ANCHORED_TO_CITATION. Those checks read inspector_narratives after
-the Plan-of-Correction tail is stripped.
+the Plan-of-Correction tail is stripped. UNGROUNDED_CAUSAL_CLAIM holds a
+cause-and-effect phrase that the citation or source text does not state.
 
 observation_problems() is the stricter check on the model's own sentences:
 code states the date, visit type, counts, and fines, so the model text may
@@ -728,6 +729,49 @@ def _ca_reassurance_reasons(summary: str, row: dict) -> list[str]:
     return unique
 
 
+# Cause-and-effect wording is allowed only when the citation or source text
+# states that same causal link, or the same causal verb stem.
+_CAUSAL_FAMILIES = (
+    (
+        re.compile(
+            r"(?<![\w-])(?:resulted\s+in|resulting\s+in)(?![\w-])",
+            re.I,
+        ),
+        re.compile(r"(?<![\w-])result(?:s|ed|ing)?(?![\w-])", re.I),
+    ),
+    (
+        re.compile(
+            r"(?<![\w-])(?:led\s+to|leading\s+to)(?![\w-])",
+            re.I,
+        ),
+        re.compile(r"(?<![\w-])(?:lead(?:s|ing)?|led)(?![\w-])", re.I),
+    ),
+    (
+        re.compile(r"(?<![\w-])caus(?:ed|ing)(?![\w-])", re.I),
+        re.compile(r"(?<![\w-])caus(?:e|es|ed|ing)(?![\w-])", re.I),
+    ),
+)
+
+
+def _causal_source_text(row: dict) -> str:
+    parts = [row.get("source_text") or "", row.get("narrative") or ""]
+    parts.extend(row.get("inspector_narratives") or [])
+    return "\n".join(part for part in parts if part)
+
+
+def _causal_reasons(summary: str, row: dict) -> list[str]:
+    source = _causal_source_text(row)
+    reasons: list[str] = []
+    for phrase_re, stem_re in _CAUSAL_FAMILIES:
+        hit = phrase_re.search(summary or "")
+        if not hit:
+            continue
+        if phrase_re.search(source) or stem_re.search(source):
+            continue
+        reasons.append(f"UNGROUNDED_CAUSAL_CLAIM: {hit.group(0)!r}")
+    return reasons
+
+
 def _ca_citation_reasons(summary: str, row: dict) -> list[str]:
     if not _cited_ca(row):
         return []
@@ -769,6 +813,7 @@ def check(summary: str, row: dict) -> GateResult:
     reasons += _banned_reasons(text, row)
     reasons += _ca_reassurance_reasons(text, row)
     reasons += _ca_citation_reasons(text, row)
+    reasons += _causal_reasons(text, row)
     if reject_false_clean_visit(
         text,
         deficiency_count=int(row.get("total_deficiency_count") or 0),

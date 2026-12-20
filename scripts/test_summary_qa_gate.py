@@ -641,7 +641,7 @@ def test_default_run_writes_the_holding_table_and_no_live_row(tmp_path, monkeypa
     inserts = db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")
     assert len(inserts) == len(WA_ROWS) and db.commits == 1
     assert {p[0] for _, p in inserts} == {r["record"]["id"] for r in WA_ROWS}
-    assert all(re.fullmatch(r"obs-1\.tmpl-3@[^/]+/\d{8}T\d{6}Z", p[2]) for _, p in inserts)
+    assert all(re.fullmatch(r"obs-1\.tmpl-4@[^/]+/\d{8}T\d{6}Z", p[2]) for _, p in inserts)
     assert db.live_writes() == []
     assert list(tmp_path.iterdir()) == []
 
@@ -700,7 +700,7 @@ def test_apply_from_loads_the_table_and_writes_no_live_row(tmp_path, capsys) -> 
     si.main(["--state", "WA", "--apply-from", str(out)], connect=db.connect)
     assert len(db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")) == 1
     assert db.live_writes() == []
-    assert "--promote 'obs-1.tmpl-3@" in capsys.readouterr().out
+    assert "--promote 'obs-1.tmpl-4@" in capsys.readouterr().out
 
 
 def _table_drafts(records: list[dict], version: str, *, failing: tuple[int, ...] = ()) -> list[tuple]:
@@ -717,7 +717,7 @@ def _table_drafts(records: list[dict], version: str, *, failing: tuple[int, ...]
 
 def test_promote_writes_only_passing_unchanged_rows(capsys) -> None:
     records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
-    version = "obs-1.tmpl-3@abc1234/20261215T040000Z"
+    version = "obs-1.tmpl-4@abc1234/20261215T040000Z"
     drafts = _table_drafts(records, version, failing=(1,))
     live = copy.deepcopy(records)
     live[2]["raw_narrative"] += "\n\n0880: Provide and implement an infection prevention and control program."
@@ -732,7 +732,7 @@ def test_promote_writes_only_passing_unchanged_rows(capsys) -> None:
 
 def test_promote_skips_rows_that_already_have_a_summary() -> None:
     records = [copy.deepcopy(WA_ROWS[0]["record"])]
-    version = "obs-1.tmpl-3@abc1234/20261215T040000Z"
+    version = "obs-1.tmpl-4@abc1234/20261215T040000Z"
     live = copy.deepcopy(records)
     live[0]["current_summary"] = "An older summary that a person already reviewed."
     db = FakeDB(live, drafts=_table_drafts(records, version))
