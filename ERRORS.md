@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-20 — California summaries described the walk-through, not the citation
+
+**What went wrong:** `user_message()` for CA sent only `inspections.raw_data->>'narrative'` (the LIC 809 walk-through). `_defs_by_inspection()` loaded `deficiencies` rows, but the model never saw `inspector_narrative`. Across cited CA inspections the real LIC 809-D finding is on the deficiency row, so drafts described advisories, LIC 9102 notes, and tour reassurance such as "otherwise clean and in good repair" while other citations stood. `ORDER BY COALESCE(code, ftag)` with no unique tie-breaker also flipped `input_sha256` when duplicate or NULL codes returned in a different order.
+
+**What worked instead:** Put the stripped citation findings first, label the walk-through as context only, hold reassurance on cited visits, hold drafts that share fewer than two distinctive citation words (ignoring code-written dates and bare numbers), hold cited rows with no usable citation text before calling the model, hold cause-and-effect claims the citation does not state, and order deficiencies with `cited_date` and `id` while hashing the original content fields in canonical order. Causal grounding must use the citation's own "resulted in" / "led to" / "caused" phrasing. Bare "results" or "lead", and walk-through boilerplate such as "may result in civil penalties", do not ground a causal claim.
+
+**Source:** 93-row CA cited-summary QC audit; `scrapers/summarize_inspections.py`, `scrapers/_summary_qa_gate.py`.
+
+---
+
 ## 2026-12-15 — Oregon's memory care label froze at import and 117 endorsed homes were called unendorsed
 
 **What went wrong:** `or_providers_ingest.py` keeps `mce_endorsed` as first inserted (`PRESERVE_ON_UPDATE`), and the weekly scan exported only inspections, never the roster. The label stayed at its May 16 2026 value. By December the state's Memory Care roster listed 253 open homes; 122 endorsed homes had no label (111 published), and `or_flag_unendorsed_mc.py` had flagged 117 of them under ORS 443.886(6), so 110 live profiles showed a red "Unendorsed Memory Care" badge about homes the state lists as endorsed. Every one of the 117 flags was wrong.

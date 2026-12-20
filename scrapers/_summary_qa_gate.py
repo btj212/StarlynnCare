@@ -20,6 +20,11 @@ row keys:
     written_by             optional; "template" for code-written summaries,
                            anything else is treated as model text
 
+California cited visits also run CA_REASSURANCE, NO_USABLE_CITATION_TEXT,
+and NOT_ANCHORED_TO_CITATION. Those checks read inspector_narratives after
+the Plan-of-Correction tail is stripped. UNGROUNDED_CAUSAL_CLAIM holds a
+cause-and-effect phrase that the citation or source text does not state.
+
 observation_problems() is the stricter check on the model's own sentences:
 code states the date, visit type, counts, and fines, so the model text may
 state none of them.
@@ -35,6 +40,17 @@ from _summary_guard import reject_false_clean_visit
 
 MIN_CHARS = 40
 MAX_CHARS = 1200
+MIN_CITATION_CHARS = 20
+
+# CDSS LIC 809-D stores the finding, then often a Plan of Correction tail.
+# Strip from a labelled POC header onward. Never cut finding text itself.
+_POC_TAIL_RE = re.compile(
+    r"(?is)(?:"
+    r"(?:^|[\r\n]+|(?<=[.!?])\s+)(?:POC\s+Due\s+Date|Plans?\s+of\s+Correction)\b"
+    r"|"
+    r"\b(?:POC\s+Due\s+Date|Plans?\s+of\s+Correction)\s*:"
+    r").*"
+)
 
 
 @dataclass(frozen=True)
@@ -49,6 +65,13 @@ class GateResult:
 
 def _flat(text: str | None) -> str:
     return " ".join((text or "").split())
+
+
+def strip_poc_tail(text: str | None) -> str:
+    """Finding text only. Drop a labelled Plan-of-Correction tail; keep every finding word."""
+    raw = text or ""
+    stripped = _POC_TAIL_RE.sub("", raw).strip()
+    return stripped
 
 
 def _bounded(phrase: str) -> str:
@@ -556,7 +579,250 @@ def observation_problems(text: str) -> list[str]:
     return reasons
 
 
-# --- entry point --------------------------------------------------------------
+# --- California cited visits ------------------------------------------------
+
+# Partial-conformity / tour-reassurance wording copied from the LIC 809
+# walk-through while other citations on the same visit still stand.
+_CA_OTHERWISE_RE = re.compile(
+    r"(?<![\w-])otherwise\s+"
+    r"(?:clean|maintained|in\s+good\s+repair|compliant|properly|appropriately|met|well)\b",
+    re.I,
+)
+_CA_ALL_OTHER_RE = re.compile(
+    r"(?<![\w-])all\s+other\s+areas\b"
+    r"|(?<![\w-])all\s+other(?:\s+\w+){0,2}\s+"
+    r"(?:(?:were|was|are|is)\s+)?"
+    r"(?:properly\s+|appropriately\s+|well\s+)?"
+    r"(?:maintained|clean|compliant|in\s+good\s+repair|in\s+order|furnished)\b",
+    re.I,
+)
+_CA_POSITIVE_PHRASES = (
+    re.compile(r"(?<![\w-])in\s+compliance(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])in\s+conformity(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])in\s+good\s+repair(?![\w-])", re.I),
+)
+_CA_REASSURANCE_PHRASES = (
+    re.compile(r"(?<![\w-])appeared\s+clean(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])clean\s+and\s+in\s+good\s+repair(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])clean\s+and\s+appropriately(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])found\s+to\s+be\s+in\s+order(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])no\s+other\s+observations?(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])no\s+other\s+issues?(?![\w-])", re.I),
+    re.compile(r"(?<![\w-])no\s+other\s+deficienc(?:y|ies)(?![\w-])", re.I),
+)
+_NEGATED_BEFORE = re.compile(
+    r"(?:not|never|out\s+of)(?:\s+[\w'-]+){0,4}\s+$",
+    re.I,
+)
+_FACT_SENTENCE_RE = re.compile(
+    r"(?:This inspection is dated [^.]+.\s*)"
+    r"|(?:The visit type on record is \"[^\"]+\".\s*)"
+    r"|(?:The record shows \d+ [^.]+.\s*)"
+    r"|(?:Fines on record total \$[\d,.]+.\s*)",
+    re.I,
+)
+
+_ANCHOR_STOP = frozenset(
+    """
+    a an the and or but if of to in on at for from by with as is was were be been being
+    this that these those it its they them their there here not no nor so than then
+    into over after before during about against between through under again further
+    once only own same too very can will just should now also any all each few more
+    most other some such than too very did does had has have because during based
+    observed observation found failed noted evidence evidenced requirement met
+    need needs needed while who help interview member duty reviewed review
+    january february march april may june july august september october november
+    december dated shows record records inspection inspections
+    facility facilities resident residents inspector inspectors staff care
+    citation citations deficiency deficiencies visit visits california licensee
+    administrator caregiver caregivers
+    """.split()
+)
+# A paraphrase usually shares more than one distinctive stem. One shared word
+# such as "water" is not enough when the citation itself has several.
+_ANCHOR_MIN_SHARED = 2
+
+
+def usable_citation_text(narrative: str | None) -> bool:
+    return len(strip_poc_tail(narrative)) >= MIN_CITATION_CHARS
+
+
+def _cited_ca(row: dict) -> bool:
+    if (row.get("state_code") or "").upper() != "CA":
+        return False
+    if int(row.get("total_deficiency_count") or 0) > 0:
+        return True
+    if any(_flat(text) for text in row.get("inspector_narratives") or []):
+        return True
+    if row.get("deficiency_codes") or row.get("deficiency_rules"):
+        return True
+    return False
+
+
+def _usable_citation_texts(row: dict) -> list[str]:
+    return [
+        strip_poc_tail(text)
+        for text in row.get("inspector_narratives") or []
+        if usable_citation_text(text)
+    ]
+
+
+def _stem(word: str) -> str:
+    for suffix in ("ing", "ed", "es", "s"):
+        if len(word) > len(suffix) + 2 and word.endswith(suffix):
+            return word[: -len(suffix)]
+    return word
+
+
+def _content_stems(text: str) -> set[str]:
+    stems: set[str] = set()
+    for raw in re.findall(r"[a-z0-9]+", (text or "").lower()):
+        if raw.isdigit():
+            continue
+        if raw in _ANCHOR_STOP or (len(raw) < 3 and not any(ch.isdigit() for ch in raw)):
+            continue
+        stems.add(_stem(raw))
+    return stems
+
+
+def _observation_text(summary: str) -> str:
+    """Drop the code-written date, type, count, and fine sentences before anchoring."""
+    return _FACT_SENTENCE_RE.sub(" ", summary or "")
+
+
+def _negated_before(text: str, start: int) -> bool:
+    window = text[max(0, start - 48) : start]
+    if "." in window:
+        window = window.rsplit(".", 1)[-1]
+    return _NEGATED_BEFORE.search(window) is not None
+
+
+def _ca_reassurance_reasons(summary: str, row: dict) -> list[str]:
+    if not _cited_ca(row):
+        return []
+    text = _without(summary, row.get("facility_name"))
+    reasons: list[str] = []
+    hit = _CA_OTHERWISE_RE.search(text)
+    if hit:
+        reasons.append(f"CA_REASSURANCE: {hit.group(0)!r}")
+    hit = _CA_ALL_OTHER_RE.search(text)
+    if hit:
+        reasons.append(f"CA_REASSURANCE: {hit.group(0)!r}")
+    for pattern in _CA_POSITIVE_PHRASES:
+        for match in pattern.finditer(text):
+            if _negated_before(text, match.start()):
+                continue
+            reasons.append(f"CA_REASSURANCE: {match.group(0)!r}")
+            break
+    for pattern in _CA_REASSURANCE_PHRASES:
+        hit = pattern.search(text)
+        if hit:
+            reasons.append(f"CA_REASSURANCE: {hit.group(0)!r}")
+    # Deduplicate while keeping order; several patterns can name the same span.
+    seen: set[str] = set()
+    unique: list[str] = []
+    for reason in reasons:
+        if reason in seen:
+            continue
+        seen.add(reason)
+        unique.append(reason)
+    return unique
+
+
+# Cause-and-effect wording is allowed only when the grounding text states
+# that same causal phrase. Bare nouns such as "results" or "lead paint"
+# do not count, and regulatory penalty boilerplate is stripped first.
+_CAUSAL_FAMILIES = (
+    (
+        re.compile(
+            r"(?<![\w-])(?:resulted\s+in|resulting\s+in)(?![\w-])",
+            re.I,
+        ),
+        re.compile(r"(?<![\w-])result(?:s|ed|ing)?\s+in(?![\w-])", re.I),
+    ),
+    (
+        re.compile(
+            r"(?<![\w-])(?:led\s+to|leading\s+to)(?![\w-])",
+            re.I,
+        ),
+        re.compile(r"(?<![\w-])(?:lead(?:s|ing)?|led)\s+to(?![\w-])", re.I),
+    ),
+    (
+        re.compile(r"(?<![\w-])caus(?:ed|ing)(?![\w-])", re.I),
+        re.compile(r"(?<![\w-])caus(?:e|es|ed|ing)(?![\w-])", re.I),
+    ),
+)
+_CAUSAL_BOILERPLATE = (
+    re.compile(
+        r"\b(?:may|could|will|can|might|shall)\s+result\s+in\s+(?:a\s+)?"
+        r"(?:civil\s+penalt(?:y|ies)|citation(?:s)?|deficienc(?:y|ies)|fine(?:s)?|"
+        r"enforcement(?:\s+action)?)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\bresult(?:s|ed|ing)?\s+in\s+(?:a\s+)?"
+        r"(?:civil\s+penalt(?:y|ies)|citation(?:s)?|deficienc(?:y|ies)|fine(?:s)?)\b",
+        re.I,
+    ),
+)
+_NON_CAUSAL_CAUSE = re.compile(
+    r"(?<![\w-])(?:for|probable|good)\s+cause(?![\w-])",
+    re.I,
+)
+
+
+def _strip_causal_boilerplate(text: str) -> str:
+    cleaned = text or ""
+    for pattern in _CAUSAL_BOILERPLATE:
+        cleaned = pattern.sub(" ", cleaned)
+    return cleaned
+
+
+def _causal_source_text(row: dict) -> str:
+    # Cited California drafts are judged against the LIC 809-D findings only.
+    # The walk-through often carries "may result in civil penalties".
+    if _cited_ca(row):
+        return _strip_causal_boilerplate("\n".join(_usable_citation_texts(row)))
+    parts = [row.get("source_text") or "", row.get("narrative") or ""]
+    parts.extend(row.get("inspector_narratives") or [])
+    return _strip_causal_boilerplate("\n".join(part for part in parts if part))
+
+
+def _causal_reasons(summary: str, row: dict) -> list[str]:
+    # "for cause", "probable cause", and "good cause" are not causal findings.
+    source = _NON_CAUSAL_CAUSE.sub(" ", _causal_source_text(row))
+    reasons: list[str] = []
+    for phrase_re, ground_re in _CAUSAL_FAMILIES:
+        hit = phrase_re.search(summary or "")
+        if not hit:
+            continue
+        if ground_re.search(source):
+            continue
+        reasons.append(f"UNGROUNDED_CAUSAL_CLAIM: {hit.group(0)!r}")
+    return reasons
+
+
+def _ca_citation_reasons(summary: str, row: dict) -> list[str]:
+    if not _cited_ca(row):
+        return []
+    usable = _usable_citation_texts(row)
+    if not usable:
+        return [
+            "NO_USABLE_CITATION_TEXT: cited California visit has no deficiency "
+            "inspector_narrative of 20 or more characters after the Plan of Correction tail is stripped"
+        ]
+    draft_stems = _content_stems(_observation_text(summary))
+    for citation in usable:
+        cite_stems = _content_stems(citation)
+        shared = draft_stems & cite_stems
+        # A short citation may have only one distinctive stem; require that one.
+        needed = 1 if len(cite_stems) < _ANCHOR_MIN_SHARED else _ANCHOR_MIN_SHARED
+        if len(shared) >= needed:
+            return []
+    return [
+        "NOT_ANCHORED_TO_CITATION: draft shares too few distinctive words with any "
+        "cited inspector_narrative"
+    ]
 
 
 def check(summary: str, row: dict) -> GateResult:
@@ -575,6 +841,9 @@ def check(summary: str, row: dict) -> GateResult:
     reasons += _type_reasons(own, row)
     reasons += _count_reasons(own, row)
     reasons += _banned_reasons(text, row)
+    reasons += _ca_reassurance_reasons(text, row)
+    reasons += _ca_citation_reasons(text, row)
+    reasons += _causal_reasons(text, row)
     if reject_false_clean_visit(
         text,
         deficiency_count=int(row.get("total_deficiency_count") or 0),

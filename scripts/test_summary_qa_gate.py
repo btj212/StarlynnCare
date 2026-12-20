@@ -169,7 +169,10 @@ class _Cursor:
         elif flat.startswith("SELECT inspection_id, COALESCE(code, ftag)"):
             wanted = {str(i) for i in params[0]}
             self.result = [
-                (rid, d["code"], d["description"], d["inspector_narrative"])
+                (
+                    rid, d["code"], d["description"], d["inspector_narrative"],
+                    d.get("id"), d.get("cited_date"),
+                )
                 for rid, rec in self.db.records.items() if rid in wanted
                 for d in rec["deficiencies"]
             ]
@@ -638,7 +641,7 @@ def test_default_run_writes_the_holding_table_and_no_live_row(tmp_path, monkeypa
     inserts = db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")
     assert len(inserts) == len(WA_ROWS) and db.commits == 1
     assert {p[0] for _, p in inserts} == {r["record"]["id"] for r in WA_ROWS}
-    assert all(re.fullmatch(r"obs-1\.tmpl-2@[^/]+/\d{8}T\d{6}Z", p[2]) for _, p in inserts)
+    assert all(re.fullmatch(r"obs-1\.tmpl-4@[^/]+/\d{8}T\d{6}Z", p[2]) for _, p in inserts)
     assert db.live_writes() == []
     assert list(tmp_path.iterdir()) == []
 
@@ -697,7 +700,7 @@ def test_apply_from_loads_the_table_and_writes_no_live_row(tmp_path, capsys) -> 
     si.main(["--state", "WA", "--apply-from", str(out)], connect=db.connect)
     assert len(db.writes("INSERT INTO INSPECTION_SUMMARY_DRAFTS")) == 1
     assert db.live_writes() == []
-    assert "--promote 'obs-1.tmpl-2@" in capsys.readouterr().out
+    assert "--promote 'obs-1.tmpl-4@" in capsys.readouterr().out
 
 
 def _table_drafts(records: list[dict], version: str, *, failing: tuple[int, ...] = ()) -> list[tuple]:
@@ -714,7 +717,7 @@ def _table_drafts(records: list[dict], version: str, *, failing: tuple[int, ...]
 
 def test_promote_writes_only_passing_unchanged_rows(capsys) -> None:
     records = [copy.deepcopy(WA_ROWS[i]["record"]) for i in (0, 1, 4)]
-    version = "obs-1.tmpl-2@abc1234/20261215T040000Z"
+    version = "obs-1.tmpl-4@abc1234/20261215T040000Z"
     drafts = _table_drafts(records, version, failing=(1,))
     live = copy.deepcopy(records)
     live[2]["raw_narrative"] += "\n\n0880: Provide and implement an infection prevention and control program."
@@ -729,7 +732,7 @@ def test_promote_writes_only_passing_unchanged_rows(capsys) -> None:
 
 def test_promote_skips_rows_that_already_have_a_summary() -> None:
     records = [copy.deepcopy(WA_ROWS[0]["record"])]
-    version = "obs-1.tmpl-2@abc1234/20261215T040000Z"
+    version = "obs-1.tmpl-4@abc1234/20261215T040000Z"
     live = copy.deepcopy(records)
     live[0]["current_summary"] = "An older summary that a person already reviewed."
     db = FakeDB(live, drafts=_table_drafts(records, version))
@@ -837,6 +840,78 @@ def test_input_hash_changes_with_the_record() -> None:
     rec["total_deficiency_count"] = 2
     rec["current_summary"] = "promotion does not make the draft stale"
     assert si.input_sha256(rec) == before
+
+
+def _ca_causal_row(citation: str, walkthrough: str) -> dict:
+    return {
+        "inspection_date": "2026-09-04",
+        "inspection_type": None,
+        "state_code": "CA",
+        "source_agency": "CA-CDSS",
+        "total_deficiency_count": 1,
+        "deficiency_codes": ["87411(c)(3)(B)"],
+        "source_text": f"{walkthrough}\n\n{citation}",
+        "narrative": walkthrough,
+        "facility_name": "Fixture Care Home",
+        "inspector_narratives": [citation],
+        "deficiency_rules": [("87411(c)(3)(B)", "rule")],
+    }
+
+
+def test_tb_results_and_lead_paint_do_not_ground_causal_claims() -> None:
+    citation = (
+        "Based on record review, TB test results were missing for two caregivers, "
+        "and lead paint was present on a resident windowsill."
+    )
+    walkthrough = "Failure to correct the deficiency may result in civil penalties."
+    row = _ca_causal_row(citation, walkthrough)
+    resulted = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "Missing TB tests resulted in the caregivers working without clearance."
+    )
+    led = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "The windowsill paint led to a resident being exposed."
+    )
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(resulted, row).codes
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(led, row).codes
+
+
+@pytest.mark.parametrize(
+    "citation, observation",
+    [
+        (
+            "Based on observation, the wet floor resulted in a fall.",
+            "The wet floor resulted in a fall.",
+        ),
+        (
+            "Based on record review, the missed dose led to a medication error.",
+            "The missed dose led to a medication error.",
+        ),
+        (
+            "Based on observation, the uncovered heater caused a burn.",
+            "The uncovered heater caused a burn.",
+        ),
+    ],
+)
+def test_genuine_causal_statement_in_the_citation_passes(citation: str, observation: str) -> None:
+    row = _ca_causal_row(citation, "The inspector toured the home.")
+    text = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        f"{observation}"
+    )
+    result = gate.check(text, row)
+    assert "UNGROUNDED_CAUSAL_CLAIM" not in result.codes, result.reasons
+
+
+def test_for_cause_wording_does_not_ground_caused() -> None:
+    citation = "Based on record review, the employee was terminated for cause after the inquiry."
+    row = _ca_causal_row(citation, "The inspector reviewed the personnel file.")
+    text = (
+        "This inspection is dated September 4, 2026. The record shows 1 citation. "
+        "The inquiry caused the employee to be terminated."
+    )
+    assert "UNGROUNDED_CAUSAL_CLAIM" in gate.check(text, row).codes
 
 
 def test_source_has_no_run_date_or_narrative_slice() -> None:
