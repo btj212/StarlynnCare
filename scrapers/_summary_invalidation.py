@@ -9,11 +9,15 @@ the summary is blanked.
 This helper blanks narrative_summary and narrative_summary_version only
 when the loader actually added new non-empty citation text and the stored
 summary is stale. An identical re-upsert leaves the summary alone.
+The clear is compare-and-swap against the snapshotted summary, and a
+successful clear also marks unpromoted drafts undone so --skip-drafted
+can write a replacement.
 """
 
 from __future__ import annotations
 
 import re
+from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from typing import Any
 
@@ -54,8 +58,16 @@ CLEAR_SQL = """
 UPDATE inspections
    SET narrative_summary = NULL,
        narrative_summary_version = NULL
- WHERE id = ANY(%s::uuid[])
-   AND narrative_summary IS NOT NULL
+ WHERE id = %s::uuid
+   AND narrative_summary IS NOT DISTINCT FROM %s
+"""
+
+UNDO_PENDING_DRAFTS_SQL = """
+UPDATE inspection_summary_drafts
+   SET undone_at = CURRENT_TIMESTAMP
+ WHERE inspection_id = %s::uuid
+   AND promoted_at IS NULL
+   AND undone_at IS NULL
 """
 
 
@@ -65,13 +77,24 @@ def citation_text(value: Any) -> str:
     return str(value).strip()
 
 
+def citation_text_counts(values: Iterable[Any]) -> Counter[str]:
+    counts: Counter[str] = Counter()
+    for value in values:
+        text = citation_text(value)
+        if text:
+            counts[text] += 1
+    return counts
+
+
 def nonempty_citation_texts(values: Iterable[Any]) -> frozenset[str]:
-    return frozenset(text for text in (citation_text(value) for value in values) if text)
+    return frozenset(citation_text_counts(values))
 
 
 def added_citation_texts(previous: Iterable[Any], incoming: Iterable[Any]) -> frozenset[str]:
-    """Non-empty inspector_narrative values present after the write and absent before."""
-    return nonempty_citation_texts(incoming) - nonempty_citation_texts(previous)
+    """Non-empty inspector_narrative values whose stored count rose after the write."""
+    before = citation_text_counts(previous)
+    after = citation_text_counts(incoming)
+    return frozenset(text for text, count in after.items() if count > before[text])
 
 
 def is_stale_pre_citation_summary(summary: Any) -> bool:
@@ -161,8 +184,16 @@ def clear_stale_summaries(
         )
         return cleared
     if cleared:
-        cur.execute(CLEAR_SQL, (cleared,))
-        print(f"Cleared {len(cleared)} stale inspection summaries", flush=True)
+        actually_cleared: list[str] = []
+        for inspection_id in cleared:
+            expected = (previous_state.get(inspection_id) or {}).get("narrative_summary")
+            cur.execute(CLEAR_SQL, (inspection_id, expected))
+            updated = getattr(cur, "rowcount", 1)
+            if updated:
+                actually_cleared.append(inspection_id)
+                cur.execute(UNDO_PENDING_DRAFTS_SQL, (inspection_id,))
+        print(f"Cleared {len(actually_cleared)} stale inspection summaries", flush=True)
+        return actually_cleared
     return cleared
 
 

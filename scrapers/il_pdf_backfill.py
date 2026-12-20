@@ -116,6 +116,37 @@ def _map_severity(raw: str | None) -> tuple[int | None, str | None]:
     return None, raw
 
 
+def _planned_il_narratives(
+    cur: psycopg.Cursor,
+    inspection_id: str,
+    deficiencies: list[dict[str, Any]],
+) -> list[Any]:
+    """Narratives the live merge would leave in place.
+
+    Existing coded rows fill inspector_narrative only when it is NULL.
+    New inserts do not store inspector_narrative.
+    """
+    cur.execute(
+        """
+        SELECT code, inspector_narrative
+          FROM deficiencies
+         WHERE inspection_id = %s::uuid
+        """,
+        (inspection_id,),
+    )
+    rows = [{"code": code, "narrative": narrative} for code, narrative in cur.fetchall()]
+    existing_codes = {str(row["code"]) for row in rows if row["code"]}
+    for item in deficiencies:
+        code = (item.get("code") or "").strip()[:200]
+        description = (item.get("description") or "")[:2000] or None
+        if not code or code not in existing_codes or not description:
+            continue
+        for row in rows:
+            if str(row["code"] or "") == code and row["narrative"] is None:
+                row["narrative"] = description
+    return [row["narrative"] for row in rows]
+
+
 def _deficiency_exists(cur: psycopg.Cursor, inspection_id: str, code: str) -> bool:
     cur.execute(
         "SELECT 1 FROM deficiencies WHERE inspection_id = %s::uuid AND code = %s LIMIT 1",
@@ -159,9 +190,6 @@ def backfill_inspection(
 
     narrative = "\n\n".join(narrative_parts)[:12000]
 
-    planned_narratives = [
-        (d.get("description") or "")[:2000] or None for d in deficiencies
-    ]
     with conn.cursor() as cur:
         previous_state = snapshot_citation_state(cur, [str(inspection_id)])
 
@@ -171,9 +199,8 @@ def backfill_inspection(
             f"{len(narrative)} chars narrative",
             flush=True,
         )
-        incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
-        incoming.extend(planned_narratives)
         with conn.cursor() as cur:
+            incoming = _planned_il_narratives(cur, str(inspection_id), deficiencies)
             clear_stale_summaries(
                 cur,
                 previous_state=previous_state,

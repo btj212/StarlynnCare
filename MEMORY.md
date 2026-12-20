@@ -18,6 +18,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-20: Stale-summary clear is compare-and-swap and undoes pending drafts
+
+**Decided:** `scrapers/_summary_invalidation.py` treats added citation text as a rise in normalized narrative counts, not a new distinct string. The clear updates a row only when `narrative_summary` is still the snapshotted value. A successful clear also sets `undone_at` on unpromoted `inspection_summary_drafts` for that inspection so `--skip-drafted` can draft a replacement. Dry-run still writes nothing.
+
+**Why:** A second cited row can repeat earlier wording. A concurrent summarizer can replace the stale sentence before the loader clears it. The manual summary workflow skips any current-template pending draft, which would otherwise leave a cleared summary NULL.
+
+**Rejected:** Clearing whenever `narrative_summary` is merely non-NULL. Changing `--skip-drafted` in `summarize_inspections.py` as the only fix, because a loader can clear a summary outside that script.
+
+**Source:** Review of the Colorado stale-summary invalidation change, December 20 2026. Code and unit tests only; no database write.
+
+---
+
 ## 2026-12-20: California cited summaries describe LIC 809-D findings, not the walk-through
 
 **Decided:** For a cited California inspection, `summarize_inspections.py` sends the model a `CITED DEFICIENCIES` block built from `deficiencies.inspector_narrative` (Plan-of-Correction tail stripped, finding text never truncated). The LIC 809 walk-through follows as labelled background only. The QA gate holds `CA_REASSURANCE`, `NOT_ANCHORED_TO_CITATION`, and `NO_USABLE_CITATION_TEXT` on cited CA visits, and `UNGROUNDED_CAUSAL_CLAIM` when a draft states a cause-and-effect link the POC-stripped citation text does not. Walk-through boilerplate and bare words such as "results" or "lead paint" do not ground that link. Cited CA rows with no usable citation text are held before any model call. `_defs_by_inspection` orders by `COALESCE(code, ftag) NULLS LAST, cited_date NULLS LAST, id`, and `input_sha256` hashes a canonically sorted projection of the original deficiency content fields (`code`, `description`, `inspector_narrative`) so an unchanged pending draft can still promote. `--skip-drafted` skips only a draft from the current prompt/template pair. Template version is `tmpl-4`. Colorado and other states keep their existing prompt paths.

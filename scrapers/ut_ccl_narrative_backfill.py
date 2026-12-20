@@ -134,14 +134,31 @@ def get_inspection_id(conn: psycopg.Connection, facility_id: str, insp_date: dat
             SELECT id FROM inspections
             WHERE facility_id = %s
               AND inspection_date = %s
+              AND inspection_type = %s
               AND source_agency = 'UT-CCL'
             ORDER BY created_at
             LIMIT 1
             """,
-            (facility_id, insp_date),
+            (facility_id, insp_date, insp_type),
         )
         row = cur.fetchone()
         return row[0] if row else None
+
+
+def _null_narrative_row_count(conn: psycopg.Connection, inspection_id: str, code: str) -> int:
+    """How many rows the live NULL-only update would fill."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT count(*) FROM deficiencies
+             WHERE inspection_id = %s
+               AND code = %s
+               AND inspector_narrative IS NULL
+            """,
+            (inspection_id, code),
+        )
+        row = cur.fetchone()
+        return int(row[0]) if row else 0
 
 
 def backfill_deficiency(conn: psycopg.Connection, inspection_id: str, code: str,
@@ -197,7 +214,7 @@ def process_facility(conn: psycopg.Connection, facility: dict, detail: dict, dry
         if not insp_date:
             continue
 
-        insp_type = _insp_type(insp.get("inspectionTypes"))
+        insp_type, _is_complaint = _insp_type(insp.get("inspectionTypes"))
         findings = insp.get("findings") or []
 
         inspection_id = get_inspection_id(conn, facility_id, insp_date, insp_type)
@@ -224,8 +241,10 @@ def process_facility(conn: psycopg.Connection, facility: dict, detail: dict, dry
             n = backfill_deficiency(conn, inspection_id, code,
                                     finding_text or None, correction or None, dry_run)
             def_updated += n
-            if finding_text:
-                planned_narratives.append(finding_text)
+            if dry_run and finding_text:
+                planned_narratives.extend(
+                    [finding_text] * _null_narrative_row_count(conn, inspection_id, code)
+                )
 
         # Write combined narrative to inspections.raw_data
         if narrative_parts:

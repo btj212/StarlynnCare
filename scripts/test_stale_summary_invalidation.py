@@ -62,6 +62,7 @@ class RecordingCursor:
 
     def execute(self, sql: str, params: Any = None) -> None:
         self.store.statements.append((sql, params))
+        self.rowcount = 0
         text = " ".join(sql.split()).lower()
         if "from inspections" in text and "narrative_summary" in text:
             ids = list(params[0]) if params else []
@@ -82,12 +83,17 @@ class RecordingCursor:
                 self._rows = [(row[0], row[1]) for row in self.store.existing_rows]
             return
         if text.startswith("update inspections") and "narrative_summary = null" in text:
-            self.store.cleared_ids.extend(list(params[0]))
-            for inspection_id in params[0]:
-                row = self.store.inspections.get(inspection_id)
-                if row is not None:
-                    row["narrative_summary"] = None
-                    row["narrative_summary_version"] = None
+            inspection_id, expected = params
+            row = self.store.inspections.get(inspection_id)
+            if row is not None and row["narrative_summary"] == expected:
+                self.store.cleared_ids.append(inspection_id)
+                row["narrative_summary"] = None
+                row["narrative_summary_version"] = None
+                self.rowcount = 1
+            return
+        if text.startswith("update inspection_summary_drafts"):
+            self.store.undone_draft_ids.append(params[0])
+            self.rowcount = 1
             return
         if text.startswith("delete from deficiencies"):
             ids = list(params[0]) if params else []
@@ -145,6 +151,7 @@ class FakeStore:
     def __init__(self) -> None:
         self.statements: list[tuple[str, Any]] = []
         self.cleared_ids: list[str] = []
+        self.undone_draft_ids: list[str] = []
         self.commits = 0
         self.inspections = {
             INSPECTION_ID: {
@@ -203,6 +210,13 @@ def test_idempotent_rerun_does_not_clear_summary() -> None:
     """Weekly reloads of the same citation text must not spend another summary pass."""
     assert should_clear_stale_summary(STALE_CO_SUMMARY, [CITATION], [CITATION]) is False
     assert should_clear_stale_summary(GROUNDED_SUMMARY, [CITATION], [f"  {CITATION}  "]) is False
+
+
+def test_duplicate_citation_row_counts_as_new_text() -> None:
+    """A second cited row with the same wording is still new citation text."""
+    same = "Staff left the medication cart unlocked."
+    assert should_clear_stale_summary(STALE_CO_SUMMARY, [same], [same, same]) is True
+    assert should_clear_stale_summary(STALE_CO_SUMMARY, [same, same], [same, same]) is False
 
 
 def test_empty_inspector_narrative_does_not_clear_summary() -> None:
@@ -267,6 +281,30 @@ def test_live_clear_writes_only_summary_columns() -> None:
     assert "publishable" not in lowered
     assert store.inspections[INSPECTION_ID]["narrative_summary"] is None
     assert store.inspections[INSPECTION_ID]["narrative_summary_version"] is None
+    assert store.undone_draft_ids == [INSPECTION_ID]
+
+
+def test_clear_does_not_erase_a_summary_rewritten_after_snapshot() -> None:
+    """A summarizer rewrite that lands after the snapshot must survive the clear."""
+    store = FakeStore()
+    store.inspections[INSPECTION_ID]["narrative_summary"] = GROUNDED_SUMMARY
+    cur = RecordingCursor(store)
+    previous = {
+        INSPECTION_ID: {
+            "narrative_summary": STALE_CO_SUMMARY,
+            "narratives": [],
+        }
+    }
+    cleared = clear_stale_summaries(
+        cur,
+        previous_state=previous,
+        incoming_narratives={INSPECTION_ID: [CITATION]},
+        dry_run=False,
+    )
+    assert cleared == []
+    assert store.cleared_ids == []
+    assert store.undone_draft_ids == []
+    assert store.inspections[INSPECTION_ID]["narrative_summary"] == GROUNDED_SUMMARY
 
 
 def test_colorado_hfq_loader_invalidates_existing_inspection(monkeypatch: pytest.MonkeyPatch) -> None:

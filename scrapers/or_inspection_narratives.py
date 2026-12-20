@@ -402,6 +402,11 @@ def _note_ambiguous(
     counts.diff_lines.append(_ambiguous_diff(inspection_id, code, blocks, stored_rows))
 
 
+def _note_planned_narrative(planned_adds: list[Any] | None, narrative: Any) -> None:
+    if planned_adds is not None:
+        planned_adds.append(narrative)
+
+
 def _insert_citation(
     cur: Any,
     counts: NarrativeCounts,
@@ -410,6 +415,7 @@ def _insert_citation(
     citation: dict[str, Any],
     *,
     dry_run: bool,
+    planned_adds: list[Any] | None = None,
 ) -> None:
     counts.would_insert += 1
     for column in TEXT_COLUMNS:
@@ -423,6 +429,7 @@ def _insert_citation(
                 citation.get(column),
             )
         )
+    _note_planned_narrative(planned_adds, citation.get("inspector_narrative"))
     if dry_run:
         return
     cur.execute(
@@ -523,6 +530,7 @@ def _apply_single_code(
     rows: list[tuple[Any, ...]],
     *,
     dry_run: bool,
+    planned_adds: list[Any] | None = None,
 ) -> None:
     if len(rows) > 1:
         _note_ambiguous(
@@ -535,13 +543,23 @@ def _apply_single_code(
         )
         return
     if len(rows) == 0:
-        _insert_citation(cur, counts, inspection_id, code, citation, dry_run=dry_run)
+        _insert_citation(
+            cur,
+            counts,
+            inspection_id,
+            code,
+            citation,
+            dry_run=dry_run,
+            planned_adds=planned_adds,
+        )
         return
     failed, row_id, updates, events = _plan_columns(citation, rows[0])
     _record_column_events(counts, inspection_id, code, events)
     if failed:
         counts.startswith_fail += 1
         return
+    if "inspector_narrative" in updates:
+        _note_planned_narrative(planned_adds, updates["inspector_narrative"])
     _write_updates(cur, row_id, updates, dry_run=dry_run)
 
 
@@ -554,11 +572,20 @@ def _apply_repeated_code(
     rows: list[tuple[Any, ...]],
     *,
     dry_run: bool,
+    planned_adds: list[Any] | None = None,
 ) -> None:
     """Several blocks share a code. Insert all, pair all, or write nothing."""
     if len(rows) == 0:
         for block in blocks:
-            _insert_citation(cur, counts, inspection_id, code, block, dry_run=dry_run)
+            _insert_citation(
+                cur,
+                counts,
+                inspection_id,
+                code,
+                block,
+                dry_run=dry_run,
+                planned_adds=planned_adds,
+            )
         return
     if len(rows) != len(blocks):
         _note_ambiguous(
@@ -585,6 +612,8 @@ def _apply_repeated_code(
         _record_column_events(counts, inspection_id, code, events)
         if failed:
             continue
+        if "inspector_narrative" in updates:
+            _note_planned_narrative(planned_adds, updates["inspector_narrative"])
         _write_updates(cur, row_id, updates, dry_run=dry_run)
 
 
@@ -628,6 +657,7 @@ def apply_citations(
 
     with conn.cursor() as cur:
         previous_state = snapshot_citation_state(cur, [str(inspection_id)])
+        planned_adds: list[Any] = []
         if not dry_run:
             cur.execute("SAVEPOINT sp_narr")
         try:
@@ -643,11 +673,25 @@ def apply_citations(
                 rows = list(cur.fetchall())
                 if len(blocks) == 1:
                     _apply_single_code(
-                        cur, counts, inspection_id, code, blocks[0], rows, dry_run=dry_run
+                        cur,
+                        counts,
+                        inspection_id,
+                        code,
+                        blocks[0],
+                        rows,
+                        dry_run=dry_run,
+                        planned_adds=planned_adds,
                     )
                 else:
                     _apply_repeated_code(
-                        cur, counts, inspection_id, code, blocks, rows, dry_run=dry_run
+                        cur,
+                        counts,
+                        inspection_id,
+                        code,
+                        blocks,
+                        rows,
+                        dry_run=dry_run,
+                        planned_adds=planned_adds,
                     )
 
             cur.execute(RAW_NARRATIVE_SQL, (inspection_id,))
@@ -661,9 +705,7 @@ def apply_citations(
                         (json.dumps({"narrative": combined}), inspection_id),
                     )
             incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
-            incoming.extend(
-                citation.get("inspector_narrative") for citation in citations
-            )
+            incoming.extend(planned_adds)
             if dry_run:
                 clear_stale_summaries(
                     cur,

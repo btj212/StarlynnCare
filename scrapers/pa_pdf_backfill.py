@@ -146,6 +146,27 @@ def parse_date_str(raw: str | None) -> date | None:
     return None
 
 
+def _pa_deficiency_exists(
+    cur: psycopg.Cursor,
+    inspection_id: str,
+    code: str | None,
+    desc: str,
+) -> bool:
+    """Same duplicate guard the live insert uses."""
+    if code:
+        cur.execute(
+            "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code = %s LIMIT 1",
+            (inspection_id, code),
+        )
+    else:
+        cur.execute(
+            "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code IS NULL "
+            "AND description = %s LIMIT 1",
+            (inspection_id, desc[:1000] if desc else None),
+        )
+    return cur.fetchone() is not None
+
+
 def backfill_one(
     conn: psycopg.Connection,
     inv_id: str,
@@ -168,11 +189,15 @@ def backfill_one(
 
     if dry_run:
         print(f"    {str(inv_id)[:8]}  {len(deficiencies)} deficiencies  (dry-run)", flush=True)
-        planned = [(d.get("description") or None) for d in deficiencies]
         with conn.cursor() as cur:
             previous_state = snapshot_citation_state(cur, [str(inspection_id)])
             incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
-            incoming.extend(planned)
+            for item in deficiencies:
+                desc = item.get("description") or ""
+                code = item.get("code") or None
+                if _pa_deficiency_exists(cur, str(inspection_id), code, desc):
+                    continue
+                incoming.append(desc if desc else None)
             clear_stale_summaries(
                 cur,
                 previous_state=previous_state,
@@ -202,18 +227,7 @@ def backfill_one(
         # citation twice. See ERRORS.md — this previously let ~700+ PA
         # duplicate rows accumulate.
         with conn.cursor() as cur:
-            if code:
-                cur.execute(
-                    "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code = %s LIMIT 1",
-                    (inspection_id, code),
-                )
-            else:
-                cur.execute(
-                    "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code IS NULL "
-                    "AND description = %s LIMIT 1",
-                    (inspection_id, desc[:1000] if desc else None),
-                )
-            if cur.fetchone():
+            if _pa_deficiency_exists(cur, str(inspection_id), code, desc):
                 continue
 
         with conn.cursor() as cur:
