@@ -48,6 +48,11 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from scrapers._http_helpers import make_session as make_http_session  # noqa: E402
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 
 BASE_URL = "https://ltclicensing.oregon.gov"
 DETAILS_URL = f"{BASE_URL}/Inspections/Details"
@@ -622,6 +627,7 @@ def apply_citations(
     )
 
     with conn.cursor() as cur:
+        previous_state = snapshot_citation_state(cur, [str(inspection_id)])
         if not dry_run:
             cur.execute("SAVEPOINT sp_narr")
         try:
@@ -654,7 +660,19 @@ def apply_citations(
                         RAW_NARRATIVE_UPDATE_SQL,
                         (json.dumps({"narrative": combined}), inspection_id),
                     )
-            if not dry_run:
+            incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
+            incoming.extend(
+                citation.get("inspector_narrative") for citation in citations
+            )
+            if dry_run:
+                clear_stale_summaries(
+                    cur,
+                    previous_state=previous_state,
+                    incoming_narratives={str(inspection_id): incoming},
+                    dry_run=True,
+                )
+            else:
+                invalidate_after_deficiency_write(cur, previous_state)
                 cur.execute("RELEASE SAVEPOINT sp_narr")
         except Exception:
             if not dry_run:

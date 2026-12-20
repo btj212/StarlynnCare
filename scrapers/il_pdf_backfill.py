@@ -36,6 +36,14 @@ from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRAPERS_DIR = Path(__file__).resolve().parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 
 
 def load_env() -> None:
@@ -151,12 +159,27 @@ def backfill_inspection(
 
     narrative = "\n\n".join(narrative_parts)[:12000]
 
+    planned_narratives = [
+        (d.get("description") or "")[:2000] or None for d in deficiencies
+    ]
+    with conn.cursor() as cur:
+        previous_state = snapshot_citation_state(cur, [str(inspection_id)])
+
     if dry_run:
         print(
             f"    [dry-run] {len(deficiencies)} deficiencies, "
             f"{len(narrative)} chars narrative",
             flush=True,
         )
+        incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
+        incoming.extend(planned_narratives)
+        with conn.cursor() as cur:
+            clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives={str(inspection_id): incoming},
+                dry_run=True,
+            )
         return len(deficiencies)
 
     with conn.cursor() as cur:
@@ -233,6 +256,8 @@ def backfill_inspection(
             except Exception as exc:
                 cur.execute(f"ROLLBACK TO SAVEPOINT {sp}")
                 print(f"    DEF insert error {code}: {exc}", file=sys.stderr, flush=True)
+
+        invalidate_after_deficiency_write(cur, previous_state)
 
     return inserted
 

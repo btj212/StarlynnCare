@@ -43,6 +43,11 @@ from scrapers.co_hfq_parse import (
     complaint_from_cells,
     survey_from_cells,
 )
+from scrapers._summary_invalidation import (
+    clear_stale_summaries,
+    narratives_by_inspection,
+    snapshot_citation_state,
+)
 
 COMPLAINTS_DEFAULT = Path(
     "/Users/blakejones/Downloads/Data Request - Blake Jones - 2026.5.18 - Complaints.xlsx"
@@ -320,6 +325,8 @@ def write_assembly(assembly: Assembly, facility_ids: dict[str, str]) -> None:
                 f"{len(deficiencies)} deficiencies, {len(source_rows)} source rows",
                 flush=True,
             )
+            existing_ids = [payload["id"] for payload in updates]
+            previous_state = snapshot_citation_state(cur, existing_ids)
             with conn.pipeline():
                 for batch in _chunks(updates, 400):
                     cur.executemany(UPDATE_INSPECTION_SQL, batch)
@@ -343,7 +350,53 @@ def write_assembly(assembly: Assembly, facility_ids: dict[str, str]) -> None:
                     """,
                     (HFQ_AS_OF, matched_external_ids),
                 )
+            incoming = narratives_by_inspection(deficiencies)
+            clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives={
+                    inspection_id: incoming.get(inspection_id, [])
+                    for inspection_id in existing_ids
+                },
+            )
         conn.commit()
+
+
+def preview_stale_summaries(assembly: Assembly) -> list[str]:
+    """Read-only dry-run: count stale summaries the workbook rewrite would clear."""
+    load_env()
+    dsn = os.environ.get("DATABASE_URL") or os.environ.get("SUPABASE_DB_URL")
+    if not dsn:
+        raise RuntimeError("DATABASE_URL is not set")
+    incoming_by_key: dict[str, list[Any]] = {}
+    for inspection in assembly.inspections:
+        incoming_by_key[inspection.event_key] = [
+            deficiency.inspector_narrative for deficiency in inspection.deficiencies
+        ]
+    with psycopg.connect(dsn) as conn:
+        with conn.cursor() as cur:
+            cur.execute(
+                """
+                SELECT raw_data->>'co_event_key', id::text
+                  FROM inspections
+                 WHERE source_agency = %s
+                """,
+                (AGENCY,),
+            )
+            existing_ids: list[str] = []
+            incoming: dict[str, list[Any]] = {}
+            for event_key, inspection_id in cur.fetchall():
+                if not event_key or event_key not in incoming_by_key:
+                    continue
+                existing_ids.append(inspection_id)
+                incoming[inspection_id] = incoming_by_key[event_key]
+            previous_state = snapshot_citation_state(cur, existing_ids)
+            return clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives=incoming,
+                dry_run=True,
+            )
 
 
 def main() -> None:
@@ -380,6 +433,7 @@ def main() -> None:
     assembly = load_assembly(args.complaints, args.surveys, known)
     print_summary(assembly)
     if args.dry_run:
+        preview_stale_summaries(assembly)
         print("Dry run complete. No database writes.", flush=True)
         return
     write_assembly(assembly, id_map)

@@ -43,6 +43,11 @@ from scrapers.co_cms_parse import (
 )
 from scrapers.co_hfq_parse import json_safe
 from scrapers._http_helpers import make_session
+from scrapers._summary_invalidation import (
+    clear_stale_summaries,
+    narratives_by_inspection,
+    snapshot_citation_state,
+)
 
 UPSERT_SQL = """
     INSERT INTO facilities (
@@ -409,6 +414,8 @@ def _write_deficiencies(
                 f"{len(deficiencies)} deficiencies, {len(source_rows)} source rows",
                 flush=True,
             )
+            existing_ids = [payload["id"] for payload in updates]
+            previous_state = snapshot_citation_state(cur, existing_ids)
             with conn.pipeline():
                 for batch in _chunks(updates, 300):
                     cur.executemany(
@@ -460,6 +467,15 @@ def _write_deficiencies(
                     )
                 for batch in _chunks(source_rows, 300):
                     cur.executemany(SOURCE_SQL, batch)
+            incoming = narratives_by_inspection(deficiencies)
+            clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives={
+                    inspection_id: incoming.get(inspection_id, [])
+                    for inspection_id in existing_ids
+                },
+            )
         conn.commit()
 
 
