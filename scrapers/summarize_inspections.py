@@ -49,7 +49,15 @@ _SCRAPERS_DIR = os.path.dirname(os.path.abspath(__file__))
 if _SCRAPERS_DIR not in sys.path:
     sys.path.insert(0, _SCRAPERS_DIR)
 
-from _summary_qa_gate import MAX_CHARS, check as qa_check, observation_problems, rule_text_only, title_problems
+from _summary_qa_gate import (
+    MAX_CHARS,
+    check as qa_check,
+    observation_problems,
+    rule_text_only,
+    strip_poc_tail,
+    title_problems,
+    usable_citation_text,
+)
 from _wa_summary_guard import strip_unfounded_dementia_contract
 
 load_dotenv(os.path.join(os.path.dirname(__file__), "..", ".env.local"))
@@ -62,7 +70,7 @@ MODEL = "claude-haiku-4-5-20251001"  # fast + cheap for summarization
 # Bump when OBSERVE_SYSTEM_PROMPT / USER_TEMPLATE or the code templates change.
 # The stamp on every draft and promoted row is "<prompt>.<template>@<git sha>/<batch>".
 OBSERVE_PROMPT_VERSION = "obs-1"
-TEMPLATE_VERSION = "tmpl-2"
+TEMPLATE_VERSION = "tmpl-3"
 
 # Nothing longer is sent to the model; the row is held as "long_input" for the
 # per-finding path instead of being summarized from a part of the report.
@@ -192,6 +200,54 @@ def rule_only_summary(record: dict) -> str:
     return text
 
 
+def deficiency_sort_key(row: dict) -> tuple:
+    """Total order for citation rows: code, cited date, id, then the stored text."""
+    code = row.get("code") or row.get("ftag")
+    code_text = str(code).strip() if code else ""
+    return (
+        code_text == "",
+        code_text,
+        str(row.get("cited_date") or ""),
+        str(row.get("id") or ""),
+        str(row.get("description") or ""),
+        str(row.get("inspector_narrative") or ""),
+    )
+
+
+def sorted_deficiencies(rows: list | None) -> list[dict]:
+    return sorted(list(rows or []), key=deficiency_sort_key)
+
+
+def citation_finding_text(narrative: str | None) -> str:
+    """Inspector finding with any Plan-of-Correction tail removed. Never truncated."""
+    return strip_poc_tail(narrative)
+
+
+def ca_cited_rows(record: dict) -> list[dict]:
+    if (record.get("state_code") or "").upper() != "CA":
+        return []
+    return sorted_deficiencies(record.get("deficiencies") or [])
+
+
+def ca_has_usable_citations(record: dict) -> bool:
+    return any(usable_citation_text(row.get("inspector_narrative")) for row in ca_cited_rows(record))
+
+
+def _cited_code_label(row: dict) -> str:
+    code = _flat(row.get("code") or row.get("ftag"))
+    return f"[{code}]" if code else "[unnumbered]"
+
+
+def cited_deficiencies_block(record: dict) -> str:
+    lines: list[str] = []
+    for row in ca_cited_rows(record):
+        finding = citation_finding_text(row.get("inspector_narrative"))
+        if not finding:
+            finding = "(no inspector narrative on this citation)"
+        lines.append(f"{_cited_code_label(row)} {finding}")
+    return "\n".join(lines)
+
+
 def source_text(record: dict) -> str:
     parts = [record.get("narrative") or ""]
     for row in record.get("deficiencies") or []:
@@ -264,6 +320,23 @@ Narrative:
 
 Describe only what the inspector observed. Do not name a visit type. Do not state a date, a count, or a fine."""
 
+CA_CITED_USER_TEMPLATE = """State: {state_code}
+{state_note}
+CITED DEFICIENCIES (the only findings to describe):
+{cited_block}
+
+VISIT NARRATIVE (background context only; may include uncited observations, advisory/technical-assistance notes, and compliant tour statements — do NOT describe these as cited findings):
+{narrative}
+
+California cited-inspection rules:
+- Describe ONLY the cited deficiencies listed under CITED DEFICIENCIES.
+- Never present advisory notes, technical assistance (LIC 9102 / LIC 9102AN), follow-up checklists, or uncited walk-through observations as cited findings.
+- Never write partial-conformity or reassurance language claiming or implying other areas were fine (no "otherwise", "all other areas", "all other", "in good repair", "in compliance", "in conformity", "appeared clean", "clean and in good repair", "found to be in order", "no other observations").
+- Never adopt the facility's explanation or excuse in place of what the state inspector cited.
+- Describe every cited deficiency when there are a few, or the main cited deficiencies when there are many.
+
+Describe only what the inspector observed. Do not name a visit type. Do not state a date, a count, or a fine."""
+
 
 def _state_note(record: dict) -> str:
     state = (record.get("state_code") or "").upper()
@@ -280,10 +353,22 @@ def _state_note(record: dict) -> str:
 
 
 def user_message(record: dict) -> str:
+    state = (record.get("state_code") or "").upper()
+    narrative = record.get("narrative") or ""
+    # Cited California visits: the model must see the LIC 809-D citation text.
+    # The walk-through is context only. If no citation row has usable finding
+    # text, fall back to the walk-through; the QA gate still holds the draft.
+    if state == "CA" and ca_cited_rows(record) and ca_has_usable_citations(record):
+        return CA_CITED_USER_TEMPLATE.format(
+            state_code=state,
+            state_note=_state_note(record),
+            cited_block=cited_deficiencies_block(record),
+            narrative=narrative,
+        )
     return USER_TEMPLATE.format(
-        state_code=(record.get("state_code") or "").upper(),
+        state_code=state,
         state_note=_state_note(record),
-        narrative=record.get("narrative") or "",
+        narrative=narrative,
     )
 
 
@@ -351,9 +436,19 @@ def input_sha256(record: dict) -> str:
         for key in (
             "raw_narrative", "inspection_type", "is_complaint", "outcome", "holds_sdc",
             "total_deficiency_count", "inspection_date", "penalty", "source_agency",
-            "state_code", "facility_name", "deficiencies",
+            "state_code", "facility_name",
         )
     }
+    payload["deficiencies"] = [
+        {
+            "id": row.get("id"),
+            "code": row.get("code") or row.get("ftag"),
+            "description": row.get("description"),
+            "inspector_narrative": row.get("inspector_narrative"),
+            "cited_date": str(row.get("cited_date")) if row.get("cited_date") else None,
+        }
+        for row in sorted_deficiencies(record.get("deficiencies") or [])
+    ]
     blob = json.dumps(payload, sort_keys=True, default=str, ensure_ascii=False)
     return hashlib.sha256(blob.encode("utf-8")).hexdigest()
 
@@ -426,18 +521,26 @@ def _defs_by_inspection(cur, inspection_ids: list) -> dict:
         return {}
     cur.execute(
         """
-        SELECT inspection_id, COALESCE(code, ftag), description, inspector_narrative
+        SELECT inspection_id, COALESCE(code, ftag), description, inspector_narrative, id, cited_date
         FROM deficiencies
         WHERE inspection_id = ANY(%s::uuid[])
-        ORDER BY COALESCE(code, ftag)
+        ORDER BY COALESCE(code, ftag) NULLS LAST, cited_date NULLS LAST, id
         """,
         ([str(i) for i in inspection_ids],),
     )
     grouped: dict = {}
-    for insp_id, code, description, narrative in cur.fetchall():
+    for insp_id, code, description, narrative, def_id, cited_date in cur.fetchall():
         grouped.setdefault(str(insp_id), []).append(
-            {"code": code, "description": description, "inspector_narrative": narrative}
+            {
+                "id": str(def_id) if def_id else None,
+                "code": code,
+                "description": description,
+                "inspector_narrative": narrative,
+                "cited_date": str(cited_date) if cited_date else None,
+            }
         )
+    for insp_id, rows in grouped.items():
+        grouped[insp_id] = sorted_deficiencies(rows)
     return grouped
 
 

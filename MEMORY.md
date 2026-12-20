@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-20: California cited summaries describe LIC 809-D findings, not the walk-through
+
+**Decided:** For a cited California inspection, `summarize_inspections.py` sends the model a `CITED DEFICIENCIES` block built from `deficiencies.inspector_narrative` (Plan-of-Correction tail stripped, finding text never truncated). The LIC 809 walk-through follows as labelled background only. The QA gate holds `CA_REASSURANCE`, `NOT_ANCHORED_TO_CITATION`, and `NO_USABLE_CITATION_TEXT`. `_defs_by_inspection` orders by `COALESCE(code, ftag) NULLS LAST, cited_date NULLS LAST, id`, and `input_sha256` hashes a canonically sorted deficiency projection. Template version is `tmpl-3`. Colorado and other states keep their existing prompt paths.
+
+**Why:** A 93-row CA QC audit found drafts describing walk-through advisories (LIC 9102) instead of the citation text, which lives on the deficiency row in 99.2% of cited CA deficiency rows. Tour reassurance such as "otherwise clean and in good repair" also survived while other citations stood. Unordered `ORDER BY COALESCE(code, ftag)` flipped `input_sha256` when duplicate or NULL codes came back in a different order.
+
+**Rejected:** Sending only `raw_data->>'narrative'`. Truncating citation text. Treating the walk-through as the finding. Leaving deficiency order without a unique tie-breaker.
+
+**Source:** CA cited-inspection summarization fix, December 20 2026. Code and unit tests only; no database write and no model call.
+
+---
+
 ## 2026-12-19: saint-* city hubs fold into explicit st-* canonicals
 
 **Decided:** Six city pairs resolve to one `st-*` hub: Minnesota `saint-anthony`→`st-anthony` and `saint-paul`→`st-paul`; Missouri `saint-charles`→`st-charles` and `saint-louis`→`st-louis`; Pennsylvania `saint-marys`→`st-marys` and `upper-saint-clair`→`upper-st-clair`. `src/lib/redirects/saintCityAliases.ts` is the map. Alias URLs 308 to the canonical hub. Hub and profile queries use `citySlugGroup` so `saint-*` rows still match before the companion `facilities.city_slug` cleanup. Sitemaps and state-hub city lists emit only the canonical slug.
