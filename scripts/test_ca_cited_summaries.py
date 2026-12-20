@@ -406,6 +406,8 @@ def test_ca_reassurance_holds_partial_conformity_wording(phrase: str) -> None:
         "out of compliance",
         "not in good repair",
         "locked or otherwise secured",
+        "not found to be in compliance",
+        "never considered in conformity",
     ],
 )
 def test_ca_reassurance_does_not_false_positive_on_negated_or_secured_wording(phrase: str) -> None:
@@ -415,6 +417,22 @@ def test_ca_reassurance_does_not_false_positive_on_negated_or_secured_wording(ph
     )
     result = gate.check(text, _ca_cited_gate_row())
     assert "CA_REASSURANCE" not in result.codes, (phrase, result.reasons)
+
+
+def test_uncited_california_summary_is_not_held_for_ca_reassurance() -> None:
+    rec = _ca_record(
+        total_deficiency_count=0,
+        deficiencies=[],
+        narrative="The inspector wrote that the kitchen was in good repair.",
+    )
+    text = _summary("The inspector wrote that the kitchen was in good repair.", count=0)
+    # count=0 uses "0 citations" via _summary's noun helper; rebuild a legal uncited line.
+    text = (
+        "This inspection is dated September 4, 2026. "
+        "The inspector wrote that the kitchen was in good repair."
+    )
+    result = gate.check(text, _gate_row(rec))
+    assert "CA_REASSURANCE" not in result.codes, result.reasons
 
 
 # --- NOT_ANCHORED_TO_CITATION --------------------------------------------------
@@ -495,6 +513,50 @@ def test_hot_water_and_tb_paraphrase_is_anchored() -> None:
     )
     result = gate.check(text, _gate_row(rec))
     assert "NOT_ANCHORED_TO_CITATION" not in result.codes, result.reasons
+
+
+def test_water_heater_draft_is_not_anchored_by_the_word_water_alone() -> None:
+    rec = _ca_record(
+        total_deficiency_count=2,
+        deficiencies=[
+            {
+                "id": "hw-1",
+                "code": "87303(f)",
+                "description": "rule",
+                "inspector_narrative": (
+                    "Based on measurement, hot water at a resident sink reached 138.3F."
+                ),
+            },
+            {
+                "id": "tb-1",
+                "code": "87411(d)",
+                "description": "rule",
+                "inspector_narrative": (
+                    "Based on record review, two caregivers had no current TB tests on file."
+                ),
+            },
+        ],
+    )
+    text = _summary("The water heater needed repair during the tour.", count=2)
+    result = gate.check(text, _gate_row(rec))
+    assert "NOT_ANCHORED_TO_CITATION" in result.codes, result.reasons
+
+
+def test_numeric_fact_sentences_do_not_anchor_an_unrelated_draft() -> None:
+    rec = _ca_record(
+        inspection_date="2026-09-04",
+        deficiencies=[{
+            "id": "date-1",
+            "code": "87303(a)",
+            "description": "rule",
+            "inspector_narrative": (
+                "On September 4, 2026 the inspector found a hand shovel left outside by the canopy."
+            ),
+        }],
+    )
+    text = _summary("The inspector discussed N95 masks and disposable gowns with staff.")
+    result = gate.check(text, _gate_row(rec))
+    assert "NOT_ANCHORED_TO_CITATION" in result.codes, result.reasons
 
 
 def test_co_detector_draft_is_not_anchored_to_hot_water_and_tb() -> None:
@@ -581,3 +643,54 @@ def test_defs_query_orders_by_unique_id_tiebreaker() -> None:
 def test_template_version_is_tmpl_3() -> None:
     assert si.TEMPLATE_VERSION == "tmpl-3"
     assert si.OBSERVE_PROMPT_VERSION == "obs-1"
+
+
+def test_hash_ignores_loaded_id_and_cited_date() -> None:
+    base = {
+        "code": "87303(e)(2)",
+        "description": "rule",
+        "inspector_narrative": "The kitchen floor had a sticky residue.",
+    }
+    rec = _ca_record(deficiencies=[base])
+    with_ids = _ca_record(deficiencies=[{**base, "id": "abc", "cited_date": "2026-09-04"}])
+    assert si.input_sha256(rec) == si.input_sha256(with_ids)
+
+
+def test_cited_block_counts_toward_the_long_input_hold() -> None:
+    rec = _ca_record(
+        narrative="Short walk-through.",
+        raw_narrative="Short walk-through.",
+        deficiencies=[{
+            "id": "long-cite",
+            "code": "87303(e)(2)",
+            "description": "rule",
+            "inspector_narrative": ("The kitchen floor had a sticky residue. " * 900),
+        }],
+    )
+    assert len(rec["narrative"]) < si.LONG_INPUT_CHARS
+    assert si._model_input_chars(rec) > si.LONG_INPUT_CHARS
+    client_calls: list = []
+    draft = si.draft_for(
+        rec,
+        types.SimpleNamespace(messages=types.SimpleNamespace(create=lambda **kwargs: client_calls.append(kwargs))),
+        dry_run=False,
+    )
+    assert draft["path"] == "held" and draft["gate"]["reasons"] == ["long_input"]
+    assert client_calls == []
+
+
+def test_skip_drafted_only_skips_the_current_template_version() -> None:
+    captured: dict = {}
+
+    class _Cur:
+        def execute(self, sql, params=None):
+            captured.setdefault("statements", []).append((" ".join(sql.split()), params))
+
+        def fetchall(self):
+            return []
+
+    args = si._parse_args(["--state", "CA", "--skip-drafted"])
+    si._select_records(_Cur(), args)
+    select_sql, params = captured["statements"][0]
+    assert "sd.generator_version LIKE %s" in select_sql
+    assert "obs-1.tmpl-3@%" in params

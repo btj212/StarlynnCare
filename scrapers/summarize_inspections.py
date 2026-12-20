@@ -352,6 +352,18 @@ def _state_note(record: dict) -> str:
     return "Do not mention California, Title 22, or CDSS.\n"
 
 
+def _model_input_chars(record: dict) -> int:
+    """Length of the text the model would see. Citation findings are never truncated."""
+    narrative = record.get("narrative") or ""
+    if (
+        (record.get("state_code") or "").upper() == "CA"
+        and ca_cited_rows(record)
+        and ca_has_usable_citations(record)
+    ):
+        return len(cited_deficiencies_block(record)) + len(narrative)
+    return len(narrative)
+
+
 def user_message(record: dict) -> str:
     state = (record.get("state_code") or "").upper()
     narrative = record.get("narrative") or ""
@@ -439,13 +451,13 @@ def input_sha256(record: dict) -> str:
             "state_code", "facility_name",
         )
     }
+    # Keep the pre-existing content fields so an unchanged pending draft still
+    # promotes. Sort so duplicate or NULL codes cannot flip the hash.
     payload["deficiencies"] = [
         {
-            "id": row.get("id"),
-            "code": row.get("code") or row.get("ftag"),
+            "code": row.get("code"),
             "description": row.get("description"),
             "inspector_narrative": row.get("inspector_narrative"),
-            "cited_date": str(row.get("cited_date")) if row.get("cited_date") else None,
         }
         for row in sorted_deficiencies(record.get("deficiencies") or [])
     ]
@@ -465,7 +477,7 @@ def draft_for(record: dict, client: object | None, *, dry_run: bool) -> dict:
     elif is_rule_only(record):
         path = "rule_only"
         summary = rule_only_summary(record)
-    elif len(record["narrative"]) > LONG_INPUT_CHARS:
+    elif _model_input_chars(record) > LONG_INPUT_CHARS:
         path, reasons = "held", ["long_input"]
     elif dry_run:
         pass
@@ -594,10 +606,14 @@ def _select_records(cur, args, ids: list[str] | None = None) -> list[dict]:
             "(SELECT count(*)::int FROM deficiencies d WHERE d.inspection_id = i.id)) > 0"
         )
     if ids is None and getattr(args, "skip_drafted", False):
+        # Skip only a draft from this prompt/template pair. A tmpl-2 hold must
+        # not block the citation-based tmpl-3 redraft.
         where_parts.append(
             "NOT EXISTS (SELECT 1 FROM inspection_summary_drafts sd "
-            "WHERE sd.inspection_id = i.id AND sd.promoted_at IS NULL AND sd.undone_at IS NULL)"
+            "WHERE sd.inspection_id = i.id AND sd.promoted_at IS NULL AND sd.undone_at IS NULL "
+            "AND sd.generator_version LIKE %s)"
         )
+        params.append(f"{OBSERVE_PROMPT_VERSION}.{TEMPLATE_VERSION}@%")
     order_by = "i.inspection_date DESC, f.name" if cited_since else "f.name, i.inspection_date DESC"
     if args.state.upper() == "CO":
         columns = f"""

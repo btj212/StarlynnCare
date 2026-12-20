@@ -609,7 +609,17 @@ _CA_REASSURANCE_PHRASES = (
     re.compile(r"(?<![\w-])no\s+other\s+issues?(?![\w-])", re.I),
     re.compile(r"(?<![\w-])no\s+other\s+deficienc(?:y|ies)(?![\w-])", re.I),
 )
-_NEGATED_BEFORE = re.compile(r"(?:not|never|out\s+of)\s+$", re.I)
+_NEGATED_BEFORE = re.compile(
+    r"(?:not|never|out\s+of)(?:\s+[\w'-]+){0,4}\s+$",
+    re.I,
+)
+_FACT_SENTENCE_RE = re.compile(
+    r"(?:This inspection is dated [^.]+.\s*)"
+    r"|(?:The visit type on record is \"[^\"]+\".\s*)"
+    r"|(?:The record shows \d+ [^.]+.\s*)"
+    r"|(?:Fines on record total \$[\d,.]+.\s*)",
+    re.I,
+)
 
 _ANCHOR_STOP = frozenset(
     """
@@ -627,9 +637,9 @@ _ANCHOR_STOP = frozenset(
     administrator caregiver caregivers
     """.split()
 )
-# Low bar: one shared distinctive stem is enough for a paraphrase; zero shared
-# stems is a walk-through or advisory draft that never named the citation.
-_ANCHOR_MIN_SHARED = 1
+# A paraphrase usually shares more than one distinctive stem. One shared word
+# such as "water" is not enough when the citation itself has several.
+_ANCHOR_MIN_SHARED = 2
 
 
 def usable_citation_text(narrative: str | None) -> bool:
@@ -666,18 +676,28 @@ def _stem(word: str) -> str:
 def _content_stems(text: str) -> set[str]:
     stems: set[str] = set()
     for raw in re.findall(r"[a-z0-9]+", (text or "").lower()):
+        if raw.isdigit():
+            continue
         if raw in _ANCHOR_STOP or (len(raw) < 3 and not any(ch.isdigit() for ch in raw)):
             continue
         stems.add(_stem(raw))
     return stems
 
 
+def _observation_text(summary: str) -> str:
+    """Drop the code-written date, type, count, and fine sentences before anchoring."""
+    return _FACT_SENTENCE_RE.sub(" ", summary or "")
+
+
 def _negated_before(text: str, start: int) -> bool:
-    return _NEGATED_BEFORE.search(text[max(0, start - 16) : start]) is not None
+    window = text[max(0, start - 48) : start]
+    if "." in window:
+        window = window.rsplit(".", 1)[-1]
+    return _NEGATED_BEFORE.search(window) is not None
 
 
 def _ca_reassurance_reasons(summary: str, row: dict) -> list[str]:
-    if (row.get("state_code") or "").upper() != "CA":
+    if not _cited_ca(row):
         return []
     text = _without(summary, row.get("facility_name"))
     reasons: list[str] = []
@@ -717,18 +737,18 @@ def _ca_citation_reasons(summary: str, row: dict) -> list[str]:
             "NO_USABLE_CITATION_TEXT: cited California visit has no deficiency "
             "inspector_narrative of 20 or more characters after the Plan of Correction tail is stripped"
         ]
-    draft_stems = _content_stems(summary)
-    best = 0
+    draft_stems = _content_stems(_observation_text(summary))
     for citation in usable:
-        shared = draft_stems & _content_stems(citation)
-        if len(shared) > best:
-            best = len(shared)
-    if best < _ANCHOR_MIN_SHARED:
-        return [
-            "NOT_ANCHORED_TO_CITATION: draft shares no distinctive words with any "
-            "cited inspector_narrative"
-        ]
-    return []
+        cite_stems = _content_stems(citation)
+        shared = draft_stems & cite_stems
+        # A short citation may have only one distinctive stem; require that one.
+        needed = 1 if len(cite_stems) < _ANCHOR_MIN_SHARED else _ANCHOR_MIN_SHARED
+        if len(shared) >= needed:
+            return []
+    return [
+        "NOT_ANCHORED_TO_CITATION: draft shares too few distinctive words with any "
+        "cited inspector_narrative"
+    ]
 
 
 def check(summary: str, row: dict) -> GateResult:
