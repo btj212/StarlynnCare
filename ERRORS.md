@@ -12,7 +12,7 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 **What went wrong:** `user_message()` for CA sent only `inspections.raw_data->>'narrative'` (the LIC 809 walk-through). `_defs_by_inspection()` loaded `deficiencies` rows, but the model never saw `inspector_narrative`. Across cited CA inspections the real LIC 809-D finding is on the deficiency row, so drafts described advisories, LIC 9102 notes, and tour reassurance such as "otherwise clean and in good repair" while other citations stood. `ORDER BY COALESCE(code, ftag)` with no unique tie-breaker also flipped `input_sha256` when duplicate or NULL codes returned in a different order.
 
-**What worked instead:** Put the stripped citation findings first, label the walk-through as context only, hold reassurance and drafts that share no distinctive words with any citation, hold cited rows with no usable citation text, and order/hash deficiencies with `cited_date` and `id`.
+**What worked instead:** Put the stripped citation findings first, label the walk-through as context only, hold reassurance on cited visits, hold drafts that share fewer than two distinctive citation words (ignoring code-written dates and bare numbers), hold cited rows with no usable citation text, and order deficiencies with `cited_date` and `id` while hashing the original content fields in canonical order.
 
 **Source:** 93-row CA cited-summary QC audit; `scrapers/summarize_inspections.py`, `scrapers/_summary_qa_gate.py`.
 
