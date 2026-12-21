@@ -12,8 +12,6 @@ type Props = {
   comingCounties: readonly string[];
   popularCitiesTitle: string;
   topCities: CityRow[];
-  viewAllHref: string;
-  viewAllLabel: string;
 };
 
 export function StateHubBrowse({
@@ -25,13 +23,11 @@ export function StateHubBrowse({
   comingCounties,
   popularCitiesTitle,
   topCities,
-  viewAllHref,
-  viewAllLabel,
 }: Props) {
   const cityFirst = counties.length === 0 && comingCounties.length === 0;
 
   return (
-    <section id="browse" className="border-b border-clearing-rule bg-clearing-tint">
+    <section id="browse" className="scroll-mt-24 border-b border-clearing-rule bg-clearing-tint">
       <div className="mx-auto max-w-[1280px] px-4 py-16 sm:px-6 md:px-[60px] md:py-20">
         <SectionHead label={sectionLabel} title={sectionTitle} />
 
@@ -69,12 +65,6 @@ export function StateHubBrowse({
                 </div>
               ))}
             </div>
-            <Link
-              href={viewAllHref}
-              className="mt-4 inline-block font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4 hover:text-rust"
-            >
-              {viewAllLabel}
-            </Link>
           </div>
           )}
 
@@ -92,14 +82,6 @@ export function StateHubBrowse({
                 </Link>
               ))}
             </div>
-            {cityFirst ? (
-              <Link
-                href={viewAllHref}
-                className="mt-4 inline-block font-[family-name:var(--font-sans)] text-[14px] font-semibold text-teal underline underline-offset-4 hover:text-rust"
-              >
-                {viewAllLabel}
-              </Link>
-            ) : null}
           </div>
         </div>
       </div>

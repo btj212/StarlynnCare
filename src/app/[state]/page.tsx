@@ -168,11 +168,10 @@ export default async function StatePage({ params }: PageProps) {
             <SiteNav
               countStateCode={state.code}
               badge={state.name}
-              ctaHref={`/${state.slug}`}
-              ctaLabel={
-                state.code === "CO" ? `${state.name} licensed homes` : `Browse ${state.name} facilities`
-              }
+              ctaHref="#browse"
+              ctaLabel={`Browse ${state.name} by city or county`}
               stateNavHref={`/${state.slug}`}
+              hideStateLink
             />
             {state.code !== "CO" && (
               <AreaWatchModal areaName={state.name} areaSlug={state.slug} stateCode={state.code} source="state_modal" delayMs={20000} />
@@ -385,7 +384,7 @@ export default async function StatePage({ params }: PageProps) {
           </div>
         </div>
 
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 py-14">
+        <div id="browse" className="mx-auto max-w-[1280px] scroll-mt-24 px-4 sm:px-6 md:px-10 py-14">
           {fetchError && (
             <div className="mb-8 border border-gold/30 bg-gold-soft px-5 py-4 text-sm">
               <p className="font-semibold text-gold">Configuration</p>
@@ -537,7 +536,7 @@ export default async function StatePage({ params }: PageProps) {
         </main>
         <div className="-order-1">
           <GovernanceBar scope={state.code} />
-          <SiteNav countStateCode={state.code} badge={state.name} ctaHref={`/${state.slug}`} ctaLabel={`Browse ${state.name} facilities`} stateNavHref={`/${state.slug}`} hideStateLink />
+          <SiteNav countStateCode={state.code} badge={state.name} ctaHref="#browse" ctaLabel={`Browse ${state.name} by city or county`} stateNavHref={`/${state.slug}`} hideStateLink />
           {state.code !== "CO" && (
             <AreaWatchModal areaName={state.name} areaSlug={state.slug} stateCode={state.code} source="state_modal" delayMs={20000} />
           )}

@@ -92,7 +92,7 @@ export default async function CaliforniaHubPage() {
 
         <div className="hidden md:block">
           <GovernanceBar scope="CA" />
-          <SiteNav countStateCode="CA" badge="California" ctaHref="/california" ctaLabel="Browse California facilities" hideStateLink />
+          <SiteNav countStateCode="CA" badge="California" ctaHref="#browse" ctaLabel="Browse California by city or county" hideStateLink />
 
           <main>
             <StateHubSections data={data} config={caStateConfig} memoryCareLink={memoryCareLink} />

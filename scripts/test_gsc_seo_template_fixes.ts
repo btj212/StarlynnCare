@@ -13,8 +13,18 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { cityHubTitle, cityHubH1 } from "../src/lib/city-hub/copy.ts";
 import { collectStaticSitemapEntries } from "../src/lib/sitemap/buildSitemapEntries.ts";
-import { cityBrowseHubPath, cityBrowseIsFiltered } from "../src/lib/seo/cityBrowse.ts";
-import { stateBrowseHubPath, stateBrowseIsFiltered } from "../src/lib/seo/stateBrowse.ts";
+import {
+  cityBrowseHubPath,
+  cityBrowseIsFiltered,
+  cityBrowsePageNumber,
+  cityBrowseQueryText,
+} from "../src/lib/seo/cityBrowse.ts";
+import {
+  stateBrowseHubPath,
+  stateBrowseIsFiltered,
+  stateBrowseQueryText,
+} from "../src/lib/seo/stateBrowse.ts";
+import { firstSearchParam } from "../src/lib/seo/searchParam.ts";
 import type { Region } from "../src/lib/regions.ts";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -39,6 +49,21 @@ assert.equal(cityBrowseHubPath("colorado", "colorado-springs"), "/colorado/color
 assert.equal(stateBrowseIsFiltered({}), false);
 assert.equal(stateBrowseIsFiltered({ q: "sunrise" }), true);
 assert.equal(stateBrowseHubPath("utah"), "/utah");
+
+// Repeated ?q= arrives as string[]. Taking .trim() on the array used to 500.
+assert.equal(firstSearchParam(["a", "b"]), "a");
+assert.equal(firstSearchParam(["", ""]), "");
+assert.equal(firstSearchParam(["", "oak"]), "oak");
+assert.equal(stateBrowseQueryText({ q: ["a", "b"] }), "a");
+assert.equal(stateBrowseIsFiltered({ q: ["a", "b"] }), true);
+assert.equal(stateBrowseIsFiltered({ q: ["", ""] }), false);
+assert.equal(stateBrowseQueryText({ q: ["", "oak"] }), "oak");
+assert.equal(stateBrowseIsFiltered({ q: ["", "oak"] }), true);
+assert.equal(cityBrowseQueryText({ q: ["a", "b"] }), "a");
+assert.equal(cityBrowseIsFiltered({ q: ["", ""] }), false);
+assert.equal(cityBrowseIsFiltered({ q: ["", "oak"] }), true);
+assert.equal(cityBrowsePageNumber(["2", "9"]), 2);
+assert.equal(cityBrowseIsFiltered({ homes: ["", "small"] }), true);
 
 const sitemapLocs = collectStaticSitemapEntries().map((entry) => entry.loc);
 assert.equal(
@@ -81,9 +106,52 @@ assert.match(typeAb, /Type B/);
 const stateBrowse = readFileSync(path.join(ROOT, "src/app/[state]/facilities/page.tsx"), "utf8");
 assert.match(stateBrowse, /permanentRedirect\(stateBrowseHubPath/);
 assert.match(stateBrowse, /robots: \{ index: false, follow: true \}/);
+assert.match(stateBrowse, /q\?: SearchParamValue/);
 
 const cityBrowse = readFileSync(path.join(ROOT, "src/app/[state]/[city]/facilities/page.tsx"), "utf8");
 assert.match(cityBrowse, /permanentRedirect\(cityBrowseHubPath/);
 assert.match(cityBrowse, /robots: \{ index: false, follow: true \}/);
+assert.match(cityBrowse, /cityBrowseQueryText/);
+assert.doesNotMatch(cityBrowse, /\(query\.q \?\? ""\)\.trim\(\)/);
+
+const browseLoader = readFileSync(
+  path.join(ROOT, "src/lib/facility/loadStateFacilitiesBrowse.ts"),
+  "utf8",
+);
+assert.match(browseLoader, /unstable_cache/);
+assert.match(browseLoader, /STATE_BROWSE_REVALIDATE_SECONDS = 21600/);
+assert.match(browseLoader, /state-facilities-browse/);
+assert.match(browseLoader, /revalidate: STATE_BROWSE_REVALIDATE_SECONDS/);
+
+const stateHubCtaFiles = [
+  "src/components/state-hub/StateHubSections.tsx",
+  "src/components/state-hub/HeroFacilitySearch.tsx",
+  "src/components/state-hub/StateHubRegulatorLookup.tsx",
+  "src/components/mobile/MobileStateHubView.tsx",
+  "src/app/california/page.tsx",
+  "src/app/[state]/page.tsx",
+];
+for (const rel of stateHubCtaFiles) {
+  const text = readFileSync(path.join(ROOT, rel), "utf8");
+  assert.match(text, /#browse/, rel);
+  assert.doesNotMatch(
+    text,
+    /ctaHref=\{`\/\$\{state(?:Slug|\.slug)\}`\}|ctaHref="\/california"|href=\{`\/\$\{stateSlug\}`\}/,
+    rel,
+  );
+}
+const stateHubBrowse = readFileSync(
+  path.join(ROOT, "src/components/state-hub/StateHubBrowse.tsx"),
+  "utf8",
+);
+assert.match(stateHubBrowse, /id="browse"/);
+assert.doesNotMatch(stateHubBrowse, /viewAllHref/);
+const mobileHub = readFileSync(
+  path.join(ROOT, "src/components/mobile/MobileStateHubView.tsx"),
+  "utf8",
+);
+assert.match(mobileHub, /id="browse-mobile"/);
+assert.match(mobileHub, /href="#browse-mobile"/);
+assert.doesNotMatch(mobileHub, /href="#browse"/);
 
 console.log("gsc seo template fix checks passed");

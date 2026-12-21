@@ -13,13 +13,15 @@ import { loadStateFacilitiesBrowse } from "@/lib/facility/loadStateFacilitiesBro
 import { clipMetaDescription, REGULATOR_ABBR } from "@/lib/seo/meta";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
 import { stateBrowseHubPath, stateBrowseIsFiltered } from "@/lib/seo/stateBrowse";
+import type { SearchParamValue } from "@/lib/seo/searchParam";
 
 // searchParams is a request-time API in Next 16, so this page renders dynamically.
+// The statewide facility list itself stays in the Next data cache for 6 hours.
 export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string }>;
-  searchParams: Promise<{ q?: string }>;
+  searchParams: Promise<{ q?: SearchParamValue }>;
 };
 
 export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {

@@ -73,7 +73,7 @@ export function HeroFacilitySearch({ stateSlug, stateName, facilityCount }: Prop
 
       <div className="mt-3">
         <Link
-          href={`/${stateSlug}`}
+          href="#browse"
           className="inline-flex items-center gap-1.5 font-[family-name:var(--font-sans)] text-[13px] font-medium text-ink-3 transition-colors hover:text-teal"
         >
           <span
@@ -81,7 +81,7 @@ export function HeroFacilitySearch({ stateSlug, stateName, facilityCount }: Prop
             style={{ background: "var(--color-teal)" }}
             aria-hidden
           />
-          Browse all {facilityCount} {stateName} facilities →
+          Browse {facilityCount} {stateName} homes by city or county →
         </Link>
       </div>
     </div>

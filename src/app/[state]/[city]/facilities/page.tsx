@@ -29,10 +29,13 @@ import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import {
+  cityBrowseHomesFilter,
   cityBrowseHubPath,
   cityBrowseIsFiltered,
   cityBrowsePageNumber,
+  cityBrowseQueryText,
 } from "@/lib/seo/cityBrowse";
+import type { SearchParamValue } from "@/lib/seo/searchParam";
 
 // searchParams is a request-time API in Next 16, so this page renders dynamically.
 // A revalidate export would not store the response.
@@ -40,16 +43,16 @@ export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;
-  searchParams: Promise<{ page?: string; q?: string; homes?: string }>;
+  searchParams: Promise<{
+    page?: SearchParamValue;
+    q?: SearchParamValue;
+    homes?: SearchParamValue;
+  }>;
 };
 
 const cityFacilitiesMemory = new LruMap<string, ListFacility[]>(64);
 
-function firstParam(value: string | undefined): string {
-  return (value ?? "").trim();
-}
-
-function pageNumber(value: string | undefined): number {
+function pageNumber(value: SearchParamValue): number {
   return cityBrowsePageNumber(value);
 }
 
@@ -292,8 +295,8 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
 
   if (!fetchError && facilities.length === 0) notFound();
 
-  const q = firstParam(query.q).toLowerCase();
-  const smallOnly = query.homes === "small";
+  const q = cityBrowseQueryText(query).toLowerCase();
+  const smallOnly = cityBrowseHomesFilter(query) === "small";
   const smallCount = facilities.filter((facility) => facility.capacity_tier === "small").length;
   const nonSmall = facilities.filter((facility) => facility.capacity_tier !== "small");
   let listed = facilities;
@@ -348,8 +351,8 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
   const pager = (target: number) =>
     browsePath(region.state.slug, region.slug, {
       page: target,
-      q: firstParam(query.q),
-      homes: query.homes,
+      q: cityBrowseQueryText(query),
+      homes: cityBrowseHomesFilter(query),
     });
 
   return (
@@ -386,7 +389,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
                 id="city-facility-search"
                 type="search"
                 name="q"
-                defaultValue={firstParam(query.q)}
+                defaultValue={cityBrowseQueryText(query)}
                 placeholder={`Search facilities in ${region.name}`}
                 className="w-full rounded-[14px] border border-clearing-rule-2 bg-clearing-card px-4 py-2.5 text-sm text-ink shadow-[var(--shadow-card)] placeholder:text-muted focus:border-teal focus:ring-2 focus:ring-teal/30 focus:outline-none"
               />

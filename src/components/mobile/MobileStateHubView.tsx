@@ -31,7 +31,6 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
   const statItems = buildStateStatItems(data.stats, config);
   const { counties, topCities, stats, sampleReviews } = data;
   const reviewsToShow = sampleReviews.slice(0, 3);
-  const cityFirst = counties.length === 0 && config.comingCounties.length === 0;
   const regulator = regulatorFor(stateCode);
   const howTo =
     stateCode === "AZ" ||
@@ -110,13 +109,13 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
         ))}
       </div>
 
-      {/* Browse all CTA — prominent link directly below stats */}
+      {/* Jump to the on-page city/county directory. */}
       <div className="px-[18px] mt-5">
         <Link
-          href={`/${stateSlug}`}
+          href="#browse-mobile"
           className="flex items-center justify-between w-full bg-teal text-paper px-5 py-4 font-[family-name:var(--font-mono)] text-[13px] uppercase tracking-[0.1em] no-underline"
         >
-          <span>Browse all {stats.facilities.toLocaleString()} {stateName} facilities</span>
+          <span>Browse {stateName} by city or county</span>
           <span aria-hidden>→</span>
         </Link>
       </div>
@@ -178,6 +177,7 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
 
       <SyncedHomeSampleCardMobile />
 
+      <div id="browse-mobile" className="scroll-mt-16">
       {counties.length > 0 && (
         <>
           <section className="m-section">
@@ -219,20 +219,11 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
               </Link>
             ))}
           </div>
-          <div className="px-[18px] pb-6">
-            <Link
-              href={cityFirst ? `/${stateSlug}` : `/${stateSlug}`}
-              className="font-[family-name:var(--font-mono)] text-[12px] uppercase tracking-[0.1em] text-rust underline underline-offset-4"
-            >
-              {cityFirst
-                ? `Browse all ${stateName} facilities →`
-                : `View all ${stateName} counties →`}
-            </Link>
-          </div>
         </>
       )}
+      </div>
 
-      <section className="m-section" id="browse">
+      <section className="m-section">
         <div className="label">§ 04 · The Reports</div>
         <h2>
           An editorial desk for <em>memory care.</em>
@@ -348,10 +339,10 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
           Search by ZIP, compare a home with similar homes, and read every dated citation — with no operator behind the recommendation.
         </p>
         <Link
-          href={`/${stateSlug}`}
+          href="#browse-mobile"
           className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-paper no-underline"
         >
-          Search {stats.facilities.toLocaleString()} {stateName} facilities
+          Browse {stateName} by city or county
           <span aria-hidden>→</span>
         </Link>
       </section>
