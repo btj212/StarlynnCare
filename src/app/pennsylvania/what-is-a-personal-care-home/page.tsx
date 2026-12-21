@@ -326,7 +326,7 @@ export default function WhatIsAPersonalCareHomePage() {
                 </p>
               </Link>
               <Link
-                href="/pennsylvania/facilities"
+                href="/pennsylvania"
                 className="block rounded-lg border border-paper-rule bg-paper-2 px-5 py-4 hover:border-teal transition-colors"
               >
                 <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-rust mb-1">

@@ -140,7 +140,7 @@ export default function AzNursingHomeComparisonPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav badge="Arizona" ctaHref="/arizona/facilities" ctaLabel="Arizona memory care facilities" stateNavHref="/arizona" />
+      <SiteNav badge="Arizona" ctaHref="/arizona" ctaLabel="Arizona memory care facilities" stateNavHref="/arizona" />
 
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>

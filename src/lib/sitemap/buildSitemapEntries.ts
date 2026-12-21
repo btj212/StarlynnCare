@@ -172,12 +172,8 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     { path: "/illinois/memory-care-vs-nursing-home", priority: "0.78", changefreq: "monthly" },
     { path: "/utah/guides", priority: "0.80", changefreq: "monthly" },
     { path: "/utah/memory-care-licensing", priority: "0.78", changefreq: "monthly" },
-    // State facilities browse pages
-    ...COVERED_STATES.map((s) => ({
-      path: `/${s.slug}/facilities`,
-      priority: "0.84",
-      changefreq: "weekly" as const,
-    })),
+    // Unfiltered /{state}/facilities 308s to the state hub, so the list URL
+    // is omitted. Name-search views stay noindex.
     // Texas articles. Omitted while "TX" is in HIDDEN_STATE_CODES.
     { path: "/texas/type-a-b-c-licensing", priority: "0.78", changefreq: "monthly" },
     { path: "/texas/is-it-licensed-for-memory-care", priority: "0.78", changefreq: "monthly" },

@@ -95,7 +95,7 @@ export default function ColoradoLicensingPage() {
       <SiteNav
         countStateCode="CO"
         badge="Colorado"
-        ctaHref="/colorado/facilities"
+        ctaHref="/colorado"
         ctaLabel="Colorado memory care facilities"
         stateNavHref="/colorado"
       />

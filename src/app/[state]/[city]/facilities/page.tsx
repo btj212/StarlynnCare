@@ -73,20 +73,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const region = await resolveListingRegion(stateSlug, regionSlug, supabase);
   if (!region) return { title: "Facilities | StarlynnCare" };
 
-  const page = pageNumber(query.page);
-  const q = firstParam(query.q);
-  const path = browsePath(region.state.slug, region.slug, {
-    page,
-    q,
-    homes: query.homes,
-  });
   const filtered = cityBrowseIsFiltered(query);
   if (!filtered) {
     permanentRedirect(cityBrowseHubPath(region.state.slug, region.slug));
   }
   // Filtered/paged views stay noindex under their own URL so search and
-  // pagination remain usable. Unfiltered /facilities 308s to the hub.
-  const canonical = canonicalFor(path);
+  // pagination remain usable. Canonical points at the city hub.
+  const canonical = canonicalFor(cityBrowseHubPath(region.state.slug, region.slug));
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
   const noun = careSettingCopy(region.state.code).hubNoun;
   const titledNoun = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`;
@@ -319,9 +312,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
   const page = Math.min(pageNumber(query.page), pageCount);
   const start = (page - 1) * CITY_BROWSE_PAGE_SIZE;
   const pageRows = listed.slice(start, start + CITY_BROWSE_PAGE_SIZE);
-  const browseCanonical = canonicalFor(
-    browsePath(region.state.slug, region.slug, { page, q: firstParam(query.q), homes: query.homes }),
-  );
+  const browseCanonical = canonicalFor(cityBrowseHubPath(region.state.slug, region.slug));
   const itemList = pageRows.slice(0, 50).map((facility) => ({
     name: facility.name,
     url: canonicalFor(`/${region.state.slug}/${facility.city_slug}/${facility.slug}`),

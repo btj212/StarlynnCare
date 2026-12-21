@@ -114,7 +114,7 @@ export function StateHubSections({
         comingCounties={config.comingCounties}
         popularCitiesTitle="Popular cities · By facility count"
         topCities={topCities}
-        viewAllHref={cityFirst ? `/${stateSlug}/facilities` : `/${stateSlug}`}
+        viewAllHref={cityFirst ? `/${stateSlug}` : `/${stateSlug}`}
         viewAllLabel={cityFirst ? `Browse all ${stateName} facilities →` : `View all ${stateName} counties →`}
       />
 
@@ -129,7 +129,7 @@ export function StateHubSections({
 
       <StateHubFaq faqs={config.faqs} />
 
-      <StateHubCta facilityCount={stats.facilities} ctaHref={`/${stateSlug}/facilities`} />
+      <StateHubCta facilityCount={stats.facilities} ctaHref={`/${stateSlug}`} />
     </>
   );
 }

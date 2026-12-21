@@ -5,7 +5,8 @@
  * 200 and competed (San Diego browse 379 impressions vs hub 43). The hub is
  * the canonical city URL — it already lists every home A to Z. Unfiltered
  * `/facilities` 308s there. Search, pagination, and the small-homes filter
- * stay on `/facilities` so those tools remain usable.
+ * stay on `/facilities` so those tools remain usable, noindex, with the hub
+ * as canonical.
  */
 
 export type CityBrowseQuery = {

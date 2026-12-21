@@ -57,7 +57,7 @@ export function MemoryCareListView(props: Props) {
       <SiteNav
         countStateCode={stateCode}
         badge={stateName}
-        ctaHref={`/${stateSlug}/facilities`}
+        ctaHref={`/${stateSlug}`}
         ctaLabel={`Browse ${stateName} facilities`}
         stateNavHref={`/${stateSlug}`}
       />

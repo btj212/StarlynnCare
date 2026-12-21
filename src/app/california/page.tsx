@@ -26,7 +26,7 @@ import { MobileStickyCtaBar } from "@/components/mobile/MobileStickyCtaBar";
 export const revalidate = 3600;
 
 const pageCanonical = canonicalFor("/california");
-const PAGE_TITLE = "California Care Home Inspection Reports | CDSS Lookup";
+const PAGE_TITLE = "California Licensing Inspection Reports | CDSS Lookup";
 const PAGE_DESC =
   "CDSS inspection records and citations for California's licensed care homes, with memory care labeled where the state file supports it. Refreshed weekly.";
 
@@ -92,7 +92,7 @@ export default async function CaliforniaHubPage() {
 
         <div className="hidden md:block">
           <GovernanceBar scope="CA" />
-          <SiteNav countStateCode="CA" badge="California" ctaHref="/california/facilities" ctaLabel="Browse California facilities" hideStateLink />
+          <SiteNav countStateCode="CA" badge="California" ctaHref="/california" ctaLabel="Browse California facilities" hideStateLink />
 
           <main>
             <StateHubSections data={data} config={caStateConfig} memoryCareLink={memoryCareLink} />

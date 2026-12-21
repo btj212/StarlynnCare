@@ -113,7 +113,7 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
       {/* Browse all CTA — prominent link directly below stats */}
       <div className="px-[18px] mt-5">
         <Link
-          href={`/${stateSlug}/facilities`}
+          href={`/${stateSlug}`}
           className="flex items-center justify-between w-full bg-teal text-paper px-5 py-4 font-[family-name:var(--font-mono)] text-[13px] uppercase tracking-[0.1em] no-underline"
         >
           <span>Browse all {stats.facilities.toLocaleString()} {stateName} facilities</span>
@@ -221,7 +221,7 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
           </div>
           <div className="px-[18px] pb-6">
             <Link
-              href={cityFirst ? `/${stateSlug}/facilities` : `/${stateSlug}`}
+              href={cityFirst ? `/${stateSlug}` : `/${stateSlug}`}
               className="font-[family-name:var(--font-mono)] text-[12px] uppercase tracking-[0.1em] text-rust underline underline-offset-4"
             >
               {cityFirst
@@ -348,7 +348,7 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
           Search by ZIP, compare a home with similar homes, and read every dated citation — with no operator behind the recommendation.
         </p>
         <Link
-          href={`/${stateSlug}/facilities`}
+          href={`/${stateSlug}`}
           className="mt-5 inline-flex min-h-[44px] items-center justify-center gap-2 rounded-full bg-ink px-5 text-[14px] font-medium text-paper no-underline"
         >
           Search {stats.facilities.toLocaleString()} {stateName} facilities

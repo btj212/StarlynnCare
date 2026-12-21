@@ -74,7 +74,7 @@ export function StateHubRegulatorLookup({ stateCode, stateSlug, stateName }: Pro
             </Link>
           ) : (
             <Link
-              href={`/${stateSlug}/facilities`}
+              href={`/${stateSlug}`}
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-clearing-rule-2 bg-clearing-card px-5 text-[14px] font-semibold text-ink no-underline hover:border-teal/40"
             >
               Search {stateName} homes we publish →

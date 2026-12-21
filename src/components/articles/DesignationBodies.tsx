@@ -134,7 +134,7 @@ export async function OregonDesignationBody() {
         ]}
       />
       <p className={`mt-4 ${prose}`}>
-        <Link href="/oregon/facilities" className={linkCls}>Browse Oregon homes</Link>
+        <Link href="/oregon" className={linkCls}>Browse Oregon homes</Link>
         {" "}or read{" "}
         <Link href="/oregon/memory-care-licensing" className={linkCls}>how Oregon licenses memory care</Link>.
       </p>
@@ -215,7 +215,7 @@ export async function PennsylvaniaDesignationBody() {
         ]}
       />
       <p className={`mt-4 ${prose}`}>
-        <Link href="/pennsylvania/facilities" className={linkCls}>Browse Pennsylvania homes</Link>
+        <Link href="/pennsylvania" className={linkCls}>Browse Pennsylvania homes</Link>
         {" "}or read{" "}
         <Link href="/pennsylvania/memory-care-licensing" className={linkCls}>how Pennsylvania licenses memory care</Link>.
       </p>
@@ -293,7 +293,7 @@ export async function MissouriDesignationBody() {
         ]}
       />
       <p className={`mt-4 ${prose}`}>
-        <Link href="/missouri/facilities" className={linkCls}>Browse Missouri homes</Link>
+        <Link href="/missouri" className={linkCls}>Browse Missouri homes</Link>
         {" "}or read{" "}
         <Link href="/missouri/memory-care-licensing" className={linkCls}>how Missouri licenses memory care</Link>.
       </p>
@@ -342,7 +342,7 @@ export async function TexasDesignationBody() {
           <>Browse Texas homes or read how Texas licenses assisted living.</>
         ) : (
           <>
-            <Link href="/texas/facilities" className={linkCls}>Browse Texas homes</Link>
+            <Link href="/texas" className={linkCls}>Browse Texas homes</Link>
             {" "}or read{" "}
             <Link href="/texas/type-a-b-c-licensing" className={linkCls}>how Texas licenses assisted living</Link>.
           </>

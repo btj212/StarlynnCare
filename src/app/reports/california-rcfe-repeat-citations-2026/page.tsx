@@ -124,7 +124,7 @@ export default async function CARCFERepeatCitationsPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav countStateCode="CA" ctaHref="/california/facilities" ctaLabel="California memory care facilities" />
+      <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California memory care facilities" />
 
       {/* ── Report Header ─────────────────────────────────────────────────── */}
       <div
@@ -603,7 +603,7 @@ export default async function CARCFERepeatCitationsPage() {
                   Looking for a specific facility?
                 </p>
                 <Link
-                  href="/california/facilities"
+                  href="/california"
                   className="inline-block w-full text-center px-4 py-2.5 rounded text-white text-[13px] font-medium transition-colors"
                   style={{ background: "var(--color-teal)" }}
                 >

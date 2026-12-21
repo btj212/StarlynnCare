@@ -19,7 +19,7 @@ export function HeroFacilitySearch({ stateSlug, stateName, facilityCount }: Prop
     const q = query.trim();
     const dest = q
       ? `/${stateSlug}/facilities?q=${encodeURIComponent(q)}`
-      : `/${stateSlug}/facilities`;
+      : `/${stateSlug}`;
     router.push(dest);
   }
 
@@ -73,7 +73,7 @@ export function HeroFacilitySearch({ stateSlug, stateName, facilityCount }: Prop
 
       <div className="mt-3">
         <Link
-          href={`/${stateSlug}/facilities`}
+          href={`/${stateSlug}`}
           className="inline-flex items-center gap-1.5 font-[family-name:var(--font-sans)] text-[13px] font-medium text-ink-3 transition-colors hover:text-teal"
         >
           <span

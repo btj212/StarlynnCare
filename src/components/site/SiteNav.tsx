@@ -32,7 +32,7 @@ type SiteNavProps = {
   hideStateLink?: boolean;
   /**
    * Scope the nav to one published state: badge, state link, count, and the
-   * CTA to `/{state}/facilities`. A state that is not published falls back to
+   * CTA to `/{state}`. A state that is not published falls back to
    * the national nav.
    */
   stateSlug?: string;
@@ -53,7 +53,7 @@ export async function SiteNav(props: SiteNavProps = {}) {
     props.badge ?? scoped?.name ?? (national ? "" : "California");
   const ctaHref =
     props.ctaHref ??
-    (scoped ? `/${scoped.slug}/facilities` : national ? "/states" : "/california");
+    (scoped ? `/${scoped.slug}` : national ? "/states" : "/california");
   const ctaLabel =
     props.ctaLabel ??
     (scoped

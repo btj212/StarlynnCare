@@ -275,7 +275,7 @@ assert.doesNotMatch(answer, /licensed memory care home/);
 assert.equal(
   buildStateHubTitle("Pennsylvania", "PA DHS"),
   // The default hub lists every licensed home, not only memory care (2026-12-15).
-  "Pennsylvania Care Home Inspection Reports | PA DHS Lookup",
+  "Pennsylvania Licensing Inspection Reports | PA DHS Lookup",
 );
 assert.equal(
   buildStateHubTitle("Pennsylvania", "PA DHS", "PA"),

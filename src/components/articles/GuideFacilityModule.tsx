@@ -40,7 +40,7 @@ export function GuideFacilityModule({ stateSlug }: Props) {
       {state ? (
         <p className="m-0 text-[16px] leading-[1.6] text-ink-2">
           Search every published {state.name} home by name and open its inspection record.{" "}
-          <Link href={`/${state.slug}/facilities`} className="text-teal underline underline-offset-4">
+          <Link href={`/${state.slug}`} className="text-teal underline underline-offset-4">
             Browse {state.name} facilities
           </Link>
         </p>
@@ -52,7 +52,7 @@ export function GuideFacilityModule({ stateSlug }: Props) {
           <ul className="m-0 flex list-none flex-wrap gap-2 p-0">
             {COVERED_STATES.map((s) => (
               <li key={s.code}>
-                <Link href={`/${s.slug}/facilities`} className={chipCls}>
+                <Link href={`/${s.slug}`} className={chipCls}>
                   {s.name}
                 </Link>
               </li>

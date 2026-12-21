@@ -73,7 +73,7 @@ export default async function ConfirmHomePage({ params, searchParams }: PageProp
       <SiteNav
         countStateCode={home.state_code}
         badge={state.name}
-        ctaHref={`/${state.slug}/facilities`}
+        ctaHref={`/${state.slug}`}
         ctaLabel={`Browse ${state.name} facilities`}
         stateNavHref={`/${state.slug}`}
       />

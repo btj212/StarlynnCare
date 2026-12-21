@@ -28,7 +28,8 @@ function clipTitle(s: string): string {
  * Titles that used to lead with a subset count (memory care, or Minnesota's
  * dementia-license tally) now lead with the listed count. The parenthetical
  * is used only when it fits; every later candidate also uses that count.
- * Arizona, Washington, and Pennsylvania already led with the listed count.
+ * "Licensing Inspection Records" keeps senior-care surveys distinct from
+ * residential home-inspector queries.
  */
 function withIndefiniteArticle(noun: string): string {
   const word = noun.trim();
@@ -36,55 +37,26 @@ function withIndefiniteArticle(noun: string): string {
   return /^[aeiou]/i.test(word) ? `an ${word}` : `a ${word}`;
 }
 
-function listedHomeTitles(
-  name: string,
-  code: string,
-  n: number,
-  _mc: number,
-  shorter: string[],
-): string[] {
-  const licensed = `${name}, ${code}: Inspection Records for ${pluralize(n, "Licensed Home", "Licensed Homes")}`;
-  return [licensed, ...shorter];
+function listedHomeTitles(name: string, code: string, n: number): string[] {
+  const homes = pluralize(n, "Home", "Homes");
+  return [
+    `${name}, ${code}: Licensing Inspection Records (${homes})`,
+    `${name}, ${code}: Licensing Inspection Records for ${pluralize(n, "Licensed Home", "Licensed Homes")}`,
+    `${name}, ${code}: ${homes} — Licensing Records`,
+    `${name}, ${code}: ${homes}`,
+  ];
 }
 
 export function cityHubTitle(
   region: Region,
   listedCount: number,
-  extras?: { dementiaLicenseCount?: number; memoryCareCount?: number },
+  counts?: { dementiaLicenseCount?: number; memoryCareCount?: number },
 ): string {
+  void counts;
   const code = region.state.code;
   const n = listedCount;
   const name = region.name;
-  const mc = extras?.memoryCareCount ?? n;
-  const homesFallback = `${name}, ${code}: ${pluralize(n, "Home", "Homes")} — Inspection Records`;
-  const candidates =
-    code === "AZ"
-      ? [
-          `${name}, AZ: ${pluralize(n, "Licensed Home", "Licensed Homes")} — Inspection Records`,
-          `${name}, AZ: ${pluralize(n, "Licensed Home", "Licensed Homes")}`,
-          `${name}, AZ: ${pluralize(n, "Home", "Homes")}`,
-        ]
-      : code === "WA"
-        ? [
-            `${name}, WA: ${pluralize(n, "Home", "Homes")} and Their Inspection Records`,
-            `${name}, WA: Inspection Records for ${pluralize(n, "Home", "Homes")}`,
-            `${name}, WA: ${pluralize(n, "Home", "Homes")} — Inspection Records`,
-          ]
-        : code === "PA"
-          ? [
-              `${name}, PA: ${pluralize(n, "Home", "Homes")} and Their Inspection Records`,
-              `${name}, PA: Inspection Records for ${pluralize(n, "Licensed Home", "Licensed Homes")}`,
-              `${name}, PA: ${pluralize(n, "Home", "Homes")} — Inspection Records`,
-              `${name}, PA: ${pluralize(n, "Home", "Homes")}`,
-            ]
-          : code === "MN"
-            ? listedHomeTitles(name, code, n, mc, [`${name}, MN: MDH Records for ${pluralize(n, "Home", "Homes")}`])
-            : code === "CA" || code === "MO" || code === "OR"
-              ? listedHomeTitles(name, code, n, mc, [homesFallback])
-              : listedHomeTitles(name, code, n, mc, [
-                  homesFallback,
-                  `Memory Care in ${name}, ${code}`,
-                ]);
+  const candidates = listedHomeTitles(name, code, n);
   return clipTitle(candidates.find((c) => c.length <= TITLE_MAX) ?? candidates.at(-1)!);
 }
 
@@ -142,12 +114,12 @@ export function cityHubH1(
   const st = region.state.code;
   const city = region.name;
   if (listedCount <= 0) {
-    return `${setting.h1Topic} in ${city}, ${st}: state inspection records`;
+    return `${setting.h1Topic} in ${city}, ${st}: state licensing inspection records`;
   }
   // A zero memory-care count keeps the licensed-homes topic. The number is
   // always the listed count, the same n as the title and lede.
   const topic = memoryCareCount === 0 ? "Licensed homes" : setting.h1Topic;
-  return `${topic} in ${city}, ${st}: state inspection records for ${pluralize(listedCount, "home")}`;
+  return `${topic} in ${city}, ${st}: state licensing inspection records for ${pluralize(listedCount, "home")}`;
 }
 
 export function cityHubMetaDescription(input: {
@@ -542,8 +514,8 @@ export function cityGlanceStats(
 export function memoryCareListTitle(placeName: string, stateCode: string, n: number): string {
   const homes = pluralize(n, "Home", "Homes");
   const candidates = [
-    `Memory Care in ${placeName}, ${stateCode}: Inspection Records for ${homes}`,
-    `Memory Care in ${placeName}, ${stateCode}: ${homes} and Their Records`,
+    `Memory Care in ${placeName}, ${stateCode}: Licensing Inspection Records (${homes})`,
+    `Memory Care in ${placeName}, ${stateCode}: Licensing Inspection Records for ${homes}`,
     `Memory Care in ${placeName}, ${stateCode}: ${homes}`,
     `Memory Care in ${placeName}, ${stateCode}`,
   ];
@@ -551,7 +523,7 @@ export function memoryCareListTitle(placeName: string, stateCode: string, n: num
 }
 
 export function memoryCareListH1(placeName: string, n: number): string {
-  return `Memory care in ${placeName}: state inspection records for ${pluralize(n, "home")}`;
+  return `Memory care in ${placeName}: state licensing inspection records for ${pluralize(n, "home")}`;
 }
 
 /**

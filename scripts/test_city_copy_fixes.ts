@@ -74,10 +74,10 @@ const oakland = city("CA", "oakland", "Oakland", "california", "California");
 
 assert.equal(pluralize(1, "licensed home"), "1 licensed home");
 assert.equal(pluralize(2, "licensed home"), "2 licensed homes");
-assert.equal(cityHubTitle(oakland, 1, { memoryCareCount: 0 }), "Oakland, CA: Inspection Records for 1 Licensed Home");
-assert.equal(cityHubTitle(oakland, 2, { memoryCareCount: 0 }), "Oakland, CA: Inspection Records for 2 Licensed Homes");
-assert.equal(cityHubH1(oakland, 1, 0), "Licensed homes in Oakland, CA: state inspection records for 1 home");
-assert.equal(cityHubH1(oakland, 2, 0), "Licensed homes in Oakland, CA: state inspection records for 2 homes");
+assert.equal(cityHubTitle(oakland, 1, { memoryCareCount: 0 }), "Oakland, CA: Licensing Inspection Records (1 Home)");
+assert.equal(cityHubTitle(oakland, 2, { memoryCareCount: 0 }), "Oakland, CA: Licensing Inspection Records (2 Homes)");
+assert.equal(cityHubH1(oakland, 1, 0), "Licensed homes in Oakland, CA: state licensing inspection records for 1 home");
+assert.equal(cityHubH1(oakland, 2, 0), "Licensed homes in Oakland, CA: state licensing inspection records for 2 homes");
 assert.equal(
   cityHubLede(1, 0, "CDSS", "CA"),
   "1 licensed home. Every citation comes from CDSS primary data.",

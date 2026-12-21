@@ -65,7 +65,6 @@ def _db_routable_paths() -> set[str]:
         with conn.cursor() as cur:
             for code, slug in STATE_SLUG.items():
                 paths.add(f"/{slug}")
-                paths.add(f"/{slug}/facilities")
                 cur.execute(
                     """
                     SELECT
@@ -95,7 +94,6 @@ def _db_routable_paths() -> set[str]:
                     # A city hub exists when the city has a publishable home.
                     if r["city_slug"]:
                         paths.add(f"/{slug}/{r['city_slug']}")
-                        paths.add(f"/{slug}/{r['city_slug']}/facilities")
                     if r["has_inspections"] and not excluded and r["city_slug"] and r["slug"]:
                         paths.add(f"/{slug}/{r['city_slug']}/{r['slug']}")
     return paths

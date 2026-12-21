@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-21: City titles name licensing inspections; unfiltered /facilities leave the index
+
+**Decided:** City-hub titles lead with licensing inspection records and the listed-home count, for example `Gilbert, AZ: Licensing Inspection Records (79 Homes)`. Unfiltered `/{state}/facilities` 308s to `/{state}`, matching the existing city-browse redirect. Name-search `?q=` views stay renderable, `noindex,follow`, canonical to the hub. `/facilities` list URLs are omitted from sitemaps. Internal browse CTAs point at the state or city hub. This updates the 2026-11 note that statewide `/{state}/facilities` stayed unchanged, and the AGENTS.md rule that the nav CTA must target `/{state}/facilities`.
+
+**Why:** Search Console for 2026-11-22 to 2026-12-19 still showed duplicate `/facilities` URLs splitting hub queries, and inspection wording that collided with residential home-inspector searches. Index discipline: do not add indexable URLs.
+
+**Rejected:** Leaving the statewide list indexable. Putting a full statewide A-to-Z grid on the editorial state hub in this change. Writing publishable flags or recomputing the publish gate.
+
+**Source:** Dec 21 2026 weekly GSC audit. Template, sitemap, and redirect changes only. No database write.
+
+---
+
 ## 2026-12-20: Loaders blank a stale summary when citation text first arrives
 
 **Decided:** When a loader writes new non-empty `deficiencies.inspector_narrative` onto an existing inspection, `scrapers/_summary_invalidation.py` sets `narrative_summary` and `narrative_summary_version` to NULL only if the stored summary is a pre-citation placeholder (for example "No citation text was included") or the visit is moving from zero cited narratives to at least one. An identical re-upsert leaves the summary alone. Dry-run logs the count and writes nothing. `publishable` is not touched.

@@ -626,7 +626,7 @@ export async function FacilityProfilePage(
         </FacilityOfferProvider>
         <div className="-order-1">
           <GovernanceBar scope={facility.state_code} />
-          <SiteNav countStateCode={facility.state_code} badge={state.name} ctaHref={`/${state.slug}/facilities`} ctaLabel={`Browse ${state.name} facilities`} stateNavHref={`/${state.slug}`} />
+          <SiteNav countStateCode={facility.state_code} badge={state.name} ctaHref={`/${state.slug}`} ctaLabel={`Browse ${state.name} facilities`} stateNavHref={`/${state.slug}`} />
         </div>
       </div>
 
