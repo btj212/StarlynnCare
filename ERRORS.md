@@ -915,6 +915,16 @@ snapshot is missing or changed, plus the two homes absent from the bulk file.
 
 ---
 
+## 2026-12 — Python calls to Loops blocked by Cloudflare (error 1010)
+
+**What didn't work:** `urllib.request` with its default `Python-urllib` user agent. Loops' API sits behind Cloudflare, which answers 403 "error code: 1010". The customer promise audit's admin alert failed on every run through 2026-12-20, so overdue promises (a shortlist report, two contract reviews waiting on families) were marked in the database but never reached Blake.
+
+**What worked instead:** send a browser-style `User-Agent` header, as `scripts/send_staged_catchups.py` already did. Any new Python script that calls Loops must set it.
+
+**Source:** `scripts/audit_customer_promises.py`, customer-promise-audit workflow logs.
+
+---
+
 <!-- New entries go above this line. Format:
 
 ## YYYY-MM — Short title

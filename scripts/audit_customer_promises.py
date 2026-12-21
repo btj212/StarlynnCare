@@ -178,6 +178,9 @@ def _alert_admin(summary: dict[str, int], now: datetime) -> None:
             "Authorization": f"Bearer {api_key}",
             "Content-Type": "application/json",
             "Idempotency-Key": f"sla-admin-{now.date().isoformat()}",
+            # Cloudflare in front of Loops rejects the default Python-urllib agent
+            # with 403 "error code: 1010"; this alert failed every run until 2026-12-20.
+            "User-Agent": "Mozilla/5.0 (compatible; StarlynnCare/1.0; +https://www.starlynncare.com)",
         },
         method="POST",
     )
