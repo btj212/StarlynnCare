@@ -78,6 +78,7 @@ import time
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
+from pathlib import Path
 from typing import Any
 from urllib.parse import parse_qs, urlparse
 from uuid import UUID
@@ -85,6 +86,16 @@ from uuid import UUID
 import psycopg
 import requests
 from dotenv import load_dotenv
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 
 load_dotenv(".env.local")
 
@@ -673,17 +684,28 @@ def _process_deficiency_batch(
                     defs = _scrape_deficiencies_page(
                         page, sf_insp_id, fac_sf_id, insp_status or "", insp_date
                     )
-                    if not dry_run:
-                        conn.execute(
-                            "DELETE FROM deficiencies WHERE inspection_id = %s",
-                            (insp_id,),
-                        )
-                        for d in defs:
-                            conn.execute(_DEF_INSERT, {"inspection_id": insp_id, **d})
-                        conn.execute(
-                            "UPDATE inspections SET total_deficiency_count = %s WHERE id = %s",
-                            (len(defs), insp_id),
-                        )
+                    incoming = [d.get("inspector_narrative") for d in defs]
+                    with conn.cursor() as cur:
+                        previous_state = snapshot_citation_state(cur, [str(insp_id)])
+                        if dry_run:
+                            clear_stale_summaries(
+                                cur,
+                                previous_state=previous_state,
+                                incoming_narratives={str(insp_id): incoming},
+                                dry_run=True,
+                            )
+                        else:
+                            conn.execute(
+                                "DELETE FROM deficiencies WHERE inspection_id = %s",
+                                (insp_id,),
+                            )
+                            for d in defs:
+                                conn.execute(_DEF_INSERT, {"inspection_id": insp_id, **d})
+                            conn.execute(
+                                "UPDATE inspections SET total_deficiency_count = %s WHERE id = %s",
+                                (len(defs), insp_id),
+                            )
+                            invalidate_after_deficiency_write(cur, previous_state)
                     done += 1
                 except Exception as exc:
                     print(

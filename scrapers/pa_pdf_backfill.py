@@ -42,6 +42,14 @@ import psycopg
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 
 # PA severity vocabulary (brief Section 5.2) — heuristic, similar to AZ/UT.
 _PA_SEVERITY_MAP: dict[str, int] = {
@@ -138,6 +146,27 @@ def parse_date_str(raw: str | None) -> date | None:
     return None
 
 
+def _pa_deficiency_exists(
+    cur: psycopg.Cursor,
+    inspection_id: str,
+    code: str | None,
+    desc: str,
+) -> bool:
+    """Same duplicate guard the live insert uses."""
+    if code:
+        cur.execute(
+            "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code = %s LIMIT 1",
+            (inspection_id, code),
+        )
+    else:
+        cur.execute(
+            "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code IS NULL "
+            "AND description = %s LIMIT 1",
+            (inspection_id, desc[:1000] if desc else None),
+        )
+    return cur.fetchone() is not None
+
+
 def backfill_one(
     conn: psycopg.Connection,
     inv_id: str,
@@ -160,7 +189,25 @@ def backfill_one(
 
     if dry_run:
         print(f"    {str(inv_id)[:8]}  {len(deficiencies)} deficiencies  (dry-run)", flush=True)
+        with conn.cursor() as cur:
+            previous_state = snapshot_citation_state(cur, [str(inspection_id)])
+            incoming = list((previous_state.get(str(inspection_id)) or {}).get("narratives") or [])
+            for item in deficiencies:
+                desc = item.get("description") or ""
+                code = item.get("code") or None
+                if _pa_deficiency_exists(cur, str(inspection_id), code, desc):
+                    continue
+                incoming.append(desc if desc else None)
+            clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives={str(inspection_id): incoming},
+                dry_run=True,
+            )
         return len(deficiencies)
+
+    with conn.cursor() as cur:
+        previous_state = snapshot_citation_state(cur, [str(inspection_id)])
 
     written = 0
     for d in deficiencies:
@@ -180,18 +227,7 @@ def backfill_one(
         # citation twice. See ERRORS.md — this previously let ~700+ PA
         # duplicate rows accumulate.
         with conn.cursor() as cur:
-            if code:
-                cur.execute(
-                    "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code = %s LIMIT 1",
-                    (inspection_id, code),
-                )
-            else:
-                cur.execute(
-                    "SELECT 1 FROM deficiencies WHERE inspection_id = %s AND code IS NULL "
-                    "AND description = %s LIMIT 1",
-                    (inspection_id, desc[:1000] if desc else None),
-                )
-            if cur.fetchone():
+            if _pa_deficiency_exists(cur, str(inspection_id), code, desc):
                 continue
 
         with conn.cursor() as cur:
@@ -240,6 +276,7 @@ def backfill_one(
             """,
             (written, inspection_id),
         )
+        invalidate_after_deficiency_write(cur, previous_state)
 
     return written
 

@@ -36,6 +36,14 @@ from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 SCRAPERS_DIR = Path(__file__).resolve().parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 
 
 def load_env() -> None:
@@ -108,6 +116,37 @@ def _map_severity(raw: str | None) -> tuple[int | None, str | None]:
     return None, raw
 
 
+def _planned_il_narratives(
+    cur: psycopg.Cursor,
+    inspection_id: str,
+    deficiencies: list[dict[str, Any]],
+) -> list[Any]:
+    """Narratives the live merge would leave in place.
+
+    Existing coded rows fill inspector_narrative only when it is NULL.
+    New inserts do not store inspector_narrative.
+    """
+    cur.execute(
+        """
+        SELECT code, inspector_narrative
+          FROM deficiencies
+         WHERE inspection_id = %s::uuid
+        """,
+        (inspection_id,),
+    )
+    rows = [{"code": code, "narrative": narrative} for code, narrative in cur.fetchall()]
+    existing_codes = {str(row["code"]) for row in rows if row["code"]}
+    for item in deficiencies:
+        code = (item.get("code") or "").strip()[:200]
+        description = (item.get("description") or "")[:2000] or None
+        if not code or code not in existing_codes or not description:
+            continue
+        for row in rows:
+            if str(row["code"] or "") == code and row["narrative"] is None:
+                row["narrative"] = description
+    return [row["narrative"] for row in rows]
+
+
 def _deficiency_exists(cur: psycopg.Cursor, inspection_id: str, code: str) -> bool:
     cur.execute(
         "SELECT 1 FROM deficiencies WHERE inspection_id = %s::uuid AND code = %s LIMIT 1",
@@ -151,12 +190,23 @@ def backfill_inspection(
 
     narrative = "\n\n".join(narrative_parts)[:12000]
 
+    with conn.cursor() as cur:
+        previous_state = snapshot_citation_state(cur, [str(inspection_id)])
+
     if dry_run:
         print(
             f"    [dry-run] {len(deficiencies)} deficiencies, "
             f"{len(narrative)} chars narrative",
             flush=True,
         )
+        with conn.cursor() as cur:
+            incoming = _planned_il_narratives(cur, str(inspection_id), deficiencies)
+            clear_stale_summaries(
+                cur,
+                previous_state=previous_state,
+                incoming_narratives={str(inspection_id): incoming},
+                dry_run=True,
+            )
         return len(deficiencies)
 
     with conn.cursor() as cur:
@@ -233,6 +283,8 @@ def backfill_inspection(
             except Exception as exc:
                 cur.execute(f"ROLLBACK TO SAVEPOINT {sp}")
                 print(f"    DEF insert error {code}: {exc}", file=sys.stderr, flush=True)
+
+        invalidate_after_deficiency_write(cur, previous_state)
 
     return inserted
 

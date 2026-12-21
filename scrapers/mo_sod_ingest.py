@@ -70,6 +70,8 @@ from pathlib import Path
 from typing import Any, Iterator
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
 CACHE_DIR = Path(__file__).resolve().parent / "data" / "mo_sod"
 PDF_DIR = CACHE_DIR / "pdfs"
 MANIFEST = CACHE_DIR / "manifest.jsonl"
@@ -638,6 +640,12 @@ def load(dry_run: bool, min_score: int) -> None:
     from psycopg.rows import dict_row
     from rapidfuzz import fuzz
 
+    from scrapers._summary_invalidation import (
+        clear_stale_summaries,
+        invalidate_after_deficiency_write,
+        snapshot_citation_state,
+    )
+
     if not DSN:
         sys.exit("load needs DATABASE_URL / SUPABASE_DB_URL")
 
@@ -699,6 +707,9 @@ def load(dry_run: bool, min_score: int) -> None:
                 defs = cur.fetchall()
 
             used: set[str] = set()
+            planned_narratives = [d["inspector_narrative"] for d in defs]
+            with conn.cursor() as cur:
+                previous_state = snapshot_citation_state(cur, [str(insp_id)])
             for tag in rec["tags"]:
                 if len(tag["narrative"]) < 60:
                     continue
@@ -720,6 +731,10 @@ def load(dry_run: bool, min_score: int) -> None:
                     print(f"  {rec['facility_name']} {iso} [{best_score}] "
                           f"{tag['rule_cite']} -> def {best['code']}: "
                           f"{tag['narrative'][:70]}...")
+                    for index, stored in enumerate(defs):
+                        if stored["id"] == best["id"]:
+                            planned_narratives[index] = tag["narrative"]
+                            break
                     continue
                 narrative = tag["narrative"]
                 # OR with the existing flag/severity — a narrative that doesn't
@@ -738,6 +753,17 @@ def load(dry_run: bool, min_score: int) -> None:
                          severity, ij, best["id"]),
                     )
                 updated += 1
+
+            with conn.cursor() as cur:
+                if dry_run:
+                    clear_stale_summaries(
+                        cur,
+                        previous_state=previous_state,
+                        incoming_narratives={str(insp_id): planned_narratives},
+                        dry_run=True,
+                    )
+                else:
+                    invalidate_after_deficiency_write(cur, previous_state)
 
             # Store the full SOD text + the real, working deep link on the
             # inspection (replaces the fabricated 404 source_url nulled by 0059).

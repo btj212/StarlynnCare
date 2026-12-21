@@ -339,6 +339,17 @@ class NarrativeCursor:
         if low.startswith("select") and "raw_data" in low and "from inspections" in low:
             self._rows = [(self.db.raw.get(params[0]),)]
             return
+        if "narrative_summary" in low and "from inspections" in low:
+            inspection_ids = [str(item) for item in (params[0] if params else [])]
+            self._rows = []
+            for inspection_id in inspection_ids:
+                narrs = [
+                    row.get("inspector_narrative")
+                    for row in self.db.defs
+                    if str(row.get("inspection_id")) == inspection_id
+                ]
+                self._rows.append((inspection_id, None, narrs))
+            return
         if low.startswith("select") and "from inspections" in low:
             rows = list(self.db.inspections)
             if "any(%s)" in low or "any(%s)" in norm.lower():
@@ -1769,7 +1780,7 @@ class PortalLoaderTests(unittest.TestCase):
         lookups = [
             (sql, params)
             for sql, params in db.statements
-            if "from deficiencies" in sql.lower()
+            if "from deficiencies" in sql.lower() and "code = %s" in sql.lower()
         ]
         self.assertTrue(lookups)
         for sql, params in lookups:

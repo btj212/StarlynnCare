@@ -33,6 +33,14 @@ import requests
 from dotenv import load_dotenv
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from scrapers._summary_invalidation import (  # noqa: E402
+    clear_stale_summaries,
+    invalidate_after_deficiency_write,
+    snapshot_citation_state,
+)
 CCL_BASE = "https://cclapi.dlbc.utah.gov/api/public"
 REQUEST_DELAY = 0.4
 
@@ -126,14 +134,31 @@ def get_inspection_id(conn: psycopg.Connection, facility_id: str, insp_date: dat
             SELECT id FROM inspections
             WHERE facility_id = %s
               AND inspection_date = %s
+              AND inspection_type = %s
               AND source_agency = 'UT-CCL'
             ORDER BY created_at
             LIMIT 1
             """,
-            (facility_id, insp_date),
+            (facility_id, insp_date, insp_type),
         )
         row = cur.fetchone()
         return row[0] if row else None
+
+
+def _null_narrative_row_count(conn: psycopg.Connection, inspection_id: str, code: str) -> int:
+    """How many rows the live NULL-only update would fill."""
+    with conn.cursor() as cur:
+        cur.execute(
+            """
+            SELECT count(*) FROM deficiencies
+             WHERE inspection_id = %s
+               AND code = %s
+               AND inspector_narrative IS NULL
+            """,
+            (inspection_id, code),
+        )
+        row = cur.fetchone()
+        return int(row[0]) if row else 0
 
 
 def backfill_deficiency(conn: psycopg.Connection, inspection_id: str, code: str,
@@ -189,12 +214,18 @@ def process_facility(conn: psycopg.Connection, facility: dict, detail: dict, dry
         if not insp_date:
             continue
 
-        insp_type = _insp_type(insp.get("inspectionTypes"))
+        insp_type, _is_complaint = _insp_type(insp.get("inspectionTypes"))
         findings = insp.get("findings") or []
 
         inspection_id = get_inspection_id(conn, facility_id, insp_date, insp_type)
         if not inspection_id:
             continue
+
+        with conn.cursor() as cur:
+            previous_state = snapshot_citation_state(cur, [str(inspection_id)])
+        planned_narratives = list(
+            (previous_state.get(str(inspection_id)) or {}).get("narratives") or []
+        )
 
         # Build combined inspection-level narrative from all findingText blocks
         narrative_parts: list[str] = []
@@ -210,6 +241,10 @@ def process_facility(conn: psycopg.Connection, facility: dict, detail: dict, dry
             n = backfill_deficiency(conn, inspection_id, code,
                                     finding_text or None, correction or None, dry_run)
             def_updated += n
+            if dry_run and finding_text:
+                planned_narratives.extend(
+                    [finding_text] * _null_narrative_row_count(conn, inspection_id, code)
+                )
 
         # Write combined narrative to inspections.raw_data
         if narrative_parts:
@@ -219,6 +254,17 @@ def process_facility(conn: psycopg.Connection, facility: dict, detail: dict, dry
             else:
                 write_raw_data_narrative(conn, inspection_id, combined, dry_run=False)
                 insp_updated += 1
+
+        with conn.cursor() as cur:
+            if dry_run:
+                clear_stale_summaries(
+                    cur,
+                    previous_state=previous_state,
+                    incoming_narratives={str(inspection_id): planned_narratives},
+                    dry_run=True,
+                )
+            else:
+                invalidate_after_deficiency_write(cur, previous_state)
 
     return def_updated, insp_updated
 
