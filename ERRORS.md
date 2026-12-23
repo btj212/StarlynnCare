@@ -925,6 +925,16 @@ snapshot is missing or changed, plus the two homes absent from the bulk file.
 
 ---
 
+## 2026-12 — City hubs hit Vercel's 60-second limit with nothing in the logs
+
+**What didn't work:** the public Supabase client used plain `fetch` with no time limit. Postgres stops anon statements at 3 seconds, but a stalled connection never returns, so a cold city hub (for example `/california/bonsall`, three homes) waited until Vercel killed the function at 60 seconds. Vercel counted 10 such timeouts on `/[state]/[city]` in the week to Dec 22, for 9 visitors, and the request logs showed no query error before the kill.
+
+**What worked instead:** `createPublicSupabaseClient` and `tryPublicSupabaseClient` pass `global.fetch` from `fetchWithTimeout(PUBLIC_READ_TIMEOUT_MS)` (10 seconds). A stalled read now comes back as a supabase-js error, and the page takes its existing degraded path. The service-role client is unchanged.
+
+**Source:** Vercel runtime errors, Dec 22 2026; `src/lib/supabase/fetchWithTimeout.ts`, `scripts/test_supabase_fetch_timeout.ts`.
+
+---
+
 <!-- New entries go above this line. Format:
 
 ## YYYY-MM — Short title

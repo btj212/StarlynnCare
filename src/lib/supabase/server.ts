@@ -1,6 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
+import { fetchWithTimeout, PUBLIC_READ_TIMEOUT_MS } from "./fetchWithTimeout";
 
 /**
  * New dashboard: "Publishable key" (replaces the old "anon" label for browser/server reads).
@@ -62,6 +63,7 @@ export function createPublicSupabaseClient(): SupabaseClient {
   }
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithTimeout(PUBLIC_READ_TIMEOUT_MS) },
   });
 }
 
@@ -71,6 +73,7 @@ export function tryPublicSupabaseClient(): SupabaseClient | null {
   if (!url || !key) return null;
   return createClient(url, key, {
     auth: { persistSession: false, autoRefreshToken: false },
+    global: { fetch: fetchWithTimeout(PUBLIC_READ_TIMEOUT_MS) },
   });
 }
 
