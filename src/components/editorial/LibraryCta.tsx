@@ -24,7 +24,7 @@ export function LibraryCta({
   hubHref,
   hubLabel,
 }: LibraryCtaProps) {
-  const browseHref = hubHref ?? `/${stateSlug}/facilities`;
+  const browseHref = hubHref ?? `/${stateSlug}`;
   const browseLabel = hubLabel ?? `Browse ${stateName} memory care facilities →`;
 
   return (

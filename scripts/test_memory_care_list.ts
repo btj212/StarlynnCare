@@ -72,21 +72,21 @@ assert.equal(stateHubIsAllMemoryCare(null), false, "a failed count must not clai
 assert.equal(stateHubIsAllMemoryCare({ listed: 0, memoryCare: 0 }), false);
 assert.equal(
   buildStateHubTitle("Minnesota", "MDH", "MN"),
-  "Minnesota Care Home Inspection Reports | MDH Lookup",
+  "Minnesota Licensing Inspection Reports | MDH Lookup",
 );
 assert.equal(
   buildStateHubTitle("Illinois", "IDPH", "IL", true),
-  "Illinois Memory Care Inspection Reports | IDPH Lookup",
+  "Illinois Memory Care Licensing Inspection Reports | IDPH",
 );
 assert.doesNotMatch(buildStateHubTitle("Oregon", "OR DHS", "OR"), /memory care/i);
-assert.equal(buildStateMemoryCareTitle("Minnesota", "MDH"), "Minnesota Memory Care Inspection Reports | MDH Lookup");
+assert.equal(buildStateMemoryCareTitle("Minnesota", "MDH"), "Minnesota Memory Care Licensing Inspection Reports | MDH");
 
 // 4. One count everywhere on the page.
 const title = memoryCareListTitle("Camarillo", "CA", 3);
 assert.ok(title.length <= 60, title);
 assert.match(title, /^Memory Care in Camarillo, CA/);
 assert.match(title, /3 Homes/);
-assert.equal(memoryCareListH1("Camarillo", 3), "Memory care in Camarillo: state inspection records for 3 homes");
+assert.equal(memoryCareListH1("Camarillo", 3), "Memory care in Camarillo: state licensing inspection records for 3 homes");
 const lede = memoryCareListLede({ placeName: "Camarillo", n: 3, regulatorAbbr: "CDSS", withCitation: 2 });
 assert.equal(lede, "3 homes in Camarillo have the memory care label on their CDSS record. 2 of them have a CDSS citation on file.");
 assert.ok(memoryCareListTitle("Rancho Palos Verdes", "CA", 12).length <= 60);

@@ -107,7 +107,7 @@ export default function IllinoisSettingPage() {
       <SiteNav
         countStateCode="IL"
         badge="Illinois"
-        ctaHref="/illinois/facilities"
+        ctaHref="/illinois"
         ctaLabel="Illinois memory care facilities"
         stateNavHref="/illinois"
       />

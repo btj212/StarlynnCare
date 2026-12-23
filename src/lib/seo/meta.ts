@@ -370,6 +370,7 @@ export function buildFacilityTitle(input: {
  */
 export function buildStateMemoryCareTitle(stateName: string, regulatorAbbr: string): string {
   const candidates = [
+    `${stateName} Memory Care Licensing Inspection Reports | ${regulatorAbbr}`,
     `${stateName} Memory Care Inspection Reports | ${regulatorAbbr} Lookup`,
     `Memory Care Inspection Reports in ${stateName}`,
     `Memory Care in ${stateName} - Inspection Data`,
@@ -394,12 +395,14 @@ export function buildStateHubTitle(
   const candidates =
     stateCode === "AZ"
       ? [
+          `${stateName} Directed Care Licensing Inspection Reports | ${regulatorAbbr}`,
           `${stateName} Directed Care Inspection Reports | ${regulatorAbbr} Lookup`,
           `Directed Care Inspection Reports in ${stateName}`,
           `Directed Care in ${stateName} - Inspection Data`,
         ]
       : stateCode === "WA"
         ? [
+            `${stateName} Dementia Care Licensing Inspection Reports | ${regulatorAbbr}`,
             `${stateName} Dementia Care Inspection Reports | ${regulatorAbbr} Lookup`,
             `Dementia Care Inspection Reports in ${stateName}`,
             `Dementia Care in ${stateName} - Inspection Data`,
@@ -408,19 +411,22 @@ export function buildStateHubTitle(
           ? [
               `${stateName} Personal Care Home License Search | ${regulatorAbbr}`,
               `${stateName} Assisted Living License Search | ${regulatorAbbr}`,
+              `${stateName} Personal Care Licensing Inspection Reports | ${regulatorAbbr}`,
               `${stateName} Personal Care Inspection Reports | ${regulatorAbbr} Lookup`,
               `Personal Care Inspection Reports in ${stateName}`,
               `${topic} in ${stateName} - Inspection Data`,
             ]
           : allHomesMemoryCare
             ? [
+                `${stateName} Memory Care Licensing Inspection Reports | ${regulatorAbbr}`,
                 `${stateName} Memory Care Inspection Reports | ${regulatorAbbr} Lookup`,
                 `Memory Care Inspection Reports in ${stateName}`,
                 `Memory Care in ${stateName} - Inspection Data`,
               ]
             : [
-                `${stateName} Care Home Inspection Reports | ${regulatorAbbr} Lookup`,
-                `Care Home Inspection Reports in ${stateName}`,
+                `${stateName} Licensing Inspection Reports | ${regulatorAbbr} Lookup`,
+                `${stateName} State Licensing Inspection Records | ${regulatorAbbr}`,
+                `Licensing Inspection Reports in ${stateName}`,
                 `Licensed Care Homes in ${stateName} - Inspection Data`,
               ];
   return clipTitle(candidates.find((candidate) => candidate.length <= MAX_TITLE) ?? candidates[candidates.length - 1]!);

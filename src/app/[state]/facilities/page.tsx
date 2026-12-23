@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { connection } from "next/server";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -12,22 +12,29 @@ import { FacilityListClient } from "@/components/facility/FacilityListClient";
 import { loadStateFacilitiesBrowse } from "@/lib/facility/loadStateFacilitiesBrowse";
 import { clipMetaDescription, REGULATOR_ABBR } from "@/lib/seo/meta";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
-import { stateFacilitiesRobots } from "@/lib/facility/recordAvailability";
+import { stateBrowseHubPath, stateBrowseIsFiltered } from "@/lib/seo/stateBrowse";
+import type { SearchParamValue } from "@/lib/seo/searchParam";
 
-export const revalidate = 21600;
+// searchParams is a request-time API in Next 16, so this page renders dynamically.
+// The statewide facility list itself stays in the Next data cache for 6 hours.
 export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string }>;
+  searchParams: Promise<{ q?: SearchParamValue }>;
 };
 
-
-export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+export async function generateMetadata({ params, searchParams }: PageProps): Promise<Metadata> {
   const { state: stateSlug } = await params;
+  const query = await searchParams;
   const state = stateFromSlug(stateSlug);
   if (!state) return { title: "State not found | StarlynnCare" };
+  if (!stateBrowseIsFiltered(query)) {
+    permanentRedirect(stateBrowseHubPath(state.slug));
+  }
 
-  const canonical = canonicalFor(`/${state.slug}/facilities`);
+  // Name-search views stay noindex under their own URL. The hub is canonical.
+  const canonical = canonicalFor(stateBrowseHubPath(state.slug));
   const reg = REGULATOR_ABBR[state.code] ?? "state";
   const title =
     state.code === "AZ"
@@ -43,14 +50,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
         : `Browse licensed care homes in ${state.name} — searchable and filtered by size, citation history, and care type. Independent ${reg} data.`,
   );
 
-  const browse = await loadStateFacilitiesBrowse(state.code);
-  const robots = stateFacilitiesRobots(browse.skipStore);
-
   return {
     title,
     description: desc,
     alternates: { canonical },
-    ...(robots ? { robots } : {}),
+    robots: { index: false, follow: true },
     openGraph: {
       title,
       description: desc,
@@ -67,10 +71,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   };
 }
 
-export default async function StateFacilitiesPage({ params }: PageProps) {
+export default async function StateFacilitiesPage({ params, searchParams }: PageProps) {
   const { state: stateSlug } = await params;
+  const query = await searchParams;
   const state = stateFromSlug(stateSlug);
   if (!state) notFound();
+  if (!stateBrowseIsFiltered(query)) {
+    permanentRedirect(stateBrowseHubPath(state.slug));
+  }
 
   const browse = await loadStateFacilitiesBrowse(state.code);
   if (browse.skipStore) await connection();
@@ -80,7 +88,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
   const hiddenSmallCount = facilities.filter((f) => f.capacity_tier === "small").length;
   const nonSmallCount = facilities.length - hiddenSmallCount;
 
-  const pageCanonical = canonicalFor(`/${state.slug}/facilities`);
+  const pageCanonical = canonicalFor(stateBrowseHubPath(state.slug));
   // ItemList capped at 50 entries — sufficient for Google's schema parser;
   // a full 2000-entry blob for CA would be excessively large.
   const itemListFacilities = facilities.slice(0, 50).map((f) => ({
@@ -97,8 +105,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
   const jsonLd = [
     buildBreadcrumbList([
       { name: "Home", url: canonicalFor("/") },
-      { name: collectionName, url: canonicalFor(`/${state.slug}`) },
-      { name: "All facilities", url: pageCanonical },
+      { name: collectionName, url: pageCanonical },
     ]),
     buildStateHubCollectionPage({
       name: collectionName,
@@ -142,7 +149,7 @@ export default async function StateFacilitiesPage({ params }: PageProps) {
             </h1>
             <p className="font-[family-name:var(--font-display)] italic text-[18px] leading-[1.5] text-ink-3 max-w-[52ch] mt-3">
               Search, filter, and compare every publishable {careSettingCopy(state.code).facilityNoun} in {state.name}.
-              Each listing uses state inspection records.
+              Each listing uses state licensing inspection records.
             </p>
             <div className="mt-5 flex flex-wrap items-baseline gap-6 border-l-2 border-teal pl-5 font-[family-name:var(--font-mono)] text-[12px] text-ink-3 tracking-[0.04em]">
               <span>

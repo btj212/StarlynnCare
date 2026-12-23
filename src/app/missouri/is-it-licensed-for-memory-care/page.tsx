@@ -34,7 +34,7 @@ export default function MissouriMemoryCareDesignationPage() {
       nav={{
         badge: "Missouri",
         countStateCode: "MO",
-        ctaHref: "/missouri/facilities",
+        ctaHref: "/missouri",
         ctaLabel: "Missouri memory care facilities",
         stateNavHref: "/missouri",
       }}

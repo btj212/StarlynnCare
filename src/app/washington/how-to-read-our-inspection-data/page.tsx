@@ -372,7 +372,7 @@ export default function WaReadInspectionDataPage() {
 
           <div className="mt-12">
             <Link
-              href="/washington/facilities"
+              href="/washington"
               className="inline-flex items-center gap-2 border border-ink px-5 py-3 font-[family-name:var(--font-mono)] text-[12px] uppercase tracking-[0.1em] text-ink hover:bg-ink hover:text-paper transition-colors"
             >
               Browse Washington memory care facilities →

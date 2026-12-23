@@ -179,7 +179,7 @@ export default async function SharedShortlistPage({
                 incomplete. Browse all listed facilities to build your own shortlist.
               </p>
               <Link
-                href="/california/facilities"
+                href="/california"
                 className="inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3 text-sm font-semibold text-paper hover:bg-ink-2 transition-colors"
               >
                 Browse California facilities →

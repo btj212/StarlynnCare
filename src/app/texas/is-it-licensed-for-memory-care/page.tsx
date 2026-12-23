@@ -33,7 +33,7 @@ export default function TexasAlzheimerCertificationPage() {
       nav={{
         badge: "Texas",
         countStateCode: "TX",
-        ctaHref: "/texas/facilities",
+        ctaHref: "/texas",
         ctaLabel: "Texas memory care facilities",
         stateNavHref: "/texas",
       }}

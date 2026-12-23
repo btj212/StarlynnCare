@@ -7,7 +7,7 @@ export const INSPECTION_RECORDS_UNAVAILABLE =
 
 /** City hub title when the facility list itself did not load. No count. */
 export function unavailableCityHubTitle(city: string, stateCode: string): string {
-  return `${city}, ${stateCode} memory care homes`;
+  return `${city}, ${stateCode} licensing inspection records`;
 }
 
 /**

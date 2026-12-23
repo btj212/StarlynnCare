@@ -34,7 +34,7 @@ export default function PennsylvaniaMemoryCareDesignationPage() {
       nav={{
         badge: "Pennsylvania",
         countStateCode: "PA",
-        ctaHref: "/pennsylvania/facilities",
+        ctaHref: "/pennsylvania",
         ctaLabel: "Pennsylvania memory care facilities",
         stateNavHref: "/pennsylvania",
       }}

@@ -139,7 +139,7 @@ export default function OrLicensingPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav badge="Oregon" ctaHref="/oregon/facilities" ctaLabel="Oregon memory care facilities" stateNavHref="/oregon" />
+      <SiteNav badge="Oregon" ctaHref="/oregon" ctaLabel="Oregon memory care facilities" stateNavHref="/oregon" />
 
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>

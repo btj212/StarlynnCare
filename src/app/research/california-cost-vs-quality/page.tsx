@@ -75,7 +75,7 @@ export default async function CACostVsQualityPage() {
       <GovernanceBar />
       <SiteNav
         countStateCode="CA"
-        ctaHref="/california/facilities"
+        ctaHref="/california"
         ctaLabel="California memory care facilities"
       />
 
@@ -199,7 +199,7 @@ export default async function CACostVsQualityPage() {
             See the inspection record on every California facility profile
             before signing.{" "}
             <Link
-              href="/california/facilities"
+              href="/california"
               className="text-teal underline underline-offset-4 hover:text-teal/80"
             >
               Browse all California facilities →

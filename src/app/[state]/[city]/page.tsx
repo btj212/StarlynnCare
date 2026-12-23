@@ -957,7 +957,7 @@ export default async function RegionPage({ params }: PageProps) {
 
             {/* Mobile-only Browse CTA — visible in the header without scrolling */}
             <Link
-              href={`/${region.state.slug}/facilities`}
+              href={`/${region.state.slug}`}
               className="mt-6 flex w-full items-center justify-between rounded-xl bg-teal px-5 py-4 font-[family-name:var(--font-sans)] text-[14px] font-semibold tracking-[0.02em] text-paper no-underline md:hidden"
             >
               <span>Browse {region.state.name} facilities</span>
@@ -1439,7 +1439,7 @@ export default async function RegionPage({ params }: PageProps) {
         </main>
         <div className="-order-1">
           <GovernanceBar scope={region.state.code} />
-          <SiteNav countStateCode={region.state.code} badge={region.state.name} ctaHref={`/${region.state.slug}/facilities`} ctaLabel={`Browse ${region.state.name} facilities`} stateNavHref={`/${region.state.slug}`} />
+          <SiteNav countStateCode={region.state.code} badge={region.state.name} ctaHref={`/${region.state.slug}`} ctaLabel={`Browse ${region.state.name} facilities`} stateNavHref={`/${region.state.slug}`} />
           {region.state.code !== "CO" && (
             <AreaWatchModal areaName={region.name} areaSlug={region.slug} stateCode={region.state.code} source="city_modal" />
           )}

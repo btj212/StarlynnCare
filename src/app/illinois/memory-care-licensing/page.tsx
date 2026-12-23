@@ -163,7 +163,7 @@ export default function IlLicensingPage() {
       <GovernanceBar />
       <SiteNav
         badge="Illinois"
-        ctaHref="/illinois/facilities"
+        ctaHref="/illinois"
         ctaLabel="Illinois memory care facilities"
         stateNavHref="/illinois"
       />

@@ -157,7 +157,7 @@ export default function UtLicensingPage() {
       <GovernanceBar />
       <SiteNav
         badge="Utah"
-        ctaHref="/utah/facilities"
+        ctaHref="/utah"
         ctaLabel="Utah memory care facilities"
         stateNavHref="/utah"
       />

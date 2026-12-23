@@ -145,7 +145,7 @@ export default function MoLicensingPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar scope="MO" />
-      <SiteNav badge="Missouri" ctaHref="/missouri/facilities" ctaLabel="Missouri memory care facilities" stateNavHref="/missouri" />
+      <SiteNav badge="Missouri" ctaHref="/missouri" ctaLabel="Missouri memory care facilities" stateNavHref="/missouri" />
 
       <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>

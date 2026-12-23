@@ -34,7 +34,7 @@ export default function OregonMemoryCareEndorsementPage() {
       nav={{
         badge: "Oregon",
         countStateCode: "OR",
-        ctaHref: "/oregon/facilities",
+        ctaHref: "/oregon",
         ctaLabel: "Oregon memory care facilities",
         stateNavHref: "/oregon",
       }}

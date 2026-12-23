@@ -184,7 +184,7 @@ export default function CaLicensingPage() {
       <GovernanceBar />
       <SiteNav
         badge="California"
-        ctaHref="/california/facilities"
+        ctaHref="/california"
         ctaLabel="California memory care facilities"
         stateNavHref="/california"
       />

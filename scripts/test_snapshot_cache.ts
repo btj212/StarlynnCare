@@ -554,7 +554,7 @@ async function read<T>(args: {
   );
 
   const neutral = unavailableCityHubTitle("Oakland", "CA");
-  assert.equal(neutral, "Oakland, CA memory care homes");
+  assert.equal(neutral, "Oakland, CA licensing inspection records");
   assert.equal(/\b0\b/.test(neutral), false);
   resetDbCooldownForTests();
 

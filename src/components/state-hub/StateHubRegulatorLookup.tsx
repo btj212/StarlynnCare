@@ -4,7 +4,6 @@ import { regulatorFor } from "@/lib/states/regulators";
 
 type Props = {
   stateCode: string;
-  stateSlug: string;
   stateName: string;
 };
 
@@ -19,7 +18,7 @@ function howToFor(stateCode: string) {
  * Answers regulator-lookup intent on the state hub: official state
  * search + the how-to-check page when we have one.
  */
-export function StateHubRegulatorLookup({ stateCode, stateSlug, stateName }: Props) {
+export function StateHubRegulatorLookup({ stateCode, stateName }: Props) {
   const regulator = regulatorFor(stateCode);
   const howTo = howToFor(stateCode);
   if (!regulator) return null;
@@ -74,10 +73,10 @@ export function StateHubRegulatorLookup({ stateCode, stateSlug, stateName }: Pro
             </Link>
           ) : (
             <Link
-              href={`/${stateSlug}/facilities`}
+              href="#browse"
               className="inline-flex min-h-[44px] items-center justify-center rounded-xl border border-clearing-rule-2 bg-clearing-card px-5 text-[14px] font-semibold text-ink no-underline hover:border-teal/40"
             >
-              Search {stateName} homes we publish →
+              Browse {stateName} by city or county →
             </Link>
           )}
         </div>

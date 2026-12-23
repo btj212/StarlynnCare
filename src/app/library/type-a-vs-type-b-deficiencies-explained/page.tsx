@@ -19,13 +19,13 @@ import { GuideAnswer } from "@/components/editorial/GuideAnswer";
 
 const PAGE_PATH = "/library/type-a-vs-type-b-deficiencies-explained";
 const canonicalUrl = canonicalFor(PAGE_PATH);
-const TITLE = "Type A vs Type B Deficiency: What Each Means in a Report";
+const TITLE = "Type A vs Type B RCFE Citations in California";
 const DESC =
-  "In California licensing, a Type A deficiency is an immediate risk to residents' health, safety, or personal rights. Type B covers every other violation.";
+  "On a California RCFE inspection report, Type A means an immediate risk to health, safety, or personal rights. Type B is every other violation that did not meet that test.";
 const DATE_PUBLISHED = "2026-05-02";
-const DATE_UPDATED = "2026-11-26";
+const DATE_UPDATED = "2026-12-21";
 const DIRECT_ANSWER =
-  "A Type A citation means CDSS found an immediate risk to residents' health, safety, or personal rights (Title 22, California Code of Regulations; CDSS form LIC 809). The home must submit a corrective plan within 48 hours. A Type B citation is every other California RCFE violation that did not meet that test. Type A is more severe; repeated Type B findings in the same area can still show a pattern.";
+  "On a California RCFE inspection report, a Type A citation means CDSS found an immediate risk to residents' health, safety, or personal rights. A Type B citation is every other violation that did not meet that test. Type A is more severe. The home must submit a Type A corrective plan within 48 hours.";
 
 export const metadata: Metadata = {
   title: `${TITLE} | StarlynnCare`,
@@ -147,10 +147,28 @@ export default function TypeATypeBPage() {
                 { href: "#faq", label: "FAQ" },
               ]}
               action={{
-                href: "/california/facilities",
+                href: "/california",
                 label: "Read Type A / Type B on a home's record",
               }}
             />
+            <div className="mt-6 grid gap-3 sm:grid-cols-2">
+              <div className="rounded-[16px] border border-paper-rule bg-paper px-4 py-4">
+                <p className="m-0 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.12em] text-rust">
+                  Type A
+                </p>
+                <p className="mt-2 mb-0 text-[15px] leading-[1.55] text-ink-2">
+                  Immediate risk to residents&apos; health, safety, or personal rights. Corrective plan due within 48 hours.
+                </p>
+              </div>
+              <div className="rounded-[16px] border border-paper-rule bg-paper px-4 py-4">
+                <p className="m-0 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.12em] text-teal">
+                  Type B
+                </p>
+                <p className="mt-2 mb-0 text-[15px] leading-[1.55] text-ink-2">
+                  Every other California RCFE violation that did not meet the immediate-risk test. Still a cited failure on the public record.
+                </p>
+              </div>
+            </div>
             <div className="mt-8 max-w-[72ch]">
               <AuthorByline lastReviewed={DATE_UPDATED} className="border-b-0 pb-0 mb-0" />
               <GuideFacilityModule />

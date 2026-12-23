@@ -90,7 +90,7 @@ export default async function CAGeographicEquityPage() {
       <GovernanceBar />
       <SiteNav
         countStateCode="CA"
-        ctaHref="/california/facilities"
+        ctaHref="/california"
         ctaLabel="California memory care facilities"
       />
 

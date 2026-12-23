@@ -130,7 +130,7 @@ export default async function StateMemoryCarePage({ params }: PageProps) {
       lede={lede}
       regulatorAbbr={reg}
       facilities={facilities}
-      allHomesHref={`/${state.slug}/facilities`}
+      allHomesHref={`/${state.slug}`}
       allHomesLabel={`All ${browse.facilities.length} ${careSettingCopy(state.code).hubNoun} in ${state.name}`}
       citationCountsUnavailable={browse.citationCountsUnavailable}
     />

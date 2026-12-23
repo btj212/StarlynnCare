@@ -29,10 +29,13 @@ import { isHiddenOrAttachedRow } from "@/lib/facility/orHold";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import {
+  cityBrowseHomesFilter,
   cityBrowseHubPath,
   cityBrowseIsFiltered,
   cityBrowsePageNumber,
+  cityBrowseQueryText,
 } from "@/lib/seo/cityBrowse";
+import type { SearchParamValue } from "@/lib/seo/searchParam";
 
 // searchParams is a request-time API in Next 16, so this page renders dynamically.
 // A revalidate export would not store the response.
@@ -40,16 +43,16 @@ export const maxDuration = 60;
 
 type PageProps = {
   params: Promise<{ state: string; city: string }>;
-  searchParams: Promise<{ page?: string; q?: string; homes?: string }>;
+  searchParams: Promise<{
+    page?: SearchParamValue;
+    q?: SearchParamValue;
+    homes?: SearchParamValue;
+  }>;
 };
 
 const cityFacilitiesMemory = new LruMap<string, ListFacility[]>(64);
 
-function firstParam(value: string | undefined): string {
-  return (value ?? "").trim();
-}
-
-function pageNumber(value: string | undefined): number {
+function pageNumber(value: SearchParamValue): number {
   return cityBrowsePageNumber(value);
 }
 
@@ -73,20 +76,13 @@ export async function generateMetadata({ params, searchParams }: PageProps): Pro
   const region = await resolveListingRegion(stateSlug, regionSlug, supabase);
   if (!region) return { title: "Facilities | StarlynnCare" };
 
-  const page = pageNumber(query.page);
-  const q = firstParam(query.q);
-  const path = browsePath(region.state.slug, region.slug, {
-    page,
-    q,
-    homes: query.homes,
-  });
   const filtered = cityBrowseIsFiltered(query);
   if (!filtered) {
     permanentRedirect(cityBrowseHubPath(region.state.slug, region.slug));
   }
   // Filtered/paged views stay noindex under their own URL so search and
-  // pagination remain usable. Unfiltered /facilities 308s to the hub.
-  const canonical = canonicalFor(path);
+  // pagination remain usable. Canonical points at the city hub.
+  const canonical = canonicalFor(cityBrowseHubPath(region.state.slug, region.slug));
   const reg = REGULATOR_ABBR[region.state.code] ?? "state";
   const noun = careSettingCopy(region.state.code).hubNoun;
   const titledNoun = `${noun.charAt(0).toUpperCase()}${noun.slice(1)}`;
@@ -299,8 +295,8 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
 
   if (!fetchError && facilities.length === 0) notFound();
 
-  const q = firstParam(query.q).toLowerCase();
-  const smallOnly = query.homes === "small";
+  const q = cityBrowseQueryText(query).toLowerCase();
+  const smallOnly = cityBrowseHomesFilter(query) === "small";
   const smallCount = facilities.filter((facility) => facility.capacity_tier === "small").length;
   const nonSmall = facilities.filter((facility) => facility.capacity_tier !== "small");
   let listed = facilities;
@@ -319,9 +315,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
   const page = Math.min(pageNumber(query.page), pageCount);
   const start = (page - 1) * CITY_BROWSE_PAGE_SIZE;
   const pageRows = listed.slice(start, start + CITY_BROWSE_PAGE_SIZE);
-  const browseCanonical = canonicalFor(
-    browsePath(region.state.slug, region.slug, { page, q: firstParam(query.q), homes: query.homes }),
-  );
+  const browseCanonical = canonicalFor(cityBrowseHubPath(region.state.slug, region.slug));
   const itemList = pageRows.slice(0, 50).map((facility) => ({
     name: facility.name,
     url: canonicalFor(`/${region.state.slug}/${facility.city_slug}/${facility.slug}`),
@@ -357,8 +351,8 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
   const pager = (target: number) =>
     browsePath(region.state.slug, region.slug, {
       page: target,
-      q: firstParam(query.q),
-      homes: query.homes,
+      q: cityBrowseQueryText(query),
+      homes: cityBrowseHomesFilter(query),
     });
 
   return (
@@ -395,7 +389,7 @@ export default async function CityFacilitiesPage({ params, searchParams }: PageP
                 id="city-facility-search"
                 type="search"
                 name="q"
-                defaultValue={firstParam(query.q)}
+                defaultValue={cityBrowseQueryText(query)}
                 placeholder={`Search facilities in ${region.name}`}
                 className="w-full rounded-[14px] border border-clearing-rule-2 bg-clearing-card px-4 py-2.5 text-sm text-ink shadow-[var(--shadow-card)] placeholder:text-muted focus:border-teal focus:ring-2 focus:ring-teal/30 focus:outline-none"
               />

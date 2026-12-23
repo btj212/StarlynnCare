@@ -58,7 +58,7 @@ export default async function DraftCityPage({ params }: PageProps) {
       <SiteNav
         countStateCode={region.state.code}
         badge={region.state.name}
-        ctaHref={`/${region.state.slug}/facilities`}
+        ctaHref={`/${region.state.slug}`}
         ctaLabel={`Browse ${region.state.name} facilities`}
         stateNavHref={`/${region.state.slug}`}
       />

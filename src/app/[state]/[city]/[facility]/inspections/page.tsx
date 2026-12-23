@@ -167,7 +167,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
       <SiteNav
         countStateCode={facility.state_code}
         badge={state.name}
-        ctaHref={`/${state.slug}/facilities`}
+        ctaHref={`/${state.slug}`}
         ctaLabel={`Browse ${state.name} facilities`}
         stateNavHref={`/${state.slug}`}
       />

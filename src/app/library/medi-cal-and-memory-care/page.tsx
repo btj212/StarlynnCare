@@ -29,14 +29,14 @@ const canonicalUrl = canonicalFor(PAGE_PATH);
 /** Display + JSON-LD headline */
 const ARTICLE_HEADLINE =
   "Does Medi-Cal pay for memory care in California?";
-const TITLE = "Does Medi-Cal Cover Memory Care? ALW by County";
+const TITLE = "Does Medi-Cal Cover Memory Care in California?";
 const DESC =
-  "Medi-Cal doesn't pay RCFE room and board. In participating counties, ALW can pay the services portion. Residents pay room and board, often from SSI/SSP.";
+  "California Medi-Cal does not pay RCFE room and board. ALW can pay memory-care services in participating counties. Residents pay room and board, often from SSI/SSP.";
 const DATE_PUBLISHED = "2026-05-25";
 const SOURCES_CHECKED = "2026-12-14";
-const DATE_UPDATED = "2026-12-14";
+const DATE_UPDATED = "2026-12-21";
 const DIRECT_ANSWER =
-  "Medi-Cal does not pay RCFE room and board. The Assisted Living Waiver (ALW), a DHCS program under Welfare and Institutions Code §14132.26, can pay the services portion of memory care in participating counties. Residents pay room and board, often from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit. Confirm counties on the DHCS ALW page.";
+  "Medi-Cal does not pay room and board at a California RCFE memory care home. In participating counties, the Assisted Living Waiver (ALW) can pay the services portion. Residents pay room and board, often from SSI/SSP. Skilled nursing uses a different Medi-Cal benefit.";
 
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
@@ -184,7 +184,7 @@ export default async function MediCalMemoryCarePage() {
                 { href: "#faq", label: "FAQ" },
               ]}
               action={{
-                href: "/california/facilities",
+                href: "/california",
                 label: "Find Medi-Cal / ALW homes near you",
               }}
             />
@@ -372,7 +372,7 @@ export default async function MediCalMemoryCarePage() {
                   </Link>
                 ))}
                 <Link
-                  href="/california/facilities"
+                  href="/california"
                   className="rounded-full border border-teal/40 bg-teal/5 px-3 py-1.5 text-[13px] text-teal hover:bg-teal/10 transition-colors"
                 >
                   Find Medi-Cal / ALW homes near you →

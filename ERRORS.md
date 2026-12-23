@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-21 — Dynamic statewide search re-read every published home on each request
+
+**What went wrong:** `/{state}/facilities` dropped `revalidate = 21600` so it could read `searchParams`. React `cache` only memoized one request, so every `?q=` search paged the state's publishable homes and called `state_browse_counts` again. Repeated `?q=` keys arrived as `string[]` and `.trim()` threw. Hub CTAs that used to open `/facilities` were pointed at `/{state}`, which reloaded the page the visitor was already on.
+
+**What worked instead:** Keep the redirect check request-time, cache a good statewide browse load with `unstable_cache` keyed by state for 6 hours, normalize search params before trimming, and send state-hub browse CTAs to `#browse`.
+
+**Source:** Review of PR 394 at `26d0a22`, December 21 2026.
+
+---
+
 ## 2026-12-20 — California summaries described the walk-through, not the citation
 
 **What went wrong:** `user_message()` for CA sent only `inspections.raw_data->>'narrative'` (the LIC 809 walk-through). `_defs_by_inspection()` loaded `deficiencies` rows, but the model never saw `inspector_narrative`. Across cited CA inspections the real LIC 809-D finding is on the deficiency row, so drafts described advisories, LIC 9102 notes, and tour reassurance such as "otherwise clean and in good repair" while other citations stood. `ORDER BY COALESCE(code, ftag)` with no unique tie-breaker also flipped `input_sha256` when duplicate or NULL codes returned in a different order.

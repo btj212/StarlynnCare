@@ -4,13 +4,15 @@ import Link from "next/link";
 type Props = {
   facilityCount: number;
   ctaHref: string;
+  /** Overrides the default "Search N facilities" label. */
+  ctaLabel?: string;
 };
 
 /**
  * Closing CTA band shared by national home and state hubs.
  * Clearing visual (teal band + illustration); production copy preserved.
  */
-export function StateHubCta({ facilityCount, ctaHref }: Props) {
+export function StateHubCta({ facilityCount, ctaHref, ctaLabel }: Props) {
   return (
     <section className="bg-teal">
       <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-4 py-16 sm:px-6 md:grid-cols-[1.1fr_0.9fr] md:gap-14 md:px-[60px] md:py-[64px]">
@@ -29,7 +31,7 @@ export function StateHubCta({ facilityCount, ctaHref }: Props) {
               href={ctaHref}
               className="inline-flex w-full items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-[18px] py-[11px] text-[14.5px] font-semibold text-teal no-underline transition-colors hover:bg-clearing-tint sm:w-auto"
             >
-              Search {facilityCount > 0 ? facilityCount.toLocaleString() : ""} facilities
+              {ctaLabel ?? `Search ${facilityCount > 0 ? facilityCount.toLocaleString() : ""} facilities`}
               <span aria-hidden>→</span>
             </Link>
           </div>

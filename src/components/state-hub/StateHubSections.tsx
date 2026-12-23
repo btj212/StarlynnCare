@@ -82,7 +82,6 @@ export function StateHubSections({
 
       <StateHubRegulatorLookup
         stateCode={stateCode}
-        stateSlug={stateSlug}
         stateName={stateName}
       />
 
@@ -114,8 +113,6 @@ export function StateHubSections({
         comingCounties={config.comingCounties}
         popularCitiesTitle="Popular cities · By facility count"
         topCities={topCities}
-        viewAllHref={cityFirst ? `/${stateSlug}/facilities` : `/${stateSlug}`}
-        viewAllLabel={cityFirst ? `Browse all ${stateName} facilities →` : `View all ${stateName} counties →`}
       />
 
       <StateHubEditorial
@@ -129,7 +126,11 @@ export function StateHubSections({
 
       <StateHubFaq faqs={config.faqs} />
 
-      <StateHubCta facilityCount={stats.facilities} ctaHref={`/${stateSlug}/facilities`} />
+      <StateHubCta
+        facilityCount={stats.facilities}
+        ctaHref="#browse"
+        ctaLabel={`Browse ${stateName} by city or county`}
+      />
     </>
   );
 }

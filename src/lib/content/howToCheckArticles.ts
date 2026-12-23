@@ -44,7 +44,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/arizona",
     regulatorName: "AZ Care Check",
     regulatorUrl: "https://azcarecheck.azdhs.gov",
-    facilitiesPath: "/arizona/facilities",
+    facilitiesPath: "/arizona",
     image: {
       src: "/illustrations/arizona-how-to-check.png",
       alt: "Illustrated windowsill with a clay bowl, a closed notebook, and a sprig of sage — standing in for looking up an Arizona inspection record",
@@ -85,7 +85,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/california",
     regulatorName: "CDSS care facility search",
     regulatorUrl: "https://www.ccld.dss.ca.gov/carefacilitysearch/",
-    facilitiesPath: "/california/facilities",
+    facilitiesPath: "/california",
     image: {
       src: "/illustrations/california-how-to-check.png",
       alt: "Illustrated empty chair by a window, with a closed book and a small succulent — standing in for looking up a California inspection record",
@@ -130,7 +130,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/pennsylvania",
     regulatorName: "Pennsylvania DHS provider directory",
     regulatorUrl: "https://www.humanservices.dhs.pa.gov/HUMAN_SERVICE_PROVIDER_DIRECTORY/",
-    facilitiesPath: "/pennsylvania/facilities",
+    facilitiesPath: "/pennsylvania",
     image: {
       src: "/illustrations/pennsylvania-how-to-check.png",
       alt: "Illustrated brick step with a closed umbrella and a fern — standing in for looking up a Pennsylvania inspection record",
@@ -171,7 +171,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/washington",
     regulatorName: "DSHS assisted living facility locator",
     regulatorUrl: "https://fortress.wa.gov/dshs/adsaapps/lookup/BHPubLookup.aspx",
-    facilitiesPath: "/washington/facilities",
+    facilitiesPath: "/washington",
     image: {
       src: "/illustrations/washington-how-to-check.png",
       alt: "Illustrated table by a rainy window, with a teapot and a closed folder — standing in for looking up a Washington inspection record",
@@ -212,7 +212,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/oregon",
     regulatorName: "Oregon long-term care licensing site",
     regulatorUrl: "https://ltclicensing.oregon.gov",
-    facilitiesPath: "/oregon/facilities",
+    facilitiesPath: "/oregon",
     image: {
       src: "/illustrations/oregon-how-to-check.png",
       alt: "Illustrated rainy windowsill with a fern, a ceramic cup, and a closed folder — standing in for looking up an Oregon inspection record",
@@ -253,7 +253,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/illinois",
     regulatorName: "IDPH facility lookup",
     regulatorUrl: "https://llcs.dph.illinois.gov/s/facility-lookup?language=en_US",
-    facilitiesPath: "/illinois/facilities",
+    facilitiesPath: "/illinois",
     image: {
       src: "/illustrations/illinois-how-to-check.png",
       alt: "Illustrated empty chair by a window, with a closed notebook and dried wheat in a jar — standing in for looking up an Illinois inspection record",
@@ -290,7 +290,7 @@ export const HOW_TO_CHECK: Record<HowToState, HowToArticle> = {
     statePath: "/minnesota",
     regulatorName: "MDH provider directory",
     regulatorUrl: "https://www.health.state.mn.us/facilities/providers/index.html",
-    facilitiesPath: "/minnesota/facilities",
+    facilitiesPath: "/minnesota",
     image: {
       src: "/illustrations/minnesota-how-to-check.png",
       alt: "Illustrated snowy windowsill with a folded blanket, a ceramic mug, and a pine sprig — standing in for looking up a Minnesota inspection record",

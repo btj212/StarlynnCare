@@ -376,7 +376,12 @@ export function FacilityListClient(props: FacilityListClientProps) {
 
 function FacilityListFromSearchParams(props: FacilityListClientProps) {
   const searchParams = useSearchParams();
-  return <FacilityListView {...props} urlQuery={searchParams.get("q") ?? ""} />;
+  const urlQuery =
+    searchParams
+      .getAll("q")
+      .map((value) => value.trim())
+      .find((value) => value.length > 0) ?? "";
+  return <FacilityListView {...props} urlQuery={urlQuery} />;
 }
 
 export function FacilityListView({

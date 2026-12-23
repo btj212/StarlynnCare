@@ -22,12 +22,12 @@ const COUNTIES = [
   {
     name: "Chester County",
     hub: "/pennsylvania/chester-county",
-    list: "/pennsylvania/chester-county/facilities",
+    list: "/pennsylvania/chester-county",
   },
   {
     name: "Montgomery County",
     hub: "/pennsylvania/montgomery-county",
-    list: "/pennsylvania/montgomery-county/facilities",
+    list: "/pennsylvania/montgomery-county",
   },
 ] as const;
 

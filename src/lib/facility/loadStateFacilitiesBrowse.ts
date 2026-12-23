@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { unstable_cache } from "next/cache";
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import type { ListFacility } from "@/components/facility/FacilityListClient";
@@ -11,6 +12,9 @@ import { LruMap } from "@/lib/cache/lruMap";
 import { browseCitationCountsUnavailable } from "@/lib/facility/recordAvailability";
 
 const stateFacilitiesMemory = new LruMap<string, ListFacility[]>(32);
+
+/** Six hours. Matches the former ISR window on `/{state}/facilities`. */
+export const STATE_BROWSE_REVALIDATE_SECONDS = 21600;
 
 export type StateBrowseLoad = {
   facilities: ListFacility[];
@@ -26,7 +30,7 @@ export type StateBrowseLoad = {
  * the last good list when there is one; otherwise `skipStore` is set and the
  * page renders dynamically and noindex.
  */
-export const loadStateFacilitiesBrowse = cache(async function loadStateFacilitiesBrowse(
+async function loadStateFacilitiesBrowseFresh(
   stateCode: string,
 ): Promise<StateBrowseLoad> {
   const supabase = tryPublicSupabaseClient();
@@ -175,4 +179,40 @@ export const loadStateFacilitiesBrowse = cache(async function loadStateFacilitie
     citationCountsUnavailable: browseCitationCountsUnavailable(countsIncomplete, servedStale),
     skipStore,
   };
+}
+
+function stateBrowseLoadIsCacheable(load: StateBrowseLoad): boolean {
+  return load.fetchError == null && !load.skipStore && !load.citationCountsUnavailable;
+}
+
+/**
+ * Persistent Next data cache keyed by state. Failed or incomplete reads throw
+ * so they are not stored for six hours. The page still decides redirects from
+ * request-time search params.
+ */
+function readStateFacilitiesBrowseFromNextCache(stateCode: string): Promise<StateBrowseLoad> {
+  return unstable_cache(
+    async (code: string) => {
+      const load = await loadStateFacilitiesBrowseFresh(code);
+      if (!stateBrowseLoadIsCacheable(load)) {
+        throw new Error("state browse load is not cacheable");
+      }
+      return load;
+    },
+    ["state-facilities-browse"],
+    {
+      revalidate: STATE_BROWSE_REVALIDATE_SECONDS,
+      tags: [`state-facilities-browse:${stateCode}`, "state-facilities-browse"],
+    },
+  )(stateCode);
+}
+
+export const loadStateFacilitiesBrowse = cache(async function loadStateFacilitiesBrowse(
+  stateCode: string,
+): Promise<StateBrowseLoad> {
+  try {
+    return await readStateFacilitiesBrowseFromNextCache(stateCode);
+  } catch {
+    return loadStateFacilitiesBrowseFresh(stateCode);
+  }
 });
