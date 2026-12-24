@@ -6,6 +6,7 @@ import { gateApplies, isIndexable, rowsForSitemap, type GateHome, type GateInspe
 import { regionsForState } from "@/lib/regions";
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { COVERED_STATES, isHiddenPublicPath } from "@/lib/states";
+import { LOCAL_REPORTS } from "@/lib/content/reports/local";
 import { RESEARCH_INDEX } from "@/lib/content/research";
 
 export type SitemapUrlRow = {
@@ -141,6 +142,11 @@ export function collectStaticSitemapEntries(): SitemapUrlRow[] {
     ...RESEARCH_INDEX.filter((r) => r.kind === "flagship-report").map((r) => ({
       path: r.href,
       priority: "0.83",
+      changefreq: "monthly" as const,
+    })),
+    ...LOCAL_REPORTS.map((r) => ({
+      path: `/reports/local/${r.slug}`,
+      priority: "0.8",
       changefreq: "monthly" as const,
     })),
     { path: "/library", priority: "0.83", changefreq: "weekly" },
