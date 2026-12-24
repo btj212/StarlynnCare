@@ -38,11 +38,11 @@ const ivyBonita: LocalHome = {
 export const CHULA_VISTA: LocalReport = {
   slug: "chula-vista",
   area: "Chula Vista",
-  metaTitle: "Chula Vista Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Eight Assisted Living Homes in Chula Vista | StarlynnCare",
   description:
-    "State citations at all eight Chula Vista assisted living homes with 50 or more beds. 61 citations at one home, 22 at another of similar size.",
-  headline: ["Two Chula Vista homes of similar size.", "One has 61 state citations.", "The other has 22."],
-  dek: "Bonita Villa Senior Living has 145 beds and Ivy Park at Otay Ranch has 137. The same state office inspects both, and the state’s list of visits to each starts in April 2022.",
+    "State citations at all eight Chula Vista assisted living homes with 50 or more beds. Bonita Villa has 61, the most. Ivy Park at Otay Ranch has 22.",
+  headline: "State citations at eight assisted living homes in Chula Vista",
+  dek: "Bonita Villa Senior Living has 61 citations, the most of the eight homes with 50 or more beds. Ivy Park at Otay Ranch, which is close to it in size, has 22. The state’s list of visits to each home starts in April 2022.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -60,8 +60,8 @@ export const CHULA_VISTA: LocalReport = {
     complaints: 20,
   },
   citedFindings: {
-    title: "What the state found at Bonita Villa",
-    intro: "Six of the reports behind the 61 citations. The yearly inspection on January 27, 2026 found no deficiencies.",
+    title: "State findings at Bonita Villa",
+    intro: "These are six of the state reports that cite the home. The yearly inspection on January 27, 2026 found no deficiencies.",
     findings: [
       {
         date: "2025-12-23",
@@ -102,7 +102,7 @@ export const CHULA_VISTA: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Ivy Park at Otay Ranch",
+    title: "State findings at Ivy Park at Otay Ranch",
     intro: "Each dot is a day the state visited since April 2022. The home has 22 citations, the second most in Chula Vista.",
     visitGroups: [
       { count: 4, label: "yearly inspections, no citations" },
@@ -175,7 +175,7 @@ export const CHULA_VISTA: LocalReport = {
       citations: 0,
     },
   ],
-  othersTitle: "Two more Chula Vista homes",
+  othersTitle: "State findings at Westmont and Ivy Park at Bonita",
   others: [
     {
       home: westmont,
@@ -197,7 +197,7 @@ export const CHULA_VISTA: LocalReport = {
     },
     {
       home: ivyBonita,
-      note: "Its current license began in September 2024. It is on the same street as Bonita Villa.",
+      note: "Its current license began in September 2024.",
       findings: [
         {
           date: "2026-01-15",
@@ -234,7 +234,7 @@ export const CHULA_VISTA: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the eight homes.",
     },
   ],

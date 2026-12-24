@@ -28,15 +28,11 @@ const oakmontSimi: LocalHome = {
 export const VENTURA_COUNTY: LocalReport = {
   slug: "ventura-county",
   area: "Ventura County",
-  metaTitle: "Ventura County Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at 11 Assisted Living Homes in Ventura County | StarlynnCare",
   description:
-    "State citations at the 11 Ventura County assisted living homes with 100 to 125 beds. One home in Oxnard has 79 citations. One in Simi Valley has none.",
-  headline: [
-    "Two Ventura County homes of similar size.",
-    "One has 79 state citations.",
-    "The other has none.",
-  ],
-  dek: "The Vistas at Oxnard has 100 beds. Oakmont of Simi Valley has 121. The same state office inspects both.",
+    "State citations at the 11 Ventura County assisted living homes with 100 to 125 beds. The Vistas at Oxnard has 79, the most. Oakmont of Simi Valley has none.",
+  headline: "State citations at 11 assisted living homes in Ventura County",
+  dek: "The Vistas at Oxnard has 79 citations, the most of the 11 homes with 100 to 125 beds. Oakmont of Simi Valley has none. The Vistas has 100 beds and Oakmont has 121.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -56,8 +52,8 @@ export const VENTURA_COUNTY: LocalReport = {
     complaints: 2,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about food service",
-    intro: "The state investigated each one with unannounced visits.",
+    title: "Complaints about food service at both homes",
+    intro: "The state investigated both complaints with unannounced visits.",
     cited: {
       date: "2024-06-27",
       result: "Substantiated",
@@ -74,14 +70,14 @@ export const VENTURA_COUNTY: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at The Vistas",
+    title: "State findings at The Vistas",
     intro:
-      "Six of the state’s reports. The state cited five findings about one resident twice, in two reports a week apart in March 2022. The state’s page says a new management company took over on October 1, 2025.",
+      "These are six of the state’s reports on the home. The state cited five findings about one resident twice, in two reports a week apart in March 2022. The state’s page says a new management company took over on October 1, 2025.",
     findings: [
       {
         date: "2025-12-29",
         title: "The state found staff drank alcohol while working",
-        text: "Twelve days earlier the state had found that staff slept on shift but had not substantiated the drinking. Then the director received photos. The home reported them to the state and fired three workers.",
+        text: "Twelve days earlier the state had found that staff slept on shift but had not substantiated the drinking. The director later received photos. The home reported them to the state and fired three workers.",
         quote: "the ED received pictures of three (3) staff members consuming alcohol and sleeping while working",
       },
       {
@@ -117,7 +113,7 @@ export const VENTURA_COUNTY: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Oakmont of Simi Valley",
+    title: "State findings at Oakmont of Simi Valley",
     intro:
       "Each dot is a day the state visited since November 2022. None led to a citation. The state has licensed the home since January 2023.",
     visitGroups: [
@@ -190,7 +186,7 @@ export const VENTURA_COUNTY: LocalReport = {
     { name: "The Palms at Bonaventure", license: "565850615", beds: 121, visits: 6, citations: 3 },
     oakmontSimi,
   ],
-  othersTitle: "The home with the second most citations",
+  othersTitle: "Home with the second most citations",
   others: [
     {
       home: lexington,
@@ -225,7 +221,7 @@ export const VENTURA_COUNTY: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The Vistas is on probation until February 26, 2027. The state’s pages show no new license action pending against any of the 11 homes.",
     },
   ],

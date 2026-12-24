@@ -39,11 +39,11 @@ const atria: LocalHome = {
 export const SAN_CLEMENTE: LocalReport = {
   slug: "san-clemente",
   area: "San Clemente and San Juan Capistrano",
-  metaTitle: "San Clemente Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Eight Assisted Living Homes in the San Clemente Area | StarlynnCare",
   description:
-    "State citations at all eight assisted living homes with 50 or more beds in San Clemente and San Juan Capistrano. 20 citations at The Seville of San Clemente, none at Atria San Juan.",
-  headline: ["Two large homes in neighboring cities.", "One has 20 state citations.", "The other has none."],
-  dek: "The Seville of San Clemente has 130 beds and Atria San Juan has 140. The same state office inspects both. The Seville is tied with Raya’s Paradise for the most citations of the eight homes in the two cities with 50 or more beds.",
+    "State citations at all eight assisted living homes with 50 or more beds in San Clemente and San Juan Capistrano. The Seville has 20. Atria San Juan has none.",
+  headline: "State citations at eight assisted living homes in San Clemente and San Juan Capistrano",
+  dek: "The Seville of San Clemente has 20 citations, tied with Raya’s Paradise for the most of the eight homes with 50 or more beds. Atria San Juan has none. The Seville has 130 beds and Atria San Juan has 140.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -61,7 +61,7 @@ export const SAN_CLEMENTE: LocalReport = {
     complaints: 5,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about medication",
+    title: "Complaints about medication at both homes",
     intro: "The state reviewed one resident’s records at each home.",
     cited: {
       date: "2025-08-07",
@@ -79,8 +79,8 @@ export const SAN_CLEMENTE: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at The Seville",
-    intro: "Six more of the reports behind the 20 citations.",
+    title: "State findings at The Seville",
+    intro: "These are six more of the state reports that cite the home.",
     findings: [
       {
         date: "2025-08-19",
@@ -121,7 +121,7 @@ export const SAN_CLEMENTE: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Atria San Juan",
+    title: "State findings at Atria San Juan",
     intro: "Each dot is a day the state visited since May 2022. None led to a citation. The state has licensed the home since 1996.",
     visitGroups: [
       { count: 4, label: "yearly inspections" },
@@ -162,7 +162,7 @@ export const SAN_CLEMENTE: LocalReport = {
     { name: "Ivy Park at San Juan Capistrano", license: "306006203", beds: 120, visits: 13, citations: 1 },
     atria,
   ],
-  othersTitle: "Two more San Clemente homes",
+  othersTitle: "State findings at Raya’s Paradise and San Clemente Villas",
   others: [
     {
       home: rayas,
@@ -227,7 +227,7 @@ export const SAN_CLEMENTE: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. “Unfounded” means the state found the complaint was false or had no reasonable basis. In the quotes, R1, R2 and so on are residents and S1, S2 and so on are staff members.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the eight homes.",
     },
   ],

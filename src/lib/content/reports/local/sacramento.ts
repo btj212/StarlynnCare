@@ -37,15 +37,11 @@ const mercyMcMahon: LocalHome = {
 export const SACRAMENTO: LocalReport = {
   slug: "sacramento",
   area: "Sacramento",
-  metaTitle: "Sacramento Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at 12 Assisted Living Homes in Sacramento | StarlynnCare",
   description:
-    "State citations at all 12 Sacramento assisted living homes with 100 to 200 beds. Same state office: 79 citations at one home, six at another.",
-  headline: [
-    "Two Sacramento homes, one state office.",
-    "One has 79 state citations.",
-    "The other has six.",
-  ],
-  dek: "Legacy Oaks of Sacramento is licensed for 160 beds and Mercy McMahon Terrace for 189. The same state office inspects both. All of the Legacy Oaks citations date from its current license, which began in December 2024.",
+    "State citations at all 12 Sacramento assisted living homes with 100 to 200 beds. Legacy Oaks has 79, the most. Mercy McMahon Terrace has six.",
+  headline: "State citations at 12 assisted living homes in Sacramento",
+  dek: "Legacy Oaks of Sacramento has 79 citations, the most of the 12 homes with 100 to 200 beds. All 79 date from its current license, which began in December 2024. Mercy McMahon Terrace has six, from visits since December 2021.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -63,8 +59,8 @@ export const SACRAMENTO: LocalReport = {
     complaints: 6,
   },
   citedFindings: {
-    title: "What the state found at Legacy Oaks",
-    intro: "Five of the reports behind the 79 citations.",
+    title: "State findings at Legacy Oaks",
+    intro: "These are five of the state reports that cite the home.",
     findings: [
       {
         date: "2025-09-25",
@@ -99,7 +95,7 @@ export const SACRAMENTO: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Mercy McMahon Terrace",
+    title: "State findings at Mercy McMahon Terrace",
     intro: "Each dot is a day the state visited since December 2021. The state cited the home six times on those visits. It has licensed the home since 1990.",
     visitGroups: [
       { count: 4, label: "yearly inspections" },
@@ -199,7 +195,7 @@ export const SACRAMENTO: LocalReport = {
       citations: 0,
     },
   ],
-  othersTitle: "The homes with the second and third most citations",
+  othersTitle: "Homes with the second and third most citations",
   others: [
     {
       home: cityCreek,
@@ -256,7 +252,7 @@ export const SACRAMENTO: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents and S1, S2 and so on are staff members.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state lists the Golden Pond license as probationary. Its pages show no license action pending against any of the 12 homes.",
     },
   ],

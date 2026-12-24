@@ -36,15 +36,11 @@ const kensingtonPlace: LocalHome = {
 export const SAN_MATEO_COUNTY: LocalReport = {
   slug: "san-mateo-county",
   area: "San Mateo County",
-  metaTitle: "San Mateo County Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Nine Assisted Living Homes in San Mateo County | StarlynnCare",
   description:
-    "State citations at all nine San Mateo County assisted living homes with 50 to 99 beds. Two homes of the same size: 25 citations at one, two at the other.",
-  headline: [
-    "Two San Mateo County homes, one size.",
-    "One has 25 state citations.",
-    "The other has two.",
-  ],
-  dek: "Cogir of Belmont is licensed for 68 residents. Kensington Place Redwood City is licensed for 67. State reports through September 2025 call the Belmont home Vista Terrace of Belmont.",
+    "State citations at all nine San Mateo County assisted living homes with 50 to 99 beds. Cogir of Belmont has 25. Kensington Place Redwood City has two.",
+  headline: "State citations at nine assisted living homes in San Mateo County",
+  dek: "Cogir of Belmont has 25 citations, the second most of the nine homes with 50 to 99 beds. Kensington Place Redwood City has two. State reports through September 2025 call the Belmont home Vista Terrace of Belmont.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -62,8 +58,8 @@ export const SAN_MATEO_COUNTY: LocalReport = {
     complaints: 5,
   },
   citedFindings: {
-    title: "What the state found at Cogir of Belmont",
-    intro: "Six of the reports behind the 25 citations. The state cited the home six times in 2025 under one medication rule.",
+    title: "State findings at Cogir of Belmont",
+    intro: "These are six of the state reports that cite the home. The state cited it six times in 2025 under one medication rule.",
     findings: [
       {
         date: "2023-05-17",
@@ -104,7 +100,7 @@ export const SAN_MATEO_COUNTY: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Kensington Place",
+    title: "State findings at Kensington Place",
     intro: "Each dot is a day the state visited since July 2022. Two led to a citation. The state has licensed the home since October 2015.",
     visitGroups: [
       { count: 3, label: "yearly inspections" },
@@ -180,7 +176,7 @@ export const SAN_MATEO_COUNTY: LocalReport = {
       citations: 0,
     },
   ],
-  othersTitle: "The homes with the most and third most citations",
+  othersTitle: "Homes with the most and third most citations",
   others: [
     {
       home: burlingameSeniorLiving,
@@ -233,7 +229,7 @@ export const SAN_MATEO_COUNTY: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the nine homes.",
     },
   ],

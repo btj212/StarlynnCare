@@ -36,15 +36,11 @@ const sunrise: LocalHome = {
 export const SANTA_CLARITA: LocalReport = {
   slug: "santa-clarita",
   area: "Santa Clarita",
-  metaTitle: "Santa Clarita Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Four Assisted Living Homes in the Santa Clarita Area | StarlynnCare",
   description:
-    "State citations at all four Santa Clarita area assisted living homes with 50 or more beds. Two homes in Valencia: 40 citations at one, none at the other.",
-  headline: [
-    "Two assisted living homes in Valencia.",
-    "One has 40 state citations.",
-    "The other has none.",
-  ],
-  dek: "Oakmont of Valencia and Sunrise at Sterling Canyon are assisted living homes of about the same size. The same state office inspects both.",
+    "State citations at all four Santa Clarita area homes with 50 or more beds. Oakmont of Valencia has 40, the most. Sunrise at Sterling Canyon has none.",
+  headline: "State citations at four assisted living homes in the Santa Clarita area",
+  dek: "Oakmont of Valencia has 40 citations, the most of the four homes with 50 or more beds. Sunrise at Sterling Canyon has none. Both are in Valencia. Oakmont has 144 beds and Sunrise has 140.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -64,7 +60,7 @@ export const SANTA_CLARITA: LocalReport = {
     complaints: 4,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about a resident’s falls",
+    title: "Complaints about a resident’s falls at both homes",
     intro: "Each complaint said a resident had multiple falls while in care. The state investigated both.",
     cited: {
       date: "2023-03-29",
@@ -82,9 +78,9 @@ export const SANTA_CLARITA: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at Oakmont of Valencia",
+    title: "State findings at Oakmont of Valencia",
     intro:
-      "Five of the state’s reports. At least two of the 40 citations repeat a finding about the same resident’s falls.",
+      "These are five of the state’s reports on the home. At least two of its 40 citations repeat a finding about the same resident’s falls.",
     findings: [
       {
         date: "2025-03-27",
@@ -119,7 +115,7 @@ export const SANTA_CLARITA: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Sunrise at Sterling Canyon",
+    title: "State findings at Sunrise at Sterling Canyon",
     intro:
       "Each dot is a day the state visited since September 2022. None led to a citation. The state has licensed the home since 2002.",
     visitGroups: [
@@ -139,7 +135,7 @@ export const SANTA_CLARITA: LocalReport = {
   homesTitle: "All four Santa Clarita area homes with 50 or more beds",
   homesIntro: "Citations on the state’s page for each home. Oakmont of Valencia has the most.",
   homes: [oakmontValencia, atria, oakmontSantaClarita, sunrise],
-  othersTitle: "The home with the second most citations",
+  othersTitle: "Home with the second most citations",
   others: [
     {
       home: atria,
@@ -180,7 +176,7 @@ export const SANTA_CLARITA: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s page lists an action to revoke Oakmont of Valencia’s license as pending, dated September 3, 2026. Pending means there is no final decision. The state’s pages show no license action pending against the other three homes.",
     },
   ],

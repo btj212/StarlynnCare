@@ -80,7 +80,7 @@ export function PairCard({ home, homes }: { home: PairedHome; homes: LocalHome[]
         </div>
       ) : (
         <p className="m-0 mt-6 font-[family-name:var(--font-display)] text-[26px] leading-[1.25] text-teal md:min-h-[78px]">
-          {home.visits} state visits ended without a citation.
+          No citations in {home.visits} state visits.
         </p>
       )}
       <dl className="m-0 mt-7">

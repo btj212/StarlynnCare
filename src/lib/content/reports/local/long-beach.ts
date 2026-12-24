@@ -38,15 +38,11 @@ const croftonManor: LocalHome = {
 export const LONG_BEACH: LocalReport = {
   slug: "long-beach",
   area: "Long Beach",
-  metaTitle: "Long Beach Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at 11 Assisted Living Homes in Long Beach | StarlynnCare",
   description:
-    "State citations at all 11 Long Beach assisted living homes with 50 or more beds. Two homes in one ZIP code: 63 citations at one, none at the other.",
-  headline: [
-    "Two Long Beach homes, one ZIP code.",
-    "One has 63 state citations.",
-    "The other has none.",
-  ],
-  dek: "Glen Park at Long Beach and Crofton Manor Inn are assisted living homes of about the same size in ZIP code 90802. The same state office inspects both.",
+    "State citations at all 11 Long Beach assisted living homes with 50 or more beds. Glen Park has 63, the second most. Crofton Manor Inn has none.",
+  headline: "State citations at 11 assisted living homes in Long Beach",
+  dek: "Glen Park at Long Beach has 63 citations, the second most of the 11 homes with 50 or more beds. Crofton Manor Inn has none. Glen Park has 208 beds and Crofton Manor Inn has 213.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -64,8 +60,8 @@ export const LONG_BEACH: LocalReport = {
     complaints: 20,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about cockroaches",
-    intro: "The state investigated each one with an unannounced visit.",
+    title: "Complaints about cockroaches at both homes",
+    intro: "The state investigated both complaints with unannounced visits.",
     cited: {
       date: "2023-08-10",
       result: "Cited",
@@ -82,8 +78,8 @@ export const LONG_BEACH: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at Glen Park",
-    intro: "Five of the reports behind the 63 citations. At least three of the 63 repeat a finding from a report the state later replaced.",
+    title: "State findings at Glen Park",
+    intro: "These are five of the state reports that cite the home. At least three of the 63 citations repeat a finding from a report the state later replaced.",
     findings: [
       {
         date: "2025-01-06",
@@ -118,7 +114,7 @@ export const LONG_BEACH: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Crofton Manor Inn",
+    title: "State findings at Crofton Manor Inn",
     intro: "Each dot is a state visit since January 2022. None led to a citation. The state has licensed the home since 1993.",
     visitGroups: [
       { count: 5, label: "yearly inspections" },
@@ -176,7 +172,7 @@ export const LONG_BEACH: LocalReport = {
     { name: "Regent Villa Retirement Home", license: "198602039", beds: 188, visits: 21, citations: 3 },
     croftonManor,
   ],
-  othersTitle: "What the state found at Brittany House and Regency Palms",
+  othersTitle: "State findings at Brittany House and Regency Palms",
   others: [
     {
       home: brittanyHouse,
@@ -235,7 +231,7 @@ export const LONG_BEACH: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1 and R4 are residents and S1 is a staff member.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the 11 homes.",
     },
   ],

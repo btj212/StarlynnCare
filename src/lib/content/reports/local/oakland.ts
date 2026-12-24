@@ -37,15 +37,11 @@ const merrillGardens: LocalHome = {
 export const OAKLAND: LocalReport = {
   slug: "oakland",
   area: "Oakland",
-  metaTitle: "Oakland Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at 10 Assisted Living Homes in Oakland | StarlynnCare",
   description:
-    "State citations at all 10 Oakland assisted living homes with 50 or more beds. 45 citations at one home, 11 at another with the same type of license.",
-  headline: [
-    "Two Oakland homes, one state office.",
-    "One has 45 state citations.",
-    "The other has 11.",
-  ],
-  dek: "Oakland Heights Senior Living and Merrill Gardens at Rockridge hold the same type of state license, and the state’s Oakland office inspects both. Each has more than 100 residents. The state’s list of visits starts in December 2021 at one and February 2022 at the other.",
+    "State citations at all 10 Oakland assisted living homes with 50 or more beds. Oakland Heights has 45, the most. Merrill Gardens at Rockridge has 11.",
+  headline: "State citations at 10 assisted living homes in Oakland",
+  dek: "Oakland Heights Senior Living has 45 citations, the most of the 10 homes with 50 or more beds. Merrill Gardens at Rockridge has 11, the fourth most. They hold the same type of state license, and each has more than 100 residents.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -63,8 +59,8 @@ export const OAKLAND: LocalReport = {
     complaints: 13,
   },
   citedFindings: {
-    title: "What the state found at Oakland Heights",
-    intro: "Six of the reports behind the 45 citations. State reports from before 2025 use the home’s earlier name, Pacifica Senior Living Oakland.",
+    title: "State findings at Oakland Heights",
+    intro: "These are six of the state reports that cite the home. State reports from before 2025 use its earlier name, Pacifica Senior Living Oakland.",
     findings: [
       {
         date: "2023-02-24",
@@ -105,7 +101,7 @@ export const OAKLAND: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Merrill Gardens",
+    title: "State findings at Merrill Gardens",
     intro: "Each dot is a day the state visited since February 2022. The 11 citations are from four of those days, between July 2022 and February 2023.",
     visitGroups: [
       { count: 5, label: "inspections, no citations" },
@@ -140,7 +136,7 @@ export const OAKLAND: LocalReport = {
     ],
   },
   homesTitle: "All 10 Oakland homes with 50 or more beds",
-  homesIntro: "Citations on the state’s page for each home. Oakland Heights has the most, Lake Park the second most, The Point at Rockridge the third most and Merrill Gardens the fourth most. We compared Oakland Heights with Merrill Gardens because they hold the same type of license and both have more than 100 residents. The Point is closer in beds, with 186. What the state found there is below. The larger homes with few or no citations, Piedmont Gardens and St. Paul’s Towers, are continuing care communities.",
+  homesIntro: "Citations on the state’s page for each home. Oakland Heights has the most, Lake Park the second most, The Point at Rockridge the third most and Merrill Gardens the fourth most. We compared Oakland Heights with Merrill Gardens because they hold the same type of license and both have more than 100 residents. The Point is closer in beds, with 186. The larger homes with few or no citations, Piedmont Gardens and St. Paul’s Towers, are continuing care communities.",
   homes: [
     oaklandHeights,
     lakePark,
@@ -195,7 +191,7 @@ export const OAKLAND: LocalReport = {
       citations: 0,
     },
   ],
-  othersTitle: "The homes with the second and third most citations",
+  othersTitle: "Homes with the second and third most citations",
   others: [
     {
       home: lakePark,
@@ -254,7 +250,7 @@ export const OAKLAND: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the 10 homes.",
     },
   ],

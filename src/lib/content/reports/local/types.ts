@@ -42,8 +42,8 @@ export type LocalReport = {
   area: string;
   metaTitle: string;
   description: string;
-  /** Headline in three short sentences. The middle one is set in rust. */
-  headline: [string, string, string];
+  /** One plain statement: the place and what the page shows. */
+  headline: string;
   dek: string;
   published: string;
   checkedLabel: string;

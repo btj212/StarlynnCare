@@ -38,15 +38,11 @@ const brookdaleSunwest: LocalHome = {
 export const HEMET: LocalReport = {
   slug: "hemet",
   area: "Hemet",
-  metaTitle: "Hemet Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Nine Assisted Living Homes in Hemet | StarlynnCare",
   description:
-    "State citations at all nine Hemet assisted living homes with 50 or more beds. 27 citations at Yorkshire Village, 20 of them in 2026. One at Brookdale Sunwest.",
-  headline: [
-    "Two assisted living homes in Hemet.",
-    "One has 27 state citations.",
-    "The other has one.",
-  ],
-  dek: "The state cited Yorkshire Village 20 times in 2026. It has cited Brookdale Sunwest once in the visits it lists, in December 2021. Yorkshire Village is licensed for 100 residents and Brookdale Sunwest for 60.",
+    "State citations at all nine Hemet assisted living homes with 50 or more beds. Yorkshire Village has 27, including 20 from 2026. Brookdale Sunwest has one.",
+  headline: "State citations at nine assisted living homes in Hemet",
+  dek: "Yorkshire Village has 27 citations, the second most of the nine homes with 50 or more beds. The state issued 20 of them in 2026. Brookdale Sunwest has one, from December 2021.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -64,8 +60,8 @@ export const HEMET: LocalReport = {
     complaints: 4,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about residents falling",
-    intro: "One complaint blamed a lack of supervision. The other blamed a lack of staff.",
+    title: "Complaints about residents falling at both homes",
+    intro: "The Yorkshire Village complaint named a lack of supervision. The Brookdale Sunwest complaint named a lack of staff.",
     cited: {
       date: "2026-12-10",
       result: "Cited",
@@ -82,8 +78,8 @@ export const HEMET: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at Yorkshire Village",
-    intro: "Six of the 2026 reports. Twenty of the 27 citations are from 2026. Six of those 20 came from complaints filed in 2023 or 2024.",
+    title: "State findings at Yorkshire Village",
+    intro: "These are six of the 2026 reports. Six of the 20 citations from 2026 came from complaints filed in 2023 or 2024.",
     findings: [
       {
         date: "2026-03-17",
@@ -124,7 +120,7 @@ export const HEMET: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Brookdale Sunwest",
+    title: "State findings at Brookdale Sunwest",
     intro: "Each dot is a day the state visited since December 2021. One complaint led to a citation. The state has licensed the home since November 2014.",
     visitGroups: [
       { count: 4, label: "yearly inspections" },
@@ -147,7 +143,7 @@ export const HEMET: LocalReport = {
     ],
   },
   homesTitle: "All nine Hemet homes with 50 or more beds",
-  homesIntro: "Citations on the state’s page for each home. Citrus Gardens has the most, Yorkshire Village the second most and Cottages at Hemet the third most. They are one citation apart. Yorkshire Village has had the most visits.",
+  homesIntro: "Citations on the state’s page for each home. Citrus Gardens has the most, Yorkshire Village the second most and Cottages at Hemet the third most. Yorkshire Village has had the most visits.",
   homes: [
     citrusGardens,
     yorkshireVillage,
@@ -187,7 +183,7 @@ export const HEMET: LocalReport = {
       citations: 1,
     },
   ],
-  othersTitle: "The homes with the most and third most citations",
+  othersTitle: "Homes with the most and third most citations",
   others: [
     {
       home: citrusGardens,
@@ -240,7 +236,7 @@ export const HEMET: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the nine homes.",
     },
   ],

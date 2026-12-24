@@ -39,11 +39,11 @@ const creekview: LocalHome = {
 export const DUBLIN_PLEASANTON: LocalReport = {
   slug: "dublin-pleasanton",
   area: "Dublin and Pleasanton",
-  metaTitle: "Dublin and Pleasanton Assisted Living Inspections | StarlynnCare",
+  metaTitle: "State Citations at Six Assisted Living Homes in Dublin and Pleasanton | StarlynnCare",
   description:
-    "State citations at all six Dublin and Pleasanton assisted living homes with 50 or more beds. 13 citations at one, none at another with about as many residents.",
-  headline: ["Two homes in neighboring cities.", "One has 13 state citations.", "The other has none."],
-  dek: "Emerald Valley in Dublin had 66 residents at its latest yearly inspection. Creekview Assisted Living in Pleasanton had 71. The same state office inspects both.",
+    "State citations at all six Dublin and Pleasanton assisted living homes with 50 or more beds. Emerald Valley has 13, the most. Creekview has none.",
+  headline: "State citations at six assisted living homes in Dublin and Pleasanton",
+  dek: "Emerald Valley in Dublin has 13 citations, the most of the six homes with 50 or more beds. Creekview Assisted Living in Pleasanton has none. Emerald Valley had 66 residents at its latest yearly inspection and Creekview had 71.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -61,8 +61,8 @@ export const DUBLIN_PLEASANTON: LocalReport = {
     complaints: 3,
   },
   citedFindings: {
-    title: "What the state found at Emerald Valley",
-    intro: "Five of the reports behind the 13 citations. The yearly inspection on August 5, 2026 found no deficiencies.",
+    title: "State findings at Emerald Valley",
+    intro: "These are five of the state reports that cite the home. The yearly inspection on August 5, 2026 found no deficiencies.",
     findings: [
       {
         date: "2024-08-02",
@@ -97,7 +97,7 @@ export const DUBLIN_PLEASANTON: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Creekview",
+    title: "State findings at Creekview",
     intro: "Each dot is a day the state visited since May 2022. None led to a citation. The state has licensed the home since January 2015.",
     visitGroups: [
       { count: 4, label: "yearly inspections" },
@@ -143,7 +143,7 @@ export const DUBLIN_PLEASANTON: LocalReport = {
     },
     creekview,
   ],
-  othersTitle: "The homes with the second and third most citations",
+  othersTitle: "Homes with the second and third most citations",
   others: [
     {
       home: carefield,
@@ -196,7 +196,7 @@ export const DUBLIN_PLEASANTON: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents and S1, S2 and so on are staff members.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the six homes.",
     },
   ],

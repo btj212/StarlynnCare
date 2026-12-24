@@ -30,15 +30,11 @@ const goodSamaritan: LocalHome = {
 export const EL_CAJON: LocalReport = {
   slug: "el-cajon",
   area: "El Cajon",
-  metaTitle: "El Cajon Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Five Assisted Living Homes in El Cajon | StarlynnCare",
   description:
-    "State citations at all five El Cajon assisted living homes with 50 or more beds. Two homes in one ZIP code: 36 citations at one, none at the other.",
-  headline: [
-    "Two El Cajon homes, one ZIP code.",
-    "One has 36 state citations.",
-    "The other has none.",
-  ],
-  dek: "Lo-Har Senior Living and Good Samaritan Retirement Home are assisted living homes in ZIP code 92019. Lo-Har had 64 residents at its latest yearly inspection. Good Samaritan had 55. The same state office inspects both.",
+    "State citations at all five El Cajon assisted living homes with 50 or more beds. Lo-Har Senior Living has 36, the most. Good Samaritan has none.",
+  headline: "State citations at five assisted living homes in El Cajon",
+  dek: "Lo-Har Senior Living has 36 citations, the most of the five homes with 50 or more beds. Good Samaritan Retirement Home has none. Lo-Har had 64 residents at its latest yearly inspection and Good Samaritan had 55.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -56,8 +52,8 @@ export const EL_CAJON: LocalReport = {
     complaints: 2,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about how staff treated residents",
-    intro: "The state looked into each one. The reports are 12 days apart.",
+    title: "Complaints about how staff treated residents at both homes",
+    intro: "The state investigated both complaints.",
     cited: {
       date: "2023-08-30",
       result: "Substantiated",
@@ -74,8 +70,8 @@ export const EL_CAJON: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at Lo-Har",
-    intro: "Four of the reports behind the 36 citations. Two are from 2025 and are about events in 2022 and 2023.",
+    title: "State findings at Lo-Har",
+    intro: "These are four of the state reports that cite the home. Two are from 2025 and are about events in 2022 and 2023.",
     findings: [
       {
         date: "2023-11-20",
@@ -104,7 +100,7 @@ export const EL_CAJON: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Good Samaritan",
+    title: "State findings at Good Samaritan",
     intro: "Each dot is a day the state visited since July 2022. None led to a citation. The state has licensed the home since 2000.",
     visitGroups: [
       { count: 4, label: "yearly inspections" },
@@ -127,7 +123,7 @@ export const EL_CAJON: LocalReport = {
     ],
   },
   homesTitle: "All five El Cajon homes with 50 or more beds",
-  homesIntro: "Citations on the state’s page for each home. Lo-Har has the most and the fewest beds. La Vida Real has the second most.",
+  homesIntro: "Citations on the state’s page for each home. Lo-Har has the most and La Vida Real the second most.",
   homes: [
     loHar,
     laVidaReal,
@@ -149,7 +145,7 @@ export const EL_CAJON: LocalReport = {
     },
     goodSamaritan,
   ],
-  othersTitle: "The home with the second most citations",
+  othersTitle: "Home with the second most citations",
   others: [
     {
       home: laVidaReal,
@@ -176,7 +172,7 @@ export const EL_CAJON: LocalReport = {
       text: "Visits and citations are the totals on the state’s page for each home, read on December 24, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet, so “none” means none in the visits listed now. Good Samaritan’s list starts in July 2022 and Lo-Har’s in February 2022. When the state replaces a report, it counts the citation again, so some findings can count twice.",
     },
     {
-      title: "Homes that changed",
+      title: "Changes at two homes",
       text: "Good Samaritan had 70 beds until 2024, when it added a memory care building. Carroll’s Residential Care has held its current license since a change of ownership in July 2023. The state lists three citations under its earlier license. They are not in the count here.",
     },
     {
@@ -188,7 +184,7 @@ export const EL_CAJON: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents and S1, S2 and so on are staff members.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the five homes.",
     },
   ],

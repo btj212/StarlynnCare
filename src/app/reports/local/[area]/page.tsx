@@ -107,8 +107,8 @@ export default async function LocalReportPage({ params }: Params) {
             <span>{report.area} inspections</span>
           </nav>
 
-          <h1 className="m-0 mt-10 max-w-[21ch] font-[family-name:var(--font-display)] text-[clamp(40px,6.4vw,76px)] font-normal leading-[1] tracking-[-0.022em] text-ink md:mt-14">
-            {report.headline[0]} <span className="text-rust">{report.headline[1]}</span> {report.headline[2]}
+          <h1 className="m-0 mt-10 max-w-[22ch] text-balance font-[family-name:var(--font-display)] text-[clamp(38px,5.6vw,66px)] font-normal leading-[1.04] tracking-[-0.02em] text-ink md:mt-14">
+            {report.headline}
           </h1>
           <p className="mt-7 max-w-[58ch] text-[18px] leading-[1.6] text-ink-2">{report.dek}</p>
           <p className="mt-5 text-[14px] leading-[1.6] text-ink-3">
@@ -124,7 +124,7 @@ export default async function LocalReportPage({ params }: Params) {
           </div>
         </header>
 
-        {/* ── One complaint, two results ──────────────────────────────────── */}
+        {/* ── A complaint both homes had ──────────────────────────────────── */}
         {report.sameComplaint ? (
           <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="same">
             <div className={WRAP}>

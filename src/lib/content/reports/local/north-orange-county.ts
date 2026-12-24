@@ -35,15 +35,11 @@ const oakmont: LocalHome = {
 export const NORTH_ORANGE_COUNTY: LocalReport = {
   slug: "north-orange-county",
   area: "La Habra and Fullerton",
-  metaTitle: "La Habra and Fullerton Assisted Living Inspections Compared | StarlynnCare",
+  metaTitle: "State Citations at Seven Assisted Living Homes in La Habra and Fullerton | StarlynnCare",
   description:
-    "State citations at all seven La Habra and Fullerton assisted living homes with 100 or more beds. 55 citations at one home, one at another.",
-  headline: [
-    "Two homes in north Orange County.",
-    "One has 55 state citations.",
-    "The other has one.",
-  ],
-  dek: "Whitten Heights in La Habra had 118 residents at its last yearly inspection. Oakmont of Fullerton had 111.",
+    "State citations at all seven La Habra and Fullerton assisted living homes with 100 or more beds. Whitten Heights has 55, the most. Oakmont of Fullerton has one.",
+  headline: "State citations at seven assisted living homes in La Habra and Fullerton",
+  dek: "Whitten Heights in La Habra has 55 citations, the most of the seven homes with 100 or more beds. Oakmont of Fullerton has one. Whitten Heights had 118 residents at its latest yearly inspection and Oakmont had 111.",
   published: "2026-12-24",
   checkedLabel: "December 24, 2026",
   cited: {
@@ -61,8 +57,8 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
     complaints: 9,
   },
   sameComplaint: {
-    title: "Both homes had a complaint about how staff spoke to residents",
-    intro: "The state investigated each one with an unannounced visit.",
+    title: "Complaints about how staff spoke to residents at both homes",
+    intro: "The state investigated both complaints with unannounced visits.",
     cited: {
       date: "2025-07-31",
       result: "Cited",
@@ -79,8 +75,8 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
     },
   },
   citedFindings: {
-    title: "What the state found at Whitten Heights",
-    intro: "Six of the reports behind the 55 citations.",
+    title: "State findings at Whitten Heights",
+    intro: "These are six of the state reports that cite the home.",
     findings: [
       {
         date: "2025-05-08",
@@ -121,7 +117,7 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
     ],
   },
   clearRecord: {
-    title: "What the state found at Oakmont of Fullerton",
+    title: "State findings at Oakmont of Fullerton",
     intro: "Each dot is a day the state visited since November 2022. One complaint led to a citation. The home’s current license began in January 2023.",
     visitGroups: [
       { count: 2, label: "yearly inspections" },
@@ -175,7 +171,7 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
       citations: 1,
     },
   ],
-  othersTitle: "The homes with the second and third most citations",
+  othersTitle: "Homes with the second and third most citations",
   others: [
     {
       home: sunnycrest,
@@ -228,7 +224,7 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
       text: "A citation is a licensing inspector’s finding. Homes can appeal. “Not substantiated” means the state did not have enough evidence to prove the complaint. It does not mean the event did not happen. In the quotes, R1, R2 and so on are residents and S1, S2 and so on are staff members.",
     },
     {
-      title: "The homes’ side",
+      title: "Responses from the homes",
       text: "The homes’ responses on this page come from the state reports. We have not asked the homes for comment. The state’s pages show no license action pending against any of the seven homes.",
     },
   ],
