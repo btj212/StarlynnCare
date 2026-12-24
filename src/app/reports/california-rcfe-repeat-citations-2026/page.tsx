@@ -229,7 +229,7 @@ export default function CARCFERepeatCitationsPage() {
         {/* ── Method and limits ───────────────────────────────────────────── */}
         <section className="py-20 md:py-28" aria-labelledby="method">
           <div className={WRAP}>
-            <SectionTitle id="method" title="How we counted, and what this cannot tell you" />
+            <SectionTitle id="method" title="How we counted, and what it can’t tell you" />
             <div className="mt-10 grid gap-x-14 gap-y-9 md:mt-12 md:grid-cols-2">
               <Fact title="What counts">
                 Two citations on different dates, no more than 12 months apart, at the same home, under the same
@@ -257,7 +257,7 @@ export default function CARCFERepeatCitationsPage() {
               <Fact title="Where the homes are">
                 {COVERED_COUNTIES.slice(0, -1).join(", ")} and {COVERED_COUNTIES[COVERED_COUNTIES.length - 1]}{" "}
                 counties. Santa Clara County does not include San Jose, and Placer County is one home. We have no
-                homes yet in the other {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties, including
+                homes in the other {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties, including
                 Fresno, Kern and San Bernardino, so this is not a statewide figure.
               </Fact>
               <Fact title="What a citation is">
