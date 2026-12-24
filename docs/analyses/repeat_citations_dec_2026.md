@@ -8,7 +8,7 @@ A home counts once if the state cited it on two dates, no more than 12 months ap
 The window is January 1, 2022 to December 23, 2026. The exact 12-month anniversary counts.
 
 - Citations with the same complaint number, or identical finding text, count once, on the earliest date.
-- 2,608 citations with no rule number are left out.
+- 2,599 citations with no rule number are left out.
 - Homes are `state_code = 'CA' AND publishable`.
 
 ## Result
@@ -19,9 +19,9 @@ The window is January 1, 2022 to December 23, 2026. The exact 12-month anniversa
 | 50 or more beds | 649 | 202 (31.1%) |
 | Under 50 beds | 4,596 | 458 (10.0%) |
 
-Median distinct inspection dates in the window: 17 at 50 or more beds, 5 at 6 beds or fewer.
+Median distinct inspection dates in the window: 17 at 50 or more beds, 5 under 50 beds.
 
-On the May 2026 measure (same rule on three or more dates, all years) the figure is 291 of 5,245.
+On the May 2026 measure (same rule on three or more dates, all years) the figure is 292 of 5,245. It counts homes with one rule number on three or more distinct inspection dates.
 
 ## Query
 
@@ -65,7 +65,7 @@ select count(*) homes,
        count(cited.fid) filter (where beds >= 50) cited_twice_50_plus,
        count(cited.fid) filter (where beds < 50 or beds is null) cited_twice_under_50,
        (select percentile_cont(0.5) within group (order by n) from v where beds >= 50) median_dates_50_plus,
-       (select percentile_cont(0.5) within group (order by n) from v where beds <= 6) median_dates_6_or_fewer,
+       (select percentile_cont(0.5) within group (order by n) from v where beds < 50 or beds is null) median_dates_under_50,
        (select json_agg(t) from (
           select code, count(*) homes from r group by 1 order by 2 desc limit 5) t) top_rules
 from homes
@@ -84,6 +84,10 @@ Every counted citation for the four homes named on the page was opened on the st
 
 ## Limits
 
-- 20 of 58 counties. Santa Clara has no San Jose homes. Placer has one home.
+- 22 of 58 counties, by address. License number prefixes give 20: they put El Centro (Imperial), Loma Linda
+  (San Bernardino) and five of the six Placer homes under a neighboring county.
+- No homes in San Jose or Concord.
+- Cogir of Belmont also has an amended July 12, 2024 report listing 87465(a)(4). Its allegations are marked
+  unfounded, so the page does not count it.
 - Our records do not show dismissed citations or open appeals.
 - The second citation can cover an event before the first, or one problem that stayed open.

@@ -8,7 +8,6 @@ import { canonicalFor } from "@/lib/seo/canonical";
 import {
   buildArticleSchema,
   buildBreadcrumbList,
-  buildDatasetSchema,
 } from "@/lib/seo/schema";
 import {
   CHECKED_RECORDS,
@@ -33,7 +32,7 @@ const TITLE =
   "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule";
 const META_TITLE = "California Repeat Citations: About 1 in 8 Homes | StarlynnCare";
 const DESC =
-  "660 of 5,245 assisted living homes in 20 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
+  "660 of 5,245 assisted living homes in 22 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -69,10 +68,6 @@ const jsonLd = [
     { name: "Research", url: canonicalFor("/research") },
     { name: "California repeat citations", url: canonicalUrl },
   ]),
-  buildDatasetSchema({
-    pageUrl: canonicalUrl,
-    methodologyUrl: canonicalFor("/methodology"),
-  }),
 ];
 
 const STATE_SEARCH_URL = "https://www.ccld.dss.ca.gov/carefacilitysearch/";
@@ -171,8 +166,8 @@ export default function CARCFERepeatCitationsPage() {
           <div className={WRAP}>
             <SectionTitle id="size" title="Homes cited twice under the same rule, by size">
               About 3 in 10 homes with 50 or more beds were cited twice within 12 months. Homes with 50 or
-              more beds had a median of {REPORT_COUNTS.medianVisitsLarge} inspection dates. Homes with 6 or fewer
-              had {REPORT_COUNTS.medianVisitsSmall}.
+              more beds had a median of {REPORT_COUNTS.medianVisitsLarge} inspection dates. Homes with fewer had{" "}
+              {REPORT_COUNTS.medianVisitsSmall}.
             </SectionTitle>
             <div className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2 md:gap-6">
               <ShareBySize />
@@ -218,7 +213,8 @@ export default function CARCFERepeatCitationsPage() {
               </h2>
               <p className="mt-4 text-[17px] leading-[1.65] text-paper/85">
                 California defines a repeat violation as one within 12 months of an earlier violation of the same
-                numbered rule. The law says the state “shall assess an immediate civil penalty” of $250 for each.
+                numbered rule. The law says the state “shall assess an immediate civil penalty” of $250 for each, or
+                $1,000 for some serious violations, plus $100 for each day it continues.
                 Our count uses the same 12 months.{" "}
                 <a
                   href={REPEAT_LAW_URL}
@@ -241,6 +237,7 @@ export default function CARCFERepeatCitationsPage() {
               <Fact title="How we counted">
                 A home counts if the state cited it on two dates, no more than 12 months apart, under the same
                 rule number. Citations that share a complaint number or repeat the same finding text count once.
+                Homes cited more than twice are included.
               </Fact>
               <Fact title="How we checked the count">
                 We picked {REPORT_COUNTS.sampleChecked} of the {REPORT_COUNTS.citedTwice} homes at random and read
@@ -254,7 +251,8 @@ export default function CARCFERepeatCitationsPage() {
                 does not measure harm to residents or conditions at a home today.
               </Fact>
               <Fact title="What the records do not show">
-                The records do not show dismissed or appealed citations. {num(REPORT_COUNTS.rowsWithoutRule)}{" "}
+                Our records do not show which citations were dismissed or appealed, so the count can include some.{" "}
+                {num(REPORT_COUNTS.rowsWithoutRule)}{" "}
                 citations have no rule number and are not in the count. The{" "}
                 <a href={STATE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
                   state’s licensing site
@@ -265,12 +263,13 @@ export default function CARCFERepeatCitationsPage() {
                 The records cover {REPORT_COUNTS.counties} of {REPORT_COUNTS.stateCounties} counties, and the count
                 is not a statewide figure. The counties are{" "}
                 {COVERED_COUNTIES.slice(0, -1).join(", ")} and {COVERED_COUNTIES[COVERED_COUNTIES.length - 1]}.
-                Santa Clara County does not include San Jose. Placer County has one home. Fresno, Kern and San
-                Bernardino are among the {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties with none.
+                Each home is counted in the county of its address. Imperial and San Bernardino have one home each. Some
+                cities are missing, San Jose and Concord among them. Fresno and Kern are among the{" "}
+                {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties with none.
               </Fact>
               <Fact title="Changes from the May 2026 version">
                 The May version covered 484 homes, with a larger share of large homes. It counted homes cited under the
-                same rule on three or more visits: 63 homes, about 1 in 8. The same test today gives 291 of{" "}
+                same rule on three or more visits: 63 homes, about 1 in 8. The same test today gives 292 of{" "}
                 {num(REPORT_COUNTS.homes)}, about 1 in 18. The May version described one rule as privacy. That rule
                 covers care by enough qualified staff. This version leaves out the yearly trend, because our 2021
                 records are incomplete, and the operator comparison, which used a few homes per company.

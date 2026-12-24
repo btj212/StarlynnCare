@@ -27,7 +27,8 @@ export const REPORT_COUNTS = {
   largeCitedTwice: 202,
   smallerHomes: 4596,
   smallerCitedTwice: 458,
-  counties: 20,
+  /** By the county of each home's address. */
+  counties: 22,
   stateCounties: 58,
   /** Median distinct inspection dates per home inside the window. */
   medianVisitsLarge: 17,
@@ -35,7 +36,7 @@ export const REPORT_COUNTS = {
   sampleChecked: 60,
   sampleHeld: 60,
   sampleReplacedPair: 2,
-  rowsWithoutRule: 2608,
+  rowsWithoutRule: 2599,
 } as const;
 
 /** Share of homes, rounded to a whole percent. */
@@ -94,7 +95,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2026-07-02",
       "2026-07-24",
     ],
-    note: "On June 23, 2026, inspectors reviewed 10 residents’ medications and found discrepancies in 6.",
+    note: "On June 23, 2026, an inspector reviewed medications for 10 residents and found discrepancies for 6.",
   },
   {
     name: "Oakland Heights Senior Living",
@@ -113,7 +114,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2024-11-08",
       "2026-08-06",
     ],
-    note: "The state lists a new management company as of January 10, 2025. Seven of the eight dates came before that.",
+    note: "The home’s executive director told the state that ownership and management changed on January 10, 2025. Seven of the eight dates came before that. The state’s March 2022 report calls the home Pacifica Senior Living Oakland.",
   },
   {
     name: "Regency Palms Long Beach",
@@ -148,7 +149,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2025-08-26",
       "2025-09-16",
     ],
-    note: "The state charged a repeat penalty on five of the six dates: $250 four times, then $1,000. State reports from 2026 call the home Cogir of Belmont.",
+    note: "The state charged a repeat penalty on five of the six dates: $250 four times, then $1,000. The state now lists the home as Cogir of Belmont.",
   },
 ];
 
@@ -158,6 +159,7 @@ export const COVERED_COUNTIES = [
   "Alameda",
   "Contra Costa",
   "El Dorado",
+  "Imperial",
   "Los Angeles",
   "Marin",
   "Mendocino",
@@ -166,6 +168,7 @@ export const COVERED_COUNTIES = [
   "Placer",
   "Riverside",
   "Sacramento",
+  "San Bernardino",
   "San Diego",
   "San Francisco",
   "San Luis Obispo",

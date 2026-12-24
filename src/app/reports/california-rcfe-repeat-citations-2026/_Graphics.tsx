@@ -126,7 +126,7 @@ export function VisitsBySize() {
       </h3>
       <div className="mt-7 space-y-8">
         <VisitDots label="50 or more beds" count={REPORT_COUNTS.medianVisitsLarge} />
-        <VisitDots label="6 beds or fewer" count={REPORT_COUNTS.medianVisitsSmall} />
+        <VisitDots label="Under 50 beds" count={REPORT_COUNTS.medianVisitsSmall} />
       </div>
       <figcaption className="mt-auto pt-7 text-[13px] leading-[1.5] text-ink-3">
         January 1, 2022 to December 23, 2026.
