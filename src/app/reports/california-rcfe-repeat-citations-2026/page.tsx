@@ -29,8 +29,8 @@ import { ReportWatchCapture } from "./_WatchCapture";
 const PAGE_PATH = "/reports/california-rcfe-repeat-citations-2026";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE =
-  "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule";
-const META_TITLE = "California Repeat Citations: About 1 in 8 Homes | StarlynnCare";
+  "About 1 in 8 assisted living homes in 22 California counties was cited twice within 12 months under the same rule";
+const META_TITLE = "Repeat State Citations at California Assisted Living Homes | StarlynnCare";
 const DESC =
   "660 of 5,245 assisted living homes in 22 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
 
@@ -122,7 +122,7 @@ export default function CARCFERepeatCitationsPage() {
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
-      <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California memory care facilities" />
+      <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California facilities" />
 
       <main className="bg-paper">
         {/* ── Finding ─────────────────────────────────────────────────────── */}
@@ -141,9 +141,9 @@ export default function CARCFERepeatCitationsPage() {
 
           <div className="mt-10 grid items-center gap-12 md:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
             <div>
-              <h1 className="m-0 font-[family-name:var(--font-display)] text-[clamp(40px,6.2vw,72px)] font-normal leading-[1] tracking-[-0.022em] text-ink">
-                About <span className="whitespace-nowrap text-rust">1 in 8</span> assisted living homes was
-                cited twice within 12 months under the same rule
+              <h1 className="m-0 font-[family-name:var(--font-display)] text-[clamp(38px,5.4vw,62px)] font-normal leading-[1.04] tracking-[-0.022em] text-ink">
+                About <span className="whitespace-nowrap text-rust">1 in 8</span> assisted living homes in {REPORT_COUNTS.counties} California
+                counties was cited twice within 12 months under the same rule
               </h1>
               <p className="mt-7 max-w-[56ch] text-[18px] leading-[1.6] text-ink-2">
                 The count covers state inspections of {num(REPORT_COUNTS.homes)} licensed homes in{" "}

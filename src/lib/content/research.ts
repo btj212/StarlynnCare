@@ -34,7 +34,7 @@ export const RESEARCH_INDEX: ResearchEntry[] = [
     href: "/reports/california-rcfe-repeat-citations-2026",
     kind: "flagship-report",
     title:
-      "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule",
+      "About 1 in 8 assisted living homes in 22 California counties was cited twice within 12 months under the same rule",
     dek: "State inspection records for 5,245 licensed homes in 22 California counties, January 2022 to December 2026. Includes results by home size, the rules with the most homes cited twice, and the records of four homes.",
     scope: "California, 22 counties",
     bylineDate: "December 2026",
