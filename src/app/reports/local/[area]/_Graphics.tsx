@@ -33,8 +33,24 @@ export function HomeName({ home }: { home: LocalHome }) {
   );
 }
 
+const ORDINALS = ["", "", "second ", "third ", "fourth ", "fifth ", "sixth ", "seventh ", "eighth ", "ninth ", "tenth "];
+
+/**
+ * Where a home stands on citations among every home in the chart, in words.
+ * Counts from whichever end is nearer, and says when homes share a count.
+ */
+export function rankInWords(home: LocalHome, homes: LocalHome[]): string {
+  const more = homes.filter((h) => h.citations > home.citations).length;
+  const fewer = homes.filter((h) => h.citations < home.citations).length;
+  const tied = homes.filter((h) => h.citations === home.citations).length > 1;
+  const word = more <= fewer ? `${ORDINALS[more + 1]}most` : fewer === 0 ? "fewest" : `${ORDINALS[fewer + 1]}fewest`;
+  return `${word} of ${homes.length} homes${tied ? ", tied" : ""}`;
+}
+
+const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
 /** One of the two homes compared: a dot for each citation, then the facts that make them comparable. */
-export function PairCard({ home }: { home: PairedHome }) {
+export function PairCard({ home, homes }: { home: PairedHome; homes: LocalHome[] }) {
   const cited = home.citations > 0;
   const facts: [string, string][] = [
     ["Licensed beds", String(home.beds)],
@@ -55,14 +71,15 @@ export function PairCard({ home }: { home: PairedHome }) {
         </span>
         <span className="text-[16px] text-ink-2">state {home.citations === 1 ? "citation" : "citations"}</span>
       </p>
+      <p className="m-0 mt-4 text-[15px] font-semibold text-ink-2">{capitalize(rankInWords(home, homes))}</p>
       {cited ? (
-        <div aria-hidden="true" className="mt-7 flex flex-wrap content-start gap-[7px] md:min-h-[78px]">
+        <div aria-hidden="true" className="mt-6 flex flex-wrap content-start gap-[7px] md:min-h-[78px]">
           {Array.from({ length: home.citations }, (_, i) => (
             <span key={i} className="h-3.5 w-3.5 rounded-full bg-rust" />
           ))}
         </div>
       ) : (
-        <p className="m-0 mt-7 font-[family-name:var(--font-display)] text-[26px] leading-[1.25] text-teal md:min-h-[78px]">
+        <p className="m-0 mt-6 font-[family-name:var(--font-display)] text-[26px] leading-[1.25] text-teal md:min-h-[78px]">
           {home.visits} state visits ended without a citation.
         </p>
       )}
@@ -159,7 +176,7 @@ export function VisitDots({ groups }: { groups: { count: number; label: string }
   );
 }
 
-/** Every home in the size group, most cited first. */
+/** Every home in the size group, most citations first, with its rank. Homes with the same count share a rank. */
 export function CitationBars({ homes }: { homes: LocalHome[] }) {
   const max = Math.max(...homes.map((h) => h.citations));
   return (
@@ -169,13 +186,18 @@ export function CitationBars({ homes }: { homes: LocalHome[] }) {
           key={home.license}
           className="grid items-center gap-x-8 gap-y-3 border-t border-clearing-rule-2 py-4 md:grid-cols-[minmax(0,0.42fr)_minmax(0,0.58fr)]"
         >
-          <div>
-            <p className="m-0 text-[16.5px] leading-[1.35] text-ink">
-              <HomeName home={home} />
-            </p>
-            <p className="m-0 mt-0.5 text-[13.5px] text-ink-3">
-              {home.beds} beds · {home.visits} visits
-            </p>
+          <div className="grid grid-cols-[2ch_minmax(0,1fr)] gap-x-4">
+            <span className="text-[16.5px] font-semibold leading-[1.35] tabular-nums text-ink-3">
+              {homes.filter((h) => h.citations > home.citations).length + 1}
+            </span>
+            <div>
+              <p className="m-0 text-[16.5px] leading-[1.35] text-ink">
+                <HomeName home={home} />
+              </p>
+              <p className="m-0 mt-0.5 text-[13.5px] text-ink-3">
+                {home.beds} beds · {home.visits} visits
+              </p>
+            </div>
           </div>
           <div className="flex items-center gap-4">
             {home.citations > 0 ? (

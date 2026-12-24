@@ -8,7 +8,7 @@ import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { buildBreadcrumbList } from "@/lib/seo/schema";
 import { LOCAL_REPORTS, getLocalReport } from "@/lib/content/reports/local";
-import { CitationBars, Findings, HomeName, PairCard, SameComplaint, VisitDots } from "./_Graphics";
+import { CitationBars, Findings, HomeName, PairCard, SameComplaint, VisitDots, rankInWords } from "./_Graphics";
 
 export const dynamicParams = false;
 
@@ -42,7 +42,8 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
   };
 }
 
-const STATE_SEARCH_URL = "https://www.ccld.dss.ca.gov/carefacilitysearch/";
+/** The state's public page for one home. It lists every report by date. */
+const statePage = (license: string) => `https://www.ccld.dss.ca.gov/carefacilitysearch/FacDetail/${license}`;
 
 const WRAP = "mx-auto max-w-[1120px] px-5 sm:px-8 md:px-10";
 const LINK = "text-teal underline underline-offset-4 hover:text-teal-deep";
@@ -75,6 +76,7 @@ export default async function LocalReportPage({ params }: Params) {
   if (!report) notFound();
 
   const url = canonicalFor(`/reports/local/${report.slug}`);
+  const byCitations = [...report.homes].sort((a, b) => b.citations - a.citations);
 
   return (
     <>
@@ -117,8 +119,8 @@ export default async function LocalReportPage({ params }: Params) {
           </p>
 
           <div className="mt-12 grid gap-5 md:mt-14 md:grid-cols-2 md:gap-6">
-            <PairCard home={report.cited} />
-            <PairCard home={report.clear} />
+            <PairCard home={report.cited} homes={report.homes} />
+            <PairCard home={report.clear} homes={report.homes} />
           </div>
         </header>
 
@@ -165,7 +167,7 @@ export default async function LocalReportPage({ params }: Params) {
             <SectionTitle id="homes" title={report.homesTitle}>
               {report.homesIntro}
             </SectionTitle>
-            <CitationBars homes={report.homes} />
+            <CitationBars homes={byCitations} />
           </div>
         </section>
 
@@ -184,8 +186,8 @@ export default async function LocalReportPage({ params }: Params) {
                       <HomeName home={home} />
                     </h3>
                     <p className="mt-3 text-[15px] leading-[1.55] text-ink-3">
-                      <span className="font-semibold text-rust">{home.citations} citations</span> · {home.beds} beds
-                      · {home.visits} visits. {note}
+                      <span className="font-semibold text-rust">{home.citations} citations</span>, the {rankInWords(home, report.homes)}.{" "}
+                      {home.beds} beds, {home.visits} visits. {note}
                     </p>
                     <div className="mt-7">
                       <Findings findings={findings} tone="cited" />
@@ -212,11 +214,7 @@ export default async function LocalReportPage({ params }: Params) {
             <div className="mt-12 border-t border-clearing-rule-2 pt-5">
               <h3 className="m-0 text-[17px] font-semibold leading-[1.35] text-ink">Check a record</h3>
               <p className="mt-2 max-w-[72ch] text-[15.5px] leading-[1.65] text-ink-2">
-                Search the license number on the{" "}
-                <a href={STATE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
-                  state’s licensing site
-                </a>{" "}
-                and open the report by date.
+                Each license number opens the state’s page for that home, where the reports are listed by date.
               </p>
               <ul className="m-0 mt-4 grid list-none gap-x-14 p-0 text-[14.5px] text-ink-2 md:grid-cols-2">
                 {report.homes.map((home) => (
@@ -225,9 +223,15 @@ export default async function LocalReportPage({ params }: Params) {
                     className="flex justify-between gap-4 border-b border-clearing-rule-2 py-2.5"
                   >
                     <span>{home.name}</span>
-                    <span className="font-[family-name:var(--font-mono)] text-[13px] text-ink-3">
+                    <a
+                      href={statePage(home.license)}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      aria-label={`State page for ${home.name}, license ${home.license}`}
+                      className={`font-[family-name:var(--font-mono)] text-[13px] ${LINK}`}
+                    >
                       {home.license}
-                    </span>
+                    </a>
                   </li>
                 ))}
               </ul>
