@@ -46,7 +46,6 @@ Checks:
 - `docs/analyses/repeat_offender_report/data_sample.csv` facilities exist in DB as publishable
 - A named visit in that sample is still in the database. A newer visit than the sample is printed, not failed
 - Repeat-offender composite rank is printed when it looks clean. It does not fail the build
-- Chain scorecard drift from `src/lib/content/reports/california-rcfe-repeat-citations-2026.ts` is printed. An unreadable scorecard file still fails
 - Positive headline audit: any `content.headline` containing "highly rated", "top rated", "award", "best in", or "outstanding" that belongs to a facility with `composite_pct < 50` is flagged
 
 ### Layer 3 — Smoke Tests

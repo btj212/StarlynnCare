@@ -873,6 +873,11 @@ export function buildArticleSchema(input: {
   dateModified?: string;
   /** Absolute image URL. Defaults to the site Open Graph image. */
   image?: string;
+  /**
+   * True when the named reviewer has not read this version. The page then names
+   * StarlynnCare as author and claims no reviewer and no review date.
+   */
+  reviewPending?: boolean;
   /** Optional extra types e.g. FAQPage handled separately */
 }): object {
   const ogImage = input.image ?? `${SITE_ORIGIN}/og-default.png`;
@@ -887,10 +892,14 @@ export function buildArticleSchema(input: {
     image: ogImage,
     datePublished: input.datePublished,
     dateModified,
-    lastReviewed: dateModified,
     medicalAudience: { "@type": "MedicalAudience", audienceType: "Patient" },
-    author: buildStarlynnPerson(),
-    reviewedBy: buildStarlynnPerson(),
+    ...(input.reviewPending
+      ? { author: { "@type": "Organization", name: "StarlynnCare", url: SITE_ORIGIN } }
+      : {
+          lastReviewed: dateModified,
+          author: buildStarlynnPerson(),
+          reviewedBy: buildStarlynnPerson(),
+        }),
     publisher: {
       "@type": "Organization",
       name: "StarlynnCare",

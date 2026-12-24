@@ -30,9 +30,9 @@ const PAGE_PATH = "/reports/california-rcfe-repeat-citations-2026";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE =
   "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule";
-const META_TITLE = "California Assisted Living Repeat Citations: About 1 in 8 Homes | StarlynnCare";
+const META_TITLE = "California Repeat Citations: About 1 in 8 Homes | StarlynnCare";
 const DESC =
-  "State inspection records for 5,245 assisted living homes in 20 California counties: 660 were cited twice within 12 months under the same rule, January 2022 to December 2026.";
+  "660 of 5,245 assisted living homes in 20 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -60,6 +60,8 @@ const jsonLd = [
     url: canonicalUrl,
     datePublished: REPORT_DATES.published,
     dateModified: REPORT_DATES.updated,
+    // Remove once Rebecca has read the December 2026 numbers.
+    reviewPending: true,
   }),
   buildBreadcrumbList([
     { name: "Home", url: canonicalFor("/") },

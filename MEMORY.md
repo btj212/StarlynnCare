@@ -12,7 +12,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Wording:** say "cited twice under the same rule". Do not say a home "repeated the violation" or "broke the rule again". The second citation can cover an earlier event or one open problem. Do not call the figure statewide: published California homes sit in 20 of 58 counties, Santa Clara has no San Jose homes, and Placer has one.
 
-**Removed:** the top 20 table (it led with Opal Care, which closed on June 23, 2026, and its label for 87468.2(a)(4) was wrong), the 2021 to 2025 rate chart, and the operator scorecard with its two checks in `scripts/validate/content_checks.py`. Homes named on the page had every counted citation opened on the state site.
+**Removed:** the top 20 table (it led with Opal Care, which closed on June 23, 2026, and its label for 87468.2(a)(4) was wrong), the 2021 to 2025 rate chart, and the operator scorecard with its two checks in `scripts/validate/content_checks.py`, and the scorecard drift check in `scripts/validate/post_ingest_check.py`, which would have failed every California run and held back subscriber alerts. Homes named on the page had every counted citation opened on the state site.
 
 **Known gap:** `deficiencies` has no field for a dismissed or appealed citation, and `license_status` does not carry the state's "Revocation Action Pending" flag. Check the state site before naming a home.
 

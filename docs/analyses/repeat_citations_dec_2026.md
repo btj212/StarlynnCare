@@ -25,28 +25,54 @@ On the May 2026 measure (same rule on three or more dates, all years) the figure
 
 ## Query
 
+One query returns every figure above and the rule ranking on the page.
+
 ```sql
-with b as (
-  select f.id fid, f.beds, i.inspection_date dt,
+with homes as (
+  select id, beds from facilities where state_code = 'CA' and publishable
+),
+b as (
+  select h.id fid, i.inspection_date dt,
          upper(regexp_replace(d.code, '\s', '', 'g')) code,
          coalesce(i.complaint_id, md5(coalesce(d.inspector_narrative, d.id::text))) k,
          md5(coalesce(d.inspector_narrative, d.id::text)) tk
   from deficiencies d
   join inspections i on i.id = d.inspection_id
-  join facilities f on f.id = i.facility_id
-  where f.state_code = 'CA' and f.publishable
-    and i.inspection_date between '2022-01-01' and '2026-12-23'
-    and coalesce(d.code, '') <> ''
+  join homes h on h.id = i.facility_id
+  where i.inspection_date between '2022-01-01' and '2026-12-23'
+    and coalesce(trim(d.code), '') <> ''
+    -- same exclusions as src/lib/facility/countableCitation.ts
+    and upper(trim(d.code)) not in ('C0010', 'M9999')
+    and upper(trim(d.code)) !~ '^[A-Z]0000$'
 ),
 c1 as (select distinct on (fid, code, k) * from b order by fid, code, k, dt),
 c2 as (select distinct on (fid, code, tk) * from c1 order by fid, code, tk, dt),
-dd as (select distinct fid, beds, code, dt from c2),
-l as (select *, lag(dt) over (partition by fid, code order by dt) p from dd)
-select count(distinct fid) homes,
-       count(distinct fid) filter (where beds >= 50) large_homes
-from l
-where p is not null and dt <= p + interval '12 months';
+dd as (select distinct fid, code, dt from c2),
+l as (select *, lag(dt) over (partition by fid, code order by dt) p from dd),
+r as (select distinct fid, code from l where p is not null and dt <= p + interval '12 months'),
+cited as (select distinct fid from r),
+v as (
+  select h.id, h.beds, count(distinct i.inspection_date) n
+  from homes h
+  join inspections i on i.facility_id = h.id
+   and i.inspection_date between '2022-01-01' and '2026-12-23'
+  group by 1, 2
+)
+select count(*) homes,
+       count(*) filter (where beds >= 50) homes_50_plus,
+       count(*) filter (where beds < 50 or beds is null) homes_under_50,
+       count(cited.fid) cited_twice,
+       count(cited.fid) filter (where beds >= 50) cited_twice_50_plus,
+       count(cited.fid) filter (where beds < 50 or beds is null) cited_twice_under_50,
+       (select percentile_cont(0.5) within group (order by n) from v where beds >= 50) median_dates_50_plus,
+       (select percentile_cont(0.5) within group (order by n) from v where beds <= 6) median_dates_6_or_fewer,
+       (select json_agg(t) from (
+          select code, count(*) homes from r group by 1 order by 2 desc limit 5) t) top_rules
+from homes
+left join cited on cited.fid = homes.id;
 ```
+
+The comment and header row exclusions remove nothing here. California has no such rows in the window.
 
 ## Checks against the state site
 
