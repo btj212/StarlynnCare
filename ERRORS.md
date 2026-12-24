@@ -8,6 +8,16 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2026-12-24: Stored California report links opened the wrong report
+
+**What went wrong:** `inspections.source_url` for California is a list position (`FacilityReports?facNum=X&inx=N`). CDSS renumbers the list when it posts, replaces or drops a report, so the stored link opened another visit's report. The license link had its own fault: `?rewrite=FacDetail&facNum=X` opens the state's search page, not the home.
+
+**What worked instead:** `stateReportLink()` turns a list position into the home's public page, `carefacilitysearch/FacDetail/X`, which lists every report by date. The link text says so. Do not print an `inx` link. `source_url` is still what the loaders match on, so it was not changed in the database.
+
+**Source:** Checks for the Long Beach report, December 24, 2026.
+
+---
+
 ## 2026-12-21 — Dynamic statewide search re-read every published home on each request
 
 **What went wrong:** `/{state}/facilities` dropped `revalidate = 21600` so it could read `searchParams`. React `cache` only memoized one request, so every `?q=` search paged the state's publishable homes and called `state_browse_counts` again. Repeated `?q=` keys arrived as `string[]` and `.trim()` threw. Hub CTAs that used to open `/facilities` were pointed at `/{state}`, which reloaded the page the visitor was already on.

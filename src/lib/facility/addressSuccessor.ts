@@ -5,6 +5,7 @@ import { collectInPages } from "@/lib/data/pageSelect";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { isCountableCitation } from "@/lib/facility/countableCitation";
+import { stateReportLink } from "@/lib/facility/stateReportLink";
 
 /**
  * Arizona Care Check successor links live in facilities.license_status_detail.
@@ -282,7 +283,7 @@ async function loadInspections(
         id: row.id,
         dateLabel: formatRecordDate(row.inspection_date),
         citationCount: counts.get(row.id) ?? 0,
-        sourceUrl: httpUrl(row.source_url),
+        sourceUrl: httpUrl(stateReportLink(row.source_url)?.href ?? null),
       })),
     );
   }

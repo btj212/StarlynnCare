@@ -100,6 +100,9 @@ assert.match(ca.recordSummary, /None of these visits is marked as a complaint in
 assert.match(ca.recordSummary, /1 visit from before 2021 is on the profile/);
 assert.match(ca.recentEventsText, /September 23, 2026 — Other Visit/);
 assert.match(ca.recentEventsText, /No citations in the records we hold/);
+// California renumbers its report list, so a stored list position can open the wrong report.
+assert.match(ca.recentEventsText, /carefacilitysearch\/FacDetail\/306005809/);
+assert.equal(ca.recentEventsText.includes("inx="), false);
 assert.match(ca.recentEventsText, /August 12, 2026 — Other Visit/);
 assert.match(ca.recentEventsText, /Type A · 22 CCR §87204\(b\) · Repeat/);
 assert.match(ca.recentEventsText, /Verbatim citation text/);
