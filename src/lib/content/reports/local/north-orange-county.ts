@@ -130,16 +130,16 @@ export const NORTH_ORANGE_COUNTY: LocalReport = {
     ],
     findings: [
       {
-        date: "2026-05-15",
-        title: "The state found the home did not get timely care for a resident’s broken leg",
-        text: "Hospital records put the fracture at two to three weeks before 911 was called on January 11, 2023. Two staff said they had reported a bruise about a week earlier. The state charged a penalty and said an additional one was under review. It did not substantiate that neglect caused the fracture.",
-        quote: "the bruise on R1's thigh was never addressed until January 11, 2023",
-      },
-      {
         date: "2026-01-30",
         title: "The latest yearly inspection",
         text: "The inspector toured the home and checked the kitchen, 12 resident files, nine staff files and medication records.",
         quote: "No deficiencies were cited during this visit.",
+      },
+      {
+        date: "2026-05-15",
+        title: "The state found the home did not get timely care for a resident’s broken leg",
+        text: "Hospital records put the fracture at two to three weeks before 911 was called on January 11, 2023. Two staff said they had reported a bruise about a week earlier. The state charged a penalty and said an additional one was under review. It did not substantiate that neglect caused the fracture.",
+        quote: "the bruise on R1's thigh was never addressed until January 11, 2023",
       },
     ],
   },

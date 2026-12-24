@@ -113,16 +113,16 @@ export const EL_CAJON: LocalReport = {
     ],
     findings: [
       {
-        date: "2026-07-02",
-        title: "The latest yearly inspection",
-        text: "The inspector toured each room and checked the kitchen, medication storage and files.",
-        quote: "No deficiencies were cited during the inspection.",
-      },
-      {
         date: "2025-09-08",
         title: "A visit about a fall the home reported",
         text: "A resident fell on August 31 while staff were helping them use the toilet, and was seriously injured. The state did not cite the home.",
         quote: "R1 received immediate medical care after the fall",
+      },
+      {
+        date: "2026-07-02",
+        title: "The latest yearly inspection",
+        text: "The inspector toured each room and checked the kitchen, medication storage and files.",
+        quote: "No deficiencies were cited during the inspection.",
       },
     ],
   },
