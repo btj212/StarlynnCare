@@ -90,7 +90,7 @@ export default async function LocalReportPage({ params }: Params) {
         ]}
       />
       <GovernanceBar />
-      <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California memory care facilities" />
+      <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California facilities" />
 
       <main className="bg-paper">
         {/* ── The two homes ───────────────────────────────────────────────── */}
