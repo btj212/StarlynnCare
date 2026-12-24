@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-24: The California repeat citations report was rerun on every published home
+
+**Decided:** `/reports/california-rcfe-repeat-citations-2026` is no longer the frozen May 2026 study of 484 homes. It was rerun on December 23, 2026 on 5,245 published California homes, visits from January 1, 2022. The measure is now two citations within 12 months under the same rule number, which follows Health and Safety Code 1569.49. The result is 660 homes (12.6%), and 202 of 649 homes with 50 or more beds. The numbers are constants in `src/lib/content/reports/california-rcfe-repeat-citations-2026.ts`; the query is in `docs/analyses/repeat_citations_dec_2026.md`. This updates the 2026-11 entry that kept this report frozen. The other May 2026 papers stay frozen.
+
+**Wording:** say "cited twice under the same rule". Do not say a home "repeated the violation" or "broke the rule again". The second citation can cover an earlier event or one open problem. Do not call the figure statewide: published California homes sit in 22 of 58 counties by address, with no homes in San Jose or Concord.
+
+**Removed:** the top 20 table (it led with Opal Care, which closed on June 23, 2026, and its label for 87468.2(a)(4) was wrong), the 2021 to 2025 rate chart, and the operator scorecard with its two checks in `scripts/validate/content_checks.py`, and the scorecard drift check in `scripts/validate/post_ingest_check.py`, which would have failed every California run and held back subscriber alerts. Homes named on the page had every counted citation opened on the state site.
+
+**Known gap:** `deficiencies` has no field for a dismissed or appealed citation, and `license_status` does not carry the state's "Revocation Action Pending" flag. Check the state site before naming a home.
+
+**Source:** Blake's request for an updated report page, December 24 2026. No database write.
+
+---
+
 ## 2026-12-21: State-hub browse CTAs jump to #browse; statewide search reads stay cached
 
 **Decided:** On a state hub, browse CTAs target the in-page `#browse` city/county directory. They do not reload `/{state}`. SiteNav on city hubs, profiles, and guides still points at `/{state}`. Statewide name-search (`/{state}/facilities?q=`) keeps the unfiltered 308 and the filtered `noindex,follow` behavior, and `loadStateFacilitiesBrowse` stores a good statewide list in the Next data cache for 6 hours. Repeated `?q=` values are normalized to the first non-empty string.

@@ -124,6 +124,17 @@ npx tsc --noEmit   # type check (preferred fast verification)
 - Whitespace is a feature, not a bug. Let content breathe.
 - No generic "AI project" aesthetic. No gradients-for-the-sake-of-gradients.
 
+## Copy
+
+Applies to every page, report, email, meta tag and share text.
+
+- Headlines name the place or subject and say what the page shows, in one plain statement. Write "State citations at 12 assisted living homes in Sacramento".
+- No catchy or formula headlines: "Two homes, one state office", "One has 79. The other has six.", a setup and a payoff, or three clipped sentences in a row.
+- Say what is there and stop. No interpretation, no guesses about cause, no adjectives that judge a home.
+- Credit each finding to the state. Give the count, the home and the dates.
+- Cut any sentence that does not help the reader.
+- No em dashes.
+
 ## Avoid
 
 - Do not use `any` in TypeScript. Type everything. (`unknown` + narrowing is fine when types are genuinely unknown.)
