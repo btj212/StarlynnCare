@@ -13,6 +13,7 @@ import {
   orHomeWithholdsCitationClaims,
   orTextHasRuleCode,
 } from "@/lib/facility/orHold";
+import { stateReportLink } from "@/lib/facility/stateReportLink";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import {
   CITATION_TEXT_LABEL,
@@ -272,7 +273,10 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
     );
   }
 
-  const report = visit.sourceUrl?.trim() ? `Report: ${visit.sourceUrl.trim()}` : "";
+  const link = stateReportLink(visit.sourceUrl);
+  const report = link
+    ? `${link.opensReport ? "Report" : "Report, listed by date on the state's page for this home"}: ${link.href}`
+    : "";
 
   if (withheld) {
     const lines = [header, ...extras];

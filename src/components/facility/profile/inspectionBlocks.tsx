@@ -14,6 +14,7 @@ import {
 } from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
+import { stateReportLink } from "@/lib/facility/stateReportLink";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import type { Deficiency } from "@/lib/types";
@@ -350,20 +351,23 @@ export function VisitHeading({
       </span>
     </>
   );
-  if (!insp.source_url) {
+  const report = stateReportLink(insp.source_url);
+  if (!report) {
     return <h2 className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">{parts}</h2>;
   }
   return (
     <h2 className="mb-4">
       <a
-        href={insp.source_url}
+        href={report.href}
         target="_blank"
         rel="noopener noreferrer"
         className="group flex flex-wrap items-baseline gap-x-4 gap-y-1 decoration-ink-3 underline-offset-4 hover:underline"
       >
         {parts}
         <span className="sr-only">
-          (opens the official {agencyLabelForInspection(insp, cfg).short} report)
+          {report.opensReport
+            ? `(opens the official ${agencyLabelForInspection(insp, cfg).short} report)`
+            : `(opens the ${agencyLabelForInspection(insp, cfg).short} page for this home, where reports are listed by date)`}
         </span>
       </a>
     </h2>
@@ -377,16 +381,18 @@ export function OfficialReportLink({
   insp: InspectionRow;
   cfg: FacilityProfile["cfg"];
 }) {
-  if (!insp.source_url) return null;
+  const report = stateReportLink(insp.source_url);
+  if (!report) return null;
+  const agency = agencyLabelForInspection(insp, cfg).short;
   return (
     <div className="mt-4">
       <a
-        href={insp.source_url}
+        href={report.href}
         target="_blank"
         rel="noopener noreferrer"
         className="inline-flex items-center gap-1.5 font-[family-name:var(--font-sans)] text-[12px] font-medium tracking-[0.02em] text-ink-3 transition-colors hover:text-ink-2"
       >
-        View official {agencyLabelForInspection(insp, cfg).short} report
+        {report.opensReport ? `View official ${agency} report` : `Find this report by date on the ${agency} page for this home`}
         <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth={1.5} className="h-3 w-3 shrink-0" aria-hidden>
           <path strokeLinecap="round" strokeLinejoin="round" d="M3 13L13 3M7 3h6v6" />
         </svg>

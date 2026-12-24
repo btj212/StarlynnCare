@@ -3,6 +3,7 @@ import { canonicalFor } from "@/lib/seo/canonical";
 import { regulatorLicensePageFor } from "@/lib/seo/schema";
 import { seriousCitationCutoff } from "@/lib/data/stateMemoryCareStats";
 import { loadLatestInspectionDates } from "@/lib/data/inspectionDates";
+import { stateReportLink } from "@/lib/facility/stateReportLink";
 import {
   OR_COUNTS_WITHHELD_SHORT,
   countableCitationOrFilterFor,
@@ -251,7 +252,7 @@ async function recentFindings(
 
   return flat.slice(0, RECENT_FINDINGS).map((def) => ({
     inspection_date: def.inspection_date.slice(0, 10),
-    source_url: def.source_url,
+    source_url: stateReportLink(def.source_url)?.href ?? null,
     excerpt: excerpt(def.inspector_narrative) ?? excerpt(def.description),
     plan_excerpt: planExcerpt(stateCode, def.plan_of_correction),
   }));

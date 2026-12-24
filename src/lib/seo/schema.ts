@@ -47,6 +47,7 @@ import {
   orHomeWithholdsCitationClaims,
 } from "@/lib/facility/orHold";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
+import { cdssHomePage } from "@/lib/facility/stateReportLink";
 
 /**
  * Optional snapshot-derived extras the LocalBusiness/MedicalOrganization JSON-LD
@@ -86,8 +87,7 @@ export function cdssLicensePageFor(
   licenseNumber: string | null | undefined,
 ): string | null {
   if (licenseNumber == null || !String(licenseNumber).trim()) return null;
-  const facNum = String(licenseNumber).trim();
-  return `https://www.ccld.dss.ca.gov/carefacilitysearch/?rewrite=FacDetail&facNum=${encodeURIComponent(facNum)}`;
+  return cdssHomePage(String(licenseNumber));
 }
 
 /**

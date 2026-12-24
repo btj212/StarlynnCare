@@ -1,0 +1,41 @@
+/**
+ * Where a visit's "official report" link goes.
+ *
+ * California serves a report by its position in the home's list
+ * (`FacilityReports?facNum=X&inx=N`). The state renumbers that list when it
+ * posts, replaces or drops a report, so a stored position can open a different
+ * report. The home's public page lists every report by date and keeps its
+ * address, so California links go there. Other states store an address for the
+ * report itself and are left alone.
+ */
+
+const CDSS_HOST = "www.ccld.dss.ca.gov";
+
+/** The state's public page for one California home. */
+export function cdssHomePage(licenseNumber: string): string {
+  return `https://${CDSS_HOST}/carefacilitysearch/FacDetail/${encodeURIComponent(licenseNumber.trim())}`;
+}
+
+export type StateReportLink = {
+  href: string;
+  /** False when the link opens the home's page and the reader picks the report by date. */
+  opensReport: boolean;
+};
+
+export function stateReportLink(sourceUrl: string | null | undefined): StateReportLink | null {
+  const href = sourceUrl?.trim();
+  if (!href) return null;
+  let url: URL;
+  try {
+    url = new URL(href);
+  } catch {
+    return { href, opensReport: true };
+  }
+  const license = url.searchParams.get("facNum")?.trim();
+  const isListPosition =
+    url.hostname === CDSS_HOST &&
+    url.pathname.toLowerCase() === "/transparencyapi/api/facilityreports" &&
+    url.searchParams.has("inx");
+  if (!isListPosition || !license) return { href, opensReport: true };
+  return { href: cdssHomePage(license), opensReport: false };
+}
