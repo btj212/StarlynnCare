@@ -94,7 +94,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2026-07-02",
       "2026-07-24",
     ],
-    note: "On June 23, 2026, inspectors found discrepancies in 6 of the 10 residents’ medications they reviewed.",
+    note: "On June 23, 2026, inspectors reviewed 10 residents’ medications and found discrepancies in 6.",
   },
   {
     name: "Oakland Heights Senior Living",
@@ -113,7 +113,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2024-11-08",
       "2026-08-06",
     ],
-    note: "The state lists a new management company from January 10, 2025, after seven of these eight dates.",
+    note: "The state lists a new management company as of January 10, 2025. Seven of the eight dates came before that.",
   },
   {
     name: "Regency Palms Long Beach",
@@ -131,7 +131,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2025-08-20",
       "2025-10-24",
     ],
-    note: "A July 10, 2025 report was replaced by the August 20 one, so it is not counted.",
+    note: "The state replaced its July 10, 2025 report with the August 20 report, so July 10 is not counted.",
   },
   {
     name: "Vista Terrace of Belmont",
@@ -148,7 +148,7 @@ export const CHECKED_RECORDS: CheckedRecord[] = [
       "2025-08-26",
       "2025-09-16",
     ],
-    note: "The state charged a repeat penalty on five of the six: $250 four times, then $1,000. Its 2026 reports call the home Cogir of Belmont.",
+    note: "The state charged a repeat penalty on five of the six dates: $250 four times, then $1,000. State reports from 2026 call the home Cogir of Belmont.",
   },
 ];
 

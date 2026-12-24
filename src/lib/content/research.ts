@@ -35,7 +35,7 @@ export const RESEARCH_INDEX: ResearchEntry[] = [
     kind: "flagship-report",
     title:
       "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule",
-    dek: "State inspection records for 5,245 licensed homes in 20 California counties, January 2022 to December 2026, with the count by home size, the rules behind it and four records checked on the state site.",
+    dek: "State inspection records for 5,245 licensed homes in 20 California counties, January 2022 to December 2026. Includes results by home size, the rules cited most and the records of four homes.",
     scope: "California, 20 counties",
     bylineDate: "December 2026",
     headlineFinding: "660 of 5,245 homes cited twice under one rule",

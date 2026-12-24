@@ -46,7 +46,7 @@ export function OneInEight() {
         <span className="font-semibold text-ink">
           {num(REPORT_COUNTS.citedTwice)} of {num(REPORT_COUNTS.homes)} homes
         </span>{" "}
-        were cited twice within 12 months under the same state rule.
+        were cited twice.
       </figcaption>
     </figure>
   );
@@ -77,7 +77,7 @@ export function ShareBySize() {
   return (
     <figure className={`m-0 flex flex-col p-7 sm:p-8 ${CARD}`}>
       <h3 className="m-0 text-[17px] font-semibold leading-[1.35] text-ink">
-        Homes cited twice under the same rule
+        Share of homes cited twice within 12 months
       </h3>
       <div className="mt-7 space-y-8">
         <ShareBar
@@ -122,14 +122,14 @@ export function VisitsBySize() {
   return (
     <figure className={`m-0 flex flex-col p-7 sm:p-8 ${CARD}`}>
       <h3 className="m-0 text-[17px] font-semibold leading-[1.35] text-ink">
-        Inspection dates at the typical home
+        Median inspection dates per home
       </h3>
       <div className="mt-7 space-y-8">
         <VisitDots label="50 or more beds" count={REPORT_COUNTS.medianVisitsLarge} />
         <VisitDots label="6 beds or fewer" count={REPORT_COUNTS.medianVisitsSmall} />
       </div>
       <figcaption className="mt-auto pt-7 text-[13px] leading-[1.5] text-ink-3">
-        Median since January 2022. More visits mean more chances to be cited.
+        January 1, 2022 to December 23, 2026.
       </figcaption>
     </figure>
   );
@@ -225,7 +225,7 @@ function RecordCard({ record }: { record: CheckedRecord }) {
           </div>
           <details className="mt-4 text-[14px] text-ink-3">
             <summary className="cursor-pointer py-1 text-teal">
-              Every date under rule {record.rule}
+              Dates cited under rule {record.rule}
             </summary>
             <p className="mt-2 leading-[1.7]">{record.dates.map(longDate).join(" · ")}</p>
           </details>

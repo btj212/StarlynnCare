@@ -11,6 +11,7 @@ import {
   buildDatasetSchema,
 } from "@/lib/seo/schema";
 import {
+  CHECKED_RECORDS,
   COVERED_COUNTIES,
   REPORT_COUNTS,
   REPORT_DATES,
@@ -79,6 +80,7 @@ const REPEAT_LAW_URL =
   "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=1569.49.";
 
 const num = (n: number) => n.toLocaleString("en-US");
+const CHECKED_DATES = CHECKED_RECORDS.reduce((sum, record) => sum + record.dates.length, 0);
 
 // ─── Layout helpers ───────────────────────────────────────────────────────────
 
@@ -149,14 +151,14 @@ export default function CARCFERepeatCitationsPage() {
                 cited twice within 12 months under the same rule
               </h1>
               <p className="mt-7 max-w-[56ch] text-[18px] leading-[1.6] text-ink-2">
-                We read state inspection records for {num(REPORT_COUNTS.homes)} licensed homes in{" "}
+                The count covers state inspections of {num(REPORT_COUNTS.homes)} licensed homes in{" "}
                 {REPORT_COUNTS.counties} of California’s {REPORT_COUNTS.stateCounties} counties, from{" "}
                 {REPORT_DATES.windowStart} to {REPORT_DATES.windowEnd}.
               </p>
               <p className="mt-6 text-[14px] leading-[1.6] text-ink-3">
                 StarlynnCare Research. Updated {REPORT_DATES.updatedLabel}.{" "}
                 <a href="#method" className={LINK}>
-                  How we counted
+                  Method and limits
                 </a>
               </p>
             </div>
@@ -167,8 +169,10 @@ export default function CARCFERepeatCitationsPage() {
         {/* ── Size ────────────────────────────────────────────────────────── */}
         <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="size">
           <div className={WRAP}>
-            <SectionTitle id="size" title="At larger homes, it is about 3 in 10">
-              Larger homes are also inspected far more often, so read these two charts together.
+            <SectionTitle id="size" title="Homes cited twice under the same rule, by size">
+              About 3 in 10 homes with 50 or more beds were cited twice within 12 months. Homes with 50 or
+              more beds had a median of {REPORT_COUNTS.medianVisitsLarge} inspection dates. Homes with 6 or fewer
+              had {REPORT_COUNTS.medianVisitsSmall}.
             </SectionTitle>
             <div className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2 md:gap-6">
               <ShareBySize />
@@ -180,9 +184,9 @@ export default function CARCFERepeatCitationsPage() {
         {/* ── Rules ───────────────────────────────────────────────────────── */}
         <section className="py-20 md:py-28" aria-labelledby="rules">
           <div className={`${WRAP} grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20`}>
-            <SectionTitle id="rules" title="Upkeep comes up most. Medication is close behind at larger homes.">
-              Homes cited twice within 12 months, by rule. At homes with 50 or more beds, help with taking
-              medications ranks second. A home can appear under more than one rule.
+            <SectionTitle id="rules" title="Rules with the most homes cited twice">
+              Number of homes cited twice within 12 months under each rule. At homes with 50 or more beds, help
+              with taking medications ranks second. Some homes appear under more than one rule.
             </SectionTitle>
             <RuleBars />
           </div>
@@ -191,9 +195,9 @@ export default function CARCFERepeatCitationsPage() {
         {/* ── Records ─────────────────────────────────────────────────────── */}
         <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="records">
           <div className={WRAP}>
-            <SectionTitle id="records" title="Four records, one dot for each date">
-              We opened every report behind these dots on the state’s licensing site. Each dot is a date the
-              state cited that home under one rule.
+            <SectionTitle id="records" title="Four homes with repeat citations">
+              Each dot is a date the state cited the home under the rule shown. We checked all {CHECKED_DATES}{" "}
+              dates on the state’s licensing site.
             </SectionTitle>
             <div className="mt-10 md:mt-12">
               <CheckedRecords />
@@ -210,11 +214,12 @@ export default function CARCFERepeatCitationsPage() {
                 id="law"
                 className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3.6vw,38px)] font-normal leading-[1.1] text-paper"
               >
-                Why we count 12 months
+                California law on repeat violations
               </h2>
               <p className="mt-4 text-[17px] leading-[1.65] text-paper/85">
-                California law defines a repeat violation as one within 12 months of an earlier violation of the
-                same numbered rule. It says the state “shall assess an immediate civil penalty” of $250 for each.{" "}
+                California defines a repeat violation as one within 12 months of an earlier violation of the same
+                numbered rule. The law says the state “shall assess an immediate civil penalty” of $250 for each.
+                Our count uses the same 12 months.{" "}
                 <a
                   href={REPEAT_LAW_URL}
                   target="_blank"
@@ -231,53 +236,45 @@ export default function CARCFERepeatCitationsPage() {
         {/* ── Method and limits ───────────────────────────────────────────── */}
         <section className="py-20 md:py-28" aria-labelledby="method">
           <div className={WRAP}>
-            <SectionTitle id="method" title="How we counted, and what it can’t tell you" />
+            <SectionTitle id="method" title="Method and limits" />
             <div className="mt-10 grid gap-x-14 gap-y-9 md:mt-12 md:grid-cols-2">
-              <Fact title="What counts">
-                Two citations on different dates, no more than 12 months apart, at the same home, under the same
+              <Fact title="How we counted">
+                A home counts if the state cited it on two dates, no more than 12 months apart, under the same
                 rule number. Citations that share a complaint number or repeat the same finding text count once.
               </Fact>
-              <Fact title="A citation twice is not proof of a problem twice">
-                Sometimes the second citation covers something that happened before the first, or one problem
-                still open. Some rules are broad, so two citations can describe different problems.
+              <Fact title="How we checked the count">
+                We picked {REPORT_COUNTS.sampleChecked} of the {REPORT_COUNTS.citedTwice} homes at random and read
+                both reports for each on the state’s site. All {REPORT_COUNTS.sampleHeld} met the test. For two of them, the
+                first pair included a dismissed citation or a replaced report, and another pair met it.
               </Fact>
-              <Fact title="How we tested it">
-                We drew {REPORT_COUNTS.sampleChecked} of the {REPORT_COUNTS.citedTwice} homes at random and read
-                both reports for each on the state’s site. All {REPORT_COUNTS.sampleHeld} had a pair that held. In
-                two of them the first pair failed, because a citation was dismissed or a report was replaced, and
-                another pair held.
+              <Fact title="What a citation is">
+                A citation is a licensing inspector’s finding on the day of a visit. Homes can appeal. In some
+                pairs, the second citation covers an event from before the first, or the same problem still open.
+                Some rules are broad, and two citations under one rule can describe different problems. The count
+                does not measure harm to residents or conditions at a home today.
               </Fact>
-              <Fact title="What our records miss">
-                They do not show when the state dismisses a citation or when an appeal is open.{" "}
-                {num(REPORT_COUNTS.rowsWithoutRule)} citations have no rule number in our records and are left
-                out. Check any home on the{" "}
+              <Fact title="What the records do not show">
+                The records do not show dismissed or appealed citations. {num(REPORT_COUNTS.rowsWithoutRule)}{" "}
+                citations have no rule number and are not in the count. The{" "}
                 <a href={STATE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
                   state’s licensing site
                 </a>{" "}
-                before you rely on it.
+                has the state’s own record for each home.
               </Fact>
-              <Fact title="Where the homes are">
-                {COVERED_COUNTIES.slice(0, -1).join(", ")} and {COVERED_COUNTIES[COVERED_COUNTIES.length - 1]}{" "}
-                counties. Santa Clara County does not include San Jose, and Placer County is one home. We have no
-                homes in the other {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties, including
-                Fresno, Kern and San Bernardino, so this is not a statewide figure.
+              <Fact title="Counties covered">
+                The records cover {REPORT_COUNTS.counties} of {REPORT_COUNTS.stateCounties} counties, and the count
+                is not a statewide figure. The counties are{" "}
+                {COVERED_COUNTIES.slice(0, -1).join(", ")} and {COVERED_COUNTIES[COVERED_COUNTIES.length - 1]}.
+                Santa Clara County does not include San Jose. Placer County has one home. Fresno, Kern and San
+                Bernardino are among the {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties with none.
               </Fact>
-              <Fact title="What a citation is">
-                A licensing inspector’s finding on the day of a visit. The home can appeal it. It does not show
-                that a resident was harmed, or what the home is like today.
+              <Fact title="Changes from the May 2026 version">
+                The May version covered 484 homes, with a larger share of large homes. It counted homes cited under the
+                same rule on three or more visits: 63 homes, about 1 in 8. The same test today gives 291 of{" "}
+                {num(REPORT_COUNTS.homes)}, about 1 in 18. The May version described one rule as privacy. That rule
+                covers care by enough qualified staff. This version leaves out the yearly trend, because our 2021
+                records are incomplete, and the operator comparison, which used a few homes per company.
               </Fact>
-            </div>
-
-            <div className="mt-14 rounded-[22px] bg-paper-2 p-7 sm:p-9">
-              <h3 className="m-0 text-[17px] font-semibold text-ink">What changed from the May 2026 version</h3>
-              <p className="mt-3 max-w-[78ch] text-[15.5px] leading-[1.65] text-ink-2">
-                The first version covered 484 homes and counted the same rule cited on three or more visits. It
-                found 63 homes, also about 1 in 8, but on a smaller set that leaned toward larger homes. On that
-                older test, today’s figure is 291 of {num(REPORT_COUNTS.homes)} homes, about 1 in 18. Do not
-                compare the two. We also corrected one rule we had described as privacy, which is about care by
-                enough qualified staff. The yearly trend is gone because our 2021 records are partial, and the operator
-                comparison is gone because it rested on a handful of homes per company.
-              </p>
             </div>
           </div>
         </section>
@@ -290,7 +287,7 @@ export default function CARCFERepeatCitationsPage() {
                 Look up a home
               </h2>
               <p className="mt-3 max-w-[44ch] text-[16px] leading-[1.6] text-ink-2">
-                See every inspection we hold for a California home.
+                See the inspections we have on file for any home we cover in California.
               </p>
               <Link
                 href="/california"
@@ -304,7 +301,7 @@ export default function CARCFERepeatCitationsPage() {
                 Get the next update
               </h2>
               <p className="mb-6 mt-3 max-w-[44ch] text-[16px] leading-[1.6] text-ink-2">
-                One email when we update this report.
+                We’ll email you when this report is updated.
               </p>
               <ReportWatchCapture />
             </div>
