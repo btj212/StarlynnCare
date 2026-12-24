@@ -11,26 +11,28 @@ import {
   buildDatasetSchema,
 } from "@/lib/seo/schema";
 import {
-  REPEAT_OFFENDERS,
-  CHAIN_SCORECARD,
-  YEARLY_RATES,
-  REPORT_SUMMARY,
-  METHODOLOGY_DISCLOSURE,
+  COVERED_COUNTIES,
+  REPORT_COUNTS,
+  REPORT_DATES,
 } from "@/lib/content/reports/california-rcfe-repeat-citations-2026";
+import {
+  CheckedRecords,
+  OneInEight,
+  RuleBars,
+  ShareBySize,
+  VisitsBySize,
+} from "./_Graphics";
 import { ReportWatchCapture } from "./_WatchCapture";
-import { loadCaResearchCorpus } from "@/lib/data/caResearchCorpus";
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
 const PAGE_PATH = "/reports/california-rcfe-repeat-citations-2026";
 const canonicalUrl = canonicalFor(PAGE_PATH);
 const TITLE =
-  "1 in 8 California Senior Care Facilities Has Repeat Regulatory Citations for the Same Violation";
-const META_TITLE =
-  "1 in 8 California Senior Care Facilities Has Repeat Regulatory Citations | StarlynnCare";
+  "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule";
+const META_TITLE = "California Assisted Living Repeat Citations: About 1 in 8 Homes | StarlynnCare";
 const DESC =
-  "Analysis of 484 California RCFEs from CDSS inspection records: 63 facilities (13%) were cited for the same regulatory violation in 3 or more separate inspections. Includes chain operator scorecard.";
-const DATE_PUBLISHED = "2026-05-11";
+  "State inspection records for 5,245 assisted living homes in 20 California counties: 660 were cited twice within 12 months under the same rule, January 2022 to December 2026.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -56,12 +58,13 @@ const jsonLd = [
     headline: TITLE,
     description: DESC,
     url: canonicalUrl,
-    datePublished: DATE_PUBLISHED,
+    datePublished: REPORT_DATES.published,
+    dateModified: REPORT_DATES.updated,
   }),
   buildBreadcrumbList([
     { name: "Home", url: canonicalFor("/") },
-    { name: "Reports", url: canonicalFor("/reports") },
-    { name: "CA RCFE Repeat Citations 2026", url: canonicalUrl },
+    { name: "Research", url: canonicalFor("/research") },
+    { name: "California repeat citations", url: canonicalUrl },
   ]),
   buildDatasetSchema({
     pageUrl: canonicalUrl,
@@ -69,551 +72,242 @@ const jsonLd = [
   }),
 ];
 
-// ─── Inline layout helpers ────────────────────────────────────────────────────
+const STATE_SEARCH_URL = "https://www.ccld.dss.ca.gov/carefacilitysearch/";
+const REPEAT_LAW_URL =
+  "https://leginfo.legislature.ca.gov/faces/codes_displaySection.xhtml?lawCode=HSC&sectionNum=1569.49.";
 
-function H2({ id, children }: { id: string; children: React.ReactNode }) {
-  return (
-    <h2
-      id={id}
-      className="font-[family-name:var(--font-display)] font-normal text-[clamp(22px,3vw,30px)] leading-[1.1] tracking-[-0.01em] text-ink mt-14 mb-5"
-    >
-      {children}
-    </h2>
-  );
-}
+const num = (n: number) => n.toLocaleString("en-US");
 
-function Prose({ children }: { children: React.ReactNode }) {
+// ─── Layout helpers ───────────────────────────────────────────────────────────
+
+const WRAP = "mx-auto max-w-[1120px] px-5 sm:px-8 md:px-10";
+const LINK = "text-teal underline underline-offset-4 hover:text-teal-deep";
+
+function SectionTitle({
+  id,
+  title,
+  children,
+}: {
+  id: string;
+  title: string;
+  children?: React.ReactNode;
+}) {
   return (
-    <div className="text-[16.5px] leading-[1.75] text-ink-2 max-w-[70ch] space-y-4">
-      {children}
+    <div className="max-w-[720px]">
+      <h2
+        id={id}
+        className="m-0 font-[family-name:var(--font-display)] text-[clamp(31px,4.4vw,48px)] font-normal leading-[1.06] tracking-[-0.015em] text-ink"
+      >
+        {title}
+      </h2>
+      {children ? (
+        <p className="mt-4 text-[17px] leading-[1.6] text-ink-2 sm:text-[18px]">{children}</p>
+      ) : null}
     </div>
   );
 }
 
-function MethodNote({ children }: { children: React.ReactNode }) {
+function Fact({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <p className="text-[13.5px] leading-[1.6] text-ink-3 italic border-l-2 border-paper-rule pl-4 my-5 max-w-[66ch]">
-      {children}
-    </p>
-  );
-}
-
-function SeverityBadge({ level }: { level: number }) {
-  const cls =
-    level === 4
-      ? "bg-grade-f/10 text-grade-f border-grade-f/30"
-      : level === 3
-        ? "bg-rust-soft text-rust border-rust/30"
-        : level === 2
-          ? "bg-gold-soft text-gold border-gold/30"
-          : "bg-teal-soft text-teal border-teal/30";
-  return (
-    <span
-      className={`inline-block px-1.5 py-0.5 rounded text-[10px] font-[family-name:var(--font-mono)] uppercase tracking-[0.08em] border ${cls}`}
-    >
-      Sev {level}
-    </span>
+    <div className="border-t border-clearing-rule-2 pt-5">
+      <h3 className="m-0 text-[17px] font-semibold leading-[1.35] text-ink">{title}</h3>
+      <p className="mt-2 text-[15.5px] leading-[1.65] text-ink-2">{children}</p>
+    </div>
   );
 }
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default async function CARCFERepeatCitationsPage() {
-  const corpus = await loadCaResearchCorpus();
+export default function CARCFERepeatCitationsPage() {
   return (
     <>
       <JsonLd objects={jsonLd} />
       <GovernanceBar />
       <SiteNav countStateCode="CA" ctaHref="/california" ctaLabel="California memory care facilities" />
 
-      {/* ── Report Header ─────────────────────────────────────────────────── */}
-      <div
-        className="border-b border-teal/20"
-        style={{ background: "var(--color-teal-deep)", color: "var(--color-paper)" }}
-      >
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 md:px-10 py-16 md:py-20">
-          <nav
-            className="flex items-center gap-1.5 mb-6 font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] opacity-60"
-            aria-label="Breadcrumb"
-          >
-            <Link href="/" className="hover:opacity-100 transition-opacity">Home</Link>
+      <main className="bg-paper">
+        {/* ── Finding ─────────────────────────────────────────────────────── */}
+        <header className={`${WRAP} pb-20 pt-10 sm:pb-24 md:pb-28 md:pt-14`}>
+          <nav className="flex flex-wrap items-center gap-2 text-[13px] text-ink-3" aria-label="Breadcrumb">
+            <Link href="/" className="hover:text-teal">
+              Home
+            </Link>
             <span aria-hidden>›</span>
-            <span>Reports</span>
+            <Link href="/research" className="hover:text-teal">
+              Research
+            </Link>
             <span aria-hidden>›</span>
-            <span>CA RCFE Repeat Citations</span>
+            <span>California repeat citations</span>
           </nav>
 
-          <div className="mb-3 font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.18em] opacity-70">
-            Data Report · May 2026
+          <div className="mt-10 grid items-center gap-12 md:mt-14 lg:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] lg:gap-16">
+            <div>
+              <h1 className="m-0 font-[family-name:var(--font-display)] text-[clamp(40px,6.2vw,72px)] font-normal leading-[1] tracking-[-0.022em] text-ink">
+                About <span className="whitespace-nowrap text-rust">1 in 8</span> assisted living homes was
+                cited twice within 12 months under the same rule
+              </h1>
+              <p className="mt-7 max-w-[56ch] text-[18px] leading-[1.6] text-ink-2">
+                We read state inspection records for {num(REPORT_COUNTS.homes)} licensed homes in{" "}
+                {REPORT_COUNTS.counties} of California’s {REPORT_COUNTS.stateCounties} counties, from{" "}
+                {REPORT_DATES.windowStart} to {REPORT_DATES.windowEnd}.
+              </p>
+              <p className="mt-6 text-[14px] leading-[1.6] text-ink-3">
+                StarlynnCare Research. Updated {REPORT_DATES.updatedLabel}.{" "}
+                <a href="#method" className={LINK}>
+                  How we counted
+                </a>
+              </p>
+            </div>
+            <OneInEight />
           </div>
+        </header>
 
-          <h1
-            className="font-[family-name:var(--font-display)] font-normal text-[clamp(28px,4.5vw,52px)] leading-[1.06] tracking-[-0.02em] mb-5 max-w-[900px]"
-            style={{ color: "var(--color-paper)" }}
-          >
-            One in 8 California Senior Care Facilities Has Repeat Regulatory Citations for the Same Violation
-          </h1>
-
-          <p
-            className="text-[18px] leading-[1.6] max-w-[62ch] mb-8 opacity-85"
-            style={{ color: "var(--color-paper)" }}
-          >
-            An analysis of CDSS inspection records for 484 California residential care facilities
-            for the elderly, as of May 2026, finds a persistent pattern: the same regulatory rules broken, at
-            the same facilities, across multiple separate inspections.
-            {corpus ? (
-              <>
-                {" "}
-                StarlynnCare now publishes {corpus.homes.toLocaleString("en-US")} California homes;
-                this report was not rerun on the live corpus.
-              </>
-            ) : null}
-          </p>
-
-          <p className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] opacity-55">
-            Analysis by StarlynnCare Research · Reviewed by Rebecca Lynn Starkey, BSN, RN, PHN · Last updated May 11, 2026
-          </p>
-        </div>
-      </div>
-
-      {/* ── Key Findings Strip ────────────────────────────────────────────── */}
-      <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 md:px-10 py-8">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6 sm:gap-8">
-            <div>
-              <p
-                className="font-[family-name:var(--font-mono)] text-[clamp(28px,3.5vw,40px)] font-semibold text-ink leading-none mb-1"
-                aria-label={`${REPORT_SUMMARY.totalFacilities} RCFEs analyzed`}
-              >
-                {REPORT_SUMMARY.totalFacilities.toLocaleString()}
-              </p>
-              <p className="text-[13px] text-ink-3 leading-[1.4]">California RCFEs in dataset</p>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-ink-4 mt-1">
-                CDSS records · May 2026
-              </p>
-            </div>
-            <div>
-              <p
-                className="font-[family-name:var(--font-mono)] text-[clamp(28px,3.5vw,40px)] font-semibold text-rust leading-none mb-1"
-                aria-label="1 in 8 facilities have repeat citations"
-              >
-                1 in {REPORT_SUMMARY.oneInN}
-              </p>
-              <p className="text-[13px] text-ink-3 leading-[1.4]">facilities with a pattern of repeat citations</p>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-ink-4 mt-1">
-                {REPORT_SUMMARY.repeatOffenderFacilities} of {REPORT_SUMMARY.totalFacilities} · same rule, 3+ inspection visits
-              </p>
-            </div>
-            <div>
-              <p
-                className="font-[family-name:var(--font-mono)] text-[clamp(28px,3.5vw,40px)] font-semibold text-gold leading-none mb-1"
-                aria-label="+132% citation rate rise from 2021 to 2024"
-              >
-                +{REPORT_SUMMARY.rateRisePct}%
-              </p>
-              <p className="text-[13px] text-ink-3 leading-[1.4]">citation rate rise, 2021–2024</p>
-              <p className="font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-ink-4 mt-1">
-                Post-COVID ramp-up · see note in body
-              </p>
+        {/* ── Size ────────────────────────────────────────────────────────── */}
+        <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="size">
+          <div className={WRAP}>
+            <SectionTitle id="size" title="At larger homes, it is about 3 in 10">
+              Larger homes are also inspected far more often, so read these two charts together.
+            </SectionTitle>
+            <div className="mt-10 grid gap-5 md:mt-12 md:grid-cols-2 md:gap-6">
+              <ShareBySize />
+              <VisitsBySize />
             </div>
           </div>
-        </div>
-      </div>
+        </section>
 
-      {/* ── Main content ──────────────────────────────────────────────────── */}
-      <main className="min-h-[60vh]" style={{ background: "var(--color-paper)" }}>
-        <div className="mx-auto max-w-[1200px] px-4 sm:px-6 md:px-10 py-12">
-          <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-12 lg:gap-16 items-start">
+        {/* ── Rules ───────────────────────────────────────────────────────── */}
+        <section className="py-20 md:py-28" aria-labelledby="rules">
+          <div className={`${WRAP} grid gap-12 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)] lg:gap-20`}>
+            <SectionTitle id="rules" title="Upkeep comes up most. Medication is close behind at larger homes.">
+              Homes cited twice within 12 months, by rule. At homes with 50 or more beds, help with taking
+              medications ranks second. A home can appear under more than one rule.
+            </SectionTitle>
+            <RuleBars />
+          </div>
+        </section>
 
-            {/* ── Left column ───────────────────────────────────────────── */}
-            <div>
-
-              {/* Section 1: What we found */}
-              <H2 id="what-we-found">What we found</H2>
-              <Prose>
-                <p>
-                  Among the 484 California residential care facilities for the elderly (RCFEs) tracked
-                  in StarlynnCare&rsquo;s database, <strong>63 — one in every eight</strong> — have been cited
-                  by state inspectors for the exact same California Code of Regulations Title 22 violation
-                  in three or more separate inspection visits. The data covers CDSS inspection records from
-                  {" "}{REPORT_SUMMARY.dataWindowStart} through {REPORT_SUMMARY.dataWindowEnd}.
-                </p>
-                <p>
-                  The most-repeated violation is{" "}
-                  <strong>§87303(a) — &ldquo;general facility maintenance.&rdquo;</strong>{" "}
-                  This regulation requires that a facility be &ldquo;clean, safe, sanitary and in good repair
-                  at all times&rdquo; — covering physical plant condition, equipment maintenance, and
-                  overall cleanliness. It appeared in repeat-citation patterns at more than a dozen
-                  facilities in the dataset.
-                </p>
-                <p>
-                  Other frequently-repeated violations involve{" "}
-                  <strong>staffing levels and competency</strong> (§87411(a)),{" "}
-                  <strong>safe storage of hazardous items</strong> (§87309(a)), and{" "}
-                  <strong>incidental medical and dental care requirements</strong> (§87465 series).
-                  Together, these patterns suggest that for some facilities, certain compliance
-                  failures are structural rather than isolated.
-                </p>
-              </Prose>
-
-              <MethodNote>
-                A &ldquo;repeat citation&rdquo; in this analysis means the same CCR Title 22 regulation code was
-                cited by a CDSS licensing agent during 3 or more separate, distinct inspection visits
-                at the same facility. It does not indicate whether violations were corrected between
-                visits. These are historical regulatory records, not current facility conditions.
-              </MethodNote>
-
-              <Prose>
-                <p>The five facility–regulation pairs with the most distinct inspection visits citing the same rule:</p>
-              </Prose>
-
-              <ul className="mt-4 space-y-3 text-[15px] leading-[1.6] text-ink-2 max-w-[68ch]">
-                {REPEAT_OFFENDERS.slice(0, 5).map((row, i) => (
-                  <li key={i} className="flex gap-3">
-                    <span className="font-[family-name:var(--font-mono)] text-rust font-semibold shrink-0 w-8 text-right">
-                      {row.timesDistinctVisits}×
-                    </span>
-                    <span>
-                      <Link
-                        href={`/california/${row.citySlug}/${row.facilitySlug}`}
-                        className="text-teal underline underline-offset-4 hover:text-teal/80"
-                      >
-                        {row.facilityName}
-                      </Link>
-                      {" "}({row.city}) — §{row.regulationCode}: {row.regulationPlain.toLowerCase()}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              {/* Repeat offenders table */}
-              <H2 id="repeat-offenders">Repeat-citation facilities — 20 homes</H2>
-              <p className="text-[13.5px] text-ink-3 mb-5 max-w-[70ch]">
-                Facility + regulation pairs cited in 3 or more distinct inspection visits. Sorted
-                by visit count, then maximum severity. Click a facility name to view its full
-                inspection history.
-              </p>
-
-              <div className="overflow-x-auto -mx-4 sm:mx-0">
-                <table className="w-full text-[13.5px] text-left border-collapse min-w-[620px]">
-                  <thead>
-                    <tr className="border-b-2 border-paper-rule">
-                      {["Facility", "City", "Regulation", "Visits", "Last cited"].map((h) => (
-                        <th
-                          key={h}
-                          className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.1em] text-ink-4 py-3 pr-4 font-normal"
-                        >
-                          {h}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {REPEAT_OFFENDERS.map((row, i) => (
-                      <tr
-                        key={i}
-                        className="border-b border-paper-rule hover:bg-paper-2 transition-colors"
-                      >
-                        <td className="py-3 pr-4 leading-[1.35]">
-                          <Link
-                            href={`/california/${row.citySlug}/${row.facilitySlug}`}
-                            className="text-teal hover:underline font-medium"
-                          >
-                            {row.facilityName}
-                          </Link>
-                        </td>
-                        <td className="py-3 pr-4 text-ink-3 whitespace-nowrap">{row.city}</td>
-                        <td className="py-3 pr-4">
-                          <span className="font-[family-name:var(--font-mono)] text-[11.5px] text-ink-2">
-                            §{row.regulationCode}
-                          </span>
-                          <span className="block text-[11.5px] text-ink-4 leading-[1.3] mt-0.5">
-                            {row.regulationPlain}
-                          </span>
-                        </td>
-                        <td className="py-3 pr-4">
-                          <span className="font-[family-name:var(--font-mono)] text-rust font-semibold">
-                            {row.timesDistinctVisits}
-                          </span>
-                        </td>
-                        <td className="py-3">
-                          <span className="font-[family-name:var(--font-mono)] text-[12px] text-ink-3 flex items-center gap-2 flex-wrap">
-                            {row.mostRecentDate}
-                            <SeverityBadge level={row.maxSeverity} />
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-[12px] text-ink-4 mt-3 max-w-[66ch]">
-                Source: CDSS inspection records in StarlynnCare database (queried 2026-05-11).
-                &ldquo;Visits&rdquo; = distinct inspection visits in which this regulation was cited.
-                Severity: 1 = minor, 2 = moderate, 3 = serious, 4 = immediate jeopardy.
-              </p>
-
-              {/* Section 2: The trend */}
-              <H2 id="the-trend">Citation rates over time, 2021–2025</H2>
-              <Prose>
-                <p>
-                  The deficiency rate across CA RCFEs in this dataset rose{" "}
-                  <strong>{REPORT_SUMMARY.rateRisePct}%</strong> between 2021 and 2024 — from{" "}
-                  {REPORT_SUMMARY.rate2021} citations per inspection in 2021 to{" "}
-                  {REPORT_SUMMARY.rate2024} in 2024. That rise should be read carefully:{" "}
-                  <strong>2020 and 2021 saw severely reduced inspection activity</strong> across
-                  California due to COVID-era restrictions, suppressing the baseline. The
-                  post-COVID period represents a resumption of normal inspection frequency, not
-                  necessarily a sudden worsening of conditions.
-                </p>
-                <p>
-                  That said, the upward trend through 2024 — even accounting for the COVID-ramp
-                  dynamic — raises the question of whether reduced inspection cadence during
-                  2020–2021 may have allowed conditions to deteriorate before regulators returned.
-                  The 2025 figure (0.58 through May) suggests possible moderation, but the year
-                  is incomplete.
-                </p>
-              </Prose>
-
-              <div className="mt-8 space-y-3 max-w-[520px]">
-                {YEARLY_RATES.map((row) => {
-                  const maxRate = 0.9;
-                  const widthPct = Math.round((row.deficiencyRate / maxRate) * 100);
-                  return (
-                    <div key={row.year} className="flex items-center gap-3">
-                      <span className="font-[family-name:var(--font-mono)] text-[12px] text-ink-4 w-12 shrink-0 text-right">
-                        {row.year}
-                      </span>
-                      <div className="flex-1 bg-paper-2 rounded-full overflow-hidden h-5">
-                        <div
-                          className="h-full rounded-full bg-rust/70 flex items-center justify-end pr-2"
-                          style={{ width: `${Math.max(widthPct, 6)}%` }}
-                        >
-                          <span className="font-[family-name:var(--font-mono)] text-[10px] text-white/90 whitespace-nowrap">
-                            {row.deficiencyRate.toFixed(2)}
-                          </span>
-                        </div>
-                      </div>
-                      {row.note && (
-                        <span className="text-[11px] text-ink-4 max-w-[140px] leading-[1.3] shrink-0">
-                          {row.note}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-              <p className="text-[12px] text-ink-4 mt-3 max-w-[60ch]">
-                Deficiencies per inspection, by year. 2020 omitted (1 inspection — COVID shutdown).
-                2025 = January – May only. Source: CDSS records in StarlynnCare database.
-              </p>
-
-              {/* Section 3: Chain scorecard (additional finding) */}
-              <h3
-                id="chain-scorecard"
-                className="font-[family-name:var(--font-display)] font-normal text-[20px] text-ink mt-12 mb-1"
-              >
-                <span className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.14em] text-ink-4 block mb-2">
-                  Additional Finding
-                </span>
-                Chain operator scorecard
-              </h3>
-              <Prose>
-                <p>
-                  Among operators with three or more facilities and at least 50 licensed beds in
-                  our dataset, citation rates vary significantly — though the small number of
-                  qualifying chains limits broad conclusions.
-                </p>
-                <p>
-                  Three operator groups meet this threshold. Their{" "}
-                  <strong>Weighted Citation Scores (WCS)</strong> are computed from CDSS inspection
-                  records for the last three years (May 2023 – May 2026). The WCS for a chain is the
-                  average of each facility&rsquo;s per-bed, severity-weighted deficiency sum.
-                  Severity weights: 1 (minor) = 1, 2 (moderate) = 2, 3 (serious) = 3,
-                  4 (immediate jeopardy) = 5. Lower score = fewer and less severe citations per
-                  licensed bed.
-                </p>
-              </Prose>
-
-              <MethodNote>
-                Operator names reflect CDSS licensing records and may not capture all corporate
-                affiliations. Oakmont Senior Living operates under multiple legal entities in CDSS
-                records; those entities have been combined into a single row. Only operators with
-                ≥3 CA facilities and ≥50 total licensed beds in our dataset are included.
-              </MethodNote>
-
-              <div className="mt-6 overflow-x-auto -mx-4 sm:mx-0">
-                <table className="w-full text-[13.5px] text-left border-collapse min-w-[580px]">
-                  <thead>
-                    <tr className="border-b-2 border-paper-rule">
-                      {[
-                        { label: "Operator", align: "left" },
-                        { label: "Facilities", align: "right" },
-                        { label: "Total Beds", align: "right" },
-                        { label: "Inspections", align: "right" },
-                        { label: "Deficiencies", align: "right" },
-                        { label: "WCS", align: "right" },
-                      ].map(({ label, align }) => (
-                        <th
-                          key={label}
-                          className={`font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.1em] text-ink-4 py-3 pr-4 font-normal ${align === "right" ? "text-right" : ""}`}
-                        >
-                          {label}
-                        </th>
-                      ))}
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {CHAIN_SCORECARD.map((row, i) => (
-                      <tr
-                        key={i}
-                        className="border-b border-paper-rule hover:bg-paper-2 transition-colors"
-                      >
-                        <td className="py-3 pr-4 leading-[1.35]">
-                          <span className="text-ink font-medium">{row.displayName}</span>
-                          {row.combinedEntitiesNote && (
-                            <span className="block text-[11px] text-ink-4 mt-0.5 leading-[1.3] max-w-[44ch]">
-                              †
-                            </span>
-                          )}
-                        </td>
-                        <td className="py-3 pr-4 text-right font-[family-name:var(--font-mono)] text-ink-3">
-                          {row.caFacilitiesInDataset}
-                        </td>
-                        <td className="py-3 pr-4 text-right font-[family-name:var(--font-mono)] text-ink-3">
-                          {row.totalBeds.toLocaleString()}
-                        </td>
-                        <td className="py-3 pr-4 text-right font-[family-name:var(--font-mono)] text-ink-3">
-                          {row.totalInspections}
-                        </td>
-                        <td className="py-3 pr-4 text-right font-[family-name:var(--font-mono)] text-ink-3">
-                          {row.totalDeficiencies}
-                        </td>
-                        <td className="py-3 text-right">
-                          <span
-                            className={`font-[family-name:var(--font-mono)] font-semibold ${
-                              row.weightedCitationScore > 0.1
-                                ? "text-rust"
-                                : row.weightedCitationScore > 0.05
-                                  ? "text-gold"
-                                  : "text-teal"
-                            }`}
-                          >
-                            {row.weightedCitationScore.toFixed(3)}
-                          </span>
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <p className="text-[12px] text-ink-4 mt-3 max-w-[68ch]">
-                WCS = Weighted Citation Score (lower = fewer/less-severe citations per licensed
-                bed). Last 3 years. † Oakmont Senior Living operates under multiple legal entities
-                in CDSS records; rows combined for readability.
-                Source: CDSS records in StarlynnCare database (queried 2026-05-13).
-              </p>
-
-              {/* Watch-list capture */}
-              <div
-                className="mt-16 rounded-xl border border-paper-rule p-8"
-                style={{ background: "var(--color-paper-2)" }}
-              >
-                <p className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.14em] text-teal mb-3">
-                  Full report coming
-                </p>
-                <h3 className="font-[family-name:var(--font-display)] font-normal text-[20px] text-ink mb-2">
-                  Get notified when we publish the full California Memory Care Report
-                </h3>
-                <p className="text-[14px] text-ink-3 mb-5 max-w-[52ch]">
-                  The full report covers all 484 facility profiles, county-level maps, chain
-                  scorecards, and family guidance. One email when it publishes — no spam.
-                </p>
-                <ReportWatchCapture />
-              </div>
-
+        {/* ── Records ─────────────────────────────────────────────────────── */}
+        <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="records">
+          <div className={WRAP}>
+            <SectionTitle id="records" title="Four records, one dot for each date">
+              We opened every report behind these dots on the state’s licensing site. Each dot is a date the
+              state cited that home under one rule.
+            </SectionTitle>
+            <div className="mt-10 md:mt-12">
+              <CheckedRecords />
             </div>
+          </div>
+        </section>
 
-            {/* ── Right column: sidebar ──────────────────────────────────── */}
-            <aside className="space-y-8 lg:sticky lg:top-8">
-
-              {/* About this data */}
-              <div
-                className="rounded-xl border border-paper-rule p-6 text-[13px] leading-[1.65] text-ink-2 space-y-3"
-                style={{ background: "var(--color-paper-2)" }}
+        {/* ── Law ─────────────────────────────────────────────────────────── */}
+        <section className="bg-teal-deep py-20 text-paper md:py-24" aria-labelledby="law">
+          <div className={`${WRAP} grid items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)] md:gap-16`}>
+            <p className="m-0 text-[clamp(84px,14vw,152px)] font-semibold leading-[0.9] tracking-[-0.05em]">$250</p>
+            <div className="max-w-[560px]">
+              <h2
+                id="law"
+                className="m-0 font-[family-name:var(--font-display)] text-[clamp(28px,3.6vw,38px)] font-normal leading-[1.1] text-paper"
               >
-                <h2 className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.14em] text-ink-4">
-                  About this data
-                </h2>
-                {METHODOLOGY_DISCLOSURE.split("\n\n").map((para, i) => (
-                  <p key={i} className="text-[12.5px]">{para}</p>
-                ))}
-                <p>
-                  <a
-                    href="https://www.ccld.dss.ca.gov/carefacilitysearch/"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-teal underline underline-offset-4 hover:text-teal/80 text-[12.5px]"
-                  >
-                    Verify current status on CDSS CCLD →
-                  </a>
-                </p>
-              </div>
-
-              {/* Quick stats */}
-              <div
-                className="rounded-xl border border-paper-rule p-6"
-                style={{ background: "var(--color-paper-2)" }}
-              >
-                <h2 className="font-[family-name:var(--font-mono)] text-[10.5px] uppercase tracking-[0.14em] text-ink-4 mb-4">
-                  Dataset summary
-                </h2>
-                <dl className="space-y-2.5 text-[13px]">
-                  {(
-                    [
-                      ["RCFEs analyzed", REPORT_SUMMARY.totalFacilities.toLocaleString()],
-                      ["Inspections", REPORT_SUMMARY.totalInspections.toLocaleString()],
-                      ["Deficiency records", REPORT_SUMMARY.totalDeficiencies.toLocaleString()],
-                      [
-                        "With repeat citations",
-                        `${REPORT_SUMMARY.repeatOffenderFacilities} (${REPORT_SUMMARY.repeatOffenderPct}%)`,
-                      ],
-                      [
-                        "Data window",
-                        `${REPORT_SUMMARY.dataWindowStart} – ${REPORT_SUMMARY.dataWindowEnd}`,
-                      ],
-                    ] as [string, string][]
-                  ).map(([label, value]) => (
-                    <div key={label} className="flex justify-between gap-4">
-                      <dt className="text-ink-3">{label}</dt>
-                      <dd className="font-[family-name:var(--font-mono)] text-ink font-medium text-right">
-                        {value}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-
-              {/* Browse CTA */}
-              <div
-                className="rounded-xl border border-teal/20 p-6"
-                style={{ background: "var(--color-teal-soft)" }}
-              >
-                <p className="text-[13px] font-medium mb-3" style={{ color: "var(--color-teal-deep)" }}>
-                  Looking for a specific facility?
-                </p>
-                <Link
-                  href="/california"
-                  className="inline-block w-full text-center px-4 py-2.5 rounded text-white text-[13px] font-medium transition-colors"
-                  style={{ background: "var(--color-teal)" }}
+                Why we count 12 months
+              </h2>
+              <p className="mt-4 text-[17px] leading-[1.65] text-paper/85">
+                California law defines a repeat violation as one within 12 months of an earlier violation of the
+                same numbered rule. It says the state “shall assess an immediate civil penalty” of $250 for each.{" "}
+                <a
+                  href={REPEAT_LAW_URL}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-paper underline underline-offset-4 hover:text-white"
                 >
-                  Browse {corpus ? `all ${corpus.homes.toLocaleString("en-US")} California` : "California"} facilities →
-                </Link>
-              </div>
-
-            </aside>
+                  Health and Safety Code 1569.49
+                </a>
+              </p>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* ── Method and limits ───────────────────────────────────────────── */}
+        <section className="py-20 md:py-28" aria-labelledby="method">
+          <div className={WRAP}>
+            <SectionTitle id="method" title="How we counted, and what this cannot tell you" />
+            <div className="mt-10 grid gap-x-14 gap-y-9 md:mt-12 md:grid-cols-2">
+              <Fact title="What counts">
+                Two citations on different dates, no more than 12 months apart, at the same home, under the same
+                rule number. Citations that share a complaint number or repeat the same finding text count once.
+              </Fact>
+              <Fact title="A citation twice is not proof of a problem twice">
+                Sometimes the second citation covers something that happened before the first, or one problem
+                still open. Some rules are broad, so two citations can describe different problems.
+              </Fact>
+              <Fact title="How we tested it">
+                We drew {REPORT_COUNTS.sampleChecked} of the {REPORT_COUNTS.citedTwice} homes at random and read
+                both reports for each on the state’s site. All {REPORT_COUNTS.sampleHeld} had a pair that held. In
+                two of them the first pair failed, because a citation was dismissed or a report was replaced, and
+                another pair held.
+              </Fact>
+              <Fact title="What our records miss">
+                They do not show when the state dismisses a citation or when an appeal is open.{" "}
+                {num(REPORT_COUNTS.rowsWithoutRule)} citations have no rule number in our records and are left
+                out. Check any home on the{" "}
+                <a href={STATE_SEARCH_URL} target="_blank" rel="noopener noreferrer" className={LINK}>
+                  state’s licensing site
+                </a>{" "}
+                before you rely on it.
+              </Fact>
+              <Fact title="Where the homes are">
+                {COVERED_COUNTIES.slice(0, -1).join(", ")} and {COVERED_COUNTIES[COVERED_COUNTIES.length - 1]}{" "}
+                counties. Santa Clara County does not include San Jose, and Placer County is one home. We have no
+                homes yet in the other {REPORT_COUNTS.stateCounties - REPORT_COUNTS.counties} counties, including
+                Fresno, Kern and San Bernardino, so this is not a statewide figure.
+              </Fact>
+              <Fact title="What a citation is">
+                A licensing inspector’s finding on the day of a visit. The home can appeal it. It does not show
+                that a resident was harmed, or what the home is like today.
+              </Fact>
+            </div>
+
+            <div className="mt-14 rounded-[22px] bg-paper-2 p-7 sm:p-9">
+              <h3 className="m-0 text-[17px] font-semibold text-ink">What changed from the May 2026 version</h3>
+              <p className="mt-3 max-w-[78ch] text-[15.5px] leading-[1.65] text-ink-2">
+                The first version covered 484 homes and counted the same rule cited on three or more visits. It
+                found 63 homes, also about 1 in 8, but on a smaller set that leaned toward larger homes. On that
+                older test, today’s figure is 291 of {num(REPORT_COUNTS.homes)} homes, about 1 in 18. Do not
+                compare the two. We also corrected one rule we had described as privacy, which is about care by
+                enough qualified staff. The yearly trend is gone because our 2021 records are partial, and the operator
+                comparison is gone because it rested on a handful of homes per company.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Next step ───────────────────────────────────────────────────── */}
+        <section className="border-t border-clearing-rule-2 py-16 md:py-20">
+          <div className={`${WRAP} grid gap-12 md:grid-cols-2 md:gap-16`}>
+            <div>
+              <h2 className="m-0 font-[family-name:var(--font-display)] text-[30px] font-normal leading-[1.1] text-ink">
+                Look up a home
+              </h2>
+              <p className="mt-3 max-w-[44ch] text-[16px] leading-[1.6] text-ink-2">
+                See every inspection we hold for a California home.
+              </p>
+              <Link
+                href="/california"
+                className="mt-6 inline-block rounded-full bg-teal px-6 py-3 text-[15px] font-semibold text-white no-underline transition-colors hover:bg-teal-deep"
+              >
+                Browse California homes
+              </Link>
+            </div>
+            <div>
+              <h2 className="m-0 font-[family-name:var(--font-display)] text-[30px] font-normal leading-[1.1] text-ink">
+                Get the next update
+              </h2>
+              <p className="mb-6 mt-3 max-w-[44ch] text-[16px] leading-[1.6] text-ink-2">
+                One email when we update this report.
+              </p>
+              <ReportWatchCapture />
+            </div>
+          </div>
+        </section>
       </main>
 
       <SiteFooter />

@@ -34,11 +34,11 @@ export const RESEARCH_INDEX: ResearchEntry[] = [
     href: "/reports/california-rcfe-repeat-citations-2026",
     kind: "flagship-report",
     title:
-      "1 in 8 California senior care facilities has repeat regulatory citations",
-    dek: "Long-form report on a May 2026 study of 484 California RCFEs, including the chain operator scorecard, repeat-citation patterns, and the post-COVID severity trend. The live directory is larger; findings were not rerun.",
-    scope: "California",
-    bylineDate: "May 2026",
-    headlineFinding: "63 facilities cited for the same rule 3+ times",
+      "About 1 in 8 assisted living homes was cited twice within 12 months under the same rule",
+    dek: "State inspection records for 5,245 licensed homes in 20 California counties, January 2022 to December 2026, with the count by home size, the rules behind it and four records checked on the state site.",
+    scope: "California, 20 counties",
+    bylineDate: "December 2026",
+    headlineFinding: "660 of 5,245 homes cited twice under one rule",
   },
   {
     href: "/research/california-cost-vs-quality",

@@ -42,11 +42,10 @@ PUBLISHABLE_STATES = ("CA", "OR", "WA", "MN", "UT", "IL", "PA", "AZ", "MO", "CO"
 
 # Known top-5 repeat offenders for the CA report page check
 REPORT_KNOWN_FACILITIES = [
-    "Opal Care",
+    "Astoria Park",
     "Oakland Heights",
-    "Whitten Heights",
-    "Roundhill",
     "Regency Palms",
+    "Vista Terrace",
 ]
 
 # Opal Care slug and expected characteristics (regression test for the bug we fixed)
@@ -166,7 +165,7 @@ def _check_report_page(base_url: str) -> None:
         name.lower() in body.lower() for name in REPORT_KNOWN_FACILITIES
     )
     check(
-        "Report page: contains at least one known top-5 facility name",
+        "Report page: contains at least one known facility name",
         known_facility_found,
         f"none of {REPORT_KNOWN_FACILITIES[:3]}... found",
     )

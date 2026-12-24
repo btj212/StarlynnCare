@@ -25,7 +25,7 @@ export function ReportWatchCapture() {
   if (formState === "success") {
     return (
       <p className="text-[15px] text-teal font-[family-name:var(--font-mono)] tracking-[0.02em]">
-        ✓ You&rsquo;re on the list — we&rsquo;ll notify you when the full report publishes.
+        ✓ You&rsquo;re on the list. We&rsquo;ll email you when this report is updated.
       </p>
     );
   }
@@ -38,6 +38,7 @@ export function ReportWatchCapture() {
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         placeholder="your@email.com"
+        aria-label="Email address"
         className="flex-1 border border-paper-rule rounded px-4 py-2.5 text-[14px] text-ink bg-paper focus:outline-none focus:ring-2 focus:ring-teal/40"
         disabled={formState === "submitting"}
       />
@@ -50,7 +51,7 @@ export function ReportWatchCapture() {
       </button>
       {formState === "error" && (
         <p className="text-[12px] text-rust mt-1 sm:mt-0 sm:self-center">
-          Something went wrong — try again.
+          Something went wrong. Try again.
         </p>
       )}
     </form>
