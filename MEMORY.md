@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-25: The California repeat citations count is 656, after removing findings the state issued twice
+
+**Decided:** A finding the state issues again in a corrected or replacement report counts once. Four homes were in the December 24 count of 660 only because of a reissue, so the report now says 656 of 5,245 homes (12.5%), 201 of 649 homes with 50 or more beds, and 455 of 4,596 smaller homes. Rule 87303(a) goes from 156 homes to 155. "About 1 in 8" and "about 3 in 10" still hold. The excluded citations are listed in the query in `docs/analyses/repeat_citations_dec_2026.md`.
+
+**Kept in:** a follow-up visit that cites the same problem because it is still open. That is a second citation.
+
+**Rejected:** dropping every pair with similar finding text. Inspectors reuse template wording, so that removes homes cited for separate events.
+
+**When rerunning:** search the second report of each new pair for reissue wording ("amended", "rescind", "reissue", "not generated correctly") before publishing a count.
+
+**Source:** Full check of the qualifying pairs on December 25, 2026. No database write.
+
+---
+
 ## 2026-12-24: The California repeat citations report was rerun on every published home
 
 **Decided:** `/reports/california-rcfe-repeat-citations-2026` is no longer the frozen May 2026 study of 484 homes. It was rerun on December 23, 2026 on 5,245 published California homes, visits from January 1, 2022. The measure is now two citations within 12 months under the same rule number, which follows Health and Safety Code 1569.49. The result is 660 homes (12.6%), and 202 of 649 homes with 50 or more beds. The numbers are constants in `src/lib/content/reports/california-rcfe-repeat-citations-2026.ts`; the query is in `docs/analyses/repeat_citations_dec_2026.md`. This updates the 2026-11 entry that kept this report frozen. The other May 2026 papers stay frozen.

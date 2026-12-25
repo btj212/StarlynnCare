@@ -32,7 +32,7 @@ const TITLE =
   "About 1 in 8 assisted living homes in 22 California counties was cited twice within 12 months under the same rule";
 const META_TITLE = "Repeat State Citations at California Assisted Living Homes | StarlynnCare";
 const DESC =
-  "660 of 5,245 assisted living homes in 22 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
+  "656 of 5,245 assisted living homes in 22 California counties were cited twice within 12 months under the same rule. State records, 2022 to 2026.";
 
 export const metadata: Metadata = {
   title: META_TITLE,
@@ -237,12 +237,15 @@ export default function CARCFERepeatCitationsPage() {
               <Fact title="How we counted">
                 A home counts if the state cited it on two dates, no more than 12 months apart, under the same
                 rule number. Citations that share a complaint number or repeat the same finding text count once.
-                Homes cited more than twice are included.
+                So does a finding the state issued again in a corrected or replacement report. Homes cited more
+                than twice are included.
               </Fact>
               <Fact title="How we checked the count">
-                We picked {REPORT_COUNTS.sampleChecked} of the {REPORT_COUNTS.citedTwice} homes at random and read
-                both reports for each on the state’s site. All {REPORT_COUNTS.sampleHeld} met the test. For two of them, the
-                first pair included a dismissed citation or a replaced report, and another pair met it.
+                We picked {REPORT_COUNTS.sampleChecked} homes at random from our first count of{" "}
+                {REPORT_COUNTS.sampleDrawnFrom} and read both reports for each on the state’s site. All{" "}
+                {REPORT_COUNTS.sampleHeld} met the test. For two of them, the first pair included a dismissed citation
+                or a replaced report, and another pair met it. A later check of the full list found four homes counted
+                because the state issued one finding twice. We removed them, which leaves {REPORT_COUNTS.citedTwice}.
               </Fact>
               <Fact title="What a citation is">
                 A citation is a licensing inspector’s finding on the day of a visit. Homes can appeal. In some
