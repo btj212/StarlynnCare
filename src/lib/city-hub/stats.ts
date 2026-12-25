@@ -1,5 +1,6 @@
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
+import { formatRecordDate } from "@/lib/format/formatRecordDate";
 
 export type CitySizeSplit = {
   lte6: number;
@@ -41,6 +42,7 @@ export type CityInspectionRow = {
   id: string;
   facility_id: string;
   inspection_date: string;
+  source_agency?: string | null;
 };
 
 export type CityDeficiencyRow = {
@@ -105,6 +107,34 @@ export function stateHasSeverityInData(
   if (code === "OR") return false;
   if (deficiencies.length === 0) return code !== "OR";
   return deficiencies.some((d) => (d.class != null && d.class.trim() !== "") || d.severity != null);
+}
+
+/**
+ * The newest visit line under a city's findings. CMS surveys nursing homes in
+ * Pennsylvania, Washington, Utah and Colorado, so a CMS date is not printed
+ * as the state's. Washington posts a month for its own visits, not a day.
+ */
+export function newestVisitNote(
+  inspections: CityInspectionRow[],
+  listedIds: ReadonlySet<string>,
+  stateCode: string,
+): string | null {
+  let state: string | null = null;
+  let cms: string | null = null;
+  for (const row of inspections) {
+    if (!listedIds.has(row.facility_id) || !isUsableInspectionDate(row.inspection_date)) continue;
+    const day = row.inspection_date.slice(0, 10);
+    if (row.source_agency === "CMS") {
+      if (!cms || day > cms) cms = day;
+    } else if (!state || day > state) state = day;
+  }
+  const parts: string[] = [];
+  if (state) {
+    const precision = stateCode === "WA" && state.endsWith("-01") ? "month" : "day";
+    parts.push(`Newest ${cms ? "state visit" : "visit"} on file ${formatRecordDate(state, precision)}`);
+  }
+  if (cms) parts.push(`Newest CMS nursing home survey on file ${formatRecordDate(cms)}`);
+  return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 export function computeCityHubGlance(input: {

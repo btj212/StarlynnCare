@@ -52,7 +52,12 @@ import {
   cityHubTitle,
   EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
-import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
+import {
+  computeCityHubGlance,
+  newestVisitNote,
+  recentSeriousHomes,
+  type CityInspectionRow,
+} from "@/lib/city-hub/stats";
 import { hubFacilityCounts, toHubListFacility } from "@/lib/city-hub/hubListFacility";
 import { isMemoryCareListHome, memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
@@ -83,7 +88,6 @@ import {
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
-import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { parentCountyForCity } from "@/lib/regions";
 import { cityIntroForRegion, countyIntroParasForRegion } from "@/lib/content/cityIntros";
@@ -229,7 +233,7 @@ export default async function RegionPage({ params }: PageProps) {
   let fetchError: string | null = null;
   // Newest cited visit per home, for the "Recent reports" block on city pages.
   let recentReports: RecentReport[] = [];
-  const allInspData: Array<{ id: string; facility_id: string; inspection_date: string }> = [];
+  const allInspData: CityInspectionRow[] = [];
   const allDefs: Array<{
     inspection_id: string;
     class: string | null;
@@ -1048,12 +1052,7 @@ export default async function RegionPage({ params }: PageProps) {
                     <DataFootnote
                       source={findingsVocab.source}
                       note={[
-                        glance.newestInspection
-                          ? `Newest visit on file ${formatRecordDate(
-                              glance.newestInspection,
-                              region.state.code === "WA" && glance.newestInspection.endsWith("-01") ? "month" : "day",
-                            )}`
-                          : null,
+                        newestVisitNote(allInspData, new Set(listedHomes.map((h) => h.id)), region.state.code),
                         findingsVocab.note,
                       ]
                         .filter(Boolean)

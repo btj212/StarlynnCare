@@ -6,6 +6,7 @@
  * Run: npm run test:state-record-dates
  */
 import assert from "node:assert/strict";
+import { newestVisitNote } from "../src/lib/city-hub/stats";
 import { loadStateRecordDates, pickRecordDates, recordDateLines } from "../src/lib/data/stateRecordDates";
 
 const added = [{ inspection_date: "2024-02-01", created_at: "2026-11-01T08:00:00Z" }];
@@ -51,6 +52,25 @@ assert.deepEqual(
 // No rows, or a failed read, prints no date.
 assert.equal(pickRecordDates([], []), null);
 assert.deepEqual(recordDateLines(null, "IDPH"), []);
+
+// A city page does not print a CMS survey date as the state's. 253 cities had a CMS row on top.
+const listed = new Set(["home", "nursing"]);
+const visits = [
+  { id: "1", facility_id: "home", inspection_date: "2025-12-08", source_agency: "PA-DHS-OLTL" },
+  { id: "2", facility_id: "nursing", inspection_date: "2026-03-19", source_agency: "CMS" },
+  { id: "3", facility_id: "unlisted", inspection_date: "2026-04-01", source_agency: "PA-DHS-OLTL" },
+];
+assert.equal(
+  newestVisitNote(visits, listed, "PA"),
+  "Newest state visit on file December 8, 2025 · Newest CMS nursing home survey on file March 19, 2026",
+);
+assert.equal(newestVisitNote(visits.slice(0, 1), listed, "PA"), "Newest visit on file December 8, 2025");
+assert.equal(newestVisitNote(visits.slice(1, 2), listed, "PA"), "Newest CMS nursing home survey on file March 19, 2026");
+assert.equal(
+  newestVisitNote([{ id: "4", facility_id: "home", inspection_date: "2026-12-01", source_agency: "WA DSHS ADSA" }], listed, "WA"),
+  "Newest visit on file December 2026",
+);
+assert.equal(newestVisitNote([], listed, "PA"), null);
 
 /** Answers every read with one row, after `failures` timeouts per query. */
 function stubClient(failures: number): Parameters<typeof loadStateRecordDates>[0] {
