@@ -83,6 +83,7 @@ import {
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
+import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { collectInPages } from "@/lib/data/pageSelect";
 import { parentCountyForCity } from "@/lib/regions";
 import { cityIntroForRegion, countyIntroParasForRegion } from "@/lib/content/cityIntros";
@@ -1044,13 +1045,20 @@ export default async function RegionPage({ params }: PageProps) {
                         </>
                       )}
                     </p>
-                    {findingsDate && (
-                      <DataFootnote
-                        source={findingsVocab.source}
-                        refreshed={findingsDate}
-                        note={findingsVocab.note}
-                      />
-                    )}
+                    <DataFootnote
+                      source={findingsVocab.source}
+                      note={[
+                        glance.newestInspection
+                          ? `Newest visit on file ${formatRecordDate(
+                              glance.newestInspection,
+                              region.state.code === "WA" && glance.newestInspection.endsWith("-01") ? "month" : "day",
+                            )}`
+                          : null,
+                        findingsVocab.note,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
                   </>
                 )}
 

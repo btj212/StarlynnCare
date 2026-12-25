@@ -2,9 +2,15 @@ import Link from "next/link";
 import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
 
 /** Compact inky footer for mobile shell (brief §3 `.m-foot`). */
-export function MobileFooter({ lastRefreshed }: { lastRefreshed: string | null }) {
+export function MobileFooter({
+  lastRefreshed,
+  sources = "CDSS · CMS Care Compare",
+}: {
+  /** Newest facility row's updated_at. Labeled as a listing date, not a record date. */
+  lastRefreshed: string | null;
+  sources?: string;
+}) {
   const year = new Date().getFullYear();
-  const refresh = lastRefreshed ?? "weekly";
 
   return (
     <div className="m-foot">
@@ -28,7 +34,7 @@ export function MobileFooter({ lastRefreshed }: { lastRefreshed: string | null }
       </nav>
       <p className="disclaimer">{REPORT_DISCLAIMER}</p>
       <div className="meta">
-        © {year} StarlynnCare, PBC · Data refreshed {refresh} · CDSS · CMS Care Compare
+        © {year} StarlynnCare, PBC{lastRefreshed ? ` · Listings updated ${lastRefreshed}` : ""} · {sources}
       </div>
     </div>
   );

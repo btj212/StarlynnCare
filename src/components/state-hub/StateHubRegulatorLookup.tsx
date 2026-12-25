@@ -50,7 +50,7 @@ export function StateHubRegulatorLookup({ stateCode, stateName }: Props) {
           {stateCode === "PA"
             ? "Search a personal care home or assisted living residence by name or license number in the Pennsylvania Department of Human Services provider directory — the official license lookup. Choose the Office of Long-Term Living as the program office. StarlynnCare publishes the inspection record we hold; DHS is the original."
             : (howTo?.answer ??
-              `Search the home by name or license number on ${regulator.long}. StarlynnCare publishes the memory care homes we hold from that record; the state site is the original.`)}
+              `Search the home by name or license number on ${regulator.long}. StarlynnCare publishes the licensed homes we hold from that record; the state site is the original.`)}
         </p>
         <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap">
           <a

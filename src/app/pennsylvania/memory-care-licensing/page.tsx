@@ -35,7 +35,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What do 'Special Care' and 'Secure Dementia Care Unit' mean on a Pennsylvania DHS record?",
-    a: "These designations are recorded in the DHS Human Services Provider Directory under the 'Special Care/Secure Dementia Care Unit' column, based on the facility's disclosure to DHS OLTL. 'Special Care' indicates the facility operates a dedicated dementia-specific programming unit. 'Secure Dementia Care Unit' indicates a physically secured environment designed to prevent unsafe exits for residents with advanced dementia who are at elopement risk. Both are DHS-recognized — not self-reported marketing terms — and StarlynnCare indexes only facilities with one of these designations or an active ALR-Special Care license.",
+    a: "These designations are recorded in the DHS Human Services Provider Directory under the 'Special Care/Secure Dementia Care Unit' column, based on the facility's disclosure to DHS OLTL. 'Special Care' indicates the facility operates a dedicated dementia-specific programming unit. 'Secure Dementia Care Unit' indicates a physically secured environment designed to prevent unsafe exits for residents with advanced dementia who are at elopement risk. Both are DHS-recognized, not self-reported marketing terms. StarlynnCare labels a personal care home or assisted living residence memory care when it holds one of these designations or an active ALR-Special Care license.",
   },
   {
     q: "How does PA DHS OLTL inspect memory care facilities?",
@@ -229,10 +229,11 @@ export default function PaLicensingPage() {
               demonstrated exit-seeking behavior.
             </p>
             <p>
-              StarlynnCare indexes only facilities with one of these designations, or facilities
-              with an active Assisted Living — Special Care license type. If a facility is not
-              indexed here, it either does not hold a DHS-recognized dementia designation or is not
-              yet in our coverage area.
+              Nearly all of the personal care homes and assisted living residences on StarlynnCare
+              hold one of these designations or an Assisted Living Special Care license. Most
+              homes without one are not listed here yet. The DHS directory has all of
+              them. StarlynnCare also lists Pennsylvania nursing homes, which are a separate
+              license.
             </p>
           </Prose>
 

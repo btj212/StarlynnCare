@@ -7,7 +7,7 @@ export const caStateConfig: StateHubConfig = {
   stateName: "California",
   edition: "Vol. 02",
   regulatorAbbr: "CDSS",
-  inspectionSrc: "CDSS / CMS",
+  inspectionSrc: "CDSS",
   showZipSearch: true,
   comingCounties: [],
   faqs: CA_FAQS,

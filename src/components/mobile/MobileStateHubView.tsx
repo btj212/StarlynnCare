@@ -2,7 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { StateHubData } from "@/lib/data/stateHub";
 import type { StateHubConfig } from "@/lib/stateHubConfigs/types";
-import { buildStateStatItems } from "@/lib/stateHubConfigs/types";
+import { buildStateStatFootnotes, buildStateStatItems } from "@/lib/stateHubConfigs/types";
 import { getSeasonAndYear } from "@/lib/data/stateHub";
 import { MobileTopbar } from "@/components/mobile/MobileTopbar";
 import { MobileTrustBar } from "@/components/mobile/MobileTrustBar";
@@ -29,6 +29,7 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
   const { season, year } = getSeasonAndYear();
   const { stateName, stateSlug, stateCode, edition, showZipSearch } = config;
   const statItems = buildStateStatItems(data.stats, config);
+  const statFootnotes = buildStateStatFootnotes(data.stats, config);
   const { counties, topCities, stats, sampleReviews } = data;
   const reviewsToShow = sampleReviews.slice(0, 3);
   const regulator = regulatorFor(stateCode);
@@ -108,6 +109,13 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
           </div>
         ))}
       </div>
+      {statFootnotes.length > 0 && (
+        <div className="mt-3 flex flex-col gap-1.5 px-[18px] text-[12px] leading-snug text-ink-3">
+          {statFootnotes.map((line) => (
+            <p key={line} className="m-0">{line}</p>
+          ))}
+        </div>
+      )}
 
       {/* Jump to the on-page city/county directory. */}
       <div className="px-[18px] mt-5">
@@ -347,7 +355,10 @@ export function MobileStateHubView({ data, config, headlineTopic = "Licensed car
         </Link>
       </section>
 
-      <MobileFooter lastRefreshed={data.stats.lastRefreshed} />
+      <MobileFooter
+        lastRefreshed={data.stats.lastRefreshed}
+        sources={data.stats.recordDates?.cms ? `${config.regulatorAbbr} · CMS` : config.regulatorAbbr}
+      />
     </>
   );
 }

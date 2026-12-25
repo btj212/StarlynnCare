@@ -1,0 +1,55 @@
+/**
+ * Why this exists: the Illinois hub said "Data refreshed December 15" while the
+ * newest Illinois visit was from May 9, and Colorado said May 18 with visits
+ * through December 9. A hub states the newest visit and the last load, by source.
+ *
+ * Run: npm run test:state-record-dates
+ */
+import assert from "node:assert/strict";
+import { pickRecordDates, recordDateLines } from "../src/lib/data/stateRecordDates";
+
+const added = [{ inspection_date: "2024-02-01", created_at: "2026-11-01T08:00:00Z" }];
+
+// The two dates come from different rows, so an old load date cannot pose as a visit.
+const illinois = pickRecordDates([{ inspection_date: "2026-05-09", created_at: "2026-10-30T08:00:00Z" }], added);
+assert.deepEqual(illinois, { newestVisit: "2026-05-09", newestVisitPrecision: "day", lastAdded: "2026-11-01" });
+
+// Minnesota stored a December 21 date on a row loaded December 20. That is not a visit we hold.
+const minnesota = pickRecordDates(
+  [
+    { inspection_date: "2026-12-21", created_at: "2026-12-20T13:55:58Z" },
+    { inspection_date: "2026-12-11", created_at: "2026-12-20T13:55:58Z" },
+  ],
+  [{ inspection_date: "2026-12-11", created_at: "2026-12-20T13:55:58Z" }],
+);
+assert.equal(minnesota?.newestVisit, "2026-12-11");
+
+// Washington posts a month. The page must not print a day the state did not give.
+const washington = pickRecordDates(
+  [{ inspection_date: "2026-12-01", created_at: "2026-12-20T13:55:58Z", washington: true }],
+  [{ inspection_date: "2026-12-01", created_at: "2026-12-20T13:55:58Z" }],
+);
+assert.deepEqual(recordDateLines({ state: washington, cms: null }, "DSHS"), [
+  "DSHS records: newest visit December 2026, records last added December 20, 2026",
+]);
+
+// Nursing homes load from CMS on their own schedule and get their own line.
+assert.deepEqual(
+  recordDateLines(
+    {
+      state: { newestVisit: "2026-12-08", newestVisitPrecision: "day", lastAdded: "2026-12-20" },
+      cms: { newestVisit: "2026-03-19", newestVisitPrecision: "day", lastAdded: "2026-05-25" },
+    },
+    "PA DHS",
+  ),
+  [
+    "PA DHS records: newest visit December 8, 2026, records last added December 20, 2026",
+    "CMS nursing home surveys: newest visit March 19, 2026, records last added May 25, 2026",
+  ],
+);
+
+// No rows, or a failed read, prints no date.
+assert.equal(pickRecordDates([], []), null);
+assert.deepEqual(recordDateLines(null, "IDPH"), []);
+
+console.log("state record dates: ok");

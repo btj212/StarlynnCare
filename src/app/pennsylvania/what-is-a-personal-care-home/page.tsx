@@ -36,7 +36,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What does a 'Special Care' or 'Secure Dementia Care Unit' designation mean?",
-    a: "These designations appear in the DHS Human Services Provider Directory and on StarlynnCare facility profiles. 'Special Care' means the facility has disclosed to DHS OLTL that it operates dementia-specific programming. 'Secure Dementia Care Unit' means the unit is physically secured to prevent unsafe exits for residents at elopement risk. Both designations are DHS-recognized — not self-reported marketing terms. StarlynnCare indexes only facilities with one of these designations or an active Assisted Living — Special Care license type.",
+    a: "These designations appear in the DHS Human Services Provider Directory and on StarlynnCare facility profiles. 'Special Care' means the facility has disclosed to DHS OLTL that it operates dementia-specific programming. 'Secure Dementia Care Unit' means the unit is physically secured to prevent unsafe exits for residents at elopement risk. Both designations are DHS-recognized — not self-reported marketing terms. Nearly all of the personal care homes on StarlynnCare hold one of them. Most homes without one are not listed yet.",
   },
   {
     q: "Who inspects Personal Care Homes in Pennsylvania?",
@@ -187,8 +187,8 @@ export default function WhatIsAPersonalCareHomePage() {
               programming) or a <strong className="font-medium text-ink">Secure Dementia Care Unit</strong>{" "}
               designation (a physically secured unit for residents at elopement risk). These are
               recorded in the DHS Human Services Provider Directory — not self-reported marketing
-              terms — and StarlynnCare indexes only facilities with one of these designations or
-              an active Assisted Living — Special Care license.
+              terms. Nearly all of the personal care homes on StarlynnCare hold one of them. Most
+              homes without one are not listed yet.
             </p>
             <p>
               A PCH is not licensed to provide 24-hour skilled nursing, IV therapy, ventilator
