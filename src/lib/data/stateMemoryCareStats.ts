@@ -1,3 +1,4 @@
+import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COVERED_STATES } from "@/lib/states";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
@@ -163,6 +164,50 @@ async function walkStateMemoryCareStats(
   return { cutoff, rows };
 }
 
+/** Thrown inside the data cache so a failed count is never stored. */
+const STATS_UNAVAILABLE = "state memory care stats unavailable";
+
+/**
+ * One count per day across every server instance. The per-process memo above
+ * still runs first, but each new Vercel instance and every ISR rebuild of
+ * /data and /methodology used to run state_memory_care_stats again, and those
+ * calls hit the anon role's 3 s timeout under load (four production errors,
+ * 2026-12-18 to 2026-12-19, while the query takes about 0.5 s when idle).
+ * A failed count throws, so Next does not store it. Outside a Next request
+ * (the tsx tests) unstable_cache throws before the callback runs, so only
+ * then is the walk called directly.
+ */
+async function walkThroughDataCache(
+  supabase: SupabaseClient,
+  cutoff: string,
+  today: string,
+): Promise<StateMemoryCareStats | null> {
+  // Set once the callback starts. A failure after that is a failed count, not
+  // a missing cache, so it is never retried here: a retry would double the
+  // load during the very bursts that cause the timeouts.
+  let walked = false;
+  try {
+    return await unstable_cache(
+      async () => {
+        walked = true;
+        const result = await walkStateMemoryCareStats(supabase, cutoff, today);
+        if (result == null) throw new Error(STATS_UNAVAILABLE);
+        return result;
+      },
+      ["state-memory-care-stats", cutoff, today],
+      { revalidate: 86_400, tags: ["state-memory-care-stats"] },
+    )();
+  } catch (err) {
+    if (walked) {
+      if (!(err instanceof Error && err.message === STATS_UNAVAILABLE)) {
+        console.error("[stateMemoryCareStats] counts:", err instanceof Error ? err.message : err);
+      }
+      return null;
+    }
+    return walkStateMemoryCareStats(supabase, cutoff, today);
+  }
+}
+
 export function loadStateMemoryCareStats(
   supabase: SupabaseClient,
 ): Promise<StateMemoryCareStats | null> {
@@ -171,7 +216,7 @@ export function loadStateMemoryCareStats(
   const key = `${cutoff}|${today}`;
   if (cachedStats && cachedStatsKey === key) return cachedStats;
   cachedStatsKey = key;
-  const pending = walkStateMemoryCareStats(supabase, cutoff, today).then((result) => {
+  const pending = walkThroughDataCache(supabase, cutoff, today).then((result) => {
     if (result == null && cachedStats === pending) {
       cachedStats = null;
       cachedStatsKey = null;
