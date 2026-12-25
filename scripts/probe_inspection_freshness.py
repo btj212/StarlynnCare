@@ -492,6 +492,12 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Cron probe 2026-12-19T23:02 UTC: OR source max=2026-11-24 (unchanged); MN resolved max=2026-12-21
+#   (same 15 events vs ingested max 2026-11-30 — bundle maps all 15 to ALRC licenses incl. Havenwood
+#   ALRC:1360 complaint 2026-12-08); MN insertDate max=2026-12-19 (+3 vs LAST_MN_INSERT_BASELINE
+#   2026-12-18). CA/TX/WA/UT/IL/PA/AZ/MO/CO no probe-layer delta since GHA 49177639147. Built local
+#   bundle bundle-2026-12-19.json (2077 facilities, 15 post-11/30 inspections). Ingest blocked:
+#   no DATABASE_URL; workflow_dispatch HTTP 403.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
@@ -507,7 +513,7 @@ LAST_INGEST_BASELINES: dict[str, date] = {
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 12, 18)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 19)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
