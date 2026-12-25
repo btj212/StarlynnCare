@@ -19,8 +19,8 @@ export const utStateConfig: StateHubConfig = {
     },
     {
       n: "Step 02",
-      t: "Memory care facilities only",
-      p: "StarlynnCare indexes facilities licensed under Utah Admin. Code R432-270 as Type I or Type II ALFs — the license types that serve residents with dementia and Alzheimer's in Utah's regulatory framework.",
+      t: "Which homes are listed",
+      p: "StarlynnCare lists nursing care facilities and Type II assisted living facilities, which are licensed under Utah Admin. Code R432-270.",
     },
     {
       n: "Step 03",

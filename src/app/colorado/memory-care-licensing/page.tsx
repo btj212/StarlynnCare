@@ -38,7 +38,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Where can I check a Colorado assisted living license?",
-    a: "CDPHE publishes Find and Compare Facilities. Each StarlynnCare assisted living profile links there. The complaint and citation text in this first release comes from a CDPHE records file dated May 18, 2026, not from a live inspection feed.",
+    a: "CDPHE publishes Find and Compare Facilities. Each StarlynnCare assisted living profile links there. The complaint and citation text comes from records files CDPHE provides, not from a live inspection feed. The Colorado state page gives the newest visit on file.",
   },
 ];
 
@@ -166,7 +166,7 @@ export default function ColoradoLicensingPage() {
           <DataFootnote
             source="CDPHE Find and Compare Facilities"
             refreshed="2026-09-29"
-            note="Directory date from the CDPHE facilities layer. Citation text in this release is a records file dated May 18, 2026."
+            note="Directory date from the CDPHE facilities layer. Citation text comes from CDPHE records files."
           />
 
           <H2 id="not-a-license">What Colorado does not publish</H2>
@@ -211,7 +211,7 @@ export default function ColoradoLicensingPage() {
           <H2 id="records">What the citation text is</H2>
           <p className="text-[17px] leading-[1.7] text-ink-2">
             When the records file includes the inspector&apos;s citation, the profile shows that text and a short summary.
-            When a row has only the regulation, the profile says so. Rows dated after the file&apos;s May 18, 2026 cutoff are kept out of the public record rather than repaired.
+            When a row has only the regulation, the profile says so. A row dated in the future is kept out of the public record rather than repaired.
           </p>
 
           <div className="mt-16 rounded-lg border border-paper-rule px-5 py-6">

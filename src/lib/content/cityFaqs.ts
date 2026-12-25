@@ -390,7 +390,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
       q: `Where can I find inspection reports for memory care facilities in ${cityName}?`,
       a:
         stateCode === "CO"
-          ? `Assisted living profiles link to CDPHE Find and Compare Facilities. The citation text in this release comes from a CDPHE records file dated May 18, 2026. Nursing-home profiles link to Medicare Care Compare. Each profile's inspection record names which regulator wrote the finding.`
+          ? `Assisted living profiles link to CDPHE Find and Compare Facilities. The citation text comes from records files CDPHE provides. Nursing-home profiles link to Medicare Care Compare. Each profile's inspection record names which regulator wrote the finding.`
           : `Every facility profile on StarlynnCare links to its state inspection records — the same documents regulators use to evaluate compliance. ${
               stateCode === "CA"
                 ? "California reports come from the CDSS Community Care Licensing portal."

@@ -20,8 +20,8 @@ const DATA_PATH = "/data";
 const dataCanonical = canonicalFor(DATA_PATH);
 const STATE_COUNT = COVERED_STATES.length;
 const dataDesc =
-  "Inspection records behind StarlynnCare, with a live count for each state we cover.";
-const dataTitle = `Dataset — Memory Care Inspection Records (${STATE_COUNT} States) | StarlynnCare`;
+  "Licensed care homes, inspections, and the newest visit on file for each state we cover, with a link to each state's license lookup.";
+const dataTitle = `Licensed Care Home Inspection Records (${STATE_COUNT} States) | StarlynnCare`;
 
 export const revalidate = 3600;
 
@@ -103,7 +103,7 @@ export default async function DataPage() {
             · Dataset
           </p>
           <h1 className="mt-4 font-[family-name:var(--font-serif)] text-4xl font-semibold tracking-tight text-navy md:text-[2.75rem] md:leading-tight">
-            Memory Care Inspection Records — {STATE_COUNT} States
+            Licensed care home inspection records in {STATE_COUNT} states
           </h1>
           <p className="mt-5 text-lg leading-relaxed text-slate">
             StarlynnCare aggregates public regulatory data into facility-level
@@ -124,7 +124,7 @@ export default async function DataPage() {
               {regulatorAcronymList()}
             </p>
             <p>
-              Each row above names the state license office the count comes from.
+              Each row above names the state license office and links to its public lookup.
               CMS Care Compare is used where a facility has a federal identifier.
             </p>
           </section>
@@ -157,14 +157,16 @@ export default async function DataPage() {
               Refresh cadence
             </h2>
             <p>
-              CDSS inspection and deficiency records are ingested on a recurring schedule in the
-              production pipeline (weekly target). Facility roster rows last touched{" "}
+              Most state records load weekly. Illinois, Missouri, and Colorado assisted living
+              records come from files the state provides, so they update less often. The table
+              above gives the newest inspection date for each state.
               {lastDatasetRefresh ? (
-                <strong className="text-navy">{lastDatasetRefresh}</strong>
-              ) : (
-                <span className="italic text-muted">(connect Supabase to display)</span>
-              )}{" "}
-              reflect the latest publishable profile sync — see{" "}
+                <>
+                  {" "}Home listings were last updated on{" "}
+                  <strong className="text-navy">{lastDatasetRefresh}</strong>.
+                </>
+              ) : null}{" "}
+              See{" "}
               <Link href="/methodology" className="font-medium text-teal underline-offset-2 hover:underline">
                 methodology → ingest &amp; refresh
               </Link>

@@ -790,7 +790,7 @@ export function buildDatasetSchema(input: {
       "@type": "Place",
       name: `${name}, USA`,
     })),
-    temporalCoverage: "2024-01-01/..",
+    temporalCoverage: "2002/..",
     variableMeasured: [
       "Deficiency type and class",
       "Citation severity",
@@ -818,8 +818,8 @@ export function buildStateMemoryCareStatsDataset(input: {
   return {
     "@context": "https://schema.org",
     "@type": "Dataset",
-    name: "State memory care record counts",
-    description: `Published memory care homes, homes with an inspection on file, homes with a serious citation on or after ${input.cutoff}, and the newest inspection date stored, for ${input.stateNames.join(", ")}. A serious citation is a Type A finding or a finding stored at severity 3 or higher. The serious figure counts homes, not findings.`,
+    name: "Licensed care home record counts by state",
+    description: `Published licensed care homes, homes with an inspection on file, homes with a serious citation on or after ${input.cutoff}, and the newest inspection date stored, for ${input.stateNames.join(", ")}. A serious citation is a Type A finding or a finding stored at severity 3 or higher. The serious figure counts homes, not findings.`,
     url: input.pageUrl,
     creator: { "@type": "Organization", name: "StarlynnCare" },
     isAccessibleForFree: true,

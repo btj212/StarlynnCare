@@ -28,7 +28,8 @@ import { formatFacilityName } from "@/lib/facility/displayName";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { profileRobotsNoindex } from "@/lib/quality/gate";
-import { buildFacilityInspectionsDescription, buildFacilityReportsTitle, clipMetaDescription } from "@/lib/seo/meta";
+import { buildFacilityInspectionsDescription, buildFacilityReportsTitle, clipMetaDescription, inspectionTextPhrase } from "@/lib/seo/meta";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { buildBreadcrumbList, buildWebPageWithReviewer } from "@/lib/seo/schema";
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { stateFromSlug } from "@/lib/states";
@@ -61,6 +62,14 @@ function isProfile(result: Awaited<ReturnType<typeof loadFacilityProfile>>): res
   return typeof result === "object" && result !== null && "facility" in result;
 }
 
+function nursingHomeRecord(facility: FacilityProfile["facility"]): boolean {
+  return isNursingHome({
+    stateCode: facility.state_code,
+    licenseType: facility.license_type,
+    facilityType: facility.facility_type,
+  });
+}
+
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { state: stateSlug, city: citySlug, facility: facilitySlug } = await params;
   const state = stateFromSlug(stateSlug);
@@ -86,6 +95,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           stateName: state.name,
           agencyShort: result.cfg.agencyShort,
           stateCode: facility.state_code,
+          nursingHome: nursingHomeRecord(facility),
         }),
       );
 
@@ -217,7 +227,8 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               ) : (
                 <>
               This is the full {cfg.agencyShort} citation file for {name} in {city}, {state.code} —
-              every visit in the last three years, in the inspector&rsquo;s own words. It is not the
+              every visit in the last three years,{" "}
+              {inspectionTextPhrase(facility.state_code, nursingHomeRecord(facility)).replace(/'/g, "\u2019")}. It is not the
               home&rsquo;s profile.{" "}
               <Link href={profileHref} className="font-semibold text-teal underline underline-offset-4">
                 Open the {name} profile

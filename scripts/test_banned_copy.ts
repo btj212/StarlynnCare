@@ -483,13 +483,15 @@ function assertStateHubMetasAndRecordsEmail(): void {
   const claim =
     /no commissions|no referral commissions or paid placement|referral commissions|paid placement/i;
 
-  function hub(code: string, name: string, homes: number, severe: number): string {
+  function hub(code: string, name: string, homes: number, severe: number, nursing = 0): string {
     const text = buildStateHubDescription({
       stateCode: code,
       stateName: name,
       regulatorAbbr: REGULATOR_ABBR[code] ?? "state",
       facilityCount: homes,
       severeCount: severe,
+      nursingHomeCount: nursing,
+      cmsRecords: nursing > 0,
     });
     assert.ok(text, `${code} ${homes}/${severe}`);
     assert.equal(/\s{2,}/.test(text), false, text);
@@ -504,30 +506,34 @@ function assertStateHubMetasAndRecordsEmail(): void {
     return text;
   }
 
+  // Arizona also publishes Personal Care homes, so the count is not a Directed Care count.
   assert.equal(
     hub("AZ", "Arizona", 1, 1),
-    "1 Directed Care licensed home across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 1 severe deficiency in the last 24 months (ADHS). Independent ADHS data.",
+    "1 licensed assisted living home across Arizona, with Directed Care licenses labeled. 1 severe deficiency in the last 24 months (ADHS). Independent ADHS data.",
   );
   assert.equal(
     hub("AZ", "Arizona", 2, 3),
-    "2 Directed Care licensed homes across Arizona — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). 3 severe deficiencies in the last 24 months (ADHS). Independent ADHS data.",
+    "2 licensed assisted living homes across Arizona, with Directed Care licenses labeled. 3 severe deficiencies in the last 24 months (ADHS). Independent ADHS data.",
   );
+  // Washington and Pennsylvania publish nursing homes. The description once called
+  // all 946 Pennsylvania homes "PCH and ALR" when 589 were nursing homes.
   assert.equal(
     hub("WA", "Washington", 1, 1),
-    "1 Washington assisted living and adult family home that serves people with dementia. 1 severe deficiency in the last 24 months (DSHS). Independent DSHS data.",
+    "1 licensed home across Washington. 1 severe deficiency in the last 24 months (DSHS). Independent DSHS data.",
   );
   assert.equal(
-    hub("WA", "Washington", 4, 2),
-    "4 Washington assisted living and adult family homes that serve people with dementia. 2 severe deficiencies in the last 24 months (DSHS). Independent DSHS data.",
+    hub("WA", "Washington", 10, 2, 4),
+    "10 licensed homes across Washington: 6 assisted living and adult family homes, 4 nursing homes. 2 severe deficiencies in the last 24 months (DSHS, CMS). Independent DSHS data.",
   );
   assert.equal(
     hub("PA", "Pennsylvania", 1, 9),
-    "Pennsylvania personal care home license search and inspection records. 1 licensed PCH and ALR home on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
+    "Pennsylvania personal care home license search and inspection records. 1 licensed home on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
   );
   assert.equal(
-    hub("PA", "Pennsylvania", 8, 0),
-    "Pennsylvania personal care home license search and inspection records. 8 licensed PCH and ALR homes on file. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
+    hub("PA", "Pennsylvania", 946, 0, 589),
+    "Pennsylvania personal care home license search and inspection records. 946 licensed homes on file: 357 personal care and assisted living, 589 nursing homes. Official lookup is the DHS provider directory; we publish the inspection record. Independent PA DHS data.",
   );
+  assert.match(clipMetaDescription(hub("PA", "Pennsylvania", 946, 0, 589)), /589 nursing homes\.$/);
   assert.equal(
     hub("CO", "Colorado", 1, 1),
     "1 licensed home across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.",

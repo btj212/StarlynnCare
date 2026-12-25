@@ -52,7 +52,12 @@ import {
   cityHubTitle,
   EXCLUDED_HOMES_FOOTNOTE,
 } from "@/lib/city-hub/copy";
-import { computeCityHubGlance, recentSeriousHomes } from "@/lib/city-hub/stats";
+import {
+  computeCityHubGlance,
+  newestVisitNote,
+  recentSeriousHomes,
+  type CityInspectionRow,
+} from "@/lib/city-hub/stats";
 import { hubFacilityCounts, toHubListFacility } from "@/lib/city-hub/hubListFacility";
 import { isMemoryCareListHome, memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
@@ -228,7 +233,7 @@ export default async function RegionPage({ params }: PageProps) {
   let fetchError: string | null = null;
   // Newest cited visit per home, for the "Recent reports" block on city pages.
   let recentReports: RecentReport[] = [];
-  const allInspData: Array<{ id: string; facility_id: string; inspection_date: string }> = [];
+  const allInspData: CityInspectionRow[] = [];
   const allDefs: Array<{
     inspection_id: string;
     class: string | null;
@@ -1044,13 +1049,15 @@ export default async function RegionPage({ params }: PageProps) {
                         </>
                       )}
                     </p>
-                    {findingsDate && (
-                      <DataFootnote
-                        source={findingsVocab.source}
-                        refreshed={findingsDate}
-                        note={findingsVocab.note}
-                      />
-                    )}
+                    <DataFootnote
+                      source={findingsVocab.source}
+                      note={[
+                        newestVisitNote(allInspData, new Set(listedHomes.map((h) => h.id)), region.state.code),
+                        findingsVocab.note,
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    />
                   </>
                 )}
 

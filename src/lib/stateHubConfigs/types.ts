@@ -1,6 +1,7 @@
 import type { StatItem } from "@/components/editorial/StatBlock";
 import type { StateHubData } from "@/lib/data/stateHub";
 import type { ArticleTag } from "@/lib/content/articleRegistry";
+import { recordDateLines } from "@/lib/data/stateRecordDates";
 import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 export type EditorialCard = {
@@ -55,8 +56,6 @@ export interface StateHubConfig {
   regulatorAbbr: string;
   /** Secondary source label for inspection counts. */
   inspectionSrc: string;
-  /** Replaces the default "Updated regularly" when the file is not a live feed. */
-  inspectionDelta?: string;
   /** Whether the ZIP search form is shown on the hub's hero. */
   showZipSearch: boolean;
   /**
@@ -73,18 +72,14 @@ export interface FaqItem {
 }
 
 /**
- * Builds the freshness footnotes for a state hub StatBlock — surfaces
- * `stats.lastRefreshed` so families see when the public-record data was last
- * pulled. Empty array when no refresh date is available.
+ * Dates under a state hub StatBlock: the newest visit on file and the day
+ * records were last added, per source. Empty when the dates could not be read.
  */
 export function buildStateStatFootnotes(
   stats: StateHubData["stats"],
   config: StateHubConfig,
 ): string[] {
-  if (!stats.lastRefreshed) return [];
-  return [
-    `Data refreshed ${stats.lastRefreshed} from ${config.regulatorAbbr} public records`,
-  ];
+  return recordDateLines(stats.recordDates, config.regulatorAbbr);
 }
 
 /** Builds the standard 4 stat items for a state hub. */
@@ -93,24 +88,28 @@ export function buildStateStatItems(
   config: StateHubConfig,
 ): StatItem[] {
   const { stateName, regulatorAbbr, inspectionSrc, hasSevereCitationData = true } = config;
+  const nursingHomes = stats.nursingHomes ?? 0;
+  const source = stats.recordDates?.cms ? `${regulatorAbbr} / CMS` : regulatorAbbr;
   return [
     {
       n: stats.facilities > 0 ? stats.facilities.toLocaleString() : "0",
-      label: `Licensed facilities indexed across ${stateName}`,
-      src: regulatorAbbr,
+      label:
+        nursingHomes > 0
+          ? `Licensed facilities indexed across ${stateName}, including ${nursingHomes.toLocaleString()} nursing ${nursingHomes === 1 ? "home" : "homes"}`
+          : `Licensed facilities indexed across ${stateName}`,
+      src: source,
     },
     {
       n: stats.inspections > 0 ? stats.inspections.toLocaleString() : "0",
       label: "State inspections in the last 24 months",
       src: inspectionSrc,
-      delta: config.inspectionDelta ?? "Updated regularly",
     },
     ...(hasSevereCitationData && !orHomeWithholdsCitationClaims({ state: config.stateCode })
       ? [
           {
             n: stats.severeCitations > 0 ? stats.severeCitations.toLocaleString() : "0",
             label: "Severe deficiencies on file in the last 24 months",
-            src: regulatorAbbr,
+            src: source,
           },
         ]
       : []),
