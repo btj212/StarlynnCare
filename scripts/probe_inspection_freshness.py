@@ -492,17 +492,32 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Sunday GHA 50633704630 (2026-12-20T18:04 UTC): matrix mostly success; validate failed Layer 3 smoke (429).
+#   MN +69 inspections, max=2026-12-21 (was 2026-11-30); AZ +79 max=2026-12-14; PA +39 max=2026-12-08;
+#   WA +77 max=2026-12-01 but job failed (WA SDCP signal) — snapshot refresh skipped; UT +2 max=2026-11-18;
+#   OR/IL/MO/TX +0 idempotent.
+# Cron probe 2026-12-22T23:02 UTC: OR max=2026-11-24 unchanged; MN insertDate max=2026-12-22 (+7 complaints
+#   posted 12/22, resolved 12/10–16); MN resolved max=2026-12-21 unchanged vs 50633704630; no ingest (no DB).
+# Cron probe 2026-12-23T23:02 UTC: OR source max=2026-11-24 (unchanged vs 50633704630); MN resolved max=2026-12-21
+#   unchanged; MN insertDate max=2026-12-23 (+12 events vs LAST_MN_INSERT_BASELINE 2026-12-18: 7 complaints 12/22,
+#   5 surveys 12/23); no probe-layer delta elsewhere. No DATABASE_URL; workflow_dispatch HTTP 403.
+# Cron probe 2026-12-24T23:03 UTC: OR CSV export failed (ltclicensing.oregon.gov HTTP 503 — assume max=2026-11-24
+#   unchanged vs 50633704630); MN MDH scrape OK — resolved max=2026-12-21 unchanged; insertDate max=2026-12-23
+#   (+15 events vs LAST_MN_INSERT_BASELINE 2026-12-18: 3 surveys 12/19, 7 complaints 12/22, 5 surveys 12/23);
+#   CA/TX/WA/UT/IL/PA/AZ/MO/CO no probe-layer delta (DB/manual states). Production API 429 from probe UA on
+#   state list endpoint; production_page_spot_check.py passed. No DATABASE_URL; workflow_dispatch HTTP 403 — MN
+#   ingest not triggered. Operator: weekly-inspection-ingest state=MN; nightly snapshot state=WA if not rerun.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 24),  # GHA 49177639147
-    "WA": date(2026, 12, 1),  # GHA 49177639147
-    "MN": date(2026, 11, 30),  # GHA 49177639147 (+0; source ahead of DB)
-    "UT": date(2026, 10, 26),  # GHA 49177639147
+    "OR": date(2026, 11, 24),  # GHA 50633704630 (+0)
+    "WA": date(2026, 12, 1),  # GHA 50633704630 (+77 rows; snapshot refresh skipped)
+    "MN": date(2026, 12, 21),  # GHA 50633704630 (+69)
+    "UT": date(2026, 11, 18),  # GHA 50633704630 (+2)
     "IL": date(2026, 5, 6),
-    "PA": date(2026, 11, 2),  # GHA 49177639147
-    "AZ": date(2026, 11, 19),  # GHA 49177639147
+    "PA": date(2026, 12, 8),  # GHA 50633704630 (+39)
+    "AZ": date(2026, 12, 14),  # GHA 50633704630 (+79)
     "MO": date(2026, 6, 11),  # FOIA Excel; no live regulator feed
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
