@@ -38,7 +38,7 @@ export const RESEARCH_INDEX: ResearchEntry[] = [
     dek: "State inspection records for 5,245 licensed homes in 22 California counties, January 2022 to December 2026. Includes results by home size, the rules with the most homes cited twice, and the records of four homes.",
     scope: "California, 22 counties",
     bylineDate: "December 2026",
-    headlineFinding: "660 of 5,245 homes cited twice within 12 months under one rule",
+    headlineFinding: "656 of 5,245 homes cited twice within 12 months under one rule",
   },
   {
     href: "/research/california-cost-vs-quality",

@@ -8,31 +8,34 @@
  * METHOD:
  *   A home counts once if the state cited it on two dates, no more than
  *   12 months apart, under the same rule number. Citations that share a
- *   complaint number, or repeat the same finding text, count once.
+ *   complaint number, or repeat the same finding text, count once. So does a
+ *   finding the state issued again in a corrected or replacement report.
  *   Visits from January 1, 2022 to December 23, 2026.
  */
 
 export const REPORT_DATES = {
   published: "2026-05-11",
-  updated: "2026-12-24",
-  updatedLabel: "December 24, 2026",
+  updated: "2026-12-25",
+  updatedLabel: "December 25, 2026",
   windowStart: "January 1, 2022",
   windowEnd: "December 23, 2026",
 } as const;
 
 export const REPORT_COUNTS = {
   homes: 5245,
-  citedTwice: 660,
+  citedTwice: 656,
   largeHomes: 649,
-  largeCitedTwice: 202,
+  largeCitedTwice: 201,
   smallerHomes: 4596,
-  smallerCitedTwice: 458,
+  smallerCitedTwice: 455,
   /** By the county of each home's address. */
   counties: 22,
   stateCounties: 58,
   /** Median distinct inspection dates per home inside the window. */
   medianVisitsLarge: 17,
   medianVisitsSmall: 5,
+  /** The sample was drawn from the first count, before reissued findings came out. */
+  sampleDrawnFrom: 660,
   sampleChecked: 60,
   sampleHeld: 60,
   sampleReplacedPair: 2,
@@ -52,9 +55,9 @@ export type RuleRow = {
   homes: number;
 };
 
-/** A home can appear under more than one rule, so these do not add up to 660. */
+/** A home can appear under more than one rule, so these do not add up to 656. */
 export const TOP_RULES: RuleRow[] = [
-  { rule: "87303(a)", plain: "Clean, safe and in good repair", homes: 156 },
+  { rule: "87303(a)", plain: "Clean, safe and in good repair", homes: 155 },
   { rule: "87309(a)", plain: "Hazardous items kept out of reach", homes: 109 },
   { rule: "87303(e)(2)", plain: "Hot water at a safe temperature", homes: 66 },
   { rule: "87465(a)(4)", plain: "Help with taking medications", homes: 56 },
