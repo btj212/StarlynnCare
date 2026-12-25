@@ -53,6 +53,12 @@ export function pickRecordDates(newest: VisitDateRow[], added: VisitDateRow[]): 
   };
 }
 
+/**
+ * The public role stops a query at 3 seconds. California's first uncached read
+ * takes longer than that, and a repeat takes about half a second.
+ */
+const READ_ATTEMPTS = 3;
+
 /** Null when a read fails. The hub then shows no date instead of a wrong one. */
 export async function loadStateRecordDates(
   supabase: SupabaseClient,
@@ -60,7 +66,7 @@ export async function loadStateRecordDates(
 ): Promise<StateRecordDates | null> {
   const today = todayIsoDate();
 
-  async function rows(cms: boolean, column: "inspection_date" | "created_at", limit: number) {
+  async function readRows(cms: boolean, column: "inspection_date" | "created_at", limit: number) {
     const base = supabase
       .from("inspections")
       .select(
@@ -74,6 +80,16 @@ export async function loadStateRecordDates(
       .limit(limit);
     if (error) throw new Error(error.message);
     return (data ?? []) as unknown as VisitDateRow[];
+  }
+
+  async function rows(cms: boolean, column: "inspection_date" | "created_at", limit: number) {
+    for (let attempt = 1; ; attempt += 1) {
+      try {
+        return await readRows(cms, column, limit);
+      } catch (err) {
+        if (attempt >= READ_ATTEMPTS) throw err;
+      }
+    }
   }
 
   try {

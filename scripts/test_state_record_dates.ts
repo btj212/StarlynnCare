@@ -6,7 +6,7 @@
  * Run: npm run test:state-record-dates
  */
 import assert from "node:assert/strict";
-import { pickRecordDates, recordDateLines } from "../src/lib/data/stateRecordDates";
+import { loadStateRecordDates, pickRecordDates, recordDateLines } from "../src/lib/data/stateRecordDates";
 
 const added = [{ inspection_date: "2024-02-01", created_at: "2026-11-01T08:00:00Z" }];
 
@@ -52,4 +52,48 @@ assert.deepEqual(
 assert.equal(pickRecordDates([], []), null);
 assert.deepEqual(recordDateLines(null, "IDPH"), []);
 
-console.log("state record dates: ok");
+/** Answers every read with one row, after `failures` timeouts per query. */
+function stubClient(failures: number): Parameters<typeof loadStateRecordDates>[0] {
+  const seen = new Map<string, number>();
+  return {
+    from() {
+      const parts: string[] = [];
+      const query = {
+        select: () => query,
+        eq: (column: string, value: unknown) => (parts.push(`${column}=${String(value)}`), query),
+        neq: (column: string, value: unknown) => (parts.push(`${column}!=${String(value)}`), query),
+        lte: () => query,
+        order: (column: string) => (parts.push(column), query),
+        limit: async () => {
+          const key = parts.join("|");
+          const tries = (seen.get(key) ?? 0) + 1;
+          seen.set(key, tries);
+          return tries <= failures
+            ? { data: null, error: { message: "canceling statement due to statement timeout" } }
+            : { data: [{ inspection_date: "2026-05-09", created_at: "2026-11-01T08:00:00Z" }], error: null };
+        },
+      };
+      return query;
+    },
+  } as unknown as Parameters<typeof loadStateRecordDates>[0];
+}
+
+async function main() {
+  // California's first uncached read passes the 3 second limit, and the repeat does not.
+  const slow = await loadStateRecordDates(stubClient(2), "CA");
+  assert.equal(slow?.state?.newestVisit, "2026-05-09");
+  assert.equal(slow?.state?.lastAdded, "2026-11-01");
+
+  // A read that keeps failing prints no date.
+  const quiet = console.error;
+  console.error = () => {};
+  assert.equal(await loadStateRecordDates(stubClient(99), "CA"), null);
+  console.error = quiet;
+
+  console.log("state record dates: ok");
+}
+
+main().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
