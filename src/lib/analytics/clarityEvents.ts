@@ -104,3 +104,18 @@ export function emitInspectionAlertSignup(source: string) {
 export function emitContractToolStart() {
   c("event", "contract_tool_start");
 }
+
+/** Record brief on the inspections page. `target` is "visit" or "state_report". */
+export function emitBriefFindingOpen(target: string) {
+  c("event", "brief_finding_open", { target });
+}
+
+/** The contract and record review offer came into view. Denominator for the click rate. */
+export function emitReviewOfferView() {
+  c("event", "review_offer_view");
+}
+
+/** `target` is "request" or "sample". */
+export function emitReviewOfferClick(target: string) {
+  c("event", "review_offer_click", { target });
+}

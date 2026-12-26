@@ -564,10 +564,10 @@ const MIN_DESC = 110;
  */
 /**
  * States whose stored citation text is the inspector's own finding. Elsewhere
- * the text is the rule cited (CO, MO, IL) or our summary of a PDF (WA), so the
+ * the text is the rule cited (CO, MO, IL) or our summary of a PDF (WA, PA), so the
  * description must not promise the inspector's words (2026-12-16 audit).
  */
-const INSPECTOR_WORDS_STATES = new Set(["CA", "AZ", "MN", "OR", "PA", "UT"]);
+const INSPECTOR_WORDS_STATES = new Set(["CA", "AZ", "MN", "OR", "UT"]);
 
 /** Inspections-page description. Non-Oregon wording is the previous sentence. */
 export function buildFacilityInspectionsDescription(input: {

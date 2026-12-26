@@ -196,7 +196,8 @@ const pdfOnly = formatInspectionRecord({
     }),
   ],
 });
-assert.match(pdfOnly.recentEventsText, /Type B/);
+// Our PDF reader chose "Type B". Washington does not use it, so it is not printed.
+assert.doesNotMatch(pdfOnly.recentEventsText, /Type B/);
 assert.match(pdfOnly.recentEventsText, /Only the regulator's PDF report is available/);
 assert.equal(pdfOnly.recentEventsText.includes("example.test/file.pdf"), false);
 
@@ -297,7 +298,7 @@ const adultFamily = formatInspectionRecord({
       inspectionId: "afh",
       code: "388-78A-2120",
       stateSeverityRaw: "Type C",
-      inspectorNarrative: "An adult family home uses Washington's Type C label.",
+      inspectorNarrative: "The caregiver did not have a current first aid card on file.",
     }),
   ],
 });
@@ -318,7 +319,8 @@ const nursing = formatInspectionRecord({
     }),
   ],
 });
-assert.match(adultFamily.recentEventsText, /Type C · WAC §388-78A-2120/);
+assert.match(adultFamily.recentEventsText, /WAC §388-78A-2120/);
+assert.doesNotMatch(adultFamily.recentEventsText, /Type C/);
 assert.match(nursing.recentEventsText, /Harm \(G\)/);
 assert.equal(adultFamily.recentEventsText.includes("Harm (G)"), false);
 

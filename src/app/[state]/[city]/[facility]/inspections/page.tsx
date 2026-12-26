@@ -20,6 +20,7 @@ import {
 } from "@/components/facility/profile/inspectionBlocks";
 import { FacilityOfferProvider } from "@/components/facility/offer/FacilityOfferProvider";
 import { FacilityOfferBar } from "@/components/facility/FacilityOfferBar";
+import { RecordBrief } from "@/components/facility/profile/RecordBrief";
 import { FacilityRecordOfferButton } from "@/components/facility/profile/FacilityHero";
 import { assignOffer } from "@/lib/facility/offers";
 import { loadFacilityProfile, type FacilityProfile } from "@/lib/facility/loadFacilityProfile";
@@ -35,6 +36,8 @@ import { stateFromSlug } from "@/lib/states";
 import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWaitlist";
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { buildRecordBrief } from "@/lib/facility/recordBrief";
+import { todayIsoDate } from "@/lib/data/inspectionDates";
 import {
   OR_INSPECTIONS_PAGE_SUMMARY,
   OR_PEER_COMPARISON_HIDDEN,
@@ -235,6 +238,21 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
         </div>
 
         <div className="mx-auto max-w-[1280px] px-4 py-14 sm:px-6 md:px-[60px]">
+          {profile.degraded ? null : (
+            <RecordBrief
+              brief={buildRecordBrief({
+                inspections,
+                deficienciesByInspection,
+                cfg,
+                stateCode: facility.state_code,
+                stateName: state.name,
+                hiddenNewestYear: profile.hiddenNewestYear,
+                today: todayIsoDate(),
+              })}
+              facilityId={facility.id}
+              facilityName={name}
+            />
+          )}
           {profile.degraded ? (
             <p className="text-[15px] text-ink-3">{INSPECTION_RECORDS_UNAVAILABLE}</p>
           ) : inspections.length === 0 ? (
@@ -275,7 +293,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                     </section>
                   );
                 })}
-                <OlderVisits count={visitList.count}>
+                <OlderVisits count={visitList.count} visitIds={visitList.older.map((insp) => insp.id)}>
                   {visitList.older.map((insp) => {
                     const defs = deficienciesByInspection.get(insp.id) ?? [];
                     return (

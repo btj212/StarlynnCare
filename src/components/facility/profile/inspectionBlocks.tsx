@@ -3,6 +3,8 @@ import {
   CITATION_TEXT_LABEL,
   CITATION_TEXT_NOTE,
   citationTextKind,
+  isRuleCode,
+  levelIsOurs,
   prefixedRuleCode,
 } from "@/lib/facility/citationTextKind";
 import {
@@ -13,6 +15,7 @@ import {
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
+import { unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { stateReportLink } from "@/lib/facility/stateReportLink";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -90,8 +93,8 @@ export function DeficiencyBlock({
   hideRuleCodes?: boolean;
 }) {
   const d = def as unknown as Deficiency;
-  const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
-  const regCode = hideRuleCodes || !def.code ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
+  const tag = hideRuleCodes || levelIsOurs(cfg.code, def.code) ? null : cfg.formatSeverityTag(d);
+  const regCode = hideRuleCodes || !isRuleCode(def.code) ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">
@@ -348,6 +351,7 @@ export function VisitHeading({
           : findingCount === 0
             ? visitAbsenceLabel(stateCode)
             : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
+        {unfinishedInspectionSentence(stateCode, insp) ? " \u00b7 inspection not finished" : null}
       </span>
     </>
   );

@@ -19,6 +19,8 @@ import {
   CITATION_TEXT_LABEL,
   CITATION_TEXT_NOTE,
   citationTextKind,
+  isRuleCode,
+  levelIsOurs,
   prefixedRuleCode,
 } from "@/lib/facility/citationTextKind";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
@@ -201,8 +203,8 @@ function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string 
   if (orHomeWithholdsCitationClaims({ state: cfg.code })) {
     return [OR_REPORT_TEXT_NOT_LOADED, ...followUpLines(cfg, finding)].join("\n");
   }
-  const tag = cfg.formatSeverityTag(toDeficiency(finding));
-  const regCode = finding.code ? prefixedRuleCode(cfg.citationPrefix, finding.code) : null;
+  const tag = levelIsOurs(cfg.code, finding.code) ? null : cfg.formatSeverityTag(toDeficiency(finding));
+  const regCode = isRuleCode(finding.code) ? prefixedRuleCode(cfg.citationPrefix, finding.code) : null;
   const head = [tag?.label ?? null, regCode, finding.isRepeat ? "Repeat" : null].filter(
     (part): part is string => !!part,
   );
