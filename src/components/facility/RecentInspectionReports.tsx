@@ -37,7 +37,7 @@ export function RecentInspectionReports({ reports, stateSlug, regionName, agency
           label="§ Recent reports"
           title={
             <>
-              Newest inspection findings <em>in {regionName}</em>
+              Newest inspection findings in <em>{regionName}.</em>
             </>
           }
           deck="Each home below had at least one citation at its latest visit. Open the full report to read it."
