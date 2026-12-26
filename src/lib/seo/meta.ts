@@ -10,6 +10,7 @@ import {
   OLDER_INSPECTIONS_HELD,
   type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
+import { recordPromise, type RecordText } from "@/lib/facility/recordText";
 import {
   texasRecentResultsSentence,
   texasRecentResultsUnpublished,
@@ -481,13 +482,15 @@ export function buildFacilityReportsTitle(input: {
   name: string;
   stateName: string;
   city: string;
+  /** False when some of the text is a rule, our summary or a PDF link. */
+  full: boolean;
 }): string {
-  const { name, stateName, city } = input;
+  const { name, stateName, city, full } = input;
   const abbr = STATE_ABBR[stateName] ?? stateName;
   const candidates = [
-    `${name}, ${city}: Full ${abbr} inspection reports`,
-    `${name}, ${city}: Full inspection reports`,
-    `${name}: Full inspection reports`,
+    `${name}, ${city}: ${full ? "Full " : ""}${abbr} inspection reports`,
+    `${name}, ${city}: ${full ? "Full inspection" : "Inspection"} reports`,
+    ...(full ? [`${name}: Full inspection reports`] : []),
     `${name}: Inspection reports`,
     name,
   ];
@@ -563,30 +566,25 @@ const MIN_DESC = 110;
  * peer median, and only when both numbers are present.
  */
 /**
- * States whose stored citation text is the inspector's own finding. Elsewhere
- * the text is the rule cited (CO, MO, IL) or our summary of a PDF (WA), so the
- * description must not promise the inspector's words (2026-12-16 audit).
+ * Inspections-page description. It promises only the text that this home's page
+ * prints. Oregon's findings are withheld, so it keeps its own sentence.
  */
-const INSPECTOR_WORDS_STATES = new Set(["CA", "AZ", "MN", "OR", "PA", "UT"]);
-
-/** Inspections-page description. Non-Oregon wording is the previous sentence. */
 export function buildFacilityInspectionsDescription(input: {
   name: string;
   city: string;
   stateName: string;
-  agencyShort: string;
   stateCode: string | null;
+  record: RecordText;
 }): string {
   if (orHomeWithholdsCitationClaims({ state: input.stateCode })) {
     return orInspectionsMetaDescription(input.name, input.city, input.stateName);
   }
-  const code = (input.stateCode ?? "").toUpperCase();
-  const wording = INSPECTOR_WORDS_STATES.has(code)
-    ? "in the inspector's words"
-    : code === "WA"
-      ? "summarized from the state's reports, with links to the originals"
-      : "with the rule cited and a link to the state's report";
-  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, ${wording}. For the home's summary, costs, and nearby comparisons, open the profile.`;
+  const { record } = input;
+  const what =
+    record.kinds.length > 0
+      ? `every citation on file from the last three years, ${recordPromise(record)}`
+      : "the visits on file from the last three years";
+  return `${record.full ? "Full " : ""}${record.agencies} inspection reports for ${input.name} in ${input.city}: ${what}. For the home's summary, costs, and nearby comparisons, open the profile.`;
 }
 
 export function buildFacilityDescription(f: {

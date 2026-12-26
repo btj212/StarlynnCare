@@ -525,62 +525,26 @@ assert.equal(olderTx.includes(OR_COUNTS_WITHHELD_LONG), false);
 assert.equal(olderTx.startsWith("Texas"), true);
 assert.equal(olderTx.includes("March 2020"), true);
 
-const inspectionsLegacy =
-  "Full CDSS inspection reports for Cedar House in Sacramento — every citation in the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.";
+const inspectorRecord = { agencies: "CDSS", visits: 3, full: true, kinds: ["inspector" as const], pdfVisits: 0, summariesLinked: true };
+const inspectionsMeta = (stateCode: string, record: typeof inspectorRecord | (Omit<typeof inspectorRecord, "kinds"> & { kinds: ("inspector" | "rule" | "summary")[] })) =>
+  buildFacilityInspectionsDescription({ name: "Cedar House", city: "Sacramento", stateName: "Any", stateCode, record });
 assert.equal(
-  buildFacilityInspectionsDescription({
-    name: "Cedar House",
-    city: "Sacramento",
-    stateName: "California",
-    agencyShort: "CDSS",
-    stateCode: "CA",
-  }),
-  inspectionsLegacy,
+  inspectionsMeta("CA", inspectorRecord),
+  "Full CDSS inspection reports for Cedar House in Sacramento: every citation on file from the last three years, in the inspector's words. For the home's summary, costs, and nearby comparisons, open the profile.",
 );
+// The home's own rows decide, not its state: our summary is never the inspector's words.
 assert.equal(
-  buildFacilityInspectionsDescription({
-    name: "Cedar House",
-    city: "Austin",
-    stateName: "Texas",
-    agencyShort: "HHSC",
-    stateCode: "TX",
-  }),
-  // Texas stores no inspector text, so the description must not promise it.
-  inspectionsLegacy
-    .replace("CDSS", "HHSC")
-    .replace("Sacramento", "Austin")
-    .replace("in the inspector's words", "with the rule cited and a link to the state's report"),
+  inspectionsMeta("WA", { ...inspectorRecord, agencies: "DSHS", full: false, kinds: ["summary"] }),
+  "DSHS inspection reports for Cedar House in Sacramento: every citation on file from the last three years, summarized by StarlynnCare. For the home's summary, costs, and nearby comparisons, open the profile.",
 );
-// Washington citation text is our summary of the state PDF (2026-12-16 audit).
-assert.match(
-  buildFacilityInspectionsDescription({
-    name: "Cedar House",
-    city: "Seattle",
-    stateName: "Washington",
-    agencyShort: "DSHS",
-    stateCode: "WA",
-  }),
-  /summarized from the state's reports, with links to the originals/,
-);
-assert.equal(
-  buildFacilityInspectionsDescription({
-    name: "Cedar House",
-    city: "Seattle",
-    stateName: "Washington",
-    agencyShort: "DSHS",
-    stateCode: "WA",
-  }),
-  inspectionsLegacy
-    .replace("CDSS", "DSHS")
-    .replace("Sacramento", "Seattle")
-    .replace("in the inspector's words", "summarized from the state's reports, with links to the originals"),
-);
+assert.doesNotMatch(inspectionsMeta("CO", { ...inspectorRecord, full: false, kinds: ["rule"] }), /^Full|inspector's/);
+assert.doesNotMatch(inspectionsMeta("AZ", { ...inspectorRecord, kinds: [] }), /citation/);
 const orInspectionsMeta = buildFacilityInspectionsDescription({
   name: "Cedar House",
   city: "Portland",
   stateName: "Oregon",
-  agencyShort: "OR-DHS",
   stateCode: "OR",
+  record: { ...inspectorRecord, agencies: "OR-DHS" },
 });
 assert.equal(orInspectionsMeta.includes("every citation"), false);
 assert.equal(orInspectionsMeta.includes("nearby comparisons"), false);

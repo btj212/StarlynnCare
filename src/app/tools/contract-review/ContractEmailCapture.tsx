@@ -1,10 +1,25 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useSyncExternalStore } from "react";
+import { CONTRACT_REVIEW_PRICE_USD, REVIEW_HOME_KEY } from "@/lib/facility/contractReview";
 
 type FormState = "idle" | "submitting" | "success" | "error";
 
+/** The home's name, when the visitor came from that home's inspection page. */
+function reviewHomeName(): string | null {
+  try {
+    const home = JSON.parse(window.sessionStorage.getItem(REVIEW_HOME_KEY) ?? "null") as { id?: string; name?: string } | null;
+    const linked = new URLSearchParams(window.location.search).get("home");
+    return home?.name && home.id === linked ? home.name : null;
+  } catch {
+    return null;
+  }
+}
+
+const subscribeNever = () => () => {};
+
 export function ContractEmailCapture() {
+  const homeName = useSyncExternalStore(subscribeNever, reviewHomeName, () => null);
   const [email, setEmail] = useState("");
   const [formState, setFormState] = useState<FormState>("idle");
   const [errorMsg, setErrorMsg] = useState("");
@@ -15,13 +30,17 @@ export function ContractEmailCapture() {
     setFormState("submitting");
     setErrorMsg("");
 
+    // Set by the review offer on a home's inspection page.
+    const params = new URLSearchParams(window.location.search);
+
     try {
       const res = await fetch("/api/offer/contract", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           email: email.trim(),
-          source: "contract_review_page",
+          source: params.get("ref") ?? "contract_review_page",
+          facilityId: params.get("home"),
         }),
       });
       if (res.ok) {
@@ -52,6 +71,11 @@ export function ContractEmailCapture() {
 
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 max-w-[400px]">
+      {homeName ? (
+        <p className="font-[family-name:var(--font-display)] text-[21px] leading-snug text-ink">
+          Contract and record review for {homeName}
+        </p>
+      ) : null}
       <input
         type="email"
         required
@@ -73,7 +97,8 @@ export function ContractEmailCapture() {
         <p className="font-[family-name:var(--font-mono)] text-[11px] text-rust">{errorMsg}</p>
       )}
       <p className="font-[family-name:var(--font-mono)] text-[10px] tracking-[0.04em] text-ink-4">
-        Free · no spam · reply with your PDF attached
+        {CONTRACT_REVIEW_PRICE_USD === null ? "Free" : `$${CONTRACT_REVIEW_PRICE_USD}, by emailed invoice`} · no spam ·
+        reply with your PDF attached
       </p>
     </form>
   );
