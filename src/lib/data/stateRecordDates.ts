@@ -1,5 +1,4 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { inspectionDatePrecision } from "@/lib/facility/inspectionPrecision";
 import { formatRecordDate, type DatePrecision } from "@/lib/format/formatRecordDate";
 
@@ -23,90 +22,63 @@ export type StateRecordDates = {
   cms: RecordDates | null;
 };
 
+/** A visit row as the state headline count already reads it. */
 export type VisitDateRow = {
-  inspection_date: string | null;
-  created_at: string | null;
-  washington?: boolean | null;
-  posted_month?: string | null;
+  id: string;
+  inspection_date?: string | null;
+  created_at?: string | null;
+  source_agency?: string | null;
 };
 
-/** Rows read for the newest visit, so a few misdated rows cannot hide it. */
-const NEWEST_ROWS = 20;
+type PickedDates = RecordDates & { visitId: string };
 
 /**
- * `newest` is sorted by visit date and `added` by load time, both newest first.
- * A visit cannot be dated after the day it was loaded, so such a row is skipped.
+ * A visit cannot be dated after the day it was loaded, so such a row is not
+ * used for the newest visit.
  */
-export function pickRecordDates(newest: VisitDateRow[], added: VisitDateRow[]): RecordDates | null {
-  const visit = newest.find(
-    (row) => row.inspection_date && row.created_at && row.inspection_date <= row.created_at.slice(0, 10),
-  );
-  const load = added.find((row) => row.created_at);
-  if (!visit?.inspection_date || !load?.created_at) return null;
-  return {
-    newestVisit: visit.inspection_date.slice(0, 10),
-    newestVisitPrecision: inspectionDatePrecision({
-      inspection_date: visit.inspection_date,
-      raw_data: { washington: visit.washington ?? undefined, posted_month: visit.posted_month ?? undefined },
-    }),
-    lastAdded: load.created_at.slice(0, 10),
-  };
+function pickDates(visits: VisitDateRow[]): PickedDates | null {
+  let newest: { id: string; day: string } | null = null;
+  let lastAdded: string | null = null;
+  for (const row of visits) {
+    if (!row.inspection_date || !row.created_at) continue;
+    const day = row.inspection_date.slice(0, 10);
+    const loaded = row.created_at.slice(0, 10);
+    if (!lastAdded || loaded > lastAdded) lastAdded = loaded;
+    if (day <= loaded && (!newest || day > newest.day)) newest = { id: row.id, day };
+  }
+  if (!newest || !lastAdded) return null;
+  return { visitId: newest.id, newestVisit: newest.day, newestVisitPrecision: "day", lastAdded };
+}
+
+/** Washington posts a month for most reports, so its newest visit is looked up once. */
+async function washingtonPrecision(supabase: SupabaseClient, picked: PickedDates): Promise<DatePrecision> {
+  const { data, error } = await supabase
+    .from("inspections")
+    .select("washington:raw_data->washington, posted_month:raw_data->>posted_month")
+    .eq("id", picked.visitId)
+    .maybeSingle();
+  // The first of a month is how a posted month is stored.
+  if (error || !data) return picked.newestVisit.endsWith("-01") ? "month" : "day";
+  const raw = data as unknown as { washington: boolean | null; posted_month: string | null };
+  return inspectionDatePrecision({
+    inspection_date: picked.newestVisit,
+    raw_data: { washington: raw.washington ?? undefined, posted_month: raw.posted_month ?? undefined },
+  });
 }
 
 /**
- * The public role stops a query at 3 seconds. California's first uncached read
- * takes longer than that, and a repeat takes about half a second.
+ * Dates from the visits the headline count already read. A query of its own
+ * scanned the whole inspections table four times per page and timed out.
  */
-const READ_ATTEMPTS = 3;
-
-/** Null when a read fails. The hub then shows no date instead of a wrong one. */
-export async function loadStateRecordDates(
+export async function stateRecordDates(
   supabase: SupabaseClient,
   stateCode: string,
-): Promise<StateRecordDates | null> {
-  const today = todayIsoDate();
-
-  async function readRows(cms: boolean, column: "inspection_date" | "created_at", limit: number) {
-    const base = supabase
-      .from("inspections")
-      .select(
-        "inspection_date, created_at, washington:raw_data->washington, posted_month:raw_data->>posted_month, facilities!inner(state_code, publishable)",
-      )
-      .eq("facilities.state_code", stateCode)
-      .eq("facilities.publishable", true)
-      .lte("inspection_date", today);
-    const { data, error } = await (cms ? base.eq("source_agency", "CMS") : base.neq("source_agency", "CMS"))
-      .order(column, { ascending: false })
-      .limit(limit);
-    if (error) throw new Error(error.message);
-    return (data ?? []) as unknown as VisitDateRow[];
-  }
-
-  async function rows(cms: boolean, column: "inspection_date" | "created_at", limit: number) {
-    for (let attempt = 1; ; attempt += 1) {
-      try {
-        return await readRows(cms, column, limit);
-      } catch (err) {
-        if (attempt >= READ_ATTEMPTS) throw err;
-      }
-    }
-  }
-
-  try {
-    const [stateNewest, stateAdded, cmsNewest, cmsAdded] = await Promise.all([
-      rows(false, "inspection_date", NEWEST_ROWS),
-      rows(false, "created_at", 1),
-      rows(true, "inspection_date", NEWEST_ROWS),
-      rows(true, "created_at", 1),
-    ]);
-    return {
-      state: pickRecordDates(stateNewest, stateAdded),
-      cms: pickRecordDates(cmsNewest, cmsAdded),
-    };
-  } catch (err) {
-    console.error(`[state hub] record dates ${stateCode}:`, err instanceof Error ? err.message : err);
-    return null;
-  }
+  visits: VisitDateRow[],
+): Promise<StateRecordDates> {
+  const state = pickDates(visits.filter((row) => row.source_agency !== "CMS"));
+  const cms = pickDates(visits.filter((row) => row.source_agency === "CMS"));
+  if (state && stateCode === "WA") state.newestVisitPrecision = await washingtonPrecision(supabase, state);
+  return { state, cms };
 }
 
 function recordDateLine(source: string, dates: RecordDates): string {
