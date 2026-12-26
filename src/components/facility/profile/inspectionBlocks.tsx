@@ -15,7 +15,7 @@ import {
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
-import { unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
+import { NOT_FINISHED_LABEL, unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { stateReportLink } from "@/lib/facility/stateReportLink";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -329,14 +329,19 @@ export function SubstantiatedNote() {
 export function VisitHeading({
   insp,
   findingCount,
+  pdfOnly = false,
   stateCode,
   cfg,
 }: {
   insp: InspectionRow;
+  /** Findings printed under this heading. A link to a PDF is not one. */
   findingCount: number;
+  /** The state's report for this visit is held only as a link to a PDF. */
+  pdfOnly?: boolean;
   stateCode: string;
   cfg: FacilityProfile["cfg"];
 }) {
+  const unfinished = unfinishedInspectionSentence(stateCode, insp) !== null;
   const parts = (
     <>
       <span className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-2">
@@ -348,10 +353,13 @@ export function VisitHeading({
       <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
         {orHomeWithholdsCitationClaims({ state: stateCode })
           ? orVisitStoredCountLine(insp.total_deficiency_count)
-          : findingCount === 0
-            ? visitAbsenceLabel(stateCode)
-            : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
-        {unfinishedInspectionSentence(stateCode, insp) ? " \u00b7 inspection not finished" : null}
+          : findingCount > 0
+            ? `${findingCount} ${findingCount === 1 ? "finding" : "findings"}${unfinished ? " \u00b7 inspection not finished" : ""}`
+            : pdfOnly
+              ? "Report held as a PDF only"
+              : unfinished
+                ? NOT_FINISHED_LABEL
+                : visitAbsenceLabel(stateCode)}
       </span>
     </>
   );

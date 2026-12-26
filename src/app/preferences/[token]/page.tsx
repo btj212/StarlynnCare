@@ -108,6 +108,7 @@ function labelFor(row: CommitmentRow): string {
   const product = PRODUCT_LABEL[row.product] ?? row.product;
   const area = row.metadata?.areaName;
   const magnet = row.metadata?.magnet;
-  const detail = typeof area === "string" ? area : typeof magnet === "string" ? magnet : "";
+  const home = row.metadata?.home;
+  const detail = [area, magnet, home].find((value): value is string => typeof value === "string") ?? "";
   return detail ? `${product} · ${detail}` : product;
 }

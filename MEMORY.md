@@ -8,7 +8,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ## 2026-12-26: Inspection pages open with what to check first, and lead to the contract and record review
 
-**Decided:** `/inspections` opens with a brief (`src/lib/facility/recordBrief.ts`): how recent the record is, up to three findings with a question for each, what the record leaves out, and the contract review offer. Findings are chosen by a fixed rule, one per topic: the most serious level the inspectors gave, then the same rule number cited on more than one visit, then the newest. No score, grade or comparison. Title, H1, robots and the records offer are unchanged (Pennsylvania's meta description no longer promises the inspector's words), and the brief shows in both arms of the records label test.
+**Decided:** `/inspections` opens with a brief (`src/lib/facility/recordBrief.ts`): how recent the record is, up to three findings with a question for each, what the record leaves out, and the contract review offer. Findings are chosen by a fixed rule, one per topic: the most serious level the inspectors gave, then the same rule number cited on more than one visit, then the newest. No score, grade or comparison. Robots and the records offer are unchanged, and the brief shows in both arms of the records label test.
 
 **Why this page and this offer:** inspection pages earned 463 of 781 search clicks in the 28 days to December 12. Families already ask for the review: five requests since October 19, and both contracts that arrived got a written answer that used the state record. Facility Watch has no paying customer.
 
@@ -18,11 +18,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 - Washington's "Type A/B/C" was chosen by our PDF reader. DSHS ranks violations as minimal, moderate, serious or imminent danger (ALF Enforcement Action Options). Visit cards, the brief and the records email no longer print it (2,629 findings at 617 homes in three years). Serious-citation counts, hub pages and the Washington data guide still use it: **open, needs Blake**. This changes the entry "2026-11-28 — A Washington inspection is not a complaint, and a California citation is a row", which treats Type A as Washington's own term.
 - "FF0689" and "RR9-10-806" now print once-prefixed, and our own row ids no longer print as rule numbers.
 
+- The intro, title and meta description promised "the full citation file, every visit, in the inspector's own words". That was untrue at about 3,100 published homes: all or part of the text was the rule cited, our summary, or a link to a PDF. `src/lib/facility/recordText.ts` now reads the home's own rows and says which. A wording per state was rejected, because Colorado and Missouri hold both kinds and nursing homes differ from the state's file. The title keeps "Full" only where every finding is the inspector's text. Home name, city, state and "inspection reports" stay in every title, because reports pages earn a 7.7% click rate on home-name searches.
+- 764 Washington rows at 567 homes are only a link to a state PDF. The visit heading and the records email counted each as a finding. They now say the report is held as a PDF. Profile and hub totals still count those rows: **open, needs Blake**.
+
 **After an independent review:** complaint counts include California reports marked by outcome only, use Minnesota's and Colorado's stored outcomes, and leave out Colorado revisits. "Last routine inspection" in California skips case management visits stored as `inspection`; the visit cards still call those "Annual Compliance Visit". "Abuse" and "restraint" headings come only from the first 200 characters of the finding. A review request keeps one commitment per home.
 
-**Known gaps:** topic headings are keyword matches, checked on about 130 live findings plus 190 on abuse and restraint. Minnesota visit dates are wrong upstream and are being corrected separately. The page intro still promises the inspector's words until pull request 404 merges.
+**Known gaps:** topic headings are keyword matches, checked on about 130 live findings plus 190 on abuse and restraint. Minnesota visit dates are wrong upstream and are being corrected separately.
 
 **Price:** `CONTRACT_REVIEW_PRICE_USD` in `src/lib/facility/contractReview.ts` is null, so the review stays free. A number shows that price everywhere the review is offered. Nothing charges a card.
+
+**Turnaround:** the offer says 2 business days from the agreement arriving. Of two agreements received, one was answered in time (December 21 to 23) and one a day late (October 19 to 22). Blake answers them alone.
 
 **Rejected:** restarting the paid watch, a paid comparison product (one request ever), and any new letter or star.
 

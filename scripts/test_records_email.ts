@@ -198,7 +198,27 @@ const pdfOnly = formatInspectionRecord({
 });
 // Our PDF reader chose "Type B". Washington does not use it, so it is not printed.
 assert.doesNotMatch(pdfOnly.recentEventsText, /Type B/);
-assert.match(pdfOnly.recentEventsText, /Only the regulator's PDF report is available/);
+assert.match(pdfOnly.recentEventsText, /only as a link to the state's PDF/);
+// A PDF link is not a citation, so the summary must not count it as one.
+assert.match(pdfOnly.recordSummary, /For 1 visit we hold only a link to the state's PDF/);
+assert.doesNotMatch(pdfOnly.recordSummary, /has citations/);
+
+const stopped = formatInspectionRecord({
+  cfg: getStateProfileConfig("CA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [
+    visit({
+      id: "v-stopped",
+      inspectionDate: "2026-11-23",
+      raw: { narrative: "LPA toured the home. LPA unable to complete Annual Inspection." },
+    }),
+  ],
+  findings: [],
+});
+assert.match(stopped.recentEventsText, /This inspection was not finished\. The inspector wrote: "LPA unable to complete Annual Inspection\."/);
+assert.match(stopped.recentEventsText, /for the part that was inspected/);
 assert.equal(pdfOnly.recentEventsText.includes("example.test/file.pdf"), false);
 
 const complaint = formatInspectionRecord({

@@ -8,7 +8,7 @@
  * visit that finishes one, does not count.
  */
 const ABOUT_ANOTHER_VISIT =
-  /pre-?licens|post-?licens|(initiated|started|began) on|in response to|\bif\b|previous|prior to|conducted an?\b|to conduct an? (unannounced )?(annual |required )?continuation|continued? from/i;
+  /pre-?licens|post-?licens|(initiated|started|began) on|in response to|\bif\b|previous|prior to|conducted an?\b|to conduct an? (unannounced )?(annual |required )?continuation|continued? from|\b(return|continuation|subsequent|additional|another) visit (was|were|is being) (conducted|made|completed|done)|\b(LPAs?|analysts?) returned\b/i;
 
 const NOT_FINISHED = [
   /\b(unable|not able) to (fully )?(complete|finish) (the |this |today['\u2019]s |an? )?((full|entire|required) )*(annual|inspection|visit|required|1[- ]year)/i,
@@ -18,6 +18,8 @@ const NOT_FINISHED = [
   /\brequires? an? (annual )?continuation\b/i,
   /\bdue to (lack of |insufficient )?time\b.{0,60}\b(will (need to |have to )?return|to return|subsequent visit|additional visit|continuation)\b(?!.{0,80}(civil penalt|deliver|issue|assess))/i,
 ];
+
+export const NOT_FINISHED_LABEL = "Inspection not finished";
 
 type Visit = {
   is_complaint: boolean;

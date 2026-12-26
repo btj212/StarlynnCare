@@ -16,6 +16,8 @@ import { RecordBrief } from "../src/components/facility/profile/RecordBrief.tsx"
 import { citationTextKind, isRuleCode, prefixedRuleCode } from "../src/lib/facility/citationTextKind.ts";
 import { contractReviewTerms } from "../src/lib/facility/contractReview.ts";
 import type { DeficiencyRow, InspectionRow } from "../src/lib/facility/loadFacilityProfile.ts";
+import { recordIntro, recordText } from "../src/lib/facility/recordText.ts";
+import { VisitHeading } from "../src/components/facility/profile/inspectionBlocks.tsx";
 import { buildRecordBrief, findingText, topicHeading } from "../src/lib/facility/recordBrief.ts";
 import { unfinishedInspectionSentence } from "../src/lib/facility/unfinishedInspection.ts";
 import { getStateProfileConfig } from "../src/lib/states/profileConfig.ts";
@@ -94,6 +96,8 @@ for (const done of [
   "The Pre-licensing inspection is incomplete and the applicant will return documents.",
   "Staff annual training was not complete and emergency drills were not conducted.",
   "No deficiencies were cited during today's inspection.",
+  "A return visit was conducted to complete the annual inspection.",
+  "LPA returned for an additional visit to complete the annual inspection.",
 ]) {
   assert.equal(ca(done), null, `should not read as unfinished: ${done}`);
 }
@@ -219,6 +223,14 @@ assert.equal(missouri.findings[0].level?.label, "Class II or III");
 assert.doesNotMatch(missouri.findings[0].text ?? "", /II/);
 assert.equal(missouri.findings[0].rule, "Tag 4754");
 
+// The class column holds the class when the rule text does not end in one.
+const moStored = brief("MO", [visit("o", "2026-02-05")], [finding("mo", "o", { code: "4754", class: "Class II", description: "The facility shall develop an individualized service plan." })]);
+assert.equal(moStored.findings[0].level?.label, "Class II");
+const mnRaw = brief("MN", [visit("m", "2026-02-05")], [finding("mn", "m", { code: "1290", state_severity_raw: "SS=J", inspector_narrative: "The licensee failed to assess the resident after a fall." })]);
+assert.equal(mnRaw.findings[0].level?.label, "Level 4");
+const coMixed = brief("CO", [visit("c", "2026-02-01", { is_complaint: true, raw_data: { complaint_findings: "Unsubstantiated\n\nSubstantiated" } })], []);
+assert.equal(factValue(coMixed, /Complaints/), "1 investigated, 1 with a claim the state substantiated");
+
 // ─── Whose words, and whose level ────────────────────────────────
 
 const kind = (stateCode: string, code: string) =>
@@ -269,11 +281,52 @@ const pdf = brief(
   [finding("ptr", "p", { code: "a28427278bf7733b", description: "WA DSHS report: Inspections (10/2025)" })],
 );
 assert.equal(pdf.findings.length, 0);
-assert.ok(pdf.gaps.some((gap) => /only as a PDF/.test(gap.text)));
+assert.ok(pdf.gaps.some((gap) => /only as a link to a PDF/.test(gap.text)));
 assert.ok(!pdf.gaps.some((gap) => /no citation on file/.test(gap.text)));
 const oregon = brief("OR", [visit("o", "2026-10-01", { inspection_type: "Re-Licensure" })], [finding("x", "o", { code: "V6699", inspector_narrative: "Care plan was incomplete for one resident." })]);
 assert.equal(oregon.findings.length, 0);
 assert.ok(!oregon.gaps.some((gap) => /no citation on file/.test(gap.text)));
+
+// ─── What the intro may say ──────────────────────────────────────
+
+const intro = (state: string, visits: InspectionRow[], defs: DeficiencyRow[], type: string | null = null) => {
+  const byVisit = new Map<string, DeficiencyRow[]>();
+  for (const def of defs) byVisit.set(def.inspection_id, [...(byVisit.get(def.inspection_id) ?? []), def]);
+  const text = recordText({ inspections: visits, deficienciesByInspection: byVisit, cfg: getStateProfileConfig(state, type) }, state);
+  return { full: text.full, line: recordIntro(text, { name: "Test Home", city: "Town", stateCode: state }) };
+};
+const words = "One resident did not receive a medication on two days.";
+const pointer = finding("ptr", "p", { code: "a28427278bf7733b", description: "WA DSHS report: Inspections (10/2025)" });
+
+const caIntro = intro("CA", [visit("a", "2026-01-01")], [finding("f", "a", { code: "87465(a)", inspector_narrative: words })]);
+assert.ok(caIntro.full);
+assert.match(caIntro.line, /^These are the CDSS inspections of Test Home in Town, CA .* own words\.$/);
+const paIntro = intro("PA", [visit("a", "2026-01-01")], [finding("f", "a", { code: "2600.171", inspector_narrative: words })]);
+assert.ok(!paIntro.full);
+assert.match(paIntro.line, /We summarized each finding from the state report/);
+const paNursing = intro("PA", [visit("a", "2026-01-01", { source_agency: "CMS" })], [finding("f", "a", { code: "F0689", description: words })], "NH");
+assert.match(paNursing.line, /CMS inspections.*the rule that was cited, not what the inspector saw/);
+const moMixed = intro("MO", [visit("a", "2026-01-01")], [
+  finding("f", "a", { code: "4754", inspector_narrative: words }),
+  finding("g", "a", { code: "4755", description: "The facility shall keep records. III" }),
+]);
+assert.match(moMixed.line, /labeled as the inspector\u2019s own words or the rule that was cited/);
+const waPdf = intro("WA", [visit("p", "2025-10-01"), visit("q", "2024-04-01")], [pointer, { ...pointer, id: "ptr2", inspection_id: "q" }]);
+assert.ok(!waPdf.full);
+assert.match(waPdf.line, /For 2 visits we have only a link to the state\u2019s PDF\.$/);
+assert.doesNotMatch(waPdf.line, /own words|no citation|None of them/);
+const waMixed = intro("WA", [visit("p", "2025-10-01"), visit("q", "2024-04-01")], [pointer, finding("s", "q", { code: "WAC 388-78A-2210", description: words })]);
+assert.match(waMixed.line, /We summarized.*For one other visit we have only a link/);
+assert.match(intro("WA", [], []).line, /We have no inspection of Test Home.*does not mean inspectors found nothing/);
+assert.match(intro("AZ", [visit("a", "2026-01-01")], []).line, /None of them has a citation on file/);
+
+const headingFor = (insp: InspectionRow, findingCount: number, pdfOnly: boolean, state = "CA") =>
+  renderToStaticMarkup(createElement(VisitHeading, { insp, findingCount, pdfOnly, stateCode: state, cfg: getStateProfileConfig(state) }));
+const stoppedVisit = visit("a", "2026-11-23", { raw_data: { narrative: "LPA unable to complete Annual Inspection." } });
+assert.match(headingFor(stoppedVisit, 0, false), /Inspection not finished/);
+assert.doesNotMatch(headingFor(stoppedVisit, 0, false), /No findings/);
+assert.match(headingFor(stoppedVisit, 2, false), /2 findings \u00b7 inspection not finished/);
+assert.match(headingFor(visit("p", "2025-10-01"), 0, true, "WA"), /Report held as a PDF only/);
 
 // ─── Page and price ──────────────────────────────────────────────
 
@@ -281,6 +334,7 @@ const html = renderToStaticMarkup(createElement(RecordBrief, { brief: mixed, fac
 assert.match(html, /What to check before you decide/);
 assert.match(html, /href="#inspection-old"/);
 assert.match(html, /home=11111111-1111-1111-1111-111111111111/);
+assert.match(html, /home=11111111-1111-1111-1111-111111111111#sample/);
 assert.doesNotMatch(html, /undefined|NaN|\u2014/);
 assert.equal(contractReviewTerms(null), "Free for now. Not legal advice.");
 assert.match(contractReviewTerms(79), /^\$79 for one agreement\. We email an invoice first/);

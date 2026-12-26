@@ -95,6 +95,7 @@ export async function POST(req: NextRequest) {
     idempotencyKey: commitmentIdempotencyKey([
       "ack",
       normalizedEmail,
+      registered.commitmentId,
       requestWindowKey(),
     ]),
     kind: "confirmation",

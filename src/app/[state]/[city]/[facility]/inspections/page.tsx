@@ -37,6 +37,8 @@ import { FullHistoryWaitlist } from "@/components/facility/profile/FullHistoryWa
 import { OlderVisits } from "@/components/facility/profile/OlderVisits";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { buildRecordBrief } from "@/lib/facility/recordBrief";
+import { recordIntro, recordText } from "@/lib/facility/recordText";
+import { isPdfPointer } from "@/lib/facility/citationTextKind";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import {
   OR_INSPECTIONS_PAGE_SUMMARY,
@@ -76,7 +78,9 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
   const { facility } = result;
   const city = displayCityName(facility.city, facility.city_slug) || state.name;
   const name = facilityDisplayName(facility);
-  const title = buildFacilityReportsTitle({ name, stateName: state.name, city });
+  const record = recordText(result, facility.state_code);
+  const withheld = orHomeWithholdsCitationClaims({ state: facility.state_code });
+  const title = buildFacilityReportsTitle({ name, stateName: state.name, city, full: record.full && !withheld });
   const canonical = canonicalFor(
     `/${state.slug}/${canonicalCitySlug(state.code, facility.city_slug)}/${facility.slug}/inspections`,
   );
@@ -87,8 +91,8 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
           name,
           city,
           stateName: state.name,
-          agencyShort: result.cfg.agencyShort,
           stateCode: facility.state_code,
+          record,
         }),
       );
 
@@ -141,6 +145,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
 
   const profile = result;
   const { facility, state, cfg, inspections, deficienciesByInspection } = profile;
+  const record = recordText(profile, facility.state_code);
   const visitList = listedOlderVisits(inspections);
   const name = facilityDisplayName(facility);
   const legalName = formatFacilityName(facility.name);
@@ -199,7 +204,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               className="mb-4 font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink"
               style={{ fontSize: "clamp(32px, 4.2vw, 52px)", lineHeight: 1.07 }}
             >
-              {name}: <em className="text-rust not-italic">full inspection reports</em>
+              {name}: <em className="text-rust not-italic">inspection reports</em>
             </h1>
             {legalName !== name ? (
               <p className="mb-3 font-[family-name:var(--font-sans)] text-[15px] text-ink-3">
@@ -219,13 +224,11 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                 </>
               ) : (
                 <>
-              This is the full {cfg.agencyShort} citation file for {name} in {city}, {state.code} —
-              every visit in the last three years, in the inspector&rsquo;s own words. It is not the
-              home&rsquo;s profile.{" "}
+                  {recordIntro(record, { name, city, stateCode: state.code })}{" "}
               <Link href={profileHref} className="font-semibold text-teal underline underline-offset-4">
                 Open the {name} profile
               </Link>{" "}
-              for the summary, costs, and nearby homes.
+              for the home&rsquo;s summary, costs and nearby homes.
                 </>
               )}
             </p>
@@ -280,7 +283,8 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                     >
                       <VisitHeading
                         insp={insp}
-                        findingCount={defs.length}
+                        findingCount={defs.filter((def) => !isPdfPointer(def)).length}
+                        pdfOnly={defs.some(isPdfPointer)}
                         stateCode={profile.facility.state_code}
                         cfg={cfg}
                       />
@@ -304,7 +308,8 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
                       >
                         <VisitHeading
                           insp={insp}
-                          findingCount={defs.length}
+                          findingCount={defs.filter((def) => !isPdfPointer(def)).length}
+                          pdfOnly={defs.some(isPdfPointer)}
                           stateCode={profile.facility.state_code}
                           cfg={cfg}
                         />

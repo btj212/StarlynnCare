@@ -31,7 +31,7 @@ function rawText(d: ScaleFinding): string {
 }
 
 /** Minnesota's SS letter (144G.31), from the scope column or "SS=J". */
-function mnLetter(d: ScaleFinding): string | null {
+export function mnLetter(d: ScaleFinding): string | null {
   const direct = letterOf(d);
   if (direct) return direct;
   const match = /^SS\s*=\s*([A-L])$/i.exec(rawText(d).replace(/\s/g, ""));

@@ -34,6 +34,13 @@ export function citationTextKind(input: {
   return "inspector";
 }
 
+const PDF_ONLY = /^\s*(?:\u2014:\s*)?WA DSHS report:|^\s*https?:\/\//i;
+
+/** Washington: the row points at a state PDF and holds no finding of its own. */
+export function isPdfPointer(row: { description: string | null; inspector_narrative: string | null }): boolean {
+  return PDF_ONLY.test(row.inspector_narrative ?? "") || PDF_ONLY.test(row.description ?? "");
+}
+
 export const CITATION_TEXT_LABEL: Record<CitationTextKind, string> = {
   inspector: "Verbatim citation text",
   rule: "Regulation cited",

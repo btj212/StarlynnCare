@@ -215,7 +215,12 @@ export function RecordBrief({
             </ReviewOfferLink>
             <p className="mt-3 text-[13px] leading-relaxed text-ink-3">
               {contractReviewTerms()}{" "}
-              <ReviewOfferLink href="/tools/contract-review#sample" target="sample" className={LINK}>
+              <ReviewOfferLink
+                href={`${contractReviewHref(facilityId)}#sample`}
+                target="sample"
+                home={{ id: facilityId, name: facilityName }}
+                className={LINK}
+              >
                 See a sample
               </ReviewOfferLink>
             </p>

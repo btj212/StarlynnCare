@@ -6,6 +6,7 @@
 import type { DeficiencyRow, FacilityProfile, InspectionRow } from "@/lib/facility/loadFacilityProfile";
 import {
   citationTextKind,
+  isPdfPointer,
   isRuleCode,
   levelIsOurs,
   prefixedRuleCode,
@@ -18,7 +19,7 @@ import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { cmsScopeLetter, isCmsFTag } from "@/lib/states/cmsImmediateJeopardy";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
-import { citationCarriesScaleValue } from "@/lib/states/severityScale";
+import { citationCarriesScaleValue, mnLetter } from "@/lib/states/severityScale";
 import type { Deficiency } from "@/lib/types";
 
 const MAX_FINDINGS = 3;
@@ -213,7 +214,7 @@ function topicFor(text: string | null): Topic | null {
 /** Minnesota's substantiated complaint findings, stored with our own sentence. */
 const MN_SUBSTANTIATED = "MN-SUBST";
 
-/** Missouri prints the class at the end of the rule: "... hair restraints. III", "... II/III". */
+/** Missouri prints the class at the end of the rule, "... hair restraints. III" or "... II/III", or stores "Class II". */
 const MO_CLASS = /\s(I{1,3}(?:\/I{1,3})*)\.?$/;
 
 const CO_MEANING: Record<string, string> = {
@@ -231,7 +232,7 @@ export function findingLevel(
   cfg: FacilityProfile["cfg"],
 ): BriefLevel | null {
   if (def.code === MN_SUBSTANTIATED) return null;
-  const letter = cmsScopeLetter(def);
+  const letter = stateCode === "MN" ? mnLetter(def) : cmsScopeLetter(def);
   if (isCmsFTag(def.code)) {
     if (!letter) return null;
     if ("JKL".includes(letter)) return { rank: 3, label: `CMS ${letter}`, meaning: "immediate jeopardy" };
@@ -248,7 +249,8 @@ export function findingLevel(
     return label ? { rank: 0, label, meaning: null } : null;
   }
   if (stateCode === "MO") {
-    const classes = MO_CLASS.exec(flat(def.description))?.[1].split("/");
+    const stored = /^class (I{1,3})$/i.exec(flat(def.class))?.[1].toUpperCase();
+    const classes = stored ? [stored] : MO_CLASS.exec(flat(def.description))?.[1].split("/");
     if (!classes) return null;
     // "I/II" means the class depended on the facts, which this file lacks. Count the lower one.
     const lowest = classes.at(-1);
@@ -286,13 +288,6 @@ function clip(text: string, max: number): string {
   if (text.length <= max) return text;
   const cut = text.slice(0, max);
   return `${cut.slice(0, cut.lastIndexOf(" ")).replace(/[,;:.\s]+$/u, "")}\u2026`;
-}
-
-const PDF_ONLY = /^(—:\s*)?WA DSHS report:|^https?:\/\//i;
-
-/** The row points at a state PDF and holds no finding of its own. */
-export function isPdfPointer(def: Pick<DeficiencyRow, "description" | "inspector_narrative">): boolean {
-  return PDF_ONLY.test(flat(def.inspector_narrative)) || PDF_ONLY.test(flat(def.description));
 }
 
 /**
@@ -370,7 +365,8 @@ function complaintUpheld(stateCode: string, insp: InspectionRow): boolean | null
   // Arizona also stores a "status", and there it is not an outcome.
   const outcome =
     stateCode === "CA" ? raw?.outcome : stateCode === "MN" ? raw?.status : stateCode === "CO" ? raw?.complaint_findings : null;
-  return outcome ? /^(substantiated|mixed)$/i.test(outcome.trim()) : null;
+  // Colorado joins the outcomes of every complaint on the visit, one to a line.
+  return outcome ? outcome.split("\n").some((line) => /^(substantiated|mixed)$/i.test(line.trim())) : null;
 }
 
 function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
@@ -639,7 +635,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   }
   if (pdfVisits > 0) {
     gaps.push({
-      text: `${plural(pdfVisits, "visit has", "visits have")} a state report we have only as a PDF. Those findings are not counted here.`,
+      text: `${plural(pdfVisits, "visit has", "visits have")} a state report we have only as a link to a PDF. Anything cited in ${pdfVisits === 1 ? "it" : "them"} is not counted here.`,
       ask: null,
       links: pdfLinks,
     });
