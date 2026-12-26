@@ -19,8 +19,8 @@ export const azStateConfig: StateHubConfig = {
     },
     {
       n: "Step 02",
-      t: "Directed Care license level only",
-      p: "StarlynnCare indexes only facilities with an active ADHS Directed Care license level — the highest tier authorized to serve residents with dementia, cognitive impairment, or behavioral symptoms requiring continuous supervision. Supervisory and Personal Care facilities are excluded. ADHS confirmed in a June 2026 public records response: \"Arizona assisted living homes and assisted living centers licensed for directed care services are automatically authorized for memory care services.\"",
+      t: "Which homes are listed",
+      p: "StarlynnCare lists licensed assisted living homes and assisted living centers. Most hold the ADHS Directed Care license level, the highest tier, authorized to serve residents with dementia, cognitive impairment, or behavioral symptoms requiring continuous supervision. Personal Care and Supervisory Care homes are listed without the Directed Care label. ADHS confirmed in a June 2026 public records response: \"Arizona assisted living homes and assisted living centers licensed for directed care services are automatically authorized for memory care services.\"",
     },
     {
       n: "Step 03",

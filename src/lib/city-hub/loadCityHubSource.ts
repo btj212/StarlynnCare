@@ -74,6 +74,7 @@ export type CityHubInspectionRow = {
   id: string;
   facility_id: string;
   inspection_date: string;
+  source_agency: string | null;
 };
 
 export type CityHubDeficiencyRow = {
@@ -294,7 +295,7 @@ async function queryCityHub(stateSlug: string, regionSlug: string): Promise<City
       const inspPage = await collectInPages<CityHubInspectionRow>((from, to) =>
         supabase
           .from("inspections")
-          .select("id, facility_id, inspection_date")
+          .select("id, facility_id, inspection_date, source_agency")
           .in("facility_id", chunk)
           .lte("inspection_date", today)
           .order("id", { ascending: true })

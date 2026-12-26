@@ -6,7 +6,7 @@ type Props = {
   label?: string;
   title: ReactNode;
   stats: StatItem[];
-  /** Optional refresh date footnotes ("Data refreshed YYYY-MM-DD ..."). */
+  /** Newest visit and last load, one line per source. */
   footnotes?: string[];
 };
 

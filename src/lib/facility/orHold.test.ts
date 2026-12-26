@@ -60,6 +60,7 @@ import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 import {
   buildFacilityDescription,
   buildFacilityInspectionsDescription,
+  inspectionTextPhrase,
   buildFacilityRecordSentence,
   buildFacilitySnippet,
   buildFacilityTitle,
@@ -551,6 +552,11 @@ assert.equal(
     .replace("Sacramento", "Austin")
     .replace("in the inspector's words", "with the rule cited and a link to the state's report"),
 );
+// Illinois visits name the rule and mostly have no report to link to.
+assert.equal(inspectionTextPhrase("IL"), "with the rule cited");
+// A nursing home's rows are CMS tag statements, even where the state's own rows are verbatim.
+assert.equal(inspectionTextPhrase("PA"), "in the inspector's words");
+assert.equal(inspectionTextPhrase("PA", true), "with the federal rule cited");
 // Washington citation text is our summary of the state PDF (2026-12-16 audit).
 assert.match(
   buildFacilityInspectionsDescription({

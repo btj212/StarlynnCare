@@ -154,7 +154,7 @@ export default function EditorialPolicyPage() {
           <Section id="cadence" title="Refresh cadence">
             <p>
               <strong>Inspection & licensing data:</strong> ingested on a weekly cadence where upstream APIs and
-              scraping jobs remain stable — see footer “Last data refresh.”
+              scraping jobs remain stable. Each state page gives its newest visit and the day records were last added.
             </p>
             <p>
               <strong>Editorial pillars</strong> (cost guides, glossary, tour tools): reviewed at least{" "}

@@ -13,9 +13,9 @@ import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 export const revalidate = 3600;
 
 const PAGE_CANONICAL = canonicalFor("/states");
-const PAGE_TITLE = "Memory care by state | StarlynnCare";
+const PAGE_TITLE = "Licensed care homes by state | StarlynnCare";
 const PAGE_DESC =
-  `Inspection-backed memory care facility directories for California, Arizona, Oregon, Washington, Minnesota, Pennsylvania, Utah, Illinois, Missouri${isHiddenState("TX") ? "" : ", Texas"}, and Colorado — sourced directly from each state's regulator.`;
+  `State inspection records for licensed care homes in California, Arizona, Oregon, Washington, Minnesota, Pennsylvania, Utah, Illinois, Missouri${isHiddenState("TX") ? "" : ", Texas"}, and Colorado, from each state's regulator.`;
 
 export const metadata: Metadata = {
   title: PAGE_TITLE,
@@ -32,14 +32,14 @@ export const metadata: Metadata = {
 
 const STATE_DESCRIPTIONS: Record<string, string> = {
   CA: "CDSS · RCFE & residential care · Annual unannounced inspections",
-  OR: "Oregon DHS · Assisted living, residential care & adult foster homes",
-  WA: "DSHS · Assisted living & adult family homes",
+  OR: "Oregon DHS · Assisted living, residential care, adult foster homes & nursing facilities",
+  WA: "DSHS · Assisted living, adult family homes & nursing homes",
   MN: "MDH · Assisted living (AL and ALDC)",
   TX: "HHSC · Alzheimer-certified assisted living",
-  UT: "DLBC · Type I & II assisted living & nursing care facilities · R432-270",
+  UT: "DLBC · Type II assisted living & nursing care facilities · R432-270",
   PA: "PA DHS OLTL · Personal care homes, assisted living & nursing homes",
-  AZ: "ADHS BRFL · Directed Care ALH & ALC · AZ Care Check",
-  IL: "IDPH · Assisted Living & Shared Housing",
+  AZ: "ADHS BRFL · Assisted living homes & centers · AZ Care Check",
+  IL: "IDPH · Assisted living establishments with a dementia program",
   MO: "DHSS LTCR · Assisted living and residential care · 19 CSR 30",
   CO: "CDPHE assisted living · CMS nursing homes · Chapter 7",
 };
@@ -94,7 +94,7 @@ export default async function StatesPage() {
         <div className="border-b border-paper-rule" style={{ background: "var(--color-paper-2)" }}>
           <div className="mx-auto max-w-[1280px] px-4 sm:px-6 md:px-10 py-12">
             <p className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.18em] text-rust mb-3">
-              All covered states · Memory care transparency
+              All covered states
             </p>
             <h1
               className="font-[family-name:var(--font-display)] font-normal tracking-[-0.02em] text-ink mb-4"

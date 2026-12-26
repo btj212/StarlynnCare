@@ -15,6 +15,8 @@ import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAlias
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
+import { loadStateRecordDates, type StateRecordDates } from "@/lib/data/stateRecordDates";
+import { isNursingHome } from "@/lib/facility/productionAllowList";
 
 /** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
 export const SAMPLE_CARD_ROTATION_COUNT = 10;
@@ -38,6 +40,8 @@ type PublishableCityRow = {
   city: string | null;
   city_slug: string | null;
   capacity_tier: string | null;
+  license_type: string | null;
+  facility_type: string | null;
 };
 
 /**
@@ -53,7 +57,7 @@ export async function loadPublishableCityRows(
   for (let from = 0; ; from += pageSize) {
     const { data, error } = await supabase
       .from("facilities")
-      .select("id, name, zip, city, city_slug, capacity_tier")
+      .select("id, name, zip, city, city_slug, capacity_tier, license_type, facility_type")
       .eq("state_code", stateCode)
       .eq("publishable", true)
       .order("id")
@@ -64,6 +68,12 @@ export async function loadPublishableCityRows(
     if (page.length < pageSize) break;
   }
   return { rows, error: null };
+}
+
+function countNursingHomes(rows: PublishableCityRow[], stateCode: string): number {
+  return rows.filter((row) =>
+    isNursingHome({ stateCode, licenseType: row.license_type, facilityType: row.facility_type }),
+  ).length;
 }
 
 function asQuotedHome(row: PublishableCityRow) {
@@ -140,8 +150,13 @@ export type StateHubData = {
     facilities: number;
     inspections: number;
     severeCitations: number;
+    /** Newest facility row's updated_at. A listing date, not a date on the state's record. */
     lastRefreshed: string | null;
     firstPublishedAt: string | null;
+    /** Published nursing homes, already inside `facilities`. */
+    nursingHomes?: number;
+    /** Newest visit and last load, by source. Null when that read failed. */
+    recordDates?: StateRecordDates | null;
   };
   gradeCardFacilities: HomeSampleFacility[];
   counties: CountyRow[];
@@ -515,8 +530,9 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
-  const [headline, refreshRes, firstRes] = await Promise.all([
+  const [headline, recordDates, refreshRes, firstRes] = await Promise.all([
     loadStateHeadlineCounts(supabase, stateCode),
+    loadStateRecordDates(supabase, stateCode),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", stateCode).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", stateCode).order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
@@ -618,7 +634,15 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   }
 
   return rememberStateHub(stateCode, {
-    stats: { facilities: facilityCount, inspections: inspCount, severeCitations: sevCount, lastRefreshed, firstPublishedAt },
+    stats: {
+      facilities: facilityCount,
+      inspections: inspCount,
+      severeCitations: sevCount,
+      lastRefreshed,
+      firstPublishedAt,
+      nursingHomes: countNursingHomes(citySourceRows, stateCode),
+      recordDates,
+    },
     gradeCardFacilities,
     counties,
     topCities,

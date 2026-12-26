@@ -15,12 +15,12 @@ export const ilStateConfig: StateHubConfig = {
     {
       n: "Step 01",
       t: "FOIA-sourced inspection record",
-      p: "Inspection and complaint records for Illinois Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) are sourced from the Illinois Department of Public Health (IDPH) Division of Assisted Living via a Freedom of Information Act request, covering November 2022 through May 2026. A visit row names the rule that was cited. It is not the inspector's narrative. A statement of deficiency is added only when the LLCS portal publishes the PDF.",
+      p: "Inspection and complaint records for Illinois Assisted Living Establishments (ALEs) and Shared Housing Establishments (SHEs) are sourced from the Illinois Department of Public Health (IDPH) Division of Assisted Living via a Freedom of Information Act request, covering visits from January 2024 on. The newest visit on file is dated in the data section of this page. A visit row names the rule that was cited. It is not the inspector's narrative. A statement of deficiency is added only when the LLCS portal publishes the PDF.",
     },
     {
       n: "Step 02",
-      t: "Memory care facilities only",
-      p: "StarlynnCare indexes only facilities with a confirmed dementia or memory care focus — identified by name keywords (memory care, Alzheimer, dementia, reminiscence) or a portal-confirmed dementia special-care unit. Facilities with no memory care indication are excluded.",
+      t: "Which homes are listed",
+      p: "StarlynnCare lists Illinois assisted living establishments with a dementia program in the IDPH record, and a few found by a memory care name. A home is labeled memory care only when the state record supports it. Other assisted living establishments are not listed.",
     },
     {
       n: "Step 03",

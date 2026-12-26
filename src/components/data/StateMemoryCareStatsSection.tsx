@@ -7,9 +7,33 @@ import {
 } from "@/lib/data/stateMemoryCareStats";
 import { NO_INSPECTION_DATE_WE_HOLD } from "@/lib/facility/pageCopy";
 import { orDisplayedCount, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
+import { formatRecordDate as formatStoredDate } from "@/lib/format/formatRecordDate";
+import { regulatorFor } from "@/lib/states/regulators";
 
 function formatCount(n: number): string {
   return n.toLocaleString("en-US");
+}
+
+/** Washington posts a month for most reports, stored as the first of that month. */
+function newestInspectionLabel(code: string, iso: string | null): string {
+  if (!iso) return NO_INSPECTION_DATE_WE_HOLD;
+  return formatStoredDate(iso, code === "WA" && iso.endsWith("-01") ? "month" : "day");
+}
+
+/** The state's own license lookup, under the office name. */
+function StateLookupLink({ code }: { code: string }) {
+  const regulator = regulatorFor(code);
+  if (!regulator) return null;
+  return (
+    <a
+      href={regulator.portalUrl}
+      target="_blank"
+      rel="noopener noreferrer"
+      className="mt-1 inline-block text-[13px] font-medium text-teal underline-offset-2 hover:underline"
+    >
+      {regulator.short} license lookup ↗
+    </a>
+  );
 }
 
 export function StateMemoryCareStatsSection({
@@ -114,11 +138,12 @@ export function StateMemoryCareStatsSection({
                   Newest inspection
                 </dt>
                 <dd className="mt-1 font-[family-name:var(--font-mono)] text-sm text-ink">
-                  {formatRecordDate(row.newestInspection) ?? NO_INSPECTION_DATE_WE_HOLD}
+                  {newestInspectionLabel(row.code, row.newestInspection)}
                 </dd>
               </div>
             </dl>
             <DataFootnote source={row.regulatorLong} />
+            <StateLookupLink code={row.code} />
           </li>
         ))}
       </ul>
@@ -144,6 +169,7 @@ export function StateMemoryCareStatsSection({
                     {row.name}
                   </Link>
                   <DataFootnote source={row.regulatorLong} />
+                  <StateLookupLink code={row.code} />
                 </td>
                 <td className="py-4 pr-4 font-[family-name:var(--font-mono)] text-sm text-ink">
                   {formatCount(row.published)}
@@ -155,7 +181,7 @@ export function StateMemoryCareStatsSection({
                   {orDisplayedCount(row.code, formatCount(row.seriousHomes))}
                 </td>
                 <td className="py-4 font-[family-name:var(--font-mono)] text-sm text-ink">
-                  {formatRecordDate(row.newestInspection) ?? NO_INSPECTION_DATE_WE_HOLD}
+                  {newestInspectionLabel(row.code, row.newestInspection)}
                 </td>
               </tr>
             ))}
