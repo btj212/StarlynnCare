@@ -65,9 +65,17 @@ def marked(cursor: Cursor) -> list:
     return [p for s, p in cursor.calls if "SET is_complaint = true" in s]
 
 
-assert inserted_flag(run("Complaint, Investigation Inspection", known=False)) is True
-assert inserted_flag(run("Unannounced, Annual Inspection", known=False)) is False
-# A row loaded before the fix is marked on the next run. Nothing is ever unmarked.
-assert marked(run("Complaint, Investigation Inspection", known=True)) == [("old",)]
-assert marked(run("Unannounced, Annual Inspection", known=True)) == []
-print("utah complaint flag: ok")
+def test_new_visit_is_stored_with_its_flag() -> None:
+    assert inserted_flag(run("Complaint, Investigation Inspection", known=False)) is True
+    assert inserted_flag(run("Unannounced, Annual Inspection", known=False)) is False
+
+
+def test_visit_loaded_before_the_fix_is_marked_and_nothing_is_unmarked() -> None:
+    assert marked(run("Complaint, Investigation Inspection", known=True)) == [("old",)]
+    assert marked(run("Unannounced, Annual Inspection", known=True)) == []
+
+
+if __name__ == "__main__":
+    test_new_visit_is_stored_with_its_flag()
+    test_visit_loaded_before_the_fix_is_marked_and_nothing_is_unmarked()
+    print("utah complaint flag: ok")
