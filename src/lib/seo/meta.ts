@@ -450,23 +450,33 @@ export function buildStateHubDescription(input: {
    * stays the severe-count sentence so existing callers are unchanged.
    */
   omitSevereCount?: boolean;
+  /** Nursing homes inside `facilityCount`. Named apart from the state's own license types. */
+  nursingHomeCount?: number;
+  /** True when part of the severe count is from CMS surveys. */
+  cmsRecords?: boolean;
 }): string | null {
   const { stateCode, stateName, regulatorAbbr, facilityCount, severeCount } = input;
   if (facilityCount <= 0) return null;
-  const severe = `${pluralize(severeCount, "severe deficiency", "severe deficiencies")} in the last 24 months (${regulatorAbbr}).`;
+  const source = input.cmsRecords ? `${regulatorAbbr}, CMS` : regulatorAbbr;
+  const severe = `${pluralize(severeCount, "severe deficiency", "severe deficiencies")} in the last 24 months (${source}).`;
+  const nursingHomes = Math.min(input.nursingHomeCount ?? 0, facilityCount);
+  /** ": 357 personal care and assisted living, 589 nursing homes", or nothing when there are none. */
+  const split = (otherType: string) =>
+    nursingHomes > 0
+      ? `: ${facilityCount - nursingHomes} ${otherType}, ${pluralize(nursingHomes, "nursing home")}`
+      : "";
   const independent = ` Independent ${regulatorAbbr} data.`;
   if (stateCode === "CO") {
     return `${pluralize(facilityCount, "licensed home")} across Colorado. Assisted living records are from CDPHE. Nursing homes are from CMS. The two are not ranked together.`;
   }
   if (stateCode === "AZ") {
-    return `${pluralize(facilityCount, "Directed Care licensed home")} across ${stateName} — Arizona authorizes these homes to provide memory care services (A.A.C. R9-10-816). ${severe}${independent}`;
+    return `${pluralize(facilityCount, "licensed assisted living home")} across ${stateName}, with Directed Care licenses labeled. ${severe}${independent}`;
   }
   if (stateCode === "WA") {
-    const verb = facilityCount === 1 ? "serves" : "serve";
-    return `${pluralize(facilityCount, "Washington assisted living and adult family home")} that ${verb} people with dementia. ${severe}${independent}`;
+    return `${pluralize(facilityCount, "licensed home")} across ${stateName}${split("assisted living and adult family homes")}. ${severe}${independent}`;
   }
   if (stateCode === "PA") {
-    return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed PCH and ALR home")} on file. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
+    return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed home")} on file${split("personal care and assisted living")}. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
   }
   if (input.omitSevereCount) {
     return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${OR_COUNTS_WITHHELD_LONG}${independent}`;

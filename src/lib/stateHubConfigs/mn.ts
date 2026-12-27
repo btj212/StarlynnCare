@@ -19,8 +19,8 @@ export const mnStateConfig: StateHubConfig = {
     },
     {
       n: "Step 02",
-      t: "Dementia Care license tier only",
-      p: "StarlynnCare indexes only facilities with an active Assisted Living Facility with Dementia Care license — Minnesota's 2019 licensure reform tier requiring dementia-trained staff at all times, individualized dementia programming, and secured environments where clinically indicated.",
+      t: "Which homes are listed",
+      p: "StarlynnCare lists homes with either Minnesota license: Assisted Living Facility, or Assisted Living Facility with Dementia Care. The memory care label is for the second one, the 2019 licensure reform tier requiring dementia-trained staff at all times, individualized dementia programming, and secured environments where clinically indicated.",
     },
     {
       n: "Step 03",

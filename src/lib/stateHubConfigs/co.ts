@@ -8,7 +8,6 @@ export const coStateConfig: StateHubConfig = {
   edition: "Vol. 01",
   regulatorAbbr: "CDPHE",
   inspectionSrc: "CDPHE assisted living records and CMS nursing-home surveys",
-  inspectionDelta: "Assisted-living citations as of May 18, 2026",
   showZipSearch: false,
   comingCounties: [],
   faqs: CO_FAQS,
@@ -21,7 +20,7 @@ export const coStateConfig: StateHubConfig = {
     {
       n: "Step 02",
       t: "Do not invent a state memory-care license",
-      p: "CDPHE does not publish a facility-level secure-environment roster. Dementia training is required for every assisted living residence, so training is not a memory-care designation. A home is listed as memory care only when its name, a verified memory-care chain, or two independent directories say so. Anything less stays unpublished.",
+      p: "CDPHE does not publish a facility-level secure-environment roster. Dementia training is required for every assisted living residence, so training is not a memory-care designation. StarlynnCare lists licensed assisted living residences and nursing homes, and labels a home memory care only when a state source supports it.",
     },
     {
       n: "Step 03",

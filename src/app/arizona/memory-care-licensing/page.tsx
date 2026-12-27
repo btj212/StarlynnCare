@@ -227,9 +227,9 @@ export default function AzLicensingPage() {
             </ul>
             <p>
               Only Directed Care facilities are authorized to serve residents who cannot direct their own care due to
-              dementia, Alzheimer&apos;s disease, or other cognitive conditions. StarlynnCare indexes only Directed Care
-              facilities for this reason — it is the ADHS-verified signal that the facility is equipped and licensed
-              for dementia care.
+              dementia, Alzheimer&apos;s disease, or other cognitive conditions. StarlynnCare labels Directed Care
+              homes for this reason. Homes licensed for Personal Care or Supervisory Care are listed without that
+              label.
             </p>
           </Prose>
 

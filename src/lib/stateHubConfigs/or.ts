@@ -15,12 +15,12 @@ export const orStateConfig: StateHubConfig = {
     {
       n: "Step 01",
       t: "Pull the public record",
-      p: "Licensing violations and abuse investigation records for Memory Care Endorsed ALFs and RCFs are sourced directly from ltclicensing.oregon.gov — Oregon's public LTC licensing portal.",
+      p: "Licensing violations and abuse investigation records for assisted living facilities, residential care facilities, adult foster homes, and nursing facilities are sourced directly from ltclicensing.oregon.gov — Oregon's public LTC licensing portal.",
     },
     {
       n: "Step 02",
-      t: "Memory Care Endorsement only",
-      p: "StarlynnCare indexes only facilities with an active Oregon DHS Memory Care Endorsement — an additional certification layer requiring secured environments, dedicated staff training, and individualized dementia care plans.",
+      t: "Which homes are listed",
+      p: "StarlynnCare lists licensed homes of all four types. A home is labeled memory care when it holds the Oregon DHS Memory Care Endorsement, an additional certification layer requiring secured environments, dedicated staff training, and individualized dementia care plans.",
     },
     {
       n: "Step 03",

@@ -33,6 +33,22 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Source:** Blake, December 26 2026: "identify and implement the most valuable next improvement." No database write.
 
+## 2026-12-25: State pages date the record by newest visit and last load, and say which homes are listed
+
+**Decided:** A state hub prints two dates per source: the newest visit on file and the day records were last added (`src/lib/data/stateRecordDates.ts`). CMS nursing home surveys get their own line, because they load on their own schedule (Pennsylvania's newest is March 19, 2026; its state records run to December 8). `facilities.updated_at` stays out of any sentence about the record. It is the footer's "Listings updated" date and the page's `dateModified`. A visit dated after the day its row was loaded is skipped. Washington dates print as a month.
+
+**Counts:** Pennsylvania's 946 is 357 personal care and assisted living homes and 589 nursing homes, so the description gives both. Arizona's 1,923 includes 48 homes without a Directed Care license, and Washington's 1,516 includes 191 nursing homes and 196 assisted living facilities with no dementia record, so neither is described as a dementia care count.
+
+**Coverage lines:** "Step 02" and the FAQs on every hub now say which homes are listed and what earns the memory care label. They still said "only" memory care homes, which predates the decision to list every licensed home. Pennsylvania and Illinois say plainly that some licensed homes are not listed.
+
+**Report pages:** the page intro and its meta description share one source of wording. It was chosen per state here (`inspectionTextPhrase()`); the entry above replaced that with `recordText.ts`, which reads the home's own rows.
+
+**Rejected:** a typed date per state (Colorado's "May 18" went stale). Using `updated_at` with a new label on the stat block.
+
+**Known gaps:** published studies with a date and a frozen sample keep their own counts. The Arizona and Washington hub titles still say Directed Care and Dementia Care.
+
+**Source:** Blake, December 25 2026: "Fix the state pages." Counts read from the database that day. No database write.
+
 ---
 
 ## 2026-12-25: The California repeat citations count is 656, after removing findings the state issued twice

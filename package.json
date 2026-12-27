@@ -27,6 +27,7 @@
     "test:comparison-guards": "tsx scripts/test_comparison_guards.ts",
     "test:round2": "tsx scripts/test_round2_fixes.ts",
     "test:robots": "tsx scripts/test_robots.ts",
+    "test:state-record-dates": "tsx scripts/test_state_record_dates.ts",
     "test:state-report-link": "tsx scripts/test_state_report_link.ts",
     "test:reports-link": "tsx scripts/test_reports_link.ts",
     "test:reports-offer": "tsx scripts/test_reports_page_offer.ts",

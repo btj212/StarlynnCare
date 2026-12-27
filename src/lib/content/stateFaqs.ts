@@ -1,5 +1,7 @@
 import type { Coverage } from "@/lib/coverage";
 import { coverageFaqAnswer } from "@/lib/coverage";
+import { COVERED_STATES } from "@/lib/states";
+import { joinAnd, regulatorFor } from "@/lib/states/regulators";
 
 export interface FaqItem {
   q: string;
@@ -36,7 +38,7 @@ export function buildNationalFaqs(coverage: Coverage): FaqItem[] {
 export const CA_FAQS: FaqItem[] = [
   {
     q: "Where does the data come from?",
-    a: "Primary sources only: California Department of Social Services Community Care Licensing (CDSS), CMS Care Compare, and county ombudsman complaint outcomes. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
+    a: "California Department of Social Services Community Care Licensing (CDSS). Every California inspection on this site is a CDSS record. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
   },
   {
     q: "How often is the data updated?",
@@ -44,11 +46,11 @@ export const CA_FAQS: FaqItem[] = [
   },
   {
     q: "Which states do you cover?",
-    a: "StarlynnCare publishes memory care homes in California, Oregon, Washington, Minnesota, Utah, Illinois, Pennsylvania, Arizona, Missouri, Texas, and Colorado. Texas and Colorado are pilots until their published sets grow. Each state's data comes from its regulator — CDSS, Oregon DHS, DSHS, MDH, HHSC, DLBC, IDPH, PA DHS, ADHS, DHSS, and CDPHE.",
+    a: `StarlynnCare publishes licensed care homes in ${joinAnd(COVERED_STATES.map((state) => state.name))}. Each state's data comes from its regulator: ${joinAnd(COVERED_STATES.map((state) => regulatorFor(state.code)?.short ?? state.name))}.`,
   },
   {
     q: "Where do I look up a California RCFE license?",
-    a: "On the CDSS Community Care Licensing facility search at ccld.dss.ca.gov/carefacilitysearch. Search by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the memory care homes we publish.",
+    a: "On the CDSS Community Care Licensing facility search at ccld.dss.ca.gov/carefacilitysearch. Search by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the licensed homes we publish.",
   },
   {
     q: "Can a facility correct or respond to information on its profile?",
@@ -80,11 +82,11 @@ export const TX_FAQS: FaqItem[] = [
 export const OR_FAQS: FaqItem[] = [
   {
     q: "Where does Oregon inspection data come from?",
-    a: "Primary sources: Oregon Department of Human Services (DHS), Long-Term Care Licensing public portal — including licensing violations and abuse investigation records for ALFs and RCFs holding the Memory Care Endorsement. Inspection findings are sourced directly from ltclicensing.oregon.gov.",
+    a: "Primary sources: Oregon Department of Human Services (DHS), Long-Term Care Licensing public portal — including licensing violations and abuse investigation records for assisted living facilities, residential care facilities, adult foster homes, and nursing facilities. Inspection findings are sourced directly from ltclicensing.oregon.gov.",
   },
   {
     q: "Where do I look up an Oregon assisted living license?",
-    a: "On the Oregon DHS Long-Term Care Licensing portal at ltclicensing.oregon.gov. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the memory care homes we publish.",
+    a: "On the Oregon DHS Long-Term Care Licensing portal at ltclicensing.oregon.gov. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the licensed homes we publish.",
   },
   {
     q: "How often is Oregon data updated?",
@@ -92,7 +94,7 @@ export const OR_FAQS: FaqItem[] = [
   },
   {
     q: "What is Oregon's Memory Care Endorsement?",
-    a: "The Memory Care Endorsement is a separate certification issued by Oregon DHS on top of an ALF or RCF license. To hold the endorsement, a facility must meet enhanced requirements for dementia staff training, individualized care planning, and secured-environment protocols. Only endorsed facilities appear on StarlynnCare for Oregon.",
+    a: "The Memory Care Endorsement is a separate certification issued by Oregon DHS on top of an ALF or RCF license. To hold the endorsement, a facility must meet enhanced requirements for dementia staff training, individualized care planning, and secured-environment protocols. StarlynnCare lists Oregon homes with and without the endorsement, and labels the endorsed ones memory care.",
   },
   {
     q: "Can a facility correct or respond to information on its profile?",
@@ -104,11 +106,11 @@ export const OR_FAQS: FaqItem[] = [
 export const WA_FAQS: FaqItem[] = [
   {
     q: "Where does Washington inspection data come from?",
-    a: "Primary sources: Washington State Department of Social and Health Services (DSHS), Aging and Disability Services Administration (ADSA), Residential Care Services — specifically the public ALF Reports portal (fortress.wa.gov). Inspection and investigation report links are sourced directly from that portal.",
+    a: "Primary sources: Washington State Department of Social and Health Services (DSHS), Aging and Disability Services Administration (ADSA), Residential Care Services — specifically the public ALF Reports portal (fortress.wa.gov). Inspection and investigation report links are sourced directly from that portal. Nursing home surveys come from CMS.",
   },
   {
     q: "Where do I look up a Washington assisted living inspection report?",
-    a: "On the DSHS ALF public lookup at fortress.wa.gov/dshs/adsaapps/lookup/BHPubLookup.aspx. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the memory care homes we publish.",
+    a: "On the DSHS ALF public lookup at fortress.wa.gov/dshs/adsaapps/lookup/BHPubLookup.aspx. Search the home by name or license number. The lookup section on this page links to that portal and to a step-by-step how-to for the licensed homes we publish.",
   },
   {
     q: "How often is Washington data updated?",
@@ -116,7 +118,7 @@ export const WA_FAQS: FaqItem[] = [
   },
   {
     q: "What is Washington's Specialized Dementia Care contract?",
-    a: "The Specialized Dementia Care contract is a DSHS contract tier that ALFs holding this status must meet — it requires staff with specific dementia care training, behavioral support protocols, and enhanced supervision standards beyond a standard ALF license. It is not the default license. StarlynnCare lists Washington assisted living facilities and adult family homes that serve people with dementia; only homes with an SDC contract (or a Memory Care Certified designation when DSHS publishes it) are labeled memory care.",
+    a: "The Specialized Dementia Care contract is a DSHS contract tier that ALFs holding this status must meet — it requires staff with specific dementia care training, behavioral support protocols, and enhanced supervision standards beyond a standard ALF license. It is not the default license. StarlynnCare lists Washington assisted living facilities, adult family homes with the DSHS dementia specialty, and nursing homes; only homes with an SDC contract (or a Memory Care Certified designation when DSHS publishes it) are labeled memory care.",
   },
   {
     q: "Can a facility correct or respond to information on its profile?",
@@ -132,7 +134,7 @@ export const MN_FAQS: FaqItem[] = [
   },
   {
     q: "Where is the Minnesota assisted living report card?",
-    a: "The Minnesota Department of Health publishes assisted living licensing and inspection records in its provider directory at health.state.mn.us/facilities/providers. That directory is the official lookup. The lookup section on this page links to MDH and to a step-by-step how-to for the memory care homes we publish.",
+    a: "The Minnesota Department of Health publishes assisted living licensing and inspection records in its provider directory at health.state.mn.us/facilities/providers. That directory is the official lookup. The lookup section on this page links to MDH and to a step-by-step how-to for the licensed homes we publish.",
   },
   {
     q: "How often is Minnesota data updated?",
@@ -151,7 +153,7 @@ export const MN_FAQS: FaqItem[] = [
 /** Utah DLBC framing. */
 export const UT_FAQS: FaqItem[] = [
   {
-    q: "Where does Utah memory care inspection data come from?",
+    q: "Where does Utah inspection data come from?",
     a: "Primary sources: the Utah Dept. of Health & Human Services Division of Licensing and Background Checks (DLBC), which regulates Assisted Living Facilities (Type I and Type II) under Utah Admin. Code R432-270. Inspection findings and complaint outcomes are published publicly via the Utah CCL portal at ccl.utah.gov. StarlynnCare also overlays CMS inspection data for nursing facilities.",
   },
   {
@@ -180,7 +182,7 @@ export const IL_FAQS: FaqItem[] = [
   },
   {
     q: "Does StarlynnCare cover all Illinois assisted living facilities?",
-    a: "No. StarlynnCare indexes only facilities with a confirmed memory care or dementia care focus — either because their name includes 'memory care', 'dementia', or 'Alzheimer', or because the IDPH portal identifies them as operating a dementia special-care unit. Non-memory-care ALEs are excluded.",
+    a: "No. StarlynnCare lists assisted living establishments that the IDPH record shows with a dementia program, and a few found by a memory care name. A home is labeled memory care only when the state record supports it. Other assisted living establishments are not listed; the IDPH lookup has all of them.",
   },
   {
     q: "Where is the IDPH nursing home lookup — and does StarlynnCare include nursing homes?",
@@ -188,19 +190,19 @@ export const IL_FAQS: FaqItem[] = [
   },
   {
     q: "How often is Illinois data updated?",
-    a: "The founding dataset covers January 2024 through May 2026 and was received via FOIA request. Per-event complaint PDFs are fetched from the IDPH LLCS portal as they become available. Each facility profile shows the exact inspection exit date and source link.",
+    a: "The visit records cover January 2024 on and come from a FOIA request, so they update when IDPH answers a new one. The newest visit on file is dated in the data section of this page. Per-event complaint PDFs are fetched from the IDPH LLCS portal as they become available. Each facility profile shows the exact inspection exit date and source link.",
   },
 ];
 
 /** Pennsylvania DHS OLTL framing — PCH/ALR, Special Care, and Secure Dementia Care Unit. */
 export const PA_FAQS: FaqItem[] = [
   {
-    q: "Where does Pennsylvania memory care inspection data come from?",
-    a: "Primary source: the Pennsylvania Department of Human Services (DHS) Office of Long-Term Living (OLTL), which regulates Personal Care Homes (PCH) under 55 Pa Code Chapter 2600 and Assisted Living Residences (ALR) under 55 Pa Code Chapter 2800. DHS publishes inspection findings in PDF format on its provider directory portal. StarlynnCare downloads, parses, and indexes those PDFs for each facility profile.",
+    q: "Where does Pennsylvania inspection data come from?",
+    a: "Primary source: the Pennsylvania Department of Human Services (DHS) Office of Long-Term Living (OLTL), which regulates Personal Care Homes (PCH) under 55 Pa Code Chapter 2600 and Assisted Living Residences (ALR) under 55 Pa Code Chapter 2800. DHS publishes inspection findings in PDF format on its provider directory portal. StarlynnCare downloads, parses, and indexes those PDFs for each personal care and assisted living profile. Nursing home surveys come from CMS.",
   },
   {
     q: "Where do I find Pennsylvania personal care home inspection reports?",
-    a: "In the Department of Human Services provider directory (humanservices.dhs.pa.gov). Choose the Office of Long-Term Living as the program office and type at least four characters of the home's name. The lookup section on this page links to that directory and to a step-by-step how-to for the memory care homes we publish.",
+    a: "In the Department of Human Services provider directory (humanservices.dhs.pa.gov). Choose the Office of Long-Term Living as the program office and type at least four characters of the home's name. The lookup section on this page links to that directory and to a step-by-step how-to for the licensed homes we publish.",
   },
   {
     q: "How do I search for a Pennsylvania personal care home license?",
@@ -212,7 +214,7 @@ export const PA_FAQS: FaqItem[] = [
   },
   {
     q: "What do 'Special Care' and 'Secure Dementia Care Unit' mean on a Pennsylvania profile?",
-    a: "These are designations recorded in the DHS HSD provider directory under the 'Special Care/Secure Dementia Care Unit' column. A 'Special Care' designation indicates the facility operates a dedicated dementia-specific care unit. A 'Secure Dementia Care Unit' indicates a secured environment specifically designed to prevent unsafe exits for residents with advanced dementia. Both are DHS-recognized — not self-reported — designations. StarlynnCare lists only facilities with one of these designations, or facilities with an active Assisted Living — Special Care license type.",
+    a: "These are designations recorded in the DHS HSD provider directory under the 'Special Care/Secure Dementia Care Unit' column. A 'Special Care' designation indicates the facility operates a dedicated dementia-specific care unit. A 'Secure Dementia Care Unit' indicates a secured environment specifically designed to prevent unsafe exits for residents with advanced dementia. Both are DHS-recognized — not self-reported — designations. Nearly all of the personal care homes and assisted living residences on StarlynnCare hold one of these designations or an Assisted Living Special Care license. Most personal care homes without one are not listed yet. Nursing homes are also listed, and these designations do not apply to them.",
   },
   {
     q: "How does PA DHS inspect memory care facilities?",
@@ -232,7 +234,7 @@ export const AZ_FAQS: FaqItem[] = [
   },
   {
     q: "What is 'Directed Care' and why does it matter for memory care?",
-    a: "Arizona uses three license levels for assisted living facilities: Supervisory Care (least intensive), Personal Care, and Directed Care (most intensive). Licensed for Directed Care means Arizona authorizes the home to provide memory care services under A.A.C. R9-10-816 (effective June 30, 2025): policies, wandering safeguards, a medical-practitioner evaluation, and eight hours of staff training. StarlynnCare indexes Directed Care homes for that reason. Authorization is not a claim that a given home runs a dedicated secured memory-care unit.",
+    a: "Arizona uses three license levels for assisted living facilities: Supervisory Care (least intensive), Personal Care, and Directed Care (most intensive). Licensed for Directed Care means Arizona authorizes the home to provide memory care services under A.A.C. R9-10-816 (effective June 30, 2025): policies, wandering safeguards, a medical-practitioner evaluation, and eight hours of staff training. StarlynnCare labels Directed Care homes for that reason. Homes with a Personal Care or Supervisory Care license are listed without the label. Authorization is not a claim that a given home runs a dedicated secured memory-care unit.",
   },
   {
     q: "Did HB2764 create a separate Memory Care license subclass?",
@@ -244,7 +246,7 @@ export const AZ_FAQS: FaqItem[] = [
   },
   {
     q: "How often is Arizona data updated?",
-    a: "The ADHS ArcGIS directory is refreshed monthly. StarlynnCare re-ingests the directory on a 36-month freshness cycle. Inspection records are collected directly from the AZ Care Check platform via the underlying data API — structured inspection data including dates, inspector narratives, and deficiency counts. Each profile shows the inspection exit date and a direct link to the AZ Care Check source page.",
+    a: "Inspection records are collected directly from the AZ Care Check platform via the underlying data API — structured inspection data including dates, inspector narratives, and deficiency counts. The newest visit on file is dated in the data section of this page. Each profile shows the inspection exit date and a direct link to the AZ Care Check source page.",
   },
 ];
 
@@ -254,16 +256,16 @@ export const HOME_FAQS = CA_FAQS;
 /** Colorado CDPHE assisted living and CMS nursing homes. No invented prices. */
 export const CO_FAQS: FaqItem[] = [
   {
-    q: "Where does Colorado memory care data come from?",
-    a: "Assisted living residences come from the Colorado Department of Public Health and Environment health-facilities directory. Complaint and citation rows in this first release come from a CDPHE records file dated May 18, 2026. Nursing homes come from CMS Care Compare. The two records are kept separate.",
+    q: "Where does Colorado data come from?",
+    a: "Assisted living residences come from the Colorado Department of Public Health and Environment health-facilities directory. Their complaint and citation records come from files CDPHE provides. Nursing home surveys come from CMS. The two records are kept separate. The newest visit in each is dated in the data section of this page.",
   },
   {
     q: "Does Colorado have a memory-care license?",
     a: "No. CDPHE licenses assisted living residences under 6 CCR 1011-1 Chapter 7. A secure environment is optional, and CDPHE does not publish a facility-level list of homes that have one. Dementia training is required for every assisted living residence, so training is not a memory-care designation.",
   },
   {
-    q: "Why are some nursing homes not listed?",
-    a: "A nursing home is listed only when a memory-care signal is strong enough to publish: the name, a verified memory-care chain, or two independent directories. A home we are still checking stays off the public list. Uncertain is a review status, not a claim that the home offers memory care.",
+    q: "Which Colorado homes are listed?",
+    a: "Licensed assisted living residences and nursing homes. Some licensed assisted living residences are not listed yet. A home is labeled memory care only when a state source supports it, and CDPHE does not publish a memory-care roster.",
   },
   {
     q: "Are Colorado Level A through E the same as CMS letters?",
@@ -274,16 +276,16 @@ export const CO_FAQS: FaqItem[] = [
 /** Missouri DHSS LTCR framing. */
 export const MO_FAQS: FaqItem[] = [
   {
-    q: "Where does Missouri memory care data come from?",
+    q: "Where does Missouri data come from?",
     a: "Primary sources: Missouri Department of Health and Senior Services (DHSS), Section for Long-Term Care Regulation. Facility licensing data comes from the DHSS LTC Directory (data.mo.gov Socrata dataset). Inspection and deficiency records were obtained via a FOIA public records request and cover 2018–2026 across all Assisted Living Facility (ALF) and Residential Care Facility (RCF) license types.",
   },
   {
     q: "What is the memory care signal in Missouri?",
-    a: "Missouri has no standalone memory care license. StarlynnCare publishes facilities that meet either of two authoritative signals: (1) the facility has filed the Alzheimer's Special Care Services Disclosure (Form MO 580-2637, required by §198.510 RSMo) — the state's official dementia-care disclosure; or (2) the facility holds an ALF** license, which authorizes retention of residents who cannot self-evacuate (§198.073.6 RSMo), indicating a secure-environment capability. Name-keyword matching alone is not used.",
+    a: "Missouri has no standalone memory care license. StarlynnCare lists licensed assisted living and residential care facilities, and labels a home memory care when it meets either of two state signals: (1) the facility has filed the Alzheimer's Special Care Services Disclosure (Form MO 580-2637, required by §198.510 RSMo) — the state's official dementia-care disclosure; or (2) the facility holds an ALF** license, which authorizes retention of residents who cannot self-evacuate (§198.073.6 RSMo), indicating a secure-environment capability. Name-keyword matching alone is not used.",
   },
   {
     q: "How often is Missouri data updated?",
-    a: "The DHSS LTC Directory is refreshed when DHSS publishes updates to the public dataset. Inspection records were obtained via FOIA and cover 2018–2026 as of the initial ingest. Each profile shows source dates.",
+    a: "The DHSS LTC Directory is refreshed when DHSS publishes updates to the public dataset. Inspection records come from a public records request and cover 2018 on. The newest visit on file is dated in the data section of this page.",
   },
   {
     q: "What is an ALF** license in Missouri?",

@@ -19,8 +19,8 @@ export const moStateConfig: StateHubConfig = {
     },
     {
       n: "Step 02",
-      t: "Alzheimer's Special Care Disclosure + ALF** only",
-      p: "Missouri has no standalone memory care license. StarlynnCare publishes facilities that meet at least one authoritative dementia-care signal: (1) the Alzheimer's Special Care Services Disclosure (Form MO 580-2637, §198.510 RSMo) — a legally mandated disclosure for facilities that advertise or specialize in Alzheimer's or dementia care — or (2) an ALF** license (§198.073.6 RSMo), which authorizes retaining residents who cannot self-evacuate. Standard ALF and RCF facilities without either signal are excluded.",
+      t: "Which homes are listed",
+      p: "Missouri has no standalone memory care license. StarlynnCare lists licensed assisted living and residential care facilities, and labels a home memory care when it meets at least one of two state signals: (1) the Alzheimer's Special Care Services Disclosure (Form MO 580-2637, §198.510 RSMo) — a legally mandated disclosure for facilities that advertise or specialize in Alzheimer's or dementia care — or (2) an ALF** license (§198.073.6 RSMo), which authorizes retaining residents who cannot self-evacuate. ALF and RCF homes without either signal are listed without the label.",
     },
     {
       n: "Step 03",

@@ -88,7 +88,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/library/memory-care-vs-nursing-home",
     title: "Memory care vs. nursing home (SNF) in California",
-    desc: "Where California care facility inspection reports are kept on the CDSS search, plus a search of the memory care homes we publish by name or license number.",
+    desc: "Where California care facility inspection reports are kept on the CDSS search, plus a search of the licensed homes we publish by name or license number.",
     states: ["CA"],
     tags: ["decision", "licensing"],
     live: true,
@@ -164,7 +164,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/oregon/memory-care-licensing",
     title: "Oregon memory care licensing — ALFs, RCFs & the Memory Care Endorsement",
-    desc: "How to look up an Oregon assisted living license and its inspections on the state site, plus a search of the memory care homes we publish by name or license number.",
+    desc: "How to look up an Oregon assisted living license and its inspections on the state site, plus a search of the licensed homes we publish by name or license number.",
     states: ["OR"],
     tags: ["licensing", "inspection"],
     live: true,
@@ -182,7 +182,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/washington/memory-care-licensing",
     title: "Washington memory care licensing — ALFs & Specialized Dementia Care",
-    desc: "Where Washington assisted living inspection reports are kept on the DSHS lookup, plus a search of the memory care homes we publish by name or license number.",
+    desc: "Where Washington assisted living inspection reports are kept on the DSHS lookup, plus a search of the licensed homes we publish by name or license number.",
     states: ["WA"],
     tags: ["licensing", "inspection"],
     live: true,
@@ -217,7 +217,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/minnesota/memory-care-licensing",
     title: "Minnesota memory care licensing — ALF with Dementia Care (Chapter 144G)",
-    desc: "How to look up a Minnesota assisted living license on the MDH provider directory, plus a search of the memory care homes we publish by name or license number.",
+    desc: "How to look up a Minnesota assisted living license on the MDH provider directory, plus a search of the licensed homes we publish by name or license number.",
     states: ["MN"],
     tags: ["licensing", "inspection"],
     live: true,
@@ -235,7 +235,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/pennsylvania/memory-care-licensing",
     title: "Pennsylvania memory care licensing — PCH vs. ALR and the Special Care designation",
-    desc: "Where Pennsylvania personal care home inspection reports are kept in the DHS directory, plus a search of the memory care homes we publish by name or license number.",
+    desc: "Where Pennsylvania personal care home inspection reports are kept in the DHS directory, plus a search of the licensed homes we publish by name or license number.",
     states: ["PA"],
     tags: ["licensing", "inspection"],
     live: true,
@@ -306,7 +306,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/arizona/memory-care-licensing",
     title: "Arizona memory care licensing — ALH, ALC & the ADHS Directed Care license level",
-    desc: "Where Arizona assisted living inspection reports are kept on AZ Care Check, plus a search of the memory care homes we publish by name or license number.",
+    desc: "Where Arizona assisted living inspection reports are kept on AZ Care Check, plus a search of the licensed homes we publish by name or license number.",
     states: ["AZ"],
     tags: ["licensing", "inspection"],
     live: true,
