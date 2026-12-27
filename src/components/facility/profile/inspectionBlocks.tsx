@@ -3,6 +3,8 @@ import {
   CITATION_TEXT_LABEL,
   CITATION_TEXT_NOTE,
   citationTextKind,
+  isRuleCode,
+  levelIsOurs,
   prefixedRuleCode,
 } from "@/lib/facility/citationTextKind";
 import {
@@ -13,6 +15,7 @@ import {
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
+import { NOT_FINISHED_LABEL, unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { stateReportLink } from "@/lib/facility/stateReportLink";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -90,8 +93,8 @@ export function DeficiencyBlock({
   hideRuleCodes?: boolean;
 }) {
   const d = def as unknown as Deficiency;
-  const tag = hideRuleCodes ? null : cfg.formatSeverityTag(d);
-  const regCode = hideRuleCodes || !def.code ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
+  const tag = hideRuleCodes || levelIsOurs(cfg.code, def.code) ? null : cfg.formatSeverityTag(d);
+  const regCode = hideRuleCodes || !isRuleCode(def.code) ? null : prefixedRuleCode(cfg.citationPrefix, def.code);
 
   return (
     <div className="mt-3 rounded-sm border-l-[3px] border-rust bg-[#FBE5DC] px-5 py-4">
@@ -326,14 +329,19 @@ export function SubstantiatedNote() {
 export function VisitHeading({
   insp,
   findingCount,
+  pdfOnly = false,
   stateCode,
   cfg,
 }: {
   insp: InspectionRow;
+  /** Findings printed under this heading. A link to a PDF is not one. */
   findingCount: number;
+  /** The state's report for this visit is held only as a link to a PDF. */
+  pdfOnly?: boolean;
   stateCode: string;
   cfg: FacilityProfile["cfg"];
 }) {
+  const unfinished = unfinishedInspectionSentence(stateCode, insp) !== null;
   const parts = (
     <>
       <span className="font-[family-name:var(--font-mono)] text-[12px] tracking-[0.04em] text-ink-2">
@@ -345,9 +353,13 @@ export function VisitHeading({
       <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.08em] text-ink-3">
         {orHomeWithholdsCitationClaims({ state: stateCode })
           ? orVisitStoredCountLine(insp.total_deficiency_count)
-          : findingCount === 0
-            ? visitAbsenceLabel(stateCode)
-            : `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`}
+          : findingCount > 0
+            ? `${findingCount} ${findingCount === 1 ? "finding" : "findings"}${unfinished ? " \u00b7 inspection not finished" : ""}`
+            : pdfOnly
+              ? "Report held as a PDF only"
+              : unfinished
+                ? NOT_FINISHED_LABEL
+                : visitAbsenceLabel(stateCode)}
       </span>
     </>
   );

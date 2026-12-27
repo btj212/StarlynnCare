@@ -162,6 +162,7 @@ export default async function AdminPromisesPage({ searchParams }: PageProps) {
                   </td>
                   <td className="px-3 py-3 text-xs">
                     <div>{row.product}</div>
+                    {typeof row.metadata?.home === "string" && <div>{row.metadata.home}</div>}
                     <div className="text-gray-400">{row.source ?? row.subject_key}</div>
                   </td>
                   <td className="px-3 py-3 font-mono text-xs">

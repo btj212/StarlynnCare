@@ -6,7 +6,9 @@ import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { buildBreadcrumbList, buildFaqSchemaFromPairs } from "@/lib/seo/schema";
+import { CONTRACT_REVIEW_PRICE_USD, contractReviewTerms } from "@/lib/facility/contractReview";
 import { ContractEmailCapture } from "./ContractEmailCapture";
+import { ReviewSample } from "./ReviewSample";
 
 const PAGE_PATH = "/tools/contract-review";
 const canonicalUrl = canonicalFor(PAGE_PATH);
@@ -29,7 +31,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Is this service free?",
-    a: "Yes, currently. We are validating demand before deciding whether to formalize this as a product. That means manual turnaround — we review every submission personally.",
+    a: CONTRACT_REVIEW_PRICE_USD !== null ? contractReviewTerms() : "Yes, currently. We are validating demand before deciding whether to formalize this as a product. That means manual turnaround — we review every submission personally.",
   },
   {
     q: "What types of documents can you review?",
@@ -56,6 +58,10 @@ export const metadata: Metadata = {
 };
 
 const WHAT_WE_REVIEW = [
+  {
+    label: "The home's state record",
+    desc: "Findings from the last three years that the agreement should answer, such as staffing, medications or evictions.",
+  },
   {
     label: "Monthly fees & escalation clauses",
     desc: "What triggers rate increases, how much notice is required, and what limits (if any) exist.",
@@ -103,7 +109,8 @@ export default function ContractReviewPage() {
               <span className="text-ink-3">Contract Decoder</span>
             </nav>
             <div className="mb-3 font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-teal inline-block">
-              § Free tool · manual review, not AI
+              § {CONTRACT_REVIEW_PRICE_USD === null ? "Free tool" : `$${CONTRACT_REVIEW_PRICE_USD} per agreement`} · manual
+              review, not AI
             </div>
             <h1 className="font-[family-name:var(--font-display)] font-normal text-[clamp(32px,5vw,52px)] leading-[1.05] tracking-[-0.02em] text-ink mt-3 mb-5 max-w-[18ch]">
               Contract Decoder
@@ -121,7 +128,7 @@ export default function ContractReviewPage() {
                 Manual review · no AI
               </span>
               <span className="font-[family-name:var(--font-mono)] text-[11px] uppercase tracking-[0.1em] border border-paper-rule px-3 py-1.5 text-ink-4">
-                Currently free
+                {CONTRACT_REVIEW_PRICE_USD === null ? "Currently free" : `$${CONTRACT_REVIEW_PRICE_USD}, invoiced by email`}
               </span>
             </div>
           </div>
@@ -176,8 +183,8 @@ export default function ContractReviewPage() {
               </div>
             </div>
 
-            {/* Right: Email capture */}
-            <div>
+            {/* Right: Email capture. First on a phone. */}
+            <div className="order-first md:order-none">
               <p className="font-[family-name:var(--font-sans)] text-[13px] font-semibold uppercase tracking-[0.14em] text-teal inline-block mb-6">
                 § Send us your agreement
               </p>
@@ -189,6 +196,7 @@ export default function ContractReviewPage() {
               <ContractEmailCapture />
             </div>
           </div>
+          <ReviewSample />
         </div>
       </main>
       <SiteFooter />

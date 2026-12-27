@@ -286,7 +286,12 @@ const reportsTitle = buildFacilityReportsTitle({
   name: "Brookdale Tanque Verde",
   stateName: "Arizona",
   city: "Tucson",
+  full: true,
 });
+assert.equal(
+  buildFacilityReportsTitle({ name: "Merrill Gardens", stateName: "Washington", city: "Tacoma", full: false }),
+  "Merrill Gardens, Tacoma: WA inspection reports",
+);
 assert.equal(reportsTitle, "Brookdale Tanque Verde, Tucson: Full AZ inspection reports");
 assert.notEqual(reportsTitle, titled);
 assert.match(reportsTitle, /inspection reports/i);

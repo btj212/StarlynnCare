@@ -196,8 +196,29 @@ const pdfOnly = formatInspectionRecord({
     }),
   ],
 });
-assert.match(pdfOnly.recentEventsText, /Type B/);
-assert.match(pdfOnly.recentEventsText, /Only the regulator's PDF report is available/);
+// Our PDF reader chose "Type B". Washington does not use it, so it is not printed.
+assert.doesNotMatch(pdfOnly.recentEventsText, /Type B/);
+assert.match(pdfOnly.recentEventsText, /only as a link to the state's PDF/);
+// A PDF link is not a citation, so the summary must not count it as one.
+assert.match(pdfOnly.recordSummary, /For 1 visit we hold only a link to the state's PDF/);
+assert.doesNotMatch(pdfOnly.recordSummary, /has citations/);
+
+const stopped = formatInspectionRecord({
+  cfg: getStateProfileConfig("CA"),
+  facilityUrl: PROFILE,
+  olderVisitCount: 0,
+  alerts: false,
+  visits: [
+    visit({
+      id: "v-stopped",
+      inspectionDate: "2026-11-23",
+      raw: { narrative: "LPA toured the home. LPA unable to complete Annual Inspection." },
+    }),
+  ],
+  findings: [],
+});
+assert.match(stopped.recentEventsText, /This inspection was not finished\. The inspector wrote: "LPA unable to complete Annual Inspection\."/);
+assert.match(stopped.recentEventsText, /for the part that was inspected/);
 assert.equal(pdfOnly.recentEventsText.includes("example.test/file.pdf"), false);
 
 const complaint = formatInspectionRecord({
@@ -297,7 +318,7 @@ const adultFamily = formatInspectionRecord({
       inspectionId: "afh",
       code: "388-78A-2120",
       stateSeverityRaw: "Type C",
-      inspectorNarrative: "An adult family home uses Washington's Type C label.",
+      inspectorNarrative: "The caregiver did not have a current first aid card on file.",
     }),
   ],
 });
@@ -318,7 +339,8 @@ const nursing = formatInspectionRecord({
     }),
   ],
 });
-assert.match(adultFamily.recentEventsText, /Type C · WAC §388-78A-2120/);
+assert.match(adultFamily.recentEventsText, /WAC §388-78A-2120/);
+assert.doesNotMatch(adultFamily.recentEventsText, /Type C/);
 assert.match(nursing.recentEventsText, /Harm \(G\)/);
 assert.equal(adultFamily.recentEventsText.includes("Harm (G)"), false);
 

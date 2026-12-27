@@ -10,6 +10,7 @@ import {
   OLDER_INSPECTIONS_HELD,
   type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
+import { recordPromise, type RecordText } from "@/lib/facility/recordText";
 import {
   texasRecentResultsSentence,
   texasRecentResultsUnpublished,
@@ -491,13 +492,15 @@ export function buildFacilityReportsTitle(input: {
   name: string;
   stateName: string;
   city: string;
+  /** False when some of the text is a rule, our summary or a PDF link. */
+  full: boolean;
 }): string {
-  const { name, stateName, city } = input;
+  const { name, stateName, city, full } = input;
   const abbr = STATE_ABBR[stateName] ?? stateName;
   const candidates = [
-    `${name}, ${city}: Full ${abbr} inspection reports`,
-    `${name}, ${city}: Full inspection reports`,
-    `${name}: Full inspection reports`,
+    `${name}, ${city}: ${full ? "Full " : ""}${abbr} inspection reports`,
+    `${name}, ${city}: ${full ? "Full inspection" : "Inspection"} reports`,
+    ...(full ? [`${name}: Full inspection reports`] : []),
     `${name}: Inspection reports`,
     name,
   ];
@@ -573,44 +576,25 @@ const MIN_DESC = 110;
  * peer median, and only when both numbers are present.
  */
 /**
- * States whose stored citation text is the inspector's own finding. Elsewhere
- * the text is the rule cited (CO, MO, IL) or our summary of a PDF (WA), so the
- * description must not promise the inspector's words (2026-12-16 audit).
+ * Inspections-page description. It promises only the text that this home's page
+ * prints. Oregon's findings are withheld, so it keeps its own sentence.
  */
-const INSPECTOR_WORDS_STATES = new Set(["CA", "AZ", "MN", "OR", "PA", "UT"]);
-
-/** Visits in these files carry no link to a report the reader can open. */
-const NO_REPORT_LINK_STATES = new Set(["CO", "IL"]);
-
-/**
- * What the reports page prints for each citation. The page intro and its meta
- * description share this, so neither can promise text the page does not have.
- * A nursing home's rows are CMS tag statements in every state but Oregon,
- * where the state's own file covers them.
- */
-export function inspectionTextPhrase(stateCode: string | null | undefined, nursingHome = false): string {
-  const code = (stateCode ?? "").toUpperCase();
-  if (nursingHome && code !== "OR") return "with the federal rule cited";
-  if (INSPECTOR_WORDS_STATES.has(code)) return "in the inspector's words";
-  if (code === "WA") return "summarized from the state's reports, with links to the originals";
-  if (NO_REPORT_LINK_STATES.has(code)) return "with the rule cited";
-  return "with the rule cited and a link to the state's report";
-}
-
-/** Inspections-page description. Non-Oregon wording is the previous sentence. */
 export function buildFacilityInspectionsDescription(input: {
   name: string;
   city: string;
   stateName: string;
-  agencyShort: string;
   stateCode: string | null;
-  nursingHome?: boolean;
+  record: RecordText;
 }): string {
   if (orHomeWithholdsCitationClaims({ state: input.stateCode })) {
     return orInspectionsMetaDescription(input.name, input.city, input.stateName);
   }
-  const wording = inspectionTextPhrase(input.stateCode, input.nursingHome);
-  return `Full ${input.agencyShort} inspection reports for ${input.name} in ${input.city} — every citation in the last three years, ${wording}. For the home's summary, costs, and nearby comparisons, open the profile.`;
+  const { record } = input;
+  const what =
+    record.kinds.length > 0
+      ? `every citation on file from the last three years, ${recordPromise(record)}`
+      : "the visits on file from the last three years";
+  return `${record.full ? "Full " : ""}${record.agencies} inspection reports for ${input.name} in ${input.city}: ${what}. For the home's summary, costs, and nearby comparisons, open the profile.`;
 }
 
 export function buildFacilityDescription(f: {

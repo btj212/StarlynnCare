@@ -1,6 +1,7 @@
 import { Fragment } from "react";
 import type { FacilityProfile, TimelinePoint, ScopeSeverityCell } from "@/lib/facility/loadFacilityProfile";
 import { SectionHead } from "@/components/editorial/SectionHead";
+import { NOT_FINISHED_LABEL, unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
@@ -360,7 +361,9 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
           : isSubGap
             ? "Citation on file"
             : defs.length === 0
-              ? visitAbsenceLabel(profile.facility.state_code)
+              ? unfinishedInspectionSentence(profile.facility.state_code, insp)
+                ? NOT_FINISHED_LABEL
+                : visitAbsenceLabel(profile.facility.state_code)
               : tag
                 ? `${tag.label} · ${defs.length}`
                 : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;

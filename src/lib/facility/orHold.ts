@@ -33,7 +33,7 @@ export const OR_COUNTS_WITHHELD_SHORT = "Citation counts for Oregon homes are no
 
 /** Inspections page while the report text is not loaded. */
 export const OR_INSPECTIONS_PAGE_SUMMARY =
-  "Full inspection reports for this home. The text of those reports is not shown yet.";
+  "These are the inspections of this home that we have on file. The text of the state's reports is not shown yet.";
 
 export function orInspectionsMetaDescription(name: string, city: string, stateName: string): string {
   return `${name} in ${city}, ${stateName}. ${OR_INSPECTIONS_PAGE_SUMMARY}`;

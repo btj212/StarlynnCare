@@ -14,11 +14,15 @@ import {
   orTextHasRuleCode,
 } from "@/lib/facility/orHold";
 import { stateReportLink } from "@/lib/facility/stateReportLink";
+import { unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import {
   CITATION_TEXT_LABEL,
   CITATION_TEXT_NOTE,
   citationTextKind,
+  isPdfPointer,
+  isRuleCode,
+  levelIsOurs,
   prefixedRuleCode,
 } from "@/lib/facility/citationTextKind";
 import type { StateProfileConfig } from "@/lib/states/profileConfig";
@@ -155,6 +159,11 @@ function toDeficiency(finding: RecordFinding): Deficiency {
   };
 }
 
+/** Washington: the row links to a PDF nobody has read into the file. It is not a citation. */
+function isPdfOnly(finding: RecordFinding): boolean {
+  return isPdfPointer({ description: finding.description, inspector_narrative: finding.inspectorNarrative });
+}
+
 function followUpText(value: string | null): string | null {
   const text = value?.trim() ?? "";
   if (text.length < 40) return null;
@@ -201,8 +210,8 @@ function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string 
   if (orHomeWithholdsCitationClaims({ state: cfg.code })) {
     return [OR_REPORT_TEXT_NOT_LOADED, ...followUpLines(cfg, finding)].join("\n");
   }
-  const tag = cfg.formatSeverityTag(toDeficiency(finding));
-  const regCode = finding.code ? prefixedRuleCode(cfg.citationPrefix, finding.code) : null;
+  const tag = levelIsOurs(cfg.code, finding.code) ? null : cfg.formatSeverityTag(toDeficiency(finding));
+  const regCode = isRuleCode(finding.code) ? prefixedRuleCode(cfg.citationPrefix, finding.code) : null;
   const head = [tag?.label ?? null, regCode, finding.isRepeat ? "Repeat" : null].filter(
     (part): part is string => !!part,
   );
@@ -210,12 +219,8 @@ function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string 
   if (head.length > 0) lines.push(head.join(" · "));
 
   const quote = (finding.inspectorNarrative ?? finding.description ?? "").trim();
-  const placeholder =
-    (finding.description ?? "").startsWith("WA DSHS report:") ||
-    (finding.inspectorNarrative ?? "").startsWith("WA DSHS report:");
-  const isUrl = /^https?:\/\//i.test(quote);
-  if (isUrl || placeholder) {
-    lines.push("Only the regulator's PDF report is available for this finding.");
+  if (isPdfOnly(finding)) {
+    lines.push("We hold this report only as a link to the state's PDF. Open it to see whether anything was cited.");
   } else if (!quote) {
     lines.push("The state file has no written note for this finding.");
   } else {
@@ -273,6 +278,13 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
     );
   }
 
+  const unfinished = unfinishedInspectionSentence(cfg.code, {
+    is_complaint: visit.isComplaint,
+    inspection_type: visit.inspectionType,
+    raw_data: { narrative: visit.raw?.narrative ?? undefined },
+  });
+  if (unfinished) extras.push(`This inspection was not finished. The inspector wrote: "${unfinished}"`);
+
   const link = stateReportLink(visit.sourceUrl);
   const report = link
     ? `${link.opensReport ? "Report" : "Report, listed by date on the state's page for this home"}: ${link.href}`
@@ -287,7 +299,10 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
   }
 
   if (findings.length === 0) {
-    const lines = [header, ...extras, "No citations in the records we hold."];
+    const none = unfinished
+      ? "No citations in the records we hold for the part that was inspected."
+      : "No citations in the records we hold.";
+    const lines = [header, ...extras, none];
     if (report) lines.push(report);
     return [{ text: lines.join("\n"), visitId: visit.id, findingCount: 0 }];
   }
@@ -317,11 +332,19 @@ function recordSummary(visits: RecordVisit[], findings: RecordFinding[], olderVi
     return `No inspections since January 1, 2021 are in the file we hold.${older}`;
   }
 
-  const visitsWithFindings = new Set(findings.map((finding) => finding.inspectionId)).size;
+  const cited = findings.filter((finding) => !isPdfOnly(finding));
+  const visitsWithFindings = new Set(cited.map((finding) => finding.inspectionId)).size;
+  const pdfVisits = new Set(findings.filter(isPdfOnly).map((finding) => finding.inspectionId)).size;
+  const pdf =
+    pdfVisits === 0
+      ? ""
+      : ` For ${countPhrase(pdfVisits, "visit", "visits")} we hold only a link to the state's PDF, and nothing in it is counted here.`;
   const citations =
-    findings.length === 0
-      ? " None of them has a citation in the file we hold."
-      : ` ${countPhrase(visitsWithFindings, "of them has citations", "of them have citations")} (${findings.length} in all).`;
+    cited.length === 0
+      ? pdfVisits > 0
+        ? pdf
+        : " None of them has a citation in the file we hold."
+      : ` ${countPhrase(visitsWithFindings, "of them has citations", "of them have citations")} (${cited.length} in all).${pdf}`;
   const complaints = visits.filter((visit) => visit.isComplaint).length;
   const complaint =
     complaints === 0

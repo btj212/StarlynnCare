@@ -141,6 +141,10 @@ export type InspectionRow = {
   source_agency: string | null;
   raw_data: {
     outcome?: string;
+    /** Minnesota's complaint outcome, for example "SUBSTANTIATED". */
+    status?: string | null;
+    /** Colorado's complaint outcome, for example "Unsubstantiated". */
+    complaint_findings?: string | null;
     inspector_name?: string;
     narrative?: string;
     duration_minutes?: number;

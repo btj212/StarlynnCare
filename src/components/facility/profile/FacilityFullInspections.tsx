@@ -7,6 +7,7 @@ import {
   orTextHasRuleCode,
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
+import { NOT_FINISHED_LABEL, unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -144,6 +145,8 @@ function InspectionItem({
   const absence = visitAbsenceLabel(stateCode);
   const zeroLabel = claimsWithheld
     ? orVisitStoredCountLine(insp.total_deficiency_count)
+    : unfinishedInspectionSentence(stateCode, insp)
+    ? NOT_FINISHED_LABEL
     : absence ?? (stateWithholdsWindowCitations(stateCode) ? null : "No findings");
   const verdictLabel = claimsWithheld
     ? orVisitStoredCountLine(insp.total_deficiency_count)
