@@ -7,32 +7,77 @@
  */
 import assert from "node:assert/strict";
 import { newestVisitNote } from "../src/lib/city-hub/stats";
-import { loadStateRecordDates, pickRecordDates, recordDateLines } from "../src/lib/data/stateRecordDates";
+import { recordDateLines, stateRecordDates, type VisitDateRow } from "../src/lib/data/stateRecordDates";
 
-const added = [{ inspection_date: "2024-02-01", created_at: "2026-11-01T08:00:00Z" }];
+type Client = Parameters<typeof stateRecordDates>[0];
 
-// The two dates come from different rows, so an old load date cannot pose as a visit.
-const illinois = pickRecordDates([{ inspection_date: "2026-05-09", created_at: "2026-10-30T08:00:00Z" }], added);
-assert.deepEqual(illinois, { newestVisit: "2026-05-09", newestVisitPrecision: "day", lastAdded: "2026-11-01" });
+/** Any query is a failure: every state but Washington reads its dates from rows already loaded. */
+const noQueries = {
+  from() {
+    throw new Error("record dates must not query for this state");
+  },
+} as unknown as Client;
 
-// Minnesota stored a December 21 date on a row loaded December 20. That is not a visit we hold.
-const minnesota = pickRecordDates(
-  [
-    { inspection_date: "2026-12-21", created_at: "2026-12-20T13:55:58Z" },
-    { inspection_date: "2026-12-11", created_at: "2026-12-20T13:55:58Z" },
-  ],
-  [{ inspection_date: "2026-12-11", created_at: "2026-12-20T13:55:58Z" }],
-);
-assert.equal(minnesota?.newestVisit, "2026-12-11");
+function washingtonClient(answer: { data: unknown; error: { message: string } | null }): Client {
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => answer };
+  return { from: () => query } as unknown as Client;
+}
 
-// Washington posts a month. The page must not print a day the state did not give.
-const washington = pickRecordDates(
-  [{ inspection_date: "2026-12-01", created_at: "2026-12-20T13:55:58Z", washington: true }],
-  [{ inspection_date: "2026-12-01", created_at: "2026-12-20T13:55:58Z" }],
-);
-assert.deepEqual(recordDateLines({ state: washington, cms: null }, "DSHS"), [
-  "DSHS records: newest visit December 2026, records last added December 20, 2026",
-]);
+const visit = (id: string, day: string, loaded: string, source = "IDPH-DAL"): VisitDateRow => ({
+  id,
+  inspection_date: day,
+  created_at: `${loaded}T13:55:58Z`,
+  source_agency: source,
+});
+
+async function main() {
+  // The two dates come from different rows, so a load date cannot pose as a visit.
+  assert.deepEqual(
+    recordDateLines(
+      await stateRecordDates(noQueries, "IL", [
+        visit("1", "2026-05-09", "2026-10-30"),
+        visit("2", "2025-02-01", "2026-11-01"),
+      ]),
+      "IDPH",
+    ),
+    ["IDPH records: newest visit May 9, 2026, records last added November 1, 2026"],
+  );
+
+  // Minnesota stored a December 21 date on a row loaded December 20. That is not a visit we hold.
+  const minnesota = await stateRecordDates(noQueries, "MN", [
+    visit("1", "2026-12-21", "2026-12-20"),
+    visit("2", "2026-12-11", "2026-12-20"),
+  ]);
+  assert.equal(minnesota.state?.newestVisit, "2026-12-11");
+
+  // CMS surveys are kept apart from the state's visits.
+  const pennsylvania = await stateRecordDates(noQueries, "PA", [
+    visit("1", "2025-12-08", "2026-12-20", "PA-DHS-OLTL"),
+    visit("2", "2026-03-19", "2026-05-25", "CMS"),
+  ]);
+  assert.equal(pennsylvania.state?.newestVisit, "2025-12-08");
+  assert.equal(pennsylvania.cms?.newestVisit, "2026-03-19");
+
+  // Washington posts a month. The page must not print a day the state did not give.
+  const waRows = [visit("1", "2026-12-01", "2026-12-20", "WA DSHS ADSA")];
+  const posted = await stateRecordDates(
+    washingtonClient({ data: { washington: true, posted_month: "2026-12" }, error: null }),
+    "WA",
+    waRows,
+  );
+  const unread = await stateRecordDates(washingtonClient({ data: null, error: { message: "timeout" } }), "WA", waRows);
+  for (const washington of [posted, unread]) {
+    assert.deepEqual(recordDateLines(washington, "DSHS"), [
+      "DSHS records: newest visit December 2026, records last added December 20, 2026",
+    ]);
+  }
+
+  // No rows print no date.
+  assert.deepEqual(await stateRecordDates(noQueries, "IL", []), { state: null, cms: null });
+  assert.deepEqual(recordDateLines(null, "IDPH"), []);
+
+  console.log("state record dates: ok");
+}
 
 // Nursing homes load from CMS on their own schedule and get their own line.
 assert.deepEqual(
@@ -48,10 +93,6 @@ assert.deepEqual(
     "CMS nursing home surveys: newest visit March 19, 2026, records last added May 25, 2026",
   ],
 );
-
-// No rows, or a failed read, prints no date.
-assert.equal(pickRecordDates([], []), null);
-assert.deepEqual(recordDateLines(null, "IDPH"), []);
 
 // A city page does not print a CMS survey date as the state's. 253 cities had a CMS row on top.
 const listed = new Set(["home", "nursing"]);
@@ -71,47 +112,6 @@ assert.equal(
   "Newest visit on file December 2026",
 );
 assert.equal(newestVisitNote([], listed, "PA"), null);
-
-/** Answers every read with one row, after `failures` timeouts per query. */
-function stubClient(failures: number): Parameters<typeof loadStateRecordDates>[0] {
-  const seen = new Map<string, number>();
-  return {
-    from() {
-      const parts: string[] = [];
-      const query = {
-        select: () => query,
-        eq: (column: string, value: unknown) => (parts.push(`${column}=${String(value)}`), query),
-        neq: (column: string, value: unknown) => (parts.push(`${column}!=${String(value)}`), query),
-        lte: () => query,
-        order: (column: string) => (parts.push(column), query),
-        limit: async () => {
-          const key = parts.join("|");
-          const tries = (seen.get(key) ?? 0) + 1;
-          seen.set(key, tries);
-          return tries <= failures
-            ? { data: null, error: { message: "canceling statement due to statement timeout" } }
-            : { data: [{ inspection_date: "2026-05-09", created_at: "2026-11-01T08:00:00Z" }], error: null };
-        },
-      };
-      return query;
-    },
-  } as unknown as Parameters<typeof loadStateRecordDates>[0];
-}
-
-async function main() {
-  // California's first uncached read passes the 3 second limit, and the repeat does not.
-  const slow = await loadStateRecordDates(stubClient(2), "CA");
-  assert.equal(slow?.state?.newestVisit, "2026-05-09");
-  assert.equal(slow?.state?.lastAdded, "2026-11-01");
-
-  // A read that keeps failing prints no date.
-  const quiet = console.error;
-  console.error = () => {};
-  assert.equal(await loadStateRecordDates(stubClient(99), "CA"), null);
-  console.error = quiet;
-
-  console.log("state record dates: ok");
-}
 
 main().catch((err) => {
   console.error(err);

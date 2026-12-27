@@ -15,7 +15,7 @@ import { canonicalCitySlug, citySlugGroup } from "@/lib/redirects/saintCityAlias
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { POSTGREST_PAGE } from "@/lib/data/pageSelect";
-import { loadStateRecordDates, type StateRecordDates } from "@/lib/data/stateRecordDates";
+import { stateRecordDates, type StateRecordDates, type VisitDateRow } from "@/lib/data/stateRecordDates";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 
 /** §02 rotates through this many publishable facilities. The state page is stored for six hours, so this set changes with that window. */
@@ -155,7 +155,7 @@ export type StateHubData = {
     firstPublishedAt: string | null;
     /** Published nursing homes, already inside `facilities`. */
     nursingHomes?: number;
-    /** Newest visit and last load, by source. Null when that read failed. */
+    /** Newest visit and last load, by source, from the visits in the headline window. */
     recordDates?: StateRecordDates | null;
   };
   gradeCardFacilities: HomeSampleFacility[];
@@ -214,6 +214,8 @@ export type StateHeadlineCounts = {
   facilities: number;
   inspections: number;
   severeCitations: number;
+  /** The visits behind `inspections`, for the newest visit and last-added dates. */
+  visits: VisitDateRow[];
   /**
    * A page or a chunk failed. The numbers above are not a total:
    * callers must not add a successful chunk to a failed one.
@@ -252,26 +254,26 @@ export async function pagePublishableFacilityIds(
   }
 }
 
-async function pageWindowInspectionIds(
+async function pageWindowVisits(
   supabase: HeadlineClient,
   facilityIds: string[],
   cutoff: string,
   today: string,
-): Promise<{ ids: string[]; error: string | null }> {
-  const ids: string[] = [];
+): Promise<{ visits: VisitDateRow[]; error: string | null }> {
+  const visits: VisitDateRow[] = [];
   for (let from = 0; ; from += POSTGREST_PAGE) {
     const { data, error } = await supabase
       .from("inspections")
-      .select("id")
+      .select("id, inspection_date, created_at, source_agency")
       .in("facility_id", facilityIds)
       .gte("inspection_date", cutoff)
       .lte("inspection_date", today)
       .order("id", { ascending: true })
       .range(from, from + POSTGREST_PAGE - 1);
-    if (error) return { ids: [], error: error.message };
-    const page = ((data ?? []) as Array<{ id: string }>).map((row) => row.id);
-    ids.push(...page);
-    if (page.length < POSTGREST_PAGE) return { ids, error: null };
+    if (error) return { visits: [], error: error.message };
+    const page = (data ?? []) as VisitDateRow[];
+    visits.push(...page);
+    if (page.length < POSTGREST_PAGE) return { visits, error: null };
   }
 }
 
@@ -293,6 +295,7 @@ export async function loadStateHeadlineCounts(
     facilities: 0,
     inspections: 0,
     severeCitations: 0,
+    visits: [],
     error: null,
   };
 
@@ -327,13 +330,14 @@ export async function loadStateHeadlineCounts(
   const inspections = inspCounts.reduce((sum, row) => sum + row.count, 0);
 
   const windowPages = await Promise.all(
-    chunks.map((ids) => pageWindowInspectionIds(supabase, ids, cutoff, today)),
+    chunks.map((ids) => pageWindowVisits(supabase, ids, cutoff, today)),
   );
   const windowError = windowPages.find((row) => row.error)?.error ?? null;
   if (windowError) return { ...blank, facilities, error: windowError };
-  const windowIds = windowPages.flatMap((row) => row.ids);
+  const visits = windowPages.flatMap((row) => row.visits);
+  const windowIds = visits.map((row) => row.id);
   if (windowIds.length === 0) {
-    return { facilityIds, facilities, inspections, severeCitations: 0, error: null };
+    return { facilityIds, facilities, inspections, severeCitations: 0, visits, error: null };
   }
 
   const sevCounts = await Promise.all(
@@ -349,7 +353,7 @@ export async function loadStateHeadlineCounts(
   const sevError = sevCounts.find((row) => row.error)?.error ?? null;
   if (sevError) return { ...blank, facilities, error: sevError };
   const severeCitations = sevCounts.reduce((sum, row) => sum + row.count, 0);
-  return { facilityIds, facilities, inspections, severeCitations, error: null };
+  return { facilityIds, facilities, inspections, severeCitations, visits, error: null };
 }
 
 /**
@@ -530,9 +534,8 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
   const supabase = tryPublicSupabaseClient();
   if (!supabase) return fallback;
 
-  const [headline, recordDates, refreshRes, firstRes] = await Promise.all([
+  const [headline, refreshRes, firstRes] = await Promise.all([
     loadStateHeadlineCounts(supabase, stateCode),
-    loadStateRecordDates(supabase, stateCode),
     supabase.from("facilities").select("updated_at").eq("publishable", true).eq("state_code", stateCode).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("facilities").select("created_at").eq("publishable", true).eq("state_code", stateCode).order("created_at", { ascending: true }).limit(1).maybeSingle(),
   ]);
@@ -547,6 +550,7 @@ export async function loadStateHubData(stateCode: string): Promise<StateHubData>
     return rememberStateHub(stateCode, { ...fallback, fetchError: countError });
   }
 
+  const recordDates = await stateRecordDates(supabase, stateCode, headline.visits);
   const facilityCount = headline.facilities;
   const inspCount = headline.inspections;
   const sevCount = headline.severeCitations;
