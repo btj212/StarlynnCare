@@ -1131,6 +1131,8 @@ assert.equal(lastVisitFindingSuffix("OR", false, false), "");
 assert.equal(lastVisitFindingSuffix("CA", false, true), " · cited");
 assert.equal(lastVisitFindingSuffix("WA", false, true), " · cited");
 assert.equal(lastVisitFindingSuffix("TX", false, false), "");
+assert.equal(lastVisitFindingSuffix("CA", false, false), " · no findings");
+assert.equal(lastVisitFindingSuffix("CA", false, false, true), " · inspection not finished");
 
 // T6 and T7 surfaces.
 const oregonList = listMarkup("oregon");

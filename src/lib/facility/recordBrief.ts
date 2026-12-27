@@ -369,6 +369,9 @@ function complaintUpheld(stateCode: string, insp: InspectionRow): boolean | null
   return outcome ? outcome.split("\n").some((line) => /^(substantiated|mixed)$/i.test(line.trim())) : null;
 }
 
+/** These states file a report for each complaint. Elsewhere a row is a visit, and one visit can cover several. */
+const REPORT_PER_COMPLAINT = new Set(["CA", "MN"]);
+
 /** Colorado files one visit as a row for each rule set, so its visits are counted by day. */
 function visitKey(stateCode: string, insp: InspectionRow): string {
   return stateCode === "CO" ? insp.inspection_date.slice(0, 10) : insp.id;
@@ -481,7 +484,9 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
     const upheld = outcomes.filter((o) => o === true).length;
     const unknown = outcomes.filter((o) => o === null).length;
     const investigated =
-      stateCode === "CO" ? plural(outcomes.length, "complaint visit", "complaint visits") : `${outcomes.length} investigated`;
+      REPORT_PER_COMPLAINT.has(stateCode)
+        ? `${outcomes.length} investigated`
+        : plural(outcomes.length, "complaint visit", "complaint visits");
     facts.push({
       label: "Complaints, 3 years",
       value:

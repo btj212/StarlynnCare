@@ -68,6 +68,7 @@ import {
 import { evidenceLabelText } from "@/lib/quality/gate";
 import { EvidenceLabel } from "./EvidenceLabel";
 import { InspectionSummary } from "./InspectionSummary";
+import { unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { lastInspectionKindNote } from "@/lib/facility/visitLabel";
 import { ClosedSuccessorLink } from "./PreviousFacilityInspections";
 import { linksToFullReports } from "./inspectionBlocks";
@@ -147,16 +148,19 @@ export function severeFindingRuleCode(
 /**
  * Suffix on the last-visit line. A zero is " · no findings" only where the
  * state has published that window. Texas has not, so the suffix is omitted
- * rather than read as a clean visit.
+ * rather than read as a clean visit. A visit that the inspector did not finish
+ * says so.
  */
 export function lastVisitFindingSuffix(
   stateCode: string,
   degraded: boolean,
   cited: boolean | null,
+  unfinished = false,
 ): string {
   if (degraded || cited == null) return "";
   if (orHomeWithholdsCitationClaims({ state: stateCode })) return "";
   if (cited) return " · cited";
+  if (unfinished) return " · inspection not finished";
   const absence = visitAbsenceLabel(stateCode);
   if (!absence) return "";
   return ` · ${absence.charAt(0).toLowerCase()}${absence.slice(1)}`;
@@ -285,6 +289,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   const lastInspFormatted = lastVisit
     ? formatRecordDate(lastVisit.date, lastVisit.precision)
     : null;
+  const lastInspUnfinished = lastInsp != null && unfinishedInspectionSentence(facility.state_code, lastInsp) !== null;
   const lastInspCited =
     lastVisit && lastInsp && lastVisit.date === lastInsp.inspection_date
       ? (lastInsp.total_deficiency_count ?? 0) > 0
@@ -369,7 +374,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
               ) : lastInspFormatted ? (
                 <span className="text-white/60">
                   Last inspection · {lastInspFormatted}
-                  {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited)}
+                  {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited, lastInspUnfinished)}
                 </span>
               ) : null}
               <span className="text-white/60">Last complaint investigation · {complaintLabel}</span>
@@ -394,7 +399,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
                   lastVisit?.kindLabel,
                   Boolean(lastVisit?.isComplaint || lastInsp?.is_complaint),
                 )}
-                {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited)}
+                {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited, lastInspUnfinished)}
               </span>
             )}
             <span className="text-white/60">Source · {lastInsp ? agencyLabelForInspection(lastInsp, cfg).short : cfg.agencyShort}</span>

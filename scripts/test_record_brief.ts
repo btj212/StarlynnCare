@@ -199,7 +199,7 @@ const arizona = brief(
   [visit("az", "2026-02-01", { inspection_type: "complaint", is_complaint: true, raw_data: { status: "Complete" } })],
   [],
 );
-assert.equal(factValue(arizona, /Complaints/), "1 investigated");
+assert.equal(factValue(arizona, /Complaints/), "1 complaint visit");
 
 const minnesota = brief(
   "MN",
