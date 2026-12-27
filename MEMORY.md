@@ -23,6 +23,11 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **After an independent review:** complaint counts include California reports marked by outcome only, use Minnesota's and Colorado's stored outcomes, and leave out Colorado revisits. "Last routine inspection" in California skips case management visits stored as `inspection`; the visit cards still call those "Annual Compliance Visit". "Abuse" and "restraint" headings come only from the first 200 characters of the finding. A review request keeps one commitment per home.
 
+**After reading the live pages, December 27:**
+- Colorado files one visit as a row for each rule set, and files the license and the state certification as separate events with their own complaint numbers. The brief counted rows, so 171 homes showed more complaints than visits (1,342 rows on 915 days in three years). It now counts days, and one tag on two rows of a day is not a repeat.
+- One Arizona visit covered three complaint numbers and read "1 investigated". Outside California and Minnesota a row is a visit, so the brief says "complaint visits". Those two states file a report for each complaint and keep "investigated".
+- The profile's "Last inspection" line still said "no findings" for an unfinished California inspection. It now says "inspection not finished".
+
 **Known gaps:** topic headings are keyword matches, checked on about 130 live findings plus 190 on abuse and restraint. Minnesota visit dates are wrong upstream and are being corrected separately.
 
 **Price:** `CONTRACT_REVIEW_PRICE_USD` in `src/lib/facility/contractReview.ts` is null, so the review stays free. A number shows that price everywhere the review is offered. Nothing charges a card.

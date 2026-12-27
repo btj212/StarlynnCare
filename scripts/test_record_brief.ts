@@ -192,14 +192,14 @@ const colorado = brief(
   ],
   [],
 );
-assert.equal(factValue(colorado, /Complaints/), "1 investigated, 1 with a claim the state substantiated");
+assert.equal(factValue(colorado, /Complaints/), "1 complaint visit, 1 with a claim the state substantiated");
 
 const arizona = brief(
   "AZ",
   [visit("az", "2026-02-01", { inspection_type: "complaint", is_complaint: true, raw_data: { status: "Complete" } })],
   [],
 );
-assert.equal(factValue(arizona, /Complaints/), "1 investigated");
+assert.equal(factValue(arizona, /Complaints/), "1 complaint visit");
 
 const minnesota = brief(
   "MN",
@@ -229,7 +229,23 @@ assert.equal(moStored.findings[0].level?.label, "Class II");
 const mnRaw = brief("MN", [visit("m", "2026-02-05")], [finding("mn", "m", { code: "1290", state_severity_raw: "SS=J", inspector_narrative: "The licensee failed to assess the resident after a fall." })]);
 assert.equal(mnRaw.findings[0].level?.label, "Level 4");
 const coMixed = brief("CO", [visit("c", "2026-02-01", { is_complaint: true, raw_data: { complaint_findings: "Unsubstantiated\n\nSubstantiated" } })], []);
-assert.equal(factValue(coMixed, /Complaints/), "1 investigated, 1 with a claim the state substantiated");
+assert.equal(factValue(coMixed, /Complaints/), "1 complaint visit, 1 with a claim the state substantiated");
+
+// Colorado files one visit as a row for each rule set. The rows are one visit, and one tag on both is not a repeat.
+const coSplit = brief(
+  "CO",
+  [
+    visit("l", "2025-08-06", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint", is_complaint: true, raw_data: { complaint_findings: "Unsubstantiated" } }),
+    visit("k", "2025-08-06", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint \u00b7 23049P|HGVX11|0G1O", is_complaint: true, raw_data: { complaint_findings: "Substantiated" } }),
+    visit("n", "2025-03-01", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint", is_complaint: true }),
+  ],
+  [finding("t1", "l", { code: "1202" }), finding("t2", "k", { code: "1202" })],
+);
+assert.equal(
+  factValue(coSplit, /Complaints/),
+  "2 complaint visits, 1 with a claim the state substantiated, 1 with no outcome on file",
+);
+assert.equal(coSplit.findings[0].repeatVisits, 1);
 
 // ─── Whose words, and whose level ────────────────────────────────
 

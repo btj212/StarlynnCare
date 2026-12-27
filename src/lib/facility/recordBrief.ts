@@ -369,6 +369,18 @@ function complaintUpheld(stateCode: string, insp: InspectionRow): boolean | null
   return outcome ? outcome.split("\n").some((line) => /^(substantiated|mixed)$/i.test(line.trim())) : null;
 }
 
+/** These states file a report for each complaint. Elsewhere a row is a visit, and one visit can cover several. */
+const REPORT_PER_COMPLAINT = new Set(["CA", "MN"]);
+
+/**
+ * CDPHE files one visit as several rows: one for each rule set, and a separate
+ * event for the license and for the state certification. Its visits are
+ * counted by day. Every other row, CMS surveys in Colorado included, is one.
+ */
+function visitKey(insp: InspectionRow): string {
+  return insp.source_agency === "CO-CDPHE" ? insp.inspection_date.slice(0, 10) : insp.id;
+}
+
 function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
   const type = flat(insp.inspection_type).split(" · ")[0]?.toLowerCase() ?? "";
   if (!type) return null;
@@ -464,14 +476,25 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
 
   const complaints = visits.filter((insp) => isComplaintVisit(stateCode, insp));
   if (complaints.length > 0) {
-    const outcomes = complaints.map((insp) => complaintUpheld(stateCode, insp));
+    // One upheld claim marks the visit. A visit has no outcome only when none of its rows has one.
+    const byVisit = new Map<string, boolean | null>();
+    for (const insp of complaints) {
+      const key = visitKey(insp);
+      const before = byVisit.get(key) ?? null;
+      const now = complaintUpheld(stateCode, insp);
+      byVisit.set(key, before === null ? now : before || now === true);
+    }
+    const outcomes = [...byVisit.values()];
     const upheld = outcomes.filter((o) => o === true).length;
     const unknown = outcomes.filter((o) => o === null).length;
-    const investigated = `${complaints.length} investigated`;
+    const investigated =
+      REPORT_PER_COMPLAINT.has(stateCode)
+        ? `${outcomes.length} investigated`
+        : plural(outcomes.length, "complaint visit", "complaint visits");
     facts.push({
       label: "Complaints, 3 years",
       value:
-        unknown === complaints.length
+        unknown === outcomes.length
           ? investigated
           : `${investigated}, ${upheld} with a claim the state substantiated${
               unknown > 0 ? `, ${unknown} with no outcome on file` : ""
@@ -512,7 +535,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   }
   const visitsByCode = new Map<string, Set<string>>();
   for (const { code, insp } of candidates) {
-    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(insp.id));
+    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(visitKey(insp)));
   }
   const repeats = (c: Candidate) => (c.code ? (visitsByCode.get(c.code)?.size ?? 1) : 1);
 
