@@ -372,9 +372,13 @@ function complaintUpheld(stateCode: string, insp: InspectionRow): boolean | null
 /** These states file a report for each complaint. Elsewhere a row is a visit, and one visit can cover several. */
 const REPORT_PER_COMPLAINT = new Set(["CA", "MN"]);
 
-/** Colorado files one visit as a row for each rule set, so its visits are counted by day. */
-function visitKey(stateCode: string, insp: InspectionRow): string {
-  return stateCode === "CO" ? insp.inspection_date.slice(0, 10) : insp.id;
+/**
+ * CDPHE files one visit as several rows: one for each rule set, and a separate
+ * event for the license and for the state certification. Its visits are
+ * counted by day. Every other row, CMS surveys in Colorado included, is one.
+ */
+function visitKey(insp: InspectionRow): string {
+  return insp.source_agency === "CO-CDPHE" ? insp.inspection_date.slice(0, 10) : insp.id;
 }
 
 function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
@@ -475,7 +479,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
     // One upheld claim marks the visit. A visit has no outcome only when none of its rows has one.
     const byVisit = new Map<string, boolean | null>();
     for (const insp of complaints) {
-      const key = visitKey(stateCode, insp);
+      const key = visitKey(insp);
       const before = byVisit.get(key) ?? null;
       const now = complaintUpheld(stateCode, insp);
       byVisit.set(key, before === null ? now : before || now === true);
@@ -531,7 +535,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   }
   const visitsByCode = new Map<string, Set<string>>();
   for (const { code, insp } of candidates) {
-    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(visitKey(stateCode, insp)));
+    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(visitKey(insp)));
   }
   const repeats = (c: Candidate) => (c.code ? (visitsByCode.get(c.code)?.size ?? 1) : 1);
 

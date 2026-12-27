@@ -235,9 +235,9 @@ assert.equal(factValue(coMixed, /Complaints/), "1 complaint visit, 1 with a clai
 const coSplit = brief(
   "CO",
   [
-    visit("l", "2025-08-06", { inspection_type: "Licensure Complaint", is_complaint: true, raw_data: { complaint_findings: "Unsubstantiated" } }),
-    visit("k", "2025-08-06", { inspection_type: "Licensure Complaint \u00b7 23049P|HGVX11|0G1O", is_complaint: true, raw_data: { complaint_findings: "Substantiated" } }),
-    visit("n", "2025-03-01", { inspection_type: "Licensure Complaint", is_complaint: true }),
+    visit("l", "2025-08-06", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint", is_complaint: true, raw_data: { complaint_findings: "Unsubstantiated" } }),
+    visit("k", "2025-08-06", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint \u00b7 23049P|HGVX11|0G1O", is_complaint: true, raw_data: { complaint_findings: "Substantiated" } }),
+    visit("n", "2025-03-01", { source_agency: "CO-CDPHE", inspection_type: "Licensure Complaint", is_complaint: true }),
   ],
   [finding("t1", "l", { code: "1202" }), finding("t2", "k", { code: "1202" })],
 );
