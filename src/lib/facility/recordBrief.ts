@@ -369,6 +369,11 @@ function complaintUpheld(stateCode: string, insp: InspectionRow): boolean | null
   return outcome ? outcome.split("\n").some((line) => /^(substantiated|mixed)$/i.test(line.trim())) : null;
 }
 
+/** Colorado files one visit as a row for each rule set, so its visits are counted by day. */
+function visitKey(stateCode: string, insp: InspectionRow): string {
+  return stateCode === "CO" ? insp.inspection_date.slice(0, 10) : insp.id;
+}
+
 function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
   const type = flat(insp.inspection_type).split(" · ")[0]?.toLowerCase() ?? "";
   if (!type) return null;
@@ -464,14 +469,23 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
 
   const complaints = visits.filter((insp) => isComplaintVisit(stateCode, insp));
   if (complaints.length > 0) {
-    const outcomes = complaints.map((insp) => complaintUpheld(stateCode, insp));
+    // One upheld claim marks the visit. A visit has no outcome only when none of its rows has one.
+    const byVisit = new Map<string, boolean | null>();
+    for (const insp of complaints) {
+      const key = visitKey(stateCode, insp);
+      const before = byVisit.get(key) ?? null;
+      const now = complaintUpheld(stateCode, insp);
+      byVisit.set(key, before === null ? now : before || now === true);
+    }
+    const outcomes = [...byVisit.values()];
     const upheld = outcomes.filter((o) => o === true).length;
     const unknown = outcomes.filter((o) => o === null).length;
-    const investigated = `${complaints.length} investigated`;
+    const investigated =
+      stateCode === "CO" ? plural(outcomes.length, "complaint visit", "complaint visits") : `${outcomes.length} investigated`;
     facts.push({
       label: "Complaints, 3 years",
       value:
-        unknown === complaints.length
+        unknown === outcomes.length
           ? investigated
           : `${investigated}, ${upheld} with a claim the state substantiated${
               unknown > 0 ? `, ${unknown} with no outcome on file` : ""
@@ -512,7 +526,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   }
   const visitsByCode = new Map<string, Set<string>>();
   for (const { code, insp } of candidates) {
-    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(insp.id));
+    if (code) visitsByCode.set(code, (visitsByCode.get(code) ?? new Set()).add(visitKey(stateCode, insp)));
   }
   const repeats = (c: Candidate) => (c.code ? (visitsByCode.get(c.code)?.size ?? 1) : 1);
 
