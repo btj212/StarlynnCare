@@ -47,9 +47,11 @@ export default async function ResearchHubPage() {
   const flagship = visible.filter((r) => r.kind === "flagship-report");
   const analyses = visible.filter((r) => r.kind === "analysis");
 
+  // Same order as the page: featured, local, analyses.
   const itemListEntries = [
-    ...visible.map((r) => ({ name: r.title, url: canonicalFor(r.href) })),
+    ...flagship.map((r) => ({ name: r.title, url: canonicalFor(r.href) })),
     ...LOCAL_REPORTS.map((r) => ({ name: r.headline, url: canonicalFor(localReportPath(r)) })),
+    ...analyses.map((r) => ({ name: r.title, url: canonicalFor(r.href) })),
   ];
 
   const jsonLd = [

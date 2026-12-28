@@ -12,7 +12,7 @@ import { SANTA_CLARITA } from "./santa-clarita";
 import type { LocalReport } from "./types";
 import { VENTURA_COUNTY } from "./ventura-county";
 
-/** One entry per published area. The route, the sitemap and every link to a report read this list. */
+/** One entry per published area. The route, the sitemap and every link to a report read this list, A to Z by area. */
 export const LOCAL_REPORTS: LocalReport[] = [
   LONG_BEACH,
   CHULA_VISTA,
@@ -26,7 +26,7 @@ export const LOCAL_REPORTS: LocalReport[] = [
   SAN_MATEO_COUNTY,
   SANTA_CLARITA,
   VENTURA_COUNTY,
-];
+].sort((a, b) => a.area.localeCompare(b.area));
 
 export const getLocalReport = (slug: string) => LOCAL_REPORTS.find((r) => r.slug === slug);
 
