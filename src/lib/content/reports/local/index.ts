@@ -12,7 +12,7 @@ import { SANTA_CLARITA } from "./santa-clarita";
 import type { LocalReport } from "./types";
 import { VENTURA_COUNTY } from "./ventura-county";
 
-/** One entry per published area. The route and the sitemap both read this list. */
+/** One entry per published area. The route, the sitemap and every link to a report read this list. */
 export const LOCAL_REPORTS: LocalReport[] = [
   LONG_BEACH,
   CHULA_VISTA,
@@ -29,3 +29,17 @@ export const LOCAL_REPORTS: LocalReport[] = [
 ];
 
 export const getLocalReport = (slug: string) => LOCAL_REPORTS.find((r) => r.slug === slug);
+
+export const localReportPath = (report: LocalReport) => `/reports/local/${report.slug}`;
+
+/**
+ * Reports that cover at least one home in these cities. Reads the state and
+ * city from each home's page on this site, so Dublin, Pennsylvania does not
+ * get the Dublin, California report.
+ */
+export function localReportsForCities(stateSlug: string, citySlugs: ReadonlyArray<string>): LocalReport[] {
+  const prefixes = citySlugs.map((city) => `/${stateSlug}/${city}/`);
+  return LOCAL_REPORTS.filter((report) =>
+    report.homes.some((home) => prefixes.some((prefix) => home.href?.startsWith(prefix))),
+  );
+}
