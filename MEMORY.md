@@ -10,7 +10,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Decided:** `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh`. It skips a production or preview build when every file changed since the last build is in `.claude/`, `.cursor/`, `.github/`, `docs/`, `logs/`, `scrapers/`, `scripts/`, or is a root `.md` file. Everything else builds, and so does any case the script cannot settle. The Vercel install runs `npm install --no-audit --no-fund`.
 
-**Why:** notes, loader and nightly probe commits each ran a full build. Replayed on 356 deployments from December 2 to 27, the rule skips 129 (42 of 108 production, 87 of 248 previews), and none of the skipped ones changed a file outside those folders. `npm install` took 130 to 137 seconds in all eight builds read, with nothing to install. Without the audit and funding lookups it took under one second on the preview.
+**Why:** notes, loader and nightly probe commits each ran a full build. Replayed on 356 deployments from December 2 to 27, the rule skips 129 (42 of 108 production, 87 of 248 previews), and none of the skipped ones changed a file outside those folders. `npm install` took 129 to 137 seconds in all eight builds read, with nothing to install. Without the audit and funding lookups it took under one second on the preview.
 
 **What still builds on purpose:** `supabase/`, because a deploy starts an empty page cache and a migration can change what cached pages show. `data/`, because `src/lib/wa-review/loadQueue.ts` imports two files from it.
 
