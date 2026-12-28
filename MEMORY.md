@@ -14,7 +14,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **What still builds on purpose:** `supabase/`, because a deploy starts an empty page cache and a migration can change what cached pages show. `data/`, because `src/lib/wa-review/loadQueue.ts` imports two files from it.
 
-**Side effect:** four California research pages (`/research/california-*`) read their counts at build time and print that date. They now refresh only when a site change deploys.
+**Side effect:** four California research pages (`/research/california-*`) read a count of published homes at build time. It now refreshes only when a site change deploys. One of the four prints the date of its count, the other three say "now".
 
 **Rejected:** comparing with `HEAD^`, the example in Vercel's docs. It would have skipped site changes pushed under a notes commit. Building production only, because previews are used for review.
 
