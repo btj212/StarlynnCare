@@ -17,7 +17,7 @@ const rayas: LocalHome = {
   license: "306006014",
   beds: 80,
   visits: 29,
-  citations: 20,
+  citations: 23,
 };
 const seville: LocalHome = {
   name: "The Seville of San Clemente",
@@ -43,9 +43,9 @@ export const SAN_CLEMENTE: LocalReport = {
   description:
     "State citations at all eight assisted living homes with 50 or more beds in San Clemente and San Juan Capistrano. The Seville has 20. Atria San Juan has none.",
   headline: "State citations at eight assisted living homes in San Clemente and San Juan Capistrano",
-  dek: "The Seville of San Clemente has 20 citations, tied with Raya’s Paradise for the most of the eight homes with 50 or more beds. Atria San Juan has none. The Seville has 130 beds and Atria San Juan has 140.",
+  dek: "The Seville of San Clemente has 20 citations, the second most of the eight homes with 50 or more beds. Raya’s Paradise has the most, with 23. Atria San Juan has none. The Seville has 130 beds and Atria San Juan has 140.",
   published: "2026-12-24",
-  checkedLabel: "December 24, 2026",
+  checkedLabel: "December 29, 2026",
   cited: {
     ...seville,
     residents: 77,
@@ -137,7 +137,7 @@ export const SAN_CLEMENTE: LocalReport = {
     ],
   },
   homesTitle: "All eight San Clemente and San Juan Capistrano homes with 50 or more beds",
-  homesIntro: "Citations on the state’s page for each home. Raya’s Paradise and The Seville are tied for the most, with 20 each. Serra Sol is third and San Clemente Villas fourth. Atria San Juan has none. We compared The Seville with Atria San Juan because they have a similar number of beds.",
+  homesIntro: "Citations on the state’s page for each home. Raya’s Paradise has the most, with 23, and The Seville the second most, with 20. Serra Sol is third and San Clemente Villas fourth. Atria San Juan has none. We compared The Seville with Atria San Juan because they have a similar number of beds.",
   homes: [
     rayas,
     seville,
@@ -216,7 +216,7 @@ export const SAN_CLEMENTE: LocalReport = {
   limits: [
     {
       title: "How we counted",
-      text: "Visits and citations are the totals on the state’s page for each home, read on December 24, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet, so “none” means none in the visits listed now. Atria’s list starts in May 2022. The Seville’s starts in August 2024, when its current license began. Since then the state lists 13 visits to The Seville and five to Atria. When the state replaces a report, it counts the citation again, so some findings can count twice.",
+      text: "Visits and citations are the totals on the state’s page for each home, read on December 29, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet, so “none” means none in the visits listed now. Atria’s list starts in May 2022. The Seville’s starts in August 2024, when its current license began. Since then the state lists 13 visits to The Seville and five to Atria. When the state replaces a report, it counts the citation again, so some findings can count twice.",
     },
     {
       title: "Why some homes get more visits",

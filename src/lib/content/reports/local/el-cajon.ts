@@ -7,8 +7,8 @@ const loHar: LocalHome = {
   href: page("lo-har-senior-living-604171"),
   license: "374604171",
   beds: 68,
-  visits: 60,
-  citations: 36,
+  visits: 61,
+  citations: 37,
 };
 const laVidaReal: LocalHome = {
   name: "La Vida Real",
@@ -32,11 +32,11 @@ export const EL_CAJON: LocalReport = {
   area: "El Cajon",
   metaTitle: "State Citations at Five Assisted Living Homes in El Cajon | StarlynnCare",
   description:
-    "State citations at all five El Cajon assisted living homes with 50 or more beds. Lo-Har Senior Living has 36, the most. Good Samaritan has none.",
+    "State citations at all five El Cajon assisted living homes with 50 or more beds. Lo-Har Senior Living has 37, the most. Good Samaritan has none.",
   headline: "State citations at five assisted living homes in El Cajon",
-  dek: "Lo-Har Senior Living has 36 citations, the most of the five homes with 50 or more beds. Good Samaritan Retirement Home has none. Lo-Har had 64 residents at its latest yearly inspection and Good Samaritan had 55.",
+  dek: "Lo-Har Senior Living has 37 citations, the most of the five homes with 50 or more beds. Good Samaritan Retirement Home has none. Lo-Har had 64 residents at its latest yearly inspection and Good Samaritan had 55.",
   published: "2026-12-24",
-  checkedLabel: "December 24, 2026",
+  checkedLabel: "December 29, 2026",
   cited: {
     ...loHar,
     residents: 64,
@@ -169,7 +169,7 @@ export const EL_CAJON: LocalReport = {
   limits: [
     {
       title: "How we counted",
-      text: "Visits and citations are the totals on the state’s page for each home, read on December 24, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet, so “none” means none in the visits listed now. Good Samaritan’s list starts in July 2022 and Lo-Har’s in February 2022. When the state replaces a report, it counts the citation again, so some findings can count twice.",
+      text: "Visits and citations are the totals on the state’s page for each home, read on December 29, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet, so “none” means none in the visits listed now. Good Samaritan’s list starts in July 2022 and Lo-Har’s in February 2022. When the state replaces a report, it counts the citation again, so some findings can count twice.",
     },
     {
       title: "Changes at two homes",
@@ -177,7 +177,7 @@ export const EL_CAJON: LocalReport = {
     },
     {
       title: "Why some homes get more visits",
-      text: "The state visits every home for a yearly inspection and again for each complaint. A home with more complaints gets more visits and more chances to be cited. Lo-Har had 60 visits and Good Samaritan had nine.",
+      text: "The state visits every home for a yearly inspection and again for each complaint. A home with more complaints gets more visits and more chances to be cited. Lo-Har had 61 visits and Good Samaritan had nine.",
     },
     {
       title: "What the terms mean",
