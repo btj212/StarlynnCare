@@ -492,22 +492,29 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Sunday GHA 50633704630 (2026-12-20T18:03 UTC): MN +69 max=2026-12-21; AZ +79 max=2026-12-14;
+#   PA +39 max=2026-12-08; WA +77 max=2026-12-01 (partial — WA SDCP signal exit 1, snapshot skipped);
+#   UT +2 max=2026-11-18; OR/IL/MO/TX +0. Validate job failed Layer 3 smoke (HTTP 429 burst).
+# Cron probe 2026-12-21T23:03 UTC: OR source max=2026-11-24 (current vs 50633704630); MN resolved
+#   max=2026-12-21 and insertDate max=2026-12-19 (0 events after Sunday ingest — matches DB);
+#   CA Mac launchd; TX TULIP; MO FOIA; CO HFQ manual; WA/UT/IL/PA/AZ no probe-layer delta since GHA
+#   50633704630. No DATABASE_URL; workflow_dispatch HTTP 403 — no ingest this run.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 24),  # GHA 49177639147
-    "WA": date(2026, 12, 1),  # GHA 49177639147
-    "MN": date(2026, 11, 30),  # GHA 49177639147 (+0; source ahead of DB)
-    "UT": date(2026, 10, 26),  # GHA 49177639147
+    "OR": date(2026, 11, 24),  # GHA 50633704630
+    "WA": date(2026, 12, 1),  # GHA 50633704630 (+77 rows; max unchanged)
+    "MN": date(2026, 12, 21),  # GHA 50633704630
+    "UT": date(2026, 11, 18),  # GHA 50633704630
     "IL": date(2026, 5, 6),
-    "PA": date(2026, 11, 2),  # GHA 49177639147
-    "AZ": date(2026, 11, 19),  # GHA 49177639147
+    "PA": date(2026, 12, 8),  # GHA 50633704630
+    "AZ": date(2026, 12, 14),  # GHA 50633704630
     "MO": date(2026, 6, 11),  # FOIA Excel; no live regulator feed
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 12, 18)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 19)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
