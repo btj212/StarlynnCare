@@ -6,6 +6,22 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-27: Vercel skips a build when no site file changed
+
+**Decided:** `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh`. It skips a production or preview build when every file changed since the last build is in `.claude/`, `.cursor/`, `.github/`, `docs/`, `logs/`, `scrapers/`, `scripts/`, or is a root `.md` file. Everything else builds, and so does any case the script cannot settle. The Vercel install runs `npm install --no-audit --no-fund`.
+
+**Why:** notes, loader and nightly probe commits each ran a full build. Replayed on 356 deployments from December 2 to 27, the rule skips 129 (42 of 108 production, 87 of 248 previews), and none of the skipped ones changed a file outside those folders. `npm install` took 129 to 137 seconds in all eight builds read, with nothing to install. Without the audit and funding lookups it took under one second on the preview.
+
+**What still builds on purpose:** `supabase/`, because a deploy starts an empty page cache and a migration can change what cached pages show. `data/`, because `src/lib/wa-review/loadQueue.ts` imports two files from it.
+
+**Side effect:** four California research pages (`/research/california-*`) read a count of published homes at build time. It now refreshes only when a site change deploys. One of the four prints the date of its count, the other three say "now".
+
+**Rejected:** comparing with `HEAD^`, the example in Vercel's docs. It would have skipped site changes pushed under a notes commit. Building production only, because previews are used for review.
+
+**To force a build:** redeploy from Vercel and untick "Use project's Ignore Build Step".
+
+**Source:** Vercel deployment list, December 2 to 27, 2026, and the preview build logs of this change. Tests: `npm run test:ignore-build`.
+
 ## 2026-12-27: The Utah loader stores which visits began with a complaint
 
 **Decided:** `ut_ccl_inspections_scraper.py` writes `is_complaint` with each visit, and marks a complaint visit it already holds when the flag is missing. It never removes the mark.
