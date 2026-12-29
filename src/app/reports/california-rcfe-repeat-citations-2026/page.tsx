@@ -23,6 +23,8 @@ import {
   VisitsBySize,
 } from "./_Graphics";
 import { ReportWatchCapture } from "./_WatchCapture";
+import { LOCAL_REPORTS } from "@/lib/content/reports/local";
+import { LocalReportList } from "@/components/research/LocalReportList";
 
 // ─── Metadata ─────────────────────────────────────────────────────────────────
 
@@ -277,6 +279,18 @@ export default function CARCFERepeatCitationsPage() {
                 covers care by enough qualified staff. This version leaves out the yearly trend, because our 2021
                 records are incomplete, and the operator comparison, which used a few homes per company.
               </Fact>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Local reports ───────────────────────────────────────────────── */}
+        <section className="bg-paper-2 py-20 md:py-28" aria-labelledby="local">
+          <div className={WRAP}>
+            <SectionTitle id="local" title={`State citations at homes in ${LOCAL_REPORTS.length} California areas`}>
+              These reports give the state’s total for each home, which includes citations that are not repeats.
+            </SectionTitle>
+            <div className="mt-10 md:mt-12">
+              <LocalReportList />
             </div>
           </div>
         </section>

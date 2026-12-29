@@ -62,7 +62,9 @@ import { hubFacilityCounts, toHubListFacility } from "@/lib/city-hub/hubListFaci
 import { isMemoryCareListHome, memoryCareListPageExists, memoryCareListPath } from "@/lib/city-hub/memoryCareList";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
 import { localHelpFor } from "@/lib/city-hub/localHelp";
+import { localReportsForCities } from "@/lib/content/reports/local";
 import { CityDirectAnswer } from "@/components/city-hub/CityDirectAnswer";
+import { LocalReportLinks } from "@/components/city-hub/LocalReportLinks";
 import { CityRelatedGuides } from "@/components/city-hub/CityRelatedGuides";
 import { CityLocalHelp } from "@/components/city-hub/CityLocalHelp";
 import { CityAreasServed } from "@/components/city-hub/CityAreasServed";
@@ -1064,6 +1066,7 @@ export default async function RegionPage({ params }: PageProps) {
                 <div id="hub-stats" className="mt-10">
                   <StatBlock stats={visibleStatItems} />
                 </div>
+                <LocalReportLinks reports={localReportsForCities(region.state.slug, region.citySlugs)} />
               </>
             ) : fetchError ? (
               <p className="text-[16px] leading-relaxed text-ink-2">{INSPECTION_RECORDS_UNAVAILABLE}</p>

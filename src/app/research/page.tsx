@@ -14,6 +14,8 @@ import {
 } from "@/lib/seo/schema";
 import { keepApproved, loadApprovedPaths } from "@/lib/content/articleReview";
 import { RESEARCH_INDEX } from "@/lib/content/research";
+import { LOCAL_REPORTS, localReportPath } from "@/lib/content/reports/local";
+import { LocalReportList } from "@/components/research/LocalReportList";
 
 const RESEARCH_PATH = "/research";
 const researchCanonical = canonicalFor(RESEARCH_PATH);
@@ -45,10 +47,12 @@ export default async function ResearchHubPage() {
   const flagship = visible.filter((r) => r.kind === "flagship-report");
   const analyses = visible.filter((r) => r.kind === "analysis");
 
-  const itemListEntries = visible.map((r) => ({
-    name: r.title,
-    url: canonicalFor(r.href),
-  }));
+  // Same order as the page: featured, local, analyses.
+  const itemListEntries = [
+    ...flagship.map((r) => ({ name: r.title, url: canonicalFor(r.href) })),
+    ...LOCAL_REPORTS.map((r) => ({ name: r.headline, url: canonicalFor(localReportPath(r)) })),
+    ...analyses.map((r) => ({ name: r.title, url: canonicalFor(r.href) })),
+  ];
 
   const jsonLd = [
     buildBreadcrumbList([
@@ -133,6 +137,15 @@ export default async function ResearchHubPage() {
               <ResearchGrid items={flagship} />
             </section>
           )}
+
+          <section id="local-reports">
+            <SectionHead
+              label="Local reports"
+              title={`State citations at assisted living homes in ${LOCAL_REPORTS.length} California areas`}
+              deck="Each report lists the citations on the state’s page for each home in its size range."
+            />
+            <LocalReportList />
+          </section>
 
           <section id="analyses">
             <SectionHead
