@@ -202,9 +202,9 @@ def load_target_facilities(conn: psycopg.Connection) -> list[dict]:
 
 INSPECTION_SQL = """
     INSERT INTO inspections (
-        facility_id, inspection_date, inspection_type,
+        facility_id, inspection_date, inspection_type, is_complaint,
         total_deficiency_count, source_url, source_agency
-    ) VALUES (%s, %s, %s, %s, %s, 'UT-CCL')
+    ) VALUES (%s, %s, %s, %s, %s, %s, 'UT-CCL')
     ON CONFLICT DO NOTHING
     RETURNING id
 """
@@ -267,7 +267,7 @@ def store_detail(
                 cur.execute(f"SAVEPOINT {sp}")
                 cur.execute(
                     INSPECTION_SQL,
-                    (facility_id, insp_date, insp_type, def_count_raw, source_url),
+                    (facility_id, insp_date, insp_type, is_complaint, def_count_raw, source_url),
                 )
                 row = cur.fetchone()
                 inspection_id = row[0] if row else None
@@ -296,6 +296,12 @@ def store_detail(
                     """,
                     (source_url, inspection_id),
                 )
+                # Rows loaded before the flag was stored read as non-complaints.
+                if is_complaint:
+                    cur.execute(
+                        "UPDATE inspections SET is_complaint = true WHERE id = %s AND is_complaint IS NOT TRUE",
+                        (inspection_id,),
+                    )
 
             if not inspection_id or not findings:
                 continue

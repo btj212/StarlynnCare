@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-27: The Utah loader stores which visits began with a complaint
+
+**Decided:** `ut_ccl_inspections_scraper.py` writes `is_complaint` with each visit, and marks a complaint visit it already holds when the flag is missing. It never removes the mark.
+
+**Why:** the loader worked the flag out and left it off the insert. The 98 complaint visits marked today came from a backfill on May 18, 2026. All 24 loaded since then, at 22 homes, read as ordinary visits, so complaint counts missed them.
+
+**Rejected:** treating `inspection_type = 'complaint'` as the flag in the page. Every other count on the site reads `is_complaint`.
+
+**Source:** reading live pages after pull request 409. No database write. The next Sunday run marks the 24 rows.
+
 ## 2026-12-26: Inspection pages open with what to check first, and lead to the contract and record review
 
 **Decided:** `/inspections` opens with a brief (`src/lib/facility/recordBrief.ts`): how recent the record is, up to three findings with a question for each, what the record leaves out, and the contract review offer. Findings are chosen by a fixed rule, one per topic: the most serious level the inspectors gave, then the same rule number cited on more than one visit, then the newest. No score, grade or comparison. Robots and the records offer are unchanged, and the brief shows in both arms of the records label test.
