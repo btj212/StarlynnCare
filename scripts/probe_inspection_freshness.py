@@ -492,6 +492,16 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Sunday GHA 52126006769 (2026-12-27T20:24 UTC): matrix mostly succeeded; WA ingest job failed;
+#   validate smoke failed; OR/MN/AZ/PA jobs completed — OR probe baseline still 2026-11-24 because
+#   the Dec 27 CSV export was 853,967 bytes (stale vs 1,098,563 on 2026-12-30).
+# Cron probe 2026-12-29T23:04 UTC: OR max=2026-12-24 (+82 after 2026-11-24); MN insertDate max=2026-12-25
+#   (+26 after 2026-12-18); no DATABASE_URL; dispatch 403 — ingest not run (PR #413).
+# Cron probe 2026-12-30T23:04 UTC: OR source max=2026-12-29 (+89 rows after ingested max 2026-11-24;
+#   export 1,098,563 bytes); MN insertDate max=2026-12-30 (+61 events vs LAST_MN_INSERT_BASELINE
+#   2026-12-18); MN resolved max=2026-12-21 unchanged vs Dec 18 probe (+55 vs ingested max 2026-11-30);
+#   CA Mac launchd; TX TULIP manual; WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal. No DATABASE_URL;
+#   workflow_dispatch HTTP 403 — run weekly-inspection-ingest for OR,MN manually.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
@@ -507,7 +517,7 @@ LAST_INGEST_BASELINES: dict[str, date] = {
     "CO": date(2026, 5, 18),  # one-time CDPHE HFQ workbook; not a live inspection feed
 }
 # MN MDH posts events with insertDate later than resolvedDate; track separately.
-LAST_MN_INSERT_BASELINE = date(2026, 12, 18)
+LAST_MN_INSERT_BASELINE = date(2026, 12, 30)
 
 
 def _run(cmd: list[str], *, label: str) -> int:
