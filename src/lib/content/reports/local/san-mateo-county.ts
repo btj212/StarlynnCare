@@ -13,8 +13,8 @@ const cogir: LocalHome = {
   href: "/california/belmont/vista-terrace-of-belmont-601080",
   license: "415601080",
   beds: 68,
-  visits: 43,
-  citations: 25,
+  visits: 44,
+  citations: 26,
 };
 const hopkinsManor: LocalHome = {
   name: "Hopkins Manor",
@@ -38,11 +38,11 @@ export const SAN_MATEO_COUNTY: LocalReport = {
   area: "San Mateo County",
   metaTitle: "State Citations at Nine Assisted Living Homes in San Mateo County | StarlynnCare",
   description:
-    "State citations at all nine San Mateo County assisted living homes with 50 to 99 beds. Cogir of Belmont has 25. Kensington Place Redwood City has two.",
+    "State citations at all nine San Mateo County assisted living homes with 50 to 99 beds. Cogir of Belmont has 26. Kensington Place Redwood City has two.",
   headline: "State citations at nine assisted living homes in San Mateo County",
-  dek: "Cogir of Belmont has 25 citations, the second most of the nine homes with 50 to 99 beds. Kensington Place Redwood City has two. State reports through September 2025 call the Belmont home Vista Terrace of Belmont.",
+  dek: "Cogir of Belmont has 26 citations, the second most of the nine homes with 50 to 99 beds. Kensington Place Redwood City has two. State reports through September 2025 call the Belmont home Vista Terrace of Belmont.",
   published: "2026-12-24",
-  checkedLabel: "December 24, 2026",
+  checkedLabel: "December 29, 2026",
   cited: {
     ...cogir,
     residents: 57,
@@ -218,7 +218,7 @@ export const SAN_MATEO_COUNTY: LocalReport = {
   limits: [
     {
       title: "How we counted",
-      text: "Visits and citations are the totals on the state’s page for each home, read on December 24, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet. Kensington Place’s list starts in July 2022 and Cogir of Belmont’s in March 2022. When the state replaces a report, it counts the citation again, so some findings can count twice.",
+      text: "Visits and citations are the totals on the state’s page for each home, read on December 29, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet. Kensington Place’s list starts in July 2022 and Cogir of Belmont’s in March 2022. When the state replaces a report, it counts the citation again, so some findings can count twice.",
     },
     {
       title: "Why some homes get more visits",

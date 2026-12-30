@@ -7,8 +7,8 @@ const legacyOaks: LocalHome = {
   href: page("legacy-oaks-of-sacramento-702896"),
   license: "342702896",
   beds: 160,
-  visits: 59,
-  citations: 79,
+  visits: 60,
+  citations: 81,
 };
 const cityCreek: LocalHome = {
   name: "City Creek Assisted Living",
@@ -39,11 +39,11 @@ export const SACRAMENTO: LocalReport = {
   area: "Sacramento",
   metaTitle: "State Citations at 12 Assisted Living Homes in Sacramento | StarlynnCare",
   description:
-    "State citations at all 12 Sacramento assisted living homes with 100 to 200 beds. Legacy Oaks has 79, the most. Mercy McMahon Terrace has six.",
+    "State citations at all 12 Sacramento assisted living homes with 100 to 200 beds. Legacy Oaks has 81, the most. Mercy McMahon Terrace has six.",
   headline: "State citations at 12 assisted living homes in Sacramento",
-  dek: "Legacy Oaks of Sacramento has 79 citations, the most of the 12 homes with 100 to 200 beds. All 79 date from its current license, which began in December 2024. Mercy McMahon Terrace has six, from visits since December 2021.",
+  dek: "Legacy Oaks of Sacramento has 81 citations, the most of the 12 homes with 100 to 200 beds. All 81 date from its current license, which began in December 2024. Mercy McMahon Terrace has six, from visits since December 2021.",
   published: "2026-12-24",
-  checkedLabel: "December 24, 2026",
+  checkedLabel: "December 29, 2026",
   cited: {
     ...legacyOaks,
     residents: 78,
@@ -150,7 +150,7 @@ export const SACRAMENTO: LocalReport = {
       href: page("acc-maple-tree-village-700683"),
       license: "342700683",
       beds: 125,
-      visits: 34,
+      visits: 35,
       citations: 21,
     },
     {
@@ -237,7 +237,7 @@ export const SACRAMENTO: LocalReport = {
   limits: [
     {
       title: "How we counted",
-      text: "Visits and citations are the totals on the state’s page for each home, read on December 24, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet. The Mercy McMahon list starts in December 2021 and the Legacy Oaks list in December 2024. When the state replaces a report, it counts the citation again, so some findings can count twice.",
+      text: "Visits and citations are the totals on the state’s page for each home, read on December 29, 2026. The state keeps about five years of reports there, and the newest visits may not be posted yet. The Mercy McMahon list starts in December 2021 and the Legacy Oaks list in December 2024. When the state replaces a report, it counts the citation again, so some findings can count twice.",
     },
     {
       title: "Why we compared these two homes",
