@@ -487,10 +487,14 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
     const outcomes = [...byVisit.values()];
     const upheld = outcomes.filter((o) => o === true).length;
     const unknown = outcomes.filter((o) => o === null).length;
+    // Arizona "Complaint;Compliance (Annual)" is one visit of both kinds. The count alone reads as complaints only.
+    const alsoRoutine = new Set(complaints.filter((insp) => isRoutine(stateCode, insp)).map(visitKey)).size;
     const investigated =
       REPORT_PER_COMPLAINT.has(stateCode)
         ? `${outcomes.length} investigated`
-        : plural(outcomes.length, "complaint visit", "complaint visits");
+        : `${plural(outcomes.length, "complaint visit", "complaint visits")}${
+            alsoRoutine > 0 ? ` (${alsoRoutine} also ${alsoRoutine === 1 ? "a routine inspection" : "routine inspections"})` : ""
+          }`;
     facts.push({
       label: "Complaints, 3 years",
       value:

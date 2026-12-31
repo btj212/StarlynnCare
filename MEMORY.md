@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-31: The complaint count on the inspections page says how many visits were also routine
+
+**Decided:** "Complaints, 3 years" at the top of a home's inspections page adds the visits the state typed as both kinds, as in "7 complaint visits (4 also routine inspections)". It uses the same routine test as the "Last routine inspection" line. California and Minnesota file one report per complaint and keep "investigated".
+
+**Why:** the visit labels, the profile summary and the tour questions have named both kinds since November 30. This line came later, with the brief on December 27, and counted every visit with a complaint flag without saying the rest. It touches about 1,200 published homes, nearly all in Arizona and Missouri.
+
+**Rejected:** leaving those visits out of the complaint count, because each one did investigate a complaint.
+
+**Source:** Yuma Senior Living, license AL10505C: seven visits, four typed "Complaint;Compliance (Annual)". Test: `npm run test:record-brief`.
+
 ## 2026-12-27: Vercel skips a build when no site file changed
 
 **Decided:** `ignoreCommand` in `vercel.json` runs `scripts/vercel-ignore-build.sh`. It skips a production or preview build when every file changed since the last build is in `.claude/`, `.cursor/`, `.github/`, `docs/`, `logs/`, `scrapers/`, `scripts/`, or is a root `.md` file. Everything else builds, and so does any case the script cannot settle. The Vercel install runs `npm install --no-audit --no-fund`.
