@@ -201,6 +201,30 @@ const arizona = brief(
 );
 assert.equal(factValue(arizona, /Complaints/), "1 complaint visit");
 
+// Yuma Senior Living, December 31, 2026: seven visits, four of them typed "Complaint;Compliance (Annual)" by the
+// state. "7 complaint visits" alone said every visit was a complaint and nothing else.
+const azVisit = (id: string, date: string, type: string) =>
+  visit(id, date, { inspection_type: "complaint", is_complaint: true, source_agency: "AZ-ADHS", raw_data: { inspection_type_raw: type } });
+const yumaBoth = "Complaint;Compliance (Annual)";
+const yuma = brief(
+  "AZ",
+  [
+    azVisit("y1", "2026-09-08", yumaBoth),
+    azVisit("y2", "2026-04-08", "Complaint"),
+    azVisit("y3", "2026-01-05", "Complaint"),
+    azVisit("y4", "2025-11-18", "Complaint"),
+    azVisit("y5", "2025-08-26", yumaBoth),
+    azVisit("y6", "2025-04-29", yumaBoth),
+    azVisit("y7", "2024-03-11", yumaBoth),
+  ],
+  [],
+);
+assert.equal(factValue(yuma, /Complaints/), "7 complaint visits (4 also routine inspections)");
+assert.equal(
+  factValue(brief("AZ", [azVisit("z", "2026-02-01", yumaBoth)], []), /Complaints/),
+  "1 complaint visit (1 also a routine inspection)",
+);
+
 const minnesota = brief(
   "MN",
   [visit("m", "2024-02-14", { inspection_type: "complaint", is_complaint: true, raw_data: { status: "SUBSTANTIATED" }, narrative_summary: "A complaint investigation found that the facility neglected a resident." })],
