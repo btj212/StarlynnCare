@@ -692,6 +692,14 @@ def scan_text(pdf: Path) -> str:
     return reader.extract_text_pdfplumber(dst) if dst.exists() else ""
 
 
+# The first read took the nursing home, or the sister building, on the same site.
+WRONG_ROW = {
+    "FARMINGTON PRESBYTERIAN MANOR": ("FARMINGTON PRESBYTERIAN MANOR", "ALF"),
+    "KING'S DAUGHTERS HOME, THE": ("KING'S DAUGHTERS HOME", "RCF"),
+    "HIDDEN ACRES ASSISTED LIVING II LLC": ("HIDDEN ACRES ASSISTED LIVING II", "ALF"),
+}
+
+
 def mo_visits(store: Store, shard: int, shards: int) -> None:
     """Read the Missouri visits the database lacks, still in staging.
 
@@ -726,6 +734,20 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
                 ).fetchall()
             }
             city, row = (home["city"] or "").upper(), payload["row"]
+            if home["name"] in WRONG_ROW:
+                want_name, want_level = WRONG_ROW[home["name"]]
+                if not portal._search_city(page, city):
+                    continue
+                right = [g for g in portal._grid_rows(page)
+                         if g["name"].upper().startswith(want_name) and g["level"].startswith(want_level)]
+                print(f"  {home['name']}: {right}", flush=True)
+                if len(right) != 1:
+                    continue
+                row = right[0]
+                portal._open_facility(page, str(row["idx"]))
+                payload = {"found": True, "row": row, "inspections": portal._inspection_rows(page)}
+                store.put(fac_id, "portal_right", payload)
+            mark = "right-" if home["name"] in WRONG_ROW else ""  # the first reads stay, under their own refs
 
             def reopen() -> bool:
                 if not portal._search_city(page, city):
@@ -743,7 +765,7 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
                 if store.conn.execute(
                     """SELECT 1 FROM backup.unlisted_homes_check
                        WHERE kind = 'mo_visit' AND facility_id = %s::uuid AND ref = %s AND NOT payload ? 'error'""",
-                    (fac_id, f"{iso}-{n}"),
+                    (fac_id, f"{mark}{iso}-{n}"),
                 ).fetchone():
                     continue
                 print(f"  {home['name']} {iso} {visit['type']!r} poc={visit['has_poc']}", flush=True)
@@ -754,7 +776,16 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
                     body = page.locator("#ContentPlaceHolder1_gvInspections tr").filter(has_text=visit["date"])
                     nth = sum(1 for v in payload["inspections"][:n] if v["date"] == visit["date"])
                     line = body.nth(nth)
+                    with page.expect_navigation(timeout=30_000):
+                        line.locator("a", has_text=visit["date"]).first.click()
+                    hit = portal._INSID_RE.search(page.url)
+                    out["insid"] = hit.group(1) if hit else None
+                    out["detail"] = page.inner_text("body")[:60000]
                     if visit["has_poc"]:
+                        # A download leaves the page unusable, so it comes last.
+                        if not reopen():
+                            raise RuntimeError("home not listed on a third look")
+                        line = page.locator("#ContentPlaceHolder1_gvInspections tr").filter(has_text=visit["date"]).nth(nth)
                         with page.expect_download(timeout=30_000) as got:
                             line.locator("a", has_text="POC").first.click()
                         pdf = Path(tmp) / f"{fac_id}-{n}.pdf"
@@ -762,14 +793,9 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
                         text = scan_text(pdf)
                         out["text"], out["tags"] = text, portal._parse_tags(text)
                         out["provider_ids"] = sorted({m.group(1) for rx in portal._PROVIDER_DATE_RES for m in rx.finditer(text)})
-                    with page.expect_navigation(timeout=30_000):
-                        line.locator("a", has_text=visit["date"]).first.click()
-                    hit = portal._INSID_RE.search(page.url)
-                    out["insid"] = hit.group(1) if hit else None
-                    out["detail"] = page.inner_text("body")[:12000]
                 except Exception as exc:  # noqa: BLE001
                     out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
-                store.put(fac_id, "mo_visit", out, f"{iso}-{n}")
+                store.put(fac_id, "mo_visit", out, f"{mark}{iso}-{n}")
                 time.sleep(1.0)
         browser.close()
     print(f"  missing visits read: {store.count}")
