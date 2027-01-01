@@ -12,7 +12,8 @@
   "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=41024&inspectionNumber=33992&endpoint=alf",
   "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=39977&inspectionNumber=31290&endpoint=alf",
   "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=37190&inspectionNumber=31878&endpoint=alf",
-  "https://www.dss.virginia.gov/general-info/web-policy/"
+  "https://www.dss.virginia.gov/general-info/web-policy/",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=10318&endpoint=alf"
  ],
  "FL": [
   "https://apps.ahca.myflorida.com/dm_web/facility_inspection_details.aspx?client_code=11&file_number=11969105&provider_name=&provider_type=Assisted+Living+Facility",
