@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: A license under appeal shows on the badge, and the home stays listed
+
+**Decided:** when `facilities.license_under_appeal` is true and the license is otherwise in force, the profile badge reads "License under appeal" instead of "Licensed". `license_status` stays `LICENSED`.
+
+**Why:** the home keeps its license until the state decides. `recompute_publishable.py` keeps only LICENSED and ON PROBATION, so storing the state's appeal code in `license_status` would take the page down on the next Sunday run and mark it noindex.
+
+**Loader:** `pa_hsd_directory_ingest.py` now stores the state's appeal code as `license_status = LICENSED` with `license_under_appeal = true` (`scripts/test_pa_license_appeal.py`). Six unlisted Pennsylvania homes still hold the old code from an earlier run; the next manual run would turn them to LICENSED, so check them before the publish step picks them up.
+
+**Also decided:** a directory's memory care price shows only on a home the page calls memory care. Other homes show the listed assisted living price, or say that none is listed.
+
+**Source:** the Pennsylvania directory read January 1, 2027. Tests: `scripts/test_license_status.ts`, `scripts/test_address_successor.tsx`.
+
+---
+
 ## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
 
 **Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.

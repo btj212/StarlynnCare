@@ -39,5 +39,6 @@ jobs:
           scripts/test_pa_lis_reader.py
           scripts/test_pa_unlisted_choose.py
           scripts/test_pa_read_through.py
+          scripts/test_pa_license_appeal.py
           scripts/test_tx_hhsc_refresh.py
           scripts/test_co_survey_file.py

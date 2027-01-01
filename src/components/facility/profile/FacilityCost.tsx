@@ -1,7 +1,7 @@
 import { SectionHead } from "@/components/editorial/SectionHead";
 import { DataFootnote } from "@/components/editorial/DataFootnote";
 import { formatCurrency, getStateCostBand } from "@/lib/content/stateCostBands";
-import { summarizeHomeCost, type CostRow, type PriceBand } from "@/lib/cost/costBand";
+import { memoryCareValue, summarizeHomeCost, type CostRow, type PriceBand } from "@/lib/cost/costBand";
 import type { FacilityCostLoad } from "@/lib/cost/loadFacilityCosts";
 
 function formatBand(band: PriceBand): string {
@@ -55,7 +55,8 @@ export function FacilityCost({
       </section>
     );
   }
-  const cost = summarizeHomeCost(list);
+  const cost = summarizeHomeCost(list, memoryCare);
+  const onlyMemoryCarePrice = !cost && !memoryCare && list.some((row) => memoryCareValue(row) != null);
   const state = getStateCostBand(stateCode);
 
   return (
@@ -109,7 +110,8 @@ export function FacilityCost({
         )}
         {!cost && !memoryCare && (
           <p className={prose}>
-            No price for this home is listed in the directories we read. Ask the home for its current rate.
+            No {onlyMemoryCarePrice ? "assisted living price" : "price"} for this home is listed in the directories we
+            read. Ask the home for its current rate.
           </p>
         )}
         {cost && (

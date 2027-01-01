@@ -285,6 +285,27 @@ const failedCostLoad = renderToStaticMarkup(
 assert.equal(failedCostLoad.includes("could not be loaded"), true);
 assert.equal(failedCostLoad.includes("No price for this home is listed"), false);
 
+// A directory's memory care price stays off a home the page does not call memory care.
+const listed = {
+  facility_id: "home",
+  source: "caring",
+  source_url: null,
+  fetched_at: "2026-11-01",
+  entry_price: 6200,
+  memory_care_price: 11000,
+  care_basis: "assisted_living",
+};
+const costFor = (row: typeof listed, memoryCare: boolean) =>
+  renderToStaticMarkup(
+    <FacilityCost rows={[row]} stateCode="PA" stateName="Pennsylvania" memoryCare={memoryCare} />,
+  );
+assert.equal(costFor(listed, true).includes("a month, memory care"), true);
+assert.equal(costFor(listed, false).includes("memory care"), false);
+assert.equal(costFor(listed, false).includes("a month, assisted living"), true);
+const memoryCareOnly = { ...listed, entry_price: null as unknown as number };
+assert.equal(costFor(memoryCareOnly, false).includes("No assisted living price for this home is listed"), true);
+assert.equal(costFor(memoryCareOnly, false).includes("11,000"), false);
+
 const browseCard = {
   id: "home-1",
   name: "Oak House",

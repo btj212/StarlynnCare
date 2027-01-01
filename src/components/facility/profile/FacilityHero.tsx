@@ -750,7 +750,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                 </span>
               )}
               {(() => {
-                const status = formatLicenseStatus(facility.license_status);
+                const status = formatLicenseStatus(facility.license_status, facility.license_under_appeal);
                 if (!status) return null;
                 const tone =
                   status.tone === "danger"
