@@ -47,15 +47,20 @@ def attempt(label, call):
 def roster(source):
     source.session.hooks["response"].append(note)
     source.tries = 1
-    url = f"{WEB}/facility_inspection_details.aspx?client_code=11&file_number=11969202&{TAIL}"
-    page = attempt("details", lambda: source.fetch(url))
-    url = LAST["url"]
-    attempt("export", lambda: post(source, url, page, "lbtSpreadsheet", ""))
-    two = attempt("page2", lambda: post(source, url, page, "gridView", "Page$2"))
-    attempt("page3", lambda: post(source, url, two, "gridView", "Page$3"))
-    docs = f"{WEB}/doc_results.aspx?file_number=11968311&client_code=11&lic_id=&{TAIL}"
-    page = attempt("docs", lambda: source.fetch(docs))
-    docs = LAST["url"]
-    attempt("select", lambda: post(source, docs, page, "dg1", "Select$1"))
-    attempt("docs2", lambda: post(source, docs, page, "dg1", "Page$2"))
+    import re
+    for number, picks in (("11968311", (1, 2)), ("11969105", (1, 2, 4))):
+        docs = f"{WEB}/doc_results.aspx?file_number={number}&client_code=11&lic_id=&{TAIL}"
+        page = attempt(f"docs{number}", lambda: source.fetch(docs))
+        docs = LAST["url"]
+        attempt(f"docexport{number}", lambda: post(source, docs, page, "lbtSpreadsheet", ""))
+        for pick in picks:
+            body = attempt(f"select{number}-{pick}", lambda: post(source, docs, page, "dg1", f"Select${pick}"))
+            found = re.search(rb"window\.open\('http://([^']+\.pdf)'\)", body)
+            if found:
+                attempt(f"pdf{number}-{pick}", lambda: source.fetch("https://" + found[1].decode()))
+    for number in ("11970253", "11969105"):
+        url = f"{WEB}/facility_inspection_details.aspx?client_code=11&file_number={number}&{TAIL}"
+        page = attempt(f"details{number}", lambda: source.fetch(url))
+        url = LAST["url"]
+        attempt(f"export{number}", lambda: post(source, url, page, "lbtSpreadsheet", ""))
     return []
