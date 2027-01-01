@@ -36,4 +36,5 @@ jobs:
           scripts/test_post_ingest_gate.py
           scripts/test_mn_mdh_dates.py
           scripts/test_ut_complaint_flag.py
+          scripts/test_tx_hhsc_refresh.py
           scripts/test_co_survey_file.py

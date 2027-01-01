@@ -27,12 +27,12 @@ const orange = pickCityHub([
 ]);
 assert.deepEqual(orange, { stateCode: "CA", citySlug: "orange" });
 
-const hiddenTexas = pickCityHub([{ city_slug: "houston", state_code: "TX" }]);
-assert.equal(hiddenTexas, null);
+const houston = pickCityHub([{ city_slug: "houston", state_code: "TX" }]);
+assert.deepEqual(houston, { stateCode: "TX", citySlug: "houston" });
 
 assert.equal(zipPrefixToState("92868"), "CA");
 assert.equal(zipPrefixToState("85374"), "AZ");
-assert.equal(zipPrefixToState("75001"), null);
+assert.equal(zipPrefixToState("75001"), "TX");
 
 const covered = zipLookupResult({
   hub: { stateCode: "CA", citySlug: "orange" },

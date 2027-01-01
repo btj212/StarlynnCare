@@ -95,6 +95,9 @@ export type VisitKindInput = {
     inspection_type_raw?: string | null;
     survey_category?: string | null;
     survey_subtype?: string | null;
+    /** Texas HHSC visit history columns. */
+    full_book_type?: string | null;
+    visit_sequence?: string | null;
   } | null;
 };
 
@@ -223,7 +226,31 @@ function singleLabel(input: VisitKindInput): string {
   return SPECIFIC_VISIT_LABELS[key] ?? "Annual Compliance Visit";
 }
 
+/**
+ * Texas HHSC visit history. A full inspection is for a license renewal or a
+ * new license. "Investigation" covers both complaints and incidents the home
+ * reported itself, and the file does not say which, so the label names both.
+ */
+function texasLabel(input: VisitKindInput): string | null {
+  const type = clean(input.inspection_type);
+  const safety = type === "Life Safety Code";
+  if (!safety && type !== "Health Visit") return null;
+  const full = clean(input.raw_data?.full_book_type).toLowerCase();
+  const followUp = clean(input.raw_data?.visit_sequence).toLowerCase() === "follow-up";
+  const kinds: string[] = [];
+  if (full === "renewal") kinds.push("License renewal inspection");
+  if (full === "initial") kinds.push("New license inspection");
+  if (input.is_complaint) kinds.push("Complaint or incident investigation");
+  if (kinds.length === 0) kinds.push(safety ? "Building safety inspection" : "Inspection");
+  const [first, second] = kinds;
+  const label = second ? `${first} and ${second.toLowerCase()}` : first;
+  const notes = [safety && !label.startsWith("Building") ? "building safety" : null, followUp ? "follow-up" : null].filter(Boolean);
+  return notes.length > 0 ? `${label} (${notes.join(", ")})` : label;
+}
+
 export function describeVisit(input: VisitKindInput): VisitDescription {
+  const texas = texasLabel(input);
+  if (texas) return described(texas, false, null);
   const official = officialText(input);
   if (official) {
     if (/\(combined\)/i.test(official)) {

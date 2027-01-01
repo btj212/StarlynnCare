@@ -597,7 +597,7 @@ export default async function RegionPage({ params }: PageProps) {
   );
 
   // States where we have row-level deficiency data (deficiencies table populated).
-  const HAS_DEFICIENCY_TABLE = new Set(["CA", "WA", "OR", "MN", "PA", "AZ", "MO", "CO"]);
+  const HAS_DEFICIENCY_TABLE = new Set(["CA", "WA", "OR", "MN", "PA", "AZ", "MO", "CO", "TX"]);
   const hubRank = rankHubFacilities(listedHomes);
   const toItem = (f: (typeof listedHomes)[number]) => ({
     name: f.name,
@@ -757,8 +757,8 @@ export default async function RegionPage({ params }: PageProps) {
           {
             n: String(homesWithAnyCitation),
             label:
-              "Facilities with at least one cited deficiency in the indexed LTCR inspection record on file",
-            src: "HHSC LTCR",
+              "Homes with at least one citation in HHSC's visit history file",
+            src: "HHSC visit history",
             delta: listedCount > 0 ? `${severePct}% of listed facilities` : undefined,
           },
           ...(excludedCount > 0
@@ -1010,13 +1010,11 @@ export default async function RegionPage({ params }: PageProps) {
                             <>
                               ,{" "}
                               <strong className="font-normal text-rust">{homesWithAnyCitation}</strong>{" "}
-                              ({severePct}%) have at least one cited deficiency in the inspection data on
-                              file
+                              ({severePct}%) have at least one citation in HHSC&rsquo;s visit history
                             </>
                           ) : null}
-                          . Texas ALF license Type A/B/C is a <em>capacity</em> class on the
-                          license — not the same as California&rsquo;s Type-A/Type-B{" "}
-                          <em>deficiency</em> labels.
+                          . The file gives the rule and the severity of each citation, not what the
+                          inspector wrote.
                         </>
                       ) : region.state.code === "CO" ? (
                         <>

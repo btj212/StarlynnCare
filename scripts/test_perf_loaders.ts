@@ -6,8 +6,6 @@
  * describe an empty window as zero citations or a clean record.
  */
 import assert from "node:assert/strict";
-import { createElement } from "react";
-import { renderToStaticMarkup } from "react-dom/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COVERED_STATES } from "../src/lib/states";
 import {
@@ -24,9 +22,6 @@ import {
 } from "../src/lib/facility/citationWindow";
 import { buildFacilityFaqPairs, buildFaqSchemaFromPairs } from "../src/lib/seo/schema";
 import { getStateProfileConfig, profileFacilityType } from "../src/lib/states/profileConfig";
-import { InspectionSummary } from "../src/components/facility/profile/InspectionSummary";
-import { buildFacilityRecordSentence } from "../src/lib/seo/meta";
-import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord";
 
 type Page = { data: unknown[] | null; error: { message: string } | null };
 
@@ -293,56 +288,6 @@ async function main(): Promise<void> {
     ),
     txEmpty,
   );
-  const txSentence = buildFacilityRecordSentence({
-    citationCount: txEmpty.citations,
-    inspectionCount: txEmpty.inspections,
-    lastInspected: null,
-    regulatorAbbr: "HHSC",
-    licenseNumber: "123456",
-    stateCode: "TX",
-  });
-  assert.ok(txSentence);
-  assert.match(txSentence, new RegExp(TEXAS_RECENT_RESULTS.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-  assert.doesNotMatch(txSentence, /0 citations/);
-  assert.doesNotMatch(txSentence, /clean record/i);
-
-  const txWithVisits = buildFacilityRecordSentence({
-    citationCount: 0,
-    inspectionCount: 2,
-    lastInspected: "March 2024",
-    regulatorAbbr: "HHSC",
-    licenseNumber: null,
-    stateCode: "TX",
-  });
-  assert.ok(txWithVisits);
-  assert.match(txWithVisits, /has not published a citation count/);
-  assert.doesNotMatch(txWithVisits, /0 citations/);
-  assert.doesNotMatch(txWithVisits, /clean record/i);
-
-  const emptyMarkup = renderToStaticMarkup(
-    createElement(InspectionSummary, {
-      lastInspected: null,
-      inspectionCount: 0,
-      citationCount: 0,
-      texasRecordUrl: "https://example.test/hhsc",
-    }),
-  );
-  assert.match(emptyMarkup, /has not published recent inspection results/);
-  assert.doesNotMatch(emptyMarkup, /0 citations/);
-  assert.doesNotMatch(emptyMarkup, /clean record/i);
-
-  const visitMarkup = renderToStaticMarkup(
-    createElement(InspectionSummary, {
-      lastInspected: "March 2024",
-      inspectionCount: 2,
-      citationCount: 0,
-      zeroCitationNote: "HHSC has not published a citation count for this home.",
-    }),
-  );
-  assert.match(visitMarkup, /has not published a citation count/);
-  assert.doesNotMatch(visitMarkup, /0 citations/);
-  assert.doesNotMatch(visitMarkup, /clean record/i);
-
   // The state counts now come from SQL (no paging). The id list still pages,
   // and inspectionWindow uses it: it must not skip or repeat the 1,001st home.
   clearStateMemoryCareStatsCache();

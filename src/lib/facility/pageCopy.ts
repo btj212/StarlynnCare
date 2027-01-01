@@ -1,10 +1,6 @@
 import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { inspectionInProfileWindow } from "@/lib/facility/citationWindow";
-import {
-  TEXAS_RECENT_RESULTS,
-  texasRecentResultsUnpublished,
-} from "@/lib/facility/texasRecord";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import {
   OR_COUNTS_WITHHELD_LONG,
@@ -22,7 +18,7 @@ export type CitationRecordInput = {
   regulatorAbbr: string;
   /** Deficiency rows whose visit is inside the 3-year window. */
   windowCount: number;
-  /** Visits inside that window. Texas uses this so an empty window is not "0 citations". */
+  /** Visits inside that window. An empty window is not "0 citations". */
   inspectionCount: number;
   /**
    * Deficiency rows we hold, any year, from the bounded inspection list.
@@ -41,7 +37,7 @@ export type CitationRecordInput = {
 };
 
 /**
- * A non-Texas home whose visits are all older than the 3-year window.
+ * A home whose visits are all older than the 3-year window.
  * Names that the visits exist, so a window of zero is not a clean inspection.
  */
 export const OLDER_INSPECTIONS_HELD =
@@ -51,7 +47,7 @@ export type InspectionRecordsHeld = "none" | "older" | "window";
 
 /**
  * Distinguish "no inspection rows" from "older visits only" using counts
- * the profile already loaded. Texas callers skip this and keep their own line.
+ * the profile already loaded.
  */
 export function inspectionRecordsHeld(input: {
   windowInspectionCount: number;
@@ -74,19 +70,6 @@ export function inspectionRecordsHeld(input: {
   return "none";
 }
 
-/** Undefined for Texas, so Texas copy stays on its own branch. */
-export function nonTexasRecordsHeld(input: {
-  stateCode: string;
-  windowInspectionCount: number;
-  windowComplaintCount: number;
-  hiddenOlderCount: number;
-  lightDates: readonly (string | null | undefined)[];
-  today?: string;
-}): InspectionRecordsHeld | undefined {
-  if (input.stateCode.toUpperCase() === "TX") return undefined;
-  return inspectionRecordsHeld(input);
-}
-
 export function formatCopyDate(iso: string): string {
   return formatInspectionListDate(iso, "day");
 }
@@ -95,7 +78,6 @@ export function formatCopyDate(iso: string): string {
  * "<N> citations in the last 3 years", plus "Last citation <Mon D, YYYY>"
  * when an older deficiency row exists. When the rows we hold have no
  * citation, name the agency and the earliest inspection we hold.
- * Texas keeps its unpublished / not-published sentences.
  */
 export function citationRecordPhrase(input: CitationRecordInput): string {
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
@@ -105,12 +87,6 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
   if (orHomeWithholdsCitationClaims({ state })) {
     return OR_COUNTS_WITHHELD_LONG;
   }
-  if (texasRecentResultsUnpublished(state, input.inspectionCount, input.windowCount)) {
-    return TEXAS_RECENT_RESULTS;
-  }
-  if (state.toUpperCase() === "TX" && input.windowCount === 0) {
-    return "HHSC has not published a citation count for this home in the last 3 years";
-  }
 
   const n = input.windowCount;
   const noun = n === 1 ? "citation" : "citations";
@@ -119,7 +95,7 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
 
   // An empty 3-year window is not "0 citations". "Last citation" names a
   // deficiency row. A date with no row is an inspection date.
-  if (input.inspectionCount < 1 && n === 0 && state.toUpperCase() !== "TX" && input.heldCount !== 0) {
+  if (input.inspectionCount < 1 && n === 0 && input.heldCount !== 0) {
     if (input.olderCitation === true && last) {
       return `No inspections in the last 3 years. Last citation ${last}`;
     }
@@ -391,37 +367,27 @@ export function peerMedianLines(input: {
   ].filter((line): line is string => line != null);
 }
 
-/**
- * Texas has not published a citation count for the profile window.
- * A slug (`texas`) and a code (`TX`) both count. Other states publish
- * the window these absence sentences describe.
- */
-export function stateWithholdsWindowCitations(state: string | null | undefined): boolean {
-  const value = (state ?? "").trim().toLowerCase();
-  return value === "tx" || value === "texas";
-}
-
 /** Visit row with no loaded finding. Null when that state has not published the window. */
 export function visitAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
+  if (orHomeWithholdsCitationClaims({ state })) return null;
   return "No findings";
 }
 
 /** Timeline with no cited month. Null when that state has not published the window. */
 export function timelineAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
+  if (orHomeWithholdsCitationClaims({ state })) return null;
   return "No citation activity in this window.";
 }
 
 /** Scope grid whose cells are all zero. Null when that state has not published the window. */
 export function scopeGridAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
+  if (orHomeWithholdsCitationClaims({ state })) return null;
   return "No findings in the last 36 months.";
 }
 
 /** Listing card whose stored counts are zero. Null when that state has not published them. */
 export function listAbsenceLabel(state: string | null | undefined): string | null {
-  if (stateWithholdsWindowCitations(state) || orHomeWithholdsCitationClaims({ state })) return null;
+  if (orHomeWithholdsCitationClaims({ state })) return null;
   return "No citations on file (all years)";
 }
 

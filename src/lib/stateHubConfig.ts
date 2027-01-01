@@ -68,7 +68,7 @@ export const TEXAS_EDITORIAL_CARDS: EditorialCard[] = [
   {
     kind: "Texas licensing",
     title: "Type A, B, and C assisted living in Texas",
-    desc: "HHSC license classes describe facility capability — not the same as California Type A / Type B deficiency severity. How to read both on a profile.",
+    desc: "The license type says which residents a home may serve. It is not a severity rating.",
     meta: "Guide · In progress",
     href: null,
     live: false,

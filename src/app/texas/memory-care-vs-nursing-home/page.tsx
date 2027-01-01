@@ -39,7 +39,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What is the difference between HHSC LTCR inspections and CMS surveys?",
-    a: "Texas ALFs (including memory care communities) are inspected by HHSC Long-Term Care Regulation (LTCR) on an annual cycle, plus complaint investigations. Texas skilled nursing facilities are surveyed by CMS through the Texas HHSC survey agency, with results published on CMS Care Compare (the star-rating site). The two inspection systems are separate — you cannot compare an ALF's HHSC LTCR inspection history to a SNF's Care Compare rating on the same scale. StarlynnCare shows HHSC LTCR inspection data for Texas ALFs on each facility profile.",
+    a: "Texas ALFs (including memory care communities) are inspected by HHSC Long-Term Care Regulation (LTCR) at least once every two years after the first inspection, plus complaint investigations. Texas skilled nursing facilities are surveyed by CMS through the Texas HHSC survey agency, with results published on CMS Care Compare (the star-rating site). The two inspection systems are separate — you cannot compare an ALF's HHSC LTCR inspection history to a SNF's Care Compare rating on the same scale. StarlynnCare shows HHSC LTCR inspection data for Texas ALFs on each facility profile.",
   },
   {
     q: "Can a Texas ALF admit someone who needs skilled nursing care?",
@@ -47,7 +47,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Where can I find HHSC inspection data for a Texas memory care facility?",
-    a: "HHSC LTCR publishes inspection findings at hhs.texas.gov/long-term-care/assisted-living-facilities. The reports are structured for regulators, not families, and require knowing the facility's HHSC license number. StarlynnCare parses these records into plain-language summaries on each Texas facility profile, with dates and source links to the original HHSC document.",
+    a: "Search the home by name on HHSC's long-term care search at tulip.hhs.texas.gov/TULIP/s/ltc-provider-search. A StarlynnCare profile lists the visits in HHSC's visit history file, with the date, each rule cited and its severity. The file does not include what the inspector wrote.",
   },
 ];
 
@@ -206,9 +206,8 @@ export default function TxMemoryCareVsNursingHomePage() {
             </p>
             <p>
               <strong className="font-medium text-ink">Texas ALFs — including memory care communities — are inspected by
-              HHSC Long-Term Care Regulation</strong> (LTCR) and reports are published at hhs.texas.gov. The HHSC portal
-              is structured for regulators and licensing staff, not for families. StarlynnCare parses these records and
-              shows them in plain language on each Texas facility profile, with direct links to source PDFs.
+              HHSC Long-Term Care Regulation</strong> (LTCR). HHSC releases its visit history as a file. Each Texas profile here
+              shows the visits in it, with the rule cited and its severity, but not what the inspector wrote.
             </p>
             <p>
               Because the two inspection systems are entirely separate, you cannot meaningfully compare a Texas SNF&apos;s

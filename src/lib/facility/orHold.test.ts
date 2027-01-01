@@ -3,7 +3,7 @@
  * Oregon null-code deficiency rows were attached to the wrong visit. Until
  * they are deleted, an Oregon page must not count them, must not read a
  * missing count as a clean record, and must not print peer-comparison
- * numbers. Every other state keeps the previous sentences, including Texas.
+ * numbers. Every other state keeps the previous sentences.
  *
  * Run: npx tsx src/lib/facility/orHold.test.ts
  */
@@ -52,11 +52,9 @@ import {
 import {
   citationRecordPhrase,
   listAbsenceLabel,
-  stateWithholdsWindowCitations,
 } from "@/lib/facility/pageCopy";
 import { NO_PEER_COMPARISON } from "@/lib/facility/peerScore";
 import { hideOrPeerMetrics, snapshotForProfile } from "@/lib/facility/snapshotPublic";
-import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 import {
   buildFacilityDescription,
   buildFacilityInspectionsDescription,
@@ -522,8 +520,7 @@ assert.equal(
 );
 assert.equal(olderTx.includes(OR_COUNTS_WITHHELD_SHORT), false);
 assert.equal(olderTx.includes(OR_COUNTS_WITHHELD_LONG), false);
-assert.equal(olderTx.startsWith("Texas"), true);
-assert.equal(olderTx.includes("March 2020"), true);
+assert.equal(olderTx, olderCa);
 
 const inspectorRecord = { agencies: "CDSS", visits: 3, full: true, kinds: ["inspector" as const], pdfVisits: 0, summariesLinked: true };
 const inspectionsMeta = (stateCode: string, record: typeof inspectorRecord | (Omit<typeof inspectorRecord, "kinds"> & { kinds: ("inspector" | "rule" | "summary")[] })) =>
@@ -909,8 +906,8 @@ assert.equal(caReport.includes("The inspector wrote a finding."), true);
 const txReport = reportText(txProfileConfig);
 assert.equal(txReport, reportText(txProfileConfig, false));
 assert.equal(txReport.includes("26 TAC §87468"), true);
-assert.equal(txReport.includes("Verbatim citation text"), true);
-assert.equal(txReport.includes("The inspector wrote a finding."), true);
+assert.equal(txReport.includes("Verbatim citation text"), false);
+assert.equal(txReport.includes("Rule cited, in plain words"), true);
 const waReport = reportText(waProfileConfig);
 assert.equal(waReport, reportText(waProfileConfig, false));
 assert.equal(waReport.includes("WAC §87468"), true);
@@ -1090,7 +1087,6 @@ const waVisit = codedVisit({
 assert.equal(caVisit.includes("22 CCR §87468"), true);
 assert.equal(caVisit.includes("Type A"), true);
 assert.equal(txVisit.includes("26 TAC §553.41"), true);
-assert.equal(txVisit.includes("High"), true);
 assert.equal(waVisit.includes("WAC §388-78A"), true);
 assert.equal(waVisit.includes("Type B"), true);
 
@@ -1130,7 +1126,7 @@ assert.equal(lastVisitFindingSuffix("OR", false, true), "");
 assert.equal(lastVisitFindingSuffix("OR", false, false), "");
 assert.equal(lastVisitFindingSuffix("CA", false, true), " · cited");
 assert.equal(lastVisitFindingSuffix("WA", false, true), " · cited");
-assert.equal(lastVisitFindingSuffix("TX", false, false), "");
+assert.equal(lastVisitFindingSuffix("TX", false, false), " · no findings");
 assert.equal(lastVisitFindingSuffix("CA", false, false), " · no findings");
 assert.equal(lastVisitFindingSuffix("CA", false, false, true), " · inspection not finished");
 
@@ -1168,7 +1164,7 @@ assertNoBanned(oregonCodeList, "OR list");
 assert.equal(oregonCodeList.includes(OR_COUNTS_WITHHELD_SHORT), true);
 assert.equal(listAbsenceLabel("oregon"), null);
 assert.equal(listAbsenceLabel("OR"), null);
-assert.equal(listAbsenceLabel("texas"), null);
+assert.equal(listAbsenceLabel("texas"), "No citations on file (all years)");
 assert.equal(listAbsenceLabel("CA"), "No citations on file (all years)");
 
 assert.equal(indexMarkup.includes("0 citations"), false);
@@ -1189,41 +1185,14 @@ const badge = html(createElement(TrustBadge, { item: shortItem("oregon") }));
 assert.equal(badge.includes(OR_COUNTS_WITHHELD_SHORT), true);
 assertNoBanned(badge, "trust badge");
 
-// T7(h) and T11. Oregon never reaches the Texas null branch. Texas still does.
-for (const markup of [oregonList, oregonCodeList, oregonCompare]) {
-  assert.equal(/HHSC/i.test(markup), false);
+// T7(h) and T11. No state says its regulator has not published a count.
+for (const markup of [oregonList, oregonCodeList, oregonCompare, texasList, texasCompare]) {
   assert.equal(/has not published/i.test(markup), false);
 }
-assert.equal(texasList.includes("HHSC has not published a citation count for this home."), true);
-assert.equal(texasCompare.includes("HHSC has not published a citation count for this home."), true);
-assert.equal(stateWithholdsWindowCitations("oregon"), false);
-assert.equal(stateWithholdsWindowCitations("OR"), false);
-assert.equal(stateWithholdsWindowCitations("texas"), true);
-const txPhrase = citationRecordPhrase({
-  stateCode: "TX",
-  regulatorAbbr: "HHSC",
-  windowCount: 0,
-  inspectionCount: 2,
-  heldCount: 0,
-});
-assert.equal(txPhrase.includes("HHSC has not published a citation count for this home"), true);
-assert.equal(
-  citationRecordPhrase({
-    stateCode: "TX",
-    regulatorAbbr: "HHSC",
-    windowCount: 0,
-    inspectionCount: 0,
-    heldCount: 0,
-  }),
-  TEXAS_RECENT_RESULTS,
-);
-
 const listSource = readFileSync(new URL("../../components/facility/FacilityListClient.tsx", import.meta.url), "utf8");
 const compareSource = readFileSync(new URL("../../components/shortlist/CompareCard.tsx", import.meta.url), "utf8");
 assert.ok(listSource.indexOf("orHomeWithholdsCitationClaims") < listSource.indexOf("if (!absence)"));
 assert.ok(compareSource.indexOf("orHomeWithholdsCitationClaims") < compareSource.indexOf("if (!absence)"));
-assert.equal(listSource.includes("stateWithholdsWindowCitations"), true);
-assert.equal(/stateWithholdsWindowCitations\([^)]*oregon/i.test(listSource), false);
 
 // T7(c) and T7(e). Listing stays. Displayed counts do not treat a null code as a citation.
 function cityRegion(slug: string, name: string, stateSlug: string): Region {

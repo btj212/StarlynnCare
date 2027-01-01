@@ -10,7 +10,7 @@ export function regulatorPublishesSeverityScale(
   scope?: "cms" | "cdphe" | null,
 ): boolean {
   if (scope === "cms" || scope === "cdphe") return true;
-  return ["CA", "IL", "OR", "CO", "MN", "UT", "WA", "MO"].includes(stateCode.toUpperCase());
+  return ["CA", "IL", "OR", "CO", "MN", "UT", "WA", "MO", "TX"].includes(stateCode.toUpperCase());
 }
 
 export type ScaleFinding = {
@@ -36,6 +36,11 @@ export function mnLetter(d: ScaleFinding): string | null {
   if (direct) return direct;
   const match = /^SS\s*=\s*([A-L])$/i.exec(rawText(d).replace(/\s/g, ""));
   return match ? match[1].toUpperCase() : null;
+}
+
+/** Texas HHSC's letter, A to L. Null for "0", which is a citation with no letter. */
+export function txLetter(d: ScaleFinding): string | null {
+  return letterOf(d);
 }
 
 function moClass(d: ScaleFinding): "I" | "II" | "III" | null {
@@ -78,6 +83,7 @@ export function citationCarriesScaleValue(
   }
   if (code === "WA") return /^(type\s*[abc]|ij|immediate jeopardy)$/i.test(rawText(d));
   if (code === "MO") return moClass(d) != null;
+  if (code === "TX") return txLetter(d) != null;
   return false;
 }
 
@@ -139,6 +145,12 @@ export function topTierLabel(
   if (code === "MO") {
     return moClass(d) === "I" ? { label: "Class I", tone: "danger" } : null;
   }
+  if (code === "TX") {
+    const letter = txLetter(d);
+    if (letter && "JKL".includes(letter)) return { label: "Immediate threat", tone: "danger" };
+    if (letter && "GHI".includes(letter)) return { label: "Actual harm", tone: "danger" };
+    return null;
+  }
   return null;
 }
 
@@ -160,6 +172,8 @@ export function seriousTermWhenNone(stateCode: string, scope?: "cms" | "cdphe" |
       return "Type A";
     case "MO":
       return "Class I";
+    case "TX":
+      return "actual harm or immediate threat";
     default:
       return "a serious finding";
   }

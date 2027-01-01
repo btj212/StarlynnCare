@@ -22,6 +22,9 @@ const ZIP3_RANGES: Array<{ from: number; to: number; code: string }> = [
   { from: 900, to: 961, code: "CA" },
   { from: 970, to: 979, code: "OR" },
   { from: 980, to: 994, code: "WA" },
+  { from: 733, to: 733, code: "TX" },
+  { from: 750, to: 799, code: "TX" },
+  { from: 885, to: 885, code: "TX" },
 ];
 
 export function zipPrefixToState(zip: string): string | null {

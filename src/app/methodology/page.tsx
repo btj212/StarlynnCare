@@ -247,7 +247,7 @@ export default async function MethodologyPage() {
                   <tr>
                     <td className="py-2.5 pr-4 font-medium text-ink align-top">TX</td>
                     <td className="py-2.5 pr-4 align-top">Texas HHSC — Assisted Living Facilities (Type A, B, C)</td>
-                    <td className="py-2.5 align-top">HHSC public inspection reports</td>
+                    <td className="py-2.5 align-top">HHSC inspection visit file (public records request)</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 font-medium text-ink align-top">UT</td>
@@ -321,7 +321,7 @@ export default async function MethodologyPage() {
               <li><span className="font-medium text-ink">Utah</span> — {publishedCount(coverageStats, "UT")?.toLocaleString() ?? "licensed"} published Type I and II assisted living and nursing care facilities.</li>
               <li><span className="font-medium text-ink">Illinois</span> — {publishedCount(coverageStats, "IL")?.toLocaleString() ?? "published"} published homes. The Alzheimer&rsquo;s Special Care Program field is on the public LLCS lookup. Citations come from the IDPH visit file.</li>
               <li><span className="font-medium text-ink">Missouri</span> — {publishedCount(coverageStats, "MO")?.toLocaleString() ?? "published"} published assisted living and residential care homes, from the DHSS directory and FOIA records. An Alzheimer&rsquo;s special care disclosure is labeled when DHSS records it.</li>
-              <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX") != null ? `${publishedCount(coverageStats, "TX")?.toLocaleString()} published homes.` : "Early coverage; ingest in progress."} Texas is in the database and off the public site.</li>
+              <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX")?.toLocaleString() ?? "licensed"} published assisted living homes (Type A, B and C licenses). Visits come from HHSC&rsquo;s visit history file, January 2020 to October 2026. It gives the rule and the severity of each citation, not what the inspector wrote. Alzheimer certification is labeled when HHSC&rsquo;s directory lists it.</li>
               <li><span className="font-medium text-ink">Colorado</span> — {publishedCount(coverageStats, "CO")?.toLocaleString() ?? "published"} published homes. Assisted living records are CDPHE. Nursing homes are CMS. CDPHE does not publish a facility-level memory-care roster.</li>
             </ul>
             <p>

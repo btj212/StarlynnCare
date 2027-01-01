@@ -31,10 +31,10 @@ const COPY: Record<string, FindingsCopy> = {
   },
   TX: {
     source: "Texas HHSC Long-Term Care Regulation",
-    note: "Deficiency labels are shown as published by HHSC; see methodology for scope",
+    note: "HHSC's file gives the rule and severity of each citation, not what the inspector wrote",
     findingPhrase: "cited deficiency",
     anyFindingLabel:
-      "Facilities with at least one cited deficiency in the indexed LTCR inspection record on file",
+      "Homes with at least one citation in HHSC's visit history file",
   },
   AZ: {
     source: "ADHS BRFL / AZ Care Check",

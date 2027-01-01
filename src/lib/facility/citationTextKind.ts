@@ -10,8 +10,10 @@
  *              pa_pdf_parse.py, which ask the model for a 1-3 sentence
  *              plain-language description). Pennsylvania stores that summary in
  *              inspector_narrative too, so the state is checked before the column.
+ *   plain-rule: the rule cited, in StarlynnCare's words (Texas). HHSC's file
+ *              gives a rule number and no text.
  */
-export type CitationTextKind = "inspector" | "rule" | "summary";
+export type CitationTextKind = "inspector" | "rule" | "summary" | "plain-rule";
 
 const CMS_FTAG = /^F\d{3,4}$/i;
 
@@ -29,6 +31,7 @@ export function citationTextKind(input: {
   if (code === "MN-SUBST") return "summary";
   if ((input.inspectorNarrative ?? "").trim()) return "inspector";
   if (cmsTag) return "rule";
+  if (state === "TX") return "plain-rule";
   if (input.ruleOnlyState) return "rule";
   if (state === "WA") return "summary";
   return "inspector";
@@ -45,6 +48,7 @@ export const CITATION_TEXT_LABEL: Record<CitationTextKind, string> = {
   inspector: "Verbatim citation text",
   rule: "Regulation cited",
   summary: "Summary of the citation, from the state report",
+  "plain-rule": "Rule cited, in plain words",
 };
 
 export const CITATION_TEXT_NOTE: Record<CitationTextKind, string | null> = {
@@ -52,6 +56,7 @@ export const CITATION_TEXT_NOTE: Record<CitationTextKind, string | null> = {
   rule: "This is the rule that was cited, not the inspector's specific finding.",
   summary:
     "StarlynnCare wrote this summary from the state's PDF report. Open the report for the exact wording.",
+  "plain-rule": "This is our wording of the rule that was cited. HHSC's file does not say what the inspector found.",
 };
 
 /**
@@ -75,6 +80,8 @@ export function isRuleCode(code: string | null | undefined): code is string {
  */
 export function prefixedRuleCode(prefix: string, code: string): string {
   const trimmed = code.trim();
+  // Texas files cite a tag number. The section it stands for is in the rule text.
+  if (/^P-\d{4}$/.test(trimmed)) return `Tag ${trimmed}`;
   const lead = prefix.replace(/[§\s]+$/u, "").trim();
   if (lead && trimmed.toUpperCase().startsWith(`${lead.toUpperCase()} `)) return trimmed;
   // "F" + "F0689" printed "FF0689", and "A.A.C. § R" + "R9-10-806" printed "RR9-10-806".

@@ -1011,7 +1011,7 @@ export const REGIONS: ReadonlyArray<Region> = [
     citySlugs: ["san-francisco"],
   },
 
-  // ── Texas (HHSC ALF directory ingest — hubs 404 until publishable TX rows exist)
+  // ── Texas (HHSC directory. A hub 404s until the area has a published home)
   {
     slug: "harris-county",
     name: "Harris County",
@@ -1202,26 +1202,21 @@ export const REGIONS: ReadonlyArray<Region> = [
     name: "Travis County",
     kind: "county",
     state: TEXAS,
-    citySlugs: [
-      "austin",
-      "bee-cave",
-      "buda",
-      "cedar-park",
-      "georgetown",
-      "granger",
-      "kyle",
-      "lakeway",
-      "leander",
-      "manchaca",
-      "manor",
-      "pflugerville",
-      "round-rock",
-      "san-leanna",
-      "san-marcos",
-      "taylor",
-      "west-lake-hills",
-      "wimberley",
-    ],
+    citySlugs: ["austin", "bee-cave", "lakeway", "manchaca", "manor", "pflugerville", "san-leanna", "west-lake-hills"],
+  },
+  {
+    slug: "williamson-county",
+    name: "Williamson County",
+    kind: "county",
+    state: TEXAS,
+    citySlugs: ["cedar-park", "georgetown", "granger", "leander", "round-rock", "taylor"],
+  },
+  {
+    slug: "hays-county",
+    name: "Hays County",
+    kind: "county",
+    state: TEXAS,
+    citySlugs: ["buda", "kyle", "san-marcos", "wimberley"],
   },
   // --- Oregon (Portland metro footprint for Phase 1 ingest) ---
   {

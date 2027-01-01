@@ -35,7 +35,7 @@ const STATE_DESCRIPTIONS: Record<string, string> = {
   OR: "Oregon DHS · Assisted living, residential care, adult foster homes & nursing facilities",
   WA: "DSHS · Assisted living, adult family homes & nursing homes",
   MN: "MDH · Assisted living (AL and ALDC)",
-  TX: "HHSC · Alzheimer-certified assisted living",
+  TX: "HHSC · Assisted living (Type A, B and C)",
   UT: "DLBC · Type II assisted living & nursing care facilities · R432-270",
   PA: "PA DHS OLTL · Personal care homes, assisted living & nursing homes",
   AZ: "ADHS BRFL · Assisted living homes & centers · AZ Care Check",

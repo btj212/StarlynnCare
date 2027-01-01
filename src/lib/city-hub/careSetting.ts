@@ -98,7 +98,7 @@ export function careSettingCopy(stateCode: string): CareSettingCopy {
       h1Topic: "Licensed homes",
       collectionName: (city) => `Licensed homes in ${city}`,
       licenseExplainer:
-        "Texas Alzheimer certification is an HHSC credential on a Type A or Type B assisted living license. A listed home can hold an assisted living license without that certification.",
+        "Texas Alzheimer certification is an HHSC credential for a Type B assisted living home. A listed home can hold an assisted living license without that certification.",
       peerSet: "Texas licensed homes",
     };
   }

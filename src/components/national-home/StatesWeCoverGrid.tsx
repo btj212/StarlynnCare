@@ -27,7 +27,7 @@ const STATE_DESCRIPTIONS: Record<string, string> = {
   OR: "Assisted living, residential care & adult foster homes · Oregon DHS LTC portal",
   WA: "Assisted living & adult family homes · DSHS ALF Reports portal",
   MN: "Assisted living (AL and ALDC) · MN Dept. of Health",
-  TX: "Alzheimer-certified assisted living · HHSC LTCR records",
+  TX: "Assisted living (Type A, B and C) · HHSC visit history",
   PA: "Personal care homes, assisted living & nursing homes · PA DHS OLTL portal",
   AZ: "Directed Care ALH & ALC · ADHS BRFL · AZ Care Check inspections",
   UT: "Type I & II assisted living & nursing care facilities · DLBC · R432-270",

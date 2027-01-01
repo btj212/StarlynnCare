@@ -26,7 +26,6 @@ import { regulatorFor } from "@/lib/states/regulators";
 import { parsePhone } from "@/lib/facility/phone";
 import { linkableFacilityUrl } from "@/lib/facility/aggregatorLink";
 import { regulatorPublishesSeverityScale, seriousTermWhenNone } from "@/lib/states/severityScale";
-import { texasRecentResultsSentence, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import type { MemoryCareBasis } from "@/lib/facility/memoryCareBasis";
 import {
   CONFIRMED_ACCEPTS_JSONLD,
@@ -59,7 +58,7 @@ export type FacilitySchemaExtras = {
   percentile?: number | null;
   /** Deficiency rows inside the 3-year window. */
   citationCount?: number;
-  /** Inspections inside the profile window. Texas uses this to avoid a zero-citation claim. */
+  /** Inspections inside the profile window. Avoids a zero-citation claim on an empty window. */
   inspectionCount?: number;
   /** ISO yyyy-mm-dd of last non-complaint inspection. */
   lastInspectionDate?: string | null;
@@ -178,16 +177,6 @@ function facilityDescription(
   // When snapshot data is available, mirror the meta description so the
   // LocalBusiness/MedicalOrganization graph node carries the same differentiator
   // we put in the SERP snippet. Knowledge-panel & AI Overview surfaces lift from here.
-  if (
-    texasRecentResultsUnpublished(
-      facility.state_code,
-      extras?.inspectionCount ?? 0,
-      extras?.citationCount ?? 0,
-    )
-  ) {
-    return texasRecentResultsSentence(texasRegulatorRecordUrl());
-  }
-
   if (
     extras &&
     (extras.percentile != null ||
@@ -1219,14 +1208,7 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
     });
   }
 
-  if (
-    texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.deficiencyCount)
-  ) {
-    pairs.push({
-      q: `Has ${name} published inspection results?`,
-      a: texasRecentResultsSentence(input.licenseUrl ?? texasRegulatorRecordUrl()),
-    });
-  } else if (input.inspectionCount > 0 || (input.complaintCount ?? 0) > 0) {
+  if (input.inspectionCount > 0 || (input.complaintCount ?? 0) > 0) {
     const defWord = input.deficiencyCount === 1 ? "deficiency" : "deficiencies";
     const inspWord = input.inspectionCount === 1 ? "inspection" : "inspections";
     const window = input.countsCoverThreeYears ? " in the last three years" : "";
@@ -1261,9 +1243,7 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
     });
     let answer = oregonWithheld
       ? OR_COUNTS_WITHHELD_LONG
-      : input.stateCode === "TX" && input.deficiencyCount === 0
-        ? "HHSC has not published a citation count for this home in the last 3 years."
-        : `${name} has ${input.deficiencyCount} ${defWord} across ${input.inspectionCount} ${inspWord}${complaintPhrase}${window}.`;
+      : `${name} has ${input.deficiencyCount} ${defWord} across ${input.inspectionCount} ${inspWord}${complaintPhrase}${window}.`;
     if (!oregonWithheld && input.deficiencyCount > 0 && severity) answer += ` ${severity}`;
     pairs.push({
       q: `How many citations does ${name} have?`,

@@ -24,7 +24,7 @@ function formatCount(n: number): string {
 
 /**
  * A row is a state result only when the serious count can be measured.
- * Fewer than 25 published homes is a stub. Texas is 1, and the next covered state is 30.
+ * Fewer than 25 published homes is a stub. The smallest covered state is 30.
  * Under half inspected is a partial file. Washington is about a third; every other covered state is above 96%.
  * Half or more of recent findings with no class and no severity makes the count, including a zero, unmeasured.
  */

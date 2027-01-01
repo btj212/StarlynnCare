@@ -28,7 +28,6 @@ import {
   OLDER_INSPECTIONS_HELD,
   utahStoredLicenseNoun,
 } from "../src/lib/facility/pageCopy.ts";
-import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord.ts";
 import {
   buildFacilityDescription,
   buildFacilityDirectAnswer,
@@ -311,33 +310,6 @@ const windowDesc = buildFacilityDescription({
 });
 assert.match(windowDesc, /inspection record on StarlynnCare\./);
 assert.doesNotMatch(windowDesc, /No inspection data available/);
-
-const txHero = visible(
-  createElement(InspectionSummary, {
-    lastInspected: "February 16, 2023",
-    inspectionCount: 0,
-    citationCount: 0,
-    texasRecordUrl: "https://apps.hhs.texas.gov/LTCSearch/",
-  }),
-);
-assert.equal(
-  txHero,
-  `Last inspection February 16, 2023. ${TEXAS_RECENT_RESULTS} Texas HHS record`,
-);
-assert.doesNotMatch(txHero, /No inspection data available/);
-assert.doesNotMatch(txHero, /visits we hold are older/);
-assert.doesNotMatch(txHero, /0 citations/);
-
-const txEvenIfFlagged = visible(
-  createElement(InspectionSummary, {
-    lastInspected: "February 16, 2023",
-    inspectionCount: 0,
-    citationCount: 0,
-    texasRecordUrl: "https://apps.hhs.texas.gov/LTCSearch/",
-    recordsHeld: "none",
-  }),
-);
-assert.equal(txEvenIfFlagged, txHero);
 
 const peaks = memoryCareBasis({ state_code: "UT", secure_beds: 66 });
 assert.equal(peaks.recorded, true);

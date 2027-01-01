@@ -1,20 +1,20 @@
-import type { StateProfileConfig } from "@/lib/states/profileConfig";
+import type { StateProfileConfig, SeverityTone } from "@/lib/states/profileConfig";
 import type { Deficiency } from "@/lib/types";
-import type { SeverityTone } from "@/lib/states/profileConfig";
-import { CMS_IJ_LABEL, isCmsImmediateJeopardy } from "@/lib/states/cmsImmediateJeopardy";
+import { topTierLabel, txLetter } from "@/lib/states/severityScale";
 
+/**
+ * HHSC's scope and severity letter (26 TAC §553.751). Same letters as the
+ * federal nursing-home grid, but the state's own words: J to L is "immediate
+ * threat". A citation stored as "0" has no letter, so it gets no tag.
+ */
 function txFormatSeverityTag(d: Deficiency): { label: string; tone: SeverityTone } | null {
-  if (isCmsImmediateJeopardy(d)) return { label: CMS_IJ_LABEL, tone: "danger" };
-  const raw = d.state_severity_raw ?? d.class;
-  if (!raw) return null;
-  const lower = raw.toLowerCase();
-  const tone: SeverityTone =
-    lower.includes("immediate") || lower.includes("high") || lower.includes("a")
-      ? "danger"
-      : lower.includes("medium") || lower.includes("b")
-      ? "warn"
-      : "info";
-  return { label: raw, tone };
+  const top = topTierLabel("TX", d);
+  if (top) return top;
+  const letter = txLetter(d);
+  if (!letter) return null;
+  return "DEF".includes(letter)
+    ? { label: "Potential for harm", tone: "warn" }
+    : { label: "Potential for minimal harm", tone: "info" };
 }
 
 export const txProfileConfig: StateProfileConfig = {
@@ -27,4 +27,7 @@ export const txProfileConfig: StateProfileConfig = {
   formatSeverityTag: txFormatSeverityTag,
   formNameForDeficiency: () => null,
   rulebook: [],
+  deficiencyTextIsRuleOnly: true,
+  recordNote:
+    "HHSC's file lists the rule behind each citation and how serious the state rated it. It does not include what the inspector wrote.",
 };

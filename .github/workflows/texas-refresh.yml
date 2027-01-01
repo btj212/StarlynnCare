@@ -1,0 +1,48 @@
+# Refresh Texas homes from HHSC's public license directory: new license numbers,
+# closed homes, and new homes, which are saved unpublished. Manual only.
+# The visit history file is a records response, not a public download, so it is
+# loaded separately with --visits.
+# Requires secret: DATABASE_URL.
+name: Texas refresh (manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "dry-run runs every statement and rolls it back; write saves"
+        required: true
+        default: "dry-run"
+        type: choice
+        options: [dry-run, write]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: texas-refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
+      - name: Download the state's directory
+        run: |
+          base=https://apps.hhs.texas.gov/providers/directories
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/al.xlsx "$base/al.xlsx"
+          sleep 3
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/closures.xlsx "$base/Closures/alf_closures.xlsx"
+      - name: Refresh
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          ARGS=(--directory /tmp/al.xlsx --closures /tmp/closures.xlsx)
+          if [ "$MODE" = "write" ]; then ARGS+=(--write); fi
+          python3 scrapers/tx_hhsc_refresh.py "${ARGS[@]}"
