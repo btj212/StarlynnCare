@@ -1,0 +1,31 @@
+# Downloads Texas HHSC's public assisted living files so the loader can be
+# checked against them. Public downloads only: no database login, no writes.
+name: Texas license directory
+
+on:
+  push:
+    branches: [claude/texas-directory-job]
+    paths: [".github/workflows/texas-directory-fetch.yml"]
+
+permissions:
+  contents: read
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Download the state's public files
+        run: |
+          mkdir out && cd out
+          get() { curl -sS -L --retry 3 --retry-delay 10 -m 120 -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2"; sleep 3; }
+          get al.xlsx https://apps.hhs.texas.gov/providers/directories/al.xlsx
+          get alf_closures.xlsx https://apps.hhs.texas.gov/providers/directories/Closures/alf_closures.xlsx
+          get alregulationtags.pdf https://www.hhs.texas.gov/sites/default/files/documents/doing-business-with-hhs/providers/health/alregulationtags.pdf
+          get alf-violations-data.pdf https://www.hhs.texas.gov/sites/default/files/documents/alf-violations-data.pdf
+          file *
+      - uses: actions/upload-artifact@v4
+        with:
+          name: texas-public-files
+          path: out
+          retention-days: 7
