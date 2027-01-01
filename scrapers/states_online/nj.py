@@ -301,7 +301,7 @@ REMOVED = "[name removed]"
 _TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.? ((?:[A-Z][\w'’-]+ )?[A-Z][\w'’-]+)")
 _BEFORE_ROLE = re.compile(
     r"\b([A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][a-z'’-]+)"
-    r"(?=,? (?:(?:the )?[Aa]dministrator|RN|LPN|CHHA|CMA|MD|DO|APN)\b)"
+    r"(?=,? (?:(?:the )?[Aa]dministrator|RN|LPN|CHHA|CMA|MD|DO|APN)\b(?! [A-Z]))"
 )
 _ROLE_WORD = re.compile(
     r"\b(?:the|an?|and|with|by|to|of|for|facility|coordinator|directors?|manager|nurse|nursing|unit|care|assistant|acting"
@@ -514,9 +514,14 @@ def survey_type(comments: str) -> str | None:
     found = _TYPE.search(comments)
     if found:
         kind = re.split(r"\s+(?:of (?:an? )?\d|for the|(?:was )?conducted|The facility|#|[A-Z]{2} ?\d{5})|\.\s", found[1])[0].strip(" .,;:#")
+        kind = re.sub(r"^an? ", "", kind, flags=re.I)
+        if re.fullmatch(r"(?:NJ)? ?\d*", kind):
+            return None  # only a complaint number
         if kind.upper().startswith("FIC"):
             return "Focused Infection Control"
-        return (kind.capitalize() if kind.isupper() else kind)[:120] or None
+        if len(kind) > 90:
+            kind = kind[:90].rsplit(" ", 1)[0] + "..."
+        return kind.capitalize() if kind.isupper() else kind or None
     if re.search(r"COVID-19 Focused Infection Control Survey", comments, re.I):
         return "COVID-19 Focused Infection Control Survey"
     return None

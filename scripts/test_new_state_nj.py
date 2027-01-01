@@ -282,6 +282,7 @@ def test_survey_type_in_the_states_words():
     assert nj.survey_type("TYPE OF SURVEY: Initial Inspection of 22 Residential units") == "Initial Inspection"
     assert nj.survey_type("SURVEY TYPE: Complaint # NJ00166733") == "Complaint"
     assert nj.survey_type("The facility is in compliance") is None
+    assert nj.survey_type("TYPE OF SURVEY: NJ00161543") is None
 
 
 def test_ids_without_digits_or_without_letters(report):
