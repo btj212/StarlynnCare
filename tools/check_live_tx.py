@@ -14,16 +14,9 @@ c.execute("""select distinct f.id::text, f.city_slug, f.slug from backup.tx_hhsc
  join facilities f on f.id=i.facility_id where f.publishable"""); p35 = c.fetchall()
 ids = [r[0] for r in hidden + p35]
 paths = sorted({p for _, ci, sl in hidden + p35 for p in profile_paths("TX", ci, sl)})
-post_profile_revalidation(paths, ids)
-for _, ci, sl in hidden:
-    s, h = fetch(f"{B}/texas/{ci}/{sl}"); t = visible_text(h)
-    print("PAGE hidden", sl, s, re.findall(r"<title>(.*?)</title>", h)[:1], re.findall(r'rel="canonical" href="([^"]+)"', h)[:1], re.findall(r'name="robots" content="([^"]+)"', h)[:2], "refresh" if "http-equiv=\"refresh\"" in h else "", len(t))
-c.execute("select count(*) from facilities where state_code='TX' and publishable"); print("PAGE database live", c.fetchone()[0])
-for p in ("/", "/texas", "/texas/irving", "/texas/wimberley", "/texas/anna", "/texas/conroe", "/texas/galveston"):
-    s, h = fetch(B + p); t = visible_text(h)
-    left = [sl for _, ci, sl in hidden if f"/{sl}" in h]
-    print("PAGE", p, s, re.findall(r"<title>(.*?)</title>", h)[:1], re.findall(r"[\d,]+ licensed (?:facilities|homes)|[\d,]+\s+Licensed facilities indexed", t)[:2], "1,803" in t, "hidden links:", left)
-c.execute("""select city_slug,count(*) from facilities where state_code='TX' and publishable and city_slug in ('irving','wimberley','anna','conroe','galveston') group by 1"""); print("PAGE db cities", c.fetchall())
+c.execute("select license_number,city_slug,slug from facilities where state_code='TX' and publishable and license_number in ('146275','147296','307454','312037','148080')")
+for ln, ci, sl in c.fetchall():
+    s, h = fetch_with_retry(f"{B}/texas/{ci}/{sl}"); print("PAGE kept", sl, s, ln in visible_text(h), re.findall(r'rel="canonical" href="([^"]+)"', h)[:1])
 c.execute("""with v as (select i.id,i.facility_id,i.inspection_date,max(d.severity) mx,count(*) n,(array_agg(d.severity order by d.code))[1] s1,
  count(*) over (partition by i.facility_id,i.inspection_date) same from inspections i join deficiencies d on d.inspection_id=i.id join facilities f on f.id=i.facility_id
  where f.state_code='TX' and f.publishable group by i.id)
