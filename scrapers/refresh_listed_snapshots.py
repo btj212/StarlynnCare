@@ -3,7 +3,7 @@
 Build the stored snapshot for newly listed homes that have none yet.
 
 refresh_snapshot_cache.py walks a whole state, which takes hours in California.
-This runs the same steps for the homes in backup.unlisted_listed_20270101 only.
+This runs the same steps for the homes in backup.ready_plan that are marked published.
 
     python3 scrapers/refresh_listed_snapshots.py 0/3
 """
@@ -31,8 +31,9 @@ def main() -> None:
                 """
                 SELECT f.id, f.state_code, f.city_slug, f.slug,
                        EXISTS (SELECT 1 FROM facility_snapshot_store s WHERE s.facility_id = f.id) AS stored
-                  FROM backup.unlisted_listed_20270101 l
+                  FROM backup.ready_plan l
                   JOIN facilities f ON f.id = l.facility_id AND f.publishable
+                 WHERE l.published_at IS NOT NULL
                  ORDER BY f.id
                 """
             )
