@@ -1,18 +1,14 @@
 {
   "NJ": [
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=0L9278",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=0L9278",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ1A000",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ1A000",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ303333",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ303333",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJD35018",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJD35018",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ50A8312",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ50A8312",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ5C000",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ5C000",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ80A112",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ80A112"
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=NZKW11.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=CHW011.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=79F711.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=1M4D11.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=NZ6411.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=BEYJ11.pdf&facid=0L9278",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=1OCH11.pdf&facid=NJ1A000",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=EQIO11.pdf&facid=NJ1A000",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=KS9G11.pdf&facid=NJ50A8312",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=I7R211.pdf&facid=NJ50A8312"
   ]
 }
