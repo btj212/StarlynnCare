@@ -150,7 +150,7 @@ _NOT_A_NAME = re.compile(
     r"|program|operations|business|office|plan|correction|date|completion|fire|safety|emergency|job|description"
     r"|title|training|social|worker|square|life|lifestyle|enrichment|engagement|sales|marketing|move|approved"
     r"|assistive|interim|acting|new|former|current|personnel|hospice|home|physician|primary|findings?|orders?"
-    r"|appointments?|visits?)\b",
+    r"|appointments?|visits?|first|aid)\b",
     re.I,
 )
 REMOVED = "[name removed]"
