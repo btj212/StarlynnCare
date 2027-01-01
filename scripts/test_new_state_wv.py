@@ -55,16 +55,15 @@ def comment(text):
 NONE_ON_FILE = "According to our records THE RESIDENCE has not had a Health Survey conducted in the last three years."
 
 
-def details(health=NONE_ON_FILE, lsc=NONE_ON_FILE, license_="507576", alzheimers=""):
-    return f"""<div id="home">
-      <div class="row"><div class="col-md-2"> State ID: </div><div class="col-md-4"><p>{license_}</p></div></div>
+def details(health=NONE_ON_FILE, lsc=NONE_ON_FILE, name="JOHN MANCHIN SR ASSISTED LIVING", alzheimers=""):
+    return f"""<h2>{name} DETAILS</h2><div id="home">
       <div class="row"><div class="col-md-4"> Licensed Beds: </div><div class="col-md-2"> 120 </div>{alzheimers}</div></div>
       <div id="health">{health}</div><div id="lsc">{lsc}</div>"""
 
 
 def read(**sections):
     home = Home("116013", "John Manchin Sr Assisted Living", "Farmington", wv.DETAILS + "116013",
-                "Assisted Living Residence", "LICENSED", license_number="507576")
+                "Assisted Living Residence", "LICENSED")
     return wv.parse_details(details(**sections), home, {})
 
 
@@ -155,13 +154,40 @@ def test_a_follow_up_is_not_a_second_complaint_and_corrected_rules_are_not_cited
     assert (visit.is_complaint, visit.citations, visit.citation_count) == (False, [], 0)
 
 
-def test_a_follow_up_marks_what_was_cited_again():
-    visit = only_visit(
-        comment("First Follow-up<br/>One (1) deficiency was re-cited."),
-        window(2, ": Physical Facilities.", CEILING_RULE, CEILING_FINDING),
-        heading="Wednesday, August 6, 2025 - Follow-up/Revisit, Re-Licensure, Life Safety Code Survey",
-    )
-    assert visit.citations[0].is_repeat and visit.citation_count == 1
+def corrected(title, day):
+    return f'<tr><td> {title} </td><td class="text-center"> {day} </td></tr>', ""
+
+
+def test_a_follow_up_dates_the_correction_of_the_first_citation():
+    """Two findings under one title: only the one the follow-up dates is corrected."""
+    first = survey("BDR611", "Thursday, September 5, 2024 - Re-Licensure Survey",
+                   window(1, ": Records.", "Rule one.", "First finding."), window(2, ": Records.", "Rule two.", "Second finding."))
+    second = survey("BDR612", "Monday, November 11, 2024 - Follow-up/Revisit, Re-Licensure Survey",
+                    corrected("Records.", "11/11/2024"), window(3, ": Records.", "Rule two.", "Still missing."))
+    third = survey("BDR613", "Monday, February 10, 2025 - Follow-up/Revisit, Re-Licensure Survey",
+                   corrected("Records.", "02/10/2025"))
+    last, again, start = read(health=first + second + third).visits
+    assert [cite.corrected_date for cite in start.citations] == [date(2024, 11, 11), date(2025, 2, 10)]
+    assert [cite.corrected_date for cite in again.citations] == [date(2025, 2, 10)]
+    assert [cite.is_repeat for cite in start.citations + again.citations] == [False, False, True]
+    assert (again.citation_count, last.citation_count, last.citations) == (1, 0, [])
+
+
+def test_a_new_finding_at_a_follow_up_is_not_called_a_repeat():
+    """The state: "1 deficiency was re-cited, and additional unrelated deficiencies were cited"."""
+    first = survey("Y3IE11", "Wednesday, October 30, 2024 - Complaint Survey", window(1, ": Treatment.", "Rule.", "First finding."))
+    second = survey("Y3IE12", "Monday, January 27, 2025 - Complaint, Follow-up/Revisit Survey",
+                    window(2, ": Treatment.", "Rule.", "Still missing."), window(3, ": Physical Facilities.", CEILING_RULE, CEILING_FINDING))
+    assert [cite.is_repeat for cite in read(health=first + second).visits[0].citations] == [True, False]
+
+
+def test_a_correction_that_cannot_be_matched_is_not_dated():
+    first = survey("BDR611", "Thursday, September 5, 2024 - Re-Licensure Survey",
+                   window(1, ": Records.", "Rule one.", "First finding."), window(2, ": Records.", "Rule two.", "Second finding."))
+    second = survey("BDR612", "Monday, November 11, 2024 - Follow-up/Revisit, Re-Licensure Survey",
+                    corrected("Records.", "11/11/2024"))
+    start = read(health=first + second).visits[-1]
+    assert [cite.corrected_date for cite in start.citations] == [None, None]
 
 
 def test_a_follow_up_does_not_take_the_first_surveys_tag_list_as_its_result():
@@ -186,7 +212,7 @@ def test_both_survey_lists_are_read_and_an_empty_one_has_to_say_so():
 
 def test_another_homes_page_is_refused():
     with pytest.raises(SourceError):
-        read(license_="506029")
+        read(name="JOHN MANCHIN II ASSISTED LIVING")
 
 
 def test_names_are_taken_out_but_job_titles_stay():

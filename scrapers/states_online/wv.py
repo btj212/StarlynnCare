@@ -172,6 +172,7 @@ def without_people(text: str) -> str:
 
 _HEADING = re.compile(r"^\w+day, (\w+ \d{1,2}, \d{4}) - (.+)$")
 _RULE = re.compile(r"^Regulation Text for\s*(.*?)\s*:\s*(.+)$", re.S)
+_DAY = re.compile(r"^\d\d/\d\d/\d{4}$")
 _CLASS = re.compile(r"\((Class I{1,3})\)")
 _COMPLAINT = re.compile(r"complaints? *#? *(\d{4,6})", re.I)
 _CENSUS = re.compile(r"^(?:\d+\. *)?(?:facility )?census\b\W*(.+)$", re.I | re.M)
@@ -192,6 +193,11 @@ _CUT_TITLES = {
     "Accident, Illness, and Major Incident Proced": "Accident, Illness, and Major Incident Procedures",
     "Fire Safety, Disaster and Emergency Prepared": "Fire Safety, Disaster and Emergency Preparedness",
 }
+
+
+def rule_title(text: str) -> str:
+    title = " ".join(text.split()).strip(" .")
+    return next((full for cut, full in _CUT_TITLES.items() if title.startswith(cut)), title)
 
 
 def block_text(tag: Tag) -> str:
@@ -227,7 +233,11 @@ def none_cited(comments: str, follow_up: bool) -> bool:
     return follow_up or not _CITED.search(_NONE_CITED.sub("", comments))
 
 
-def parse_panel(panel: Tag, source_url: str) -> Visit:
+# One listed deficiency: the rule's title, the citation if it stands, the date if the state saw it corrected.
+Listed = tuple[str, Citation | None, date | None]
+
+
+def parse_panel(panel: Tag, source_url: str) -> tuple[Visit, list[Listed]]:
     heading = _HEADING.match(" ".join(panel.select_one(".panel-heading strong").get_text().split()))
     body = panel.select_one(".panel-collapse[id]")
     if not heading or body is None:
@@ -236,8 +246,15 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
     follow_up = "follow-up" in kind.lower()
     windows = {window.get("id"): window for window in body.select(".modal")}
     comments: list[str] = []
-    citations: list[Citation] = []
-    for row in body.select("tr.link-row"):
+    listed: list[Listed] = []
+    for row in body.select("table > tr, table > tbody > tr"):
+        cells = [" ".join(cell.get_text().split()) for cell in row.find_all("td", recursive=False)]
+        if "link-row" not in row.get("class", []):
+            # A rule found corrected has no window, only its title and the date.
+            if not follow_up or len(cells) != 2 or not _DAY.match(cells[1]):
+                raise SourceError(f"survey {body['id']} lists a deficiency as {cells}")
+            listed.append((rule_title(cells[0]), None, datetime.strptime(cells[1], "%m/%d/%Y").date()))
+            continue
         window = windows.get(row.get("data-target", "").lstrip("#"))
         if window is None:
             raise SourceError(f"survey {body['id']} lists a deficiency with no text")
@@ -247,8 +264,7 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
         expected = ["Statement of Deficiency", "Facility's Plan of Correction"][: len(heads) - 1]
         if not rule or len(heads) != len(texts) or len(heads) < 2 or heads[1:] != expected:
             raise SourceError(f"survey {body['id']} has a deficiency window headed {heads}")
-        number, title = rule[1].rstrip("."), rule[2].strip(" .")
-        title = next((full for cut, full in _CUT_TITLES.items() if title.startswith(cut)), title)
+        number, title = rule[1].rstrip("."), rule_title(rule[2])
         if title.lower().startswith("initial comment"):
             comments.append(texts[1])
             continue
@@ -256,10 +272,11 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
             comments.append(texts[1])  # A clean life safety survey, filed by the state as a listed rule.
             continue
         if follow_up and not texts[1]:
-            continue  # Listed again with nothing under it: the follow-up found it corrected.
+            listed.append((title, None, None))  # Listed again with nothing found.
+            continue
         wording = rule_text(texts[0])
         classes = set(_CLASS.findall(wording or ""))
-        citations.append(Citation(
+        listed.append((title, Citation(
             code=number or title,
             description=": ".join(filter(None, (title, wording))) if number else wording,
             narrative=without_people(texts[1]) or None,
@@ -268,19 +285,20 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
             # so no severity is set.
             severity_raw=classes.pop() if len(classes) == 1 else None,
             plan_of_correction=(without_people(texts[2]) or None) if len(texts) > 2 else None,
-            is_repeat=follow_up,
-        ))
+        ), None))
+    citations = [cite for _, cite, _ in listed if cite]
+    all_corrected = bool(listed) and all(corrected for _, _, corrected in listed)
     remarks = "\n".join(comments)
     raw: dict[str, object] = {"follow_up": follow_up, "life_safety": "life safety" in kind.lower()}
     if numbers := list(dict.fromkeys(_COMPLAINT.findall(remarks))):
         raw["complaint_numbers"] = numbers
     if result := outcome(remarks, follow_up):
         raw["outcome"] = without_people(result)
-    if citations and none_cited(remarks, follow_up):
+    if citations and not follow_up and none_cited(remarks, follow_up):
         raw["summary_conflict"] = True  # The summary says none were cited, yet a citation is listed.
     if census := _CENSUS.search(remarks):
         raw["census"] = census[1]
-    return Visit(
+    visit = Visit(
         event_id=body["id"],
         visit_date=datetime.strptime(heading[1], "%B %d, %Y").date(),
         visit_type=kind,
@@ -288,9 +306,35 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
         is_complaint="complaint" in kind.lower() and not follow_up,
         source_url=source_url,
         citations=citations,
-        citation_count=len(citations) or (0 if none_cited(remarks, follow_up) else None),
+        citation_count=len(citations) or (0 if all_corrected or none_cited(remarks, follow_up) else None),
         raw=raw,
     )
+    return visit, listed
+
+
+def link_follow_ups(surveys: list[tuple[Visit, list[Listed]]]) -> None:
+    """Date each citation a follow-up found corrected, and mark the ones it cited again.
+
+    A follow-up has the first survey's id with the last character moved on, and
+    names a corrected rule by its title alone. Where one title was cited more than
+    once, the two lists are matched by their order, and only if they are as long.
+    """
+    still_open: dict[tuple[str, str], list[list[Citation]]] = {}
+    for visit, listed in sorted(surveys, key=lambda survey: survey[0].event_id):
+        for title in dict.fromkeys(title for title, _, _ in listed):
+            rows = [(cite, corrected) for name, cite, corrected in listed if name == title]
+            key = (visit.event_id[:-1], title)
+            before = still_open.pop(key, None) or [[] for _ in rows]
+            if len(before) != len(rows):
+                continue
+            for same, (cite, corrected) in zip(before, rows):
+                if same and cite:
+                    cite.is_repeat = True  # Cited before and still not corrected. Anything else here is new.
+                for earlier in same if corrected else ():
+                    earlier.corrected_date = corrected
+            still_open[key] = [
+                same + ([cite] if cite else []) for same, (cite, corrected) in zip(before, rows) if not corrected
+            ]
 
 
 def report_links(page: str) -> dict[str, str]:
@@ -312,17 +356,16 @@ def parse_details(page: str, home: Home, links: dict[str, str]) -> Home:
         for label in soup.select("#home .row > div")
         if label.get_text().strip().endswith(":") and label.find_next_sibling("div")
     }
-    # A home whose license date has passed shows no license number, only its state id, which is the same.
-    shown = {fields.get("License Number:"), fields.get("State ID:")}
-    if home.license_number not in shown:
-        raise SourceError(f"the details page is for license {shown}, not {home.license_number}")
+    heading = next((head.get_text() for head in soup.select("h2")), "")
+    if display_name(re.sub(r"\s+DETAILS\s*$", "", heading)) != home.name:
+        raise SourceError(f"the details page is for {heading.strip()!r}")
     alzheimers = fields.get("Alzh:", "0")
     if not alzheimers.isdigit():
         raise SourceError(f"Alzheimer's beds read {alzheimers!r}")
     if int(alzheimers):
         home.memory_care = True
         home.memory_care_source = f"OHFLAC facility lookup, Bed Information: {alzheimers} licensed Alzheimer's beds"
-    visits: dict[str, Visit] = {}
+    surveys: dict[str, tuple[Visit, list[Listed]]] = {}
     for tab in ("health", "lsc"):
         section = soup.select_one(f"#{tab}")
         if section is None:
@@ -332,9 +375,10 @@ def parse_details(page: str, home: Home, links: dict[str, str]) -> Home:
             raise SourceError(f"the {tab} section lists no surveys and doesn't say so")
         for panel in panels:
             event = panel.select_one(".panel-collapse[id]")
-            visit = parse_panel(panel, links.get(event["id"] if event else "", home.source_url))
-            visits.setdefault(visit.event_id, visit)
-    home.visits = sorted(visits.values(), key=lambda visit: visit.visit_date, reverse=True)
+            survey = parse_panel(panel, links.get(event["id"] if event else "", home.source_url))
+            surveys.setdefault(survey[0].event_id, survey)
+    link_follow_ups(list(surveys.values()))
+    home.visits = sorted((visit for visit, _ in surveys.values()), key=lambda visit: visit.visit_date, reverse=True)
     home.visits_complete = True
     return home
 
