@@ -193,3 +193,10 @@ def test_the_rules_own_figures_may_be_used():
     assert summary_problem("Hot water measured 130 degrees, above the 120-degree limit.", "Water", "Hot water measured 130 degrees.", rule=rule) is None
     assert summary_problem("Drills in 2024 used one exit.", "Drills", "Drills on 5/16/24 used one exit.") is None
     assert summary_problem("After a resident died, no refund was paid.", "Refund", "The resident ceased to breathe. No refund was paid.") is None
+
+
+def test_two_findings_under_one_heading_keep_title_and_status():
+    first = finding(1, "42b - Abuse", "42.b. A resident may not be abused.", "Money was missing.", "Plan of Correction\n  Training was held.\n      Implemented         - 09/05/2025)")
+    second = finding(2, "", "42.b. A resident may not be abused.", "A card was used.", "Plan of Correction\n  Training was held.\n      Not Implemented (    - 09/05/2025)")
+    found = one("\f".join([front(), PAGE.format(body=first + "\n" + second, n=2)]))["findings"]
+    assert [(f["title"], f["status"]) for f in found] == [("Abuse", "implemented"), ("Abuse", "not implemented")]

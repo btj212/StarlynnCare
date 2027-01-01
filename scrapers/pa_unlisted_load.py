@@ -144,7 +144,8 @@ def merge_visits(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return kept
 
 
-def parse(conn) -> None:
+def read_all(conn) -> tuple[list[dict[str, Any]], list[tuple[str, str, str]], str]:
+    """Read every stored report. Returns (one row per visit, files not read, a line of totals)."""
     reports = conn.execute(
         "SELECT t.*, f.id::text AS facility_id, f.street, f.zip FROM backup.pa_report_text_20270101 t"
         " JOIN facilities f ON f.state_code = 'PA' AND f.external_id = t.external_id"
@@ -172,6 +173,38 @@ def parse(conn) -> None:
             )
     visits = [visit for items in by_home.values() for visit in merge_visits([v for v in items if v["date"]])]
     undated = sum(1 for items in by_home.values() for v in items if not v["date"])
+    return visits, unread, f"{len(reports)} reports, {len(by_home)} homes, {len(unread)} files not read, {undated} undated"
+
+
+def fix(conn) -> None:
+    """Read the reports again and note each finding whose title, status or answer reads differently now."""
+    visits, _, totals = read_all(conn)
+    stored: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in conn.execute(
+        "SELECT v.external_id, v.visit_date::text AS day, d.id, d.number, d.code, d.title, d.status, d.plan, d.state_text, d.is_repeat"
+        " FROM backup.pa_staged_findings_20270101b d JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id ORDER BY d.number"
+    ):
+        stored[(row["external_id"], row["day"])].append(row)
+    rows, moved = [], []
+    for visit in visits:
+        old, new = stored.get((visit["external_id"], visit["date"]), []), visit["findings"]
+        if [(o["code"], o["state_text"], o["is_repeat"]) for o in old] != [(n["code"], n["text"], n["repeat"]) for n in new]:
+            moved.append(f"{visit['external_id']} {visit['date']}: {len(old)} then, {len(new)} now")
+            continue
+        rows += [
+            (o["id"], n["title"], n["status"], n["plan"]) for o, n in zip(old, new)
+            if (o["title"], o["status"], o["plan"]) != (n["title"], n["status"], n["plan"])
+        ]
+    with conn.transaction(), conn.cursor() as cur:
+        cur.execute("CREATE TABLE backup.pa_finding_fixes_20270101 (finding_id uuid PRIMARY KEY, title text, status text, plan text)")
+        cur.execute("ALTER TABLE backup.pa_finding_fixes_20270101 ENABLE ROW LEVEL SECURITY")
+        cur.executemany("INSERT INTO backup.pa_finding_fixes_20270101 VALUES (%s, %s, %s, %s)", rows)
+    print(totals)
+    print(f"{len(rows)} findings read differently, {len(moved)} visits no longer match: {moved[:20]}")
+
+
+def parse(conn) -> None:
+    visits, unread, totals = read_all(conn)
     visit_rows, finding_rows = [], []
     for visit in visits:
         visit_id = uuid.uuid4()
@@ -198,8 +231,8 @@ def parse(conn) -> None:
             "INSERT INTO backup.pa_staged_findings_20270101b (id, visit_id, number, code, title, rule, state_text, plan, status, is_repeat, scanned)"
             " VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s)", finding_rows,
         )
-    print(f"{len(reports)} reports, {len(by_home)} homes, {len(visits)} visits, {sum(len(v['findings']) for v in visits)} findings")
-    print(f"{sum(bool(v['problems']) for v in visits)} visits with a problem, {len(unread)} files not read, {undated} undated")
+    print(f"{totals}, {len(visits)} visits, {sum(len(v['findings']) for v in visits)} findings")
+    print(f"{sum(bool(v['problems']) for v in visits)} visits with a problem")
     tally: dict[str, int] = defaultdict(int)
     for visit in visits:
         for problem in visit["problems"]:
@@ -394,6 +427,7 @@ def summarize(conn, max_usd: float, homes: int | None, write_batch: str | None, 
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--parse", action="store_true")
+    parser.add_argument("--fix", action="store_true")
     parser.add_argument("--summarize", action="store_true")
     parser.add_argument("--max-usd", type=float, default=30.0)
     parser.add_argument("--homes", type=int, help="only a fixed sample of this many homes")
@@ -403,6 +437,9 @@ def main() -> None:
     with connect() as conn:
         if args.parse:
             parse(conn)
+            conn.commit()
+        if args.fix:
+            fix(conn)
             conn.commit()
         if args.summarize:
             summarize(conn, args.max_usd, args.homes, args.write_batch, args.check_batch)

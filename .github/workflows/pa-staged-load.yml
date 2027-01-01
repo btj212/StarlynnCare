@@ -5,6 +5,7 @@ on:
   workflow_dispatch:
     inputs:
       parse: { type: boolean, default: true }
+      fix: { type: boolean, default: false }
       summarize: { type: boolean, default: false }
       max_usd: { default: "30" }
       homes: { default: "", description: "More arguments, such as --homes 30" }
@@ -16,7 +17,8 @@ permissions:
 concurrency:
   group: pa-staged-load
 env:
-  SUMMARIZE: ${{ inputs.summarize || 'true' }}
+  SUMMARIZE: ${{ inputs.summarize || 'false' }}
+  FIX: ${{ inputs.fix || 'true' }}
   PARSE: ${{ inputs.parse || 'false' }}
 jobs:
   load:
@@ -31,6 +33,8 @@ jobs:
       - run: pip install -q -r scrapers/requirements.txt
       - if: env.PARSE == 'true'
         run: python3 -u scrapers/pa_unlisted_load.py --parse
+      - if: env.FIX == 'true'
+        run: python3 -u scrapers/pa_unlisted_load.py --fix
       - if: env.SUMMARIZE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}

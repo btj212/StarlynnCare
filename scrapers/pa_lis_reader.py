@@ -190,6 +190,10 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         above = anchor - 1
         while above >= 0 and not lines[above].strip():
             above -= 1
+        # Two findings under one rule share the heading above the first. What stands
+        # above the second is then the end of the first, with the state's mark.
+        if above >= 0 and anchor != anchors[0] and (MARK.search(lines[above]) or STATUS.search(lines[above])):
+            return anchor
         return above
 
     for position, anchor in enumerate(anchors):
@@ -199,7 +203,9 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         at = next((i for i, line in enumerate(block) if DESCRIPTION.match(line)), None)
         plan = next((i for i, line in enumerate(block) if PLAN.match(line) and (at is None or i > at)), None)
         rule = block[: at if at is not None else plan]
-        code, title, problem = rule_code(lines[start] if start >= 0 else "", rule, chapter)
+        code, title, problem = rule_code(lines[start] if 0 <= start < anchor else "", rule, chapter)
+        if start == anchor and not title and findings and str(findings[-1]["code"]).startswith(str(code)):
+            title = findings[-1]["title"]
         found = block[at + 1 : plan] if at is not None else []
         tail = block[plan + 1 :] if plan is not None else block[(at or 0) + 1 :]
         after = "\n".join(tail)
