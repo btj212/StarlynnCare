@@ -41,10 +41,12 @@ def main() -> None:
     parser.add_argument("--label", required=True)
     args = parser.parse_args()
     bodies = {path.stem: path.read_text() for path in args.folder.rglob("text/*.txt")}
+    read = {row["sha256"]: row for listing in args.folder.rglob("read-*.json") for row in json.loads(listing.read_text())}
     texts = []
     for listing in sorted(args.folder.rglob("reports-*.json")):
         for row in json.loads(listing.read_text()):
             body = bodies.get(row.get("sha256") or "")
+            row = {**row, **read.get(row.get("sha256") or "", {})}
             texts.append(
                 (row["url"], row["external_id"], date.fromisoformat(row["date"]), args.label, row.get("sha256"),
                  row.get("size"), row.get("method"), row.get("chars"), row.get("error"),

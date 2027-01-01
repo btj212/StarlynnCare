@@ -8,6 +8,7 @@ It makes no database write.
 
     python3 scrapers/pa_unlisted_collect.py --out out --index
     python3 scrapers/pa_unlisted_collect.py --out out --reports --since 2023-12-01
+    python3 scrapers/pa_unlisted_collect.py --out out --read out/pdf
 """
 
 from __future__ import annotations
@@ -105,81 +106,105 @@ def collect_index(out: Path, limit: int | None) -> None:
     print(json.dumps(tally), flush=True)
 
 
-def text_of(pdf: Path, ocr: bool) -> tuple[str, str]:
-    """Return (text, method). A scan with no text layer is read with Tesseract."""
-    plain = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, timeout=120)
-    if len(plain.stdout.strip()) >= 200:
-        return plain.stdout, "text"
-    if not ocr:
-        return plain.stdout, "scan"
-    stem = pdf.with_suffix("")
-    subprocess.run(["pdftoppm", "-r", "200", "-gray", "-png", str(pdf), str(stem)], check=True, timeout=300)
-    pages = sorted(pdf.parent.glob(f"{stem.name}-*.png"))
-    parts = []
-    for page in pages:
-        done = subprocess.run(
-            ["tesseract", str(page), "-", "--psm", "4", "-c", "preserve_interword_spaces=1"],
-            capture_output=True, text=True, timeout=300, env={**os.environ, "OMP_THREAD_LIMIT": "1"},
-        )
-        parts.append(done.stdout)
-        page.unlink()
-    return "\f".join(parts), "ocr"
+def page_text(pdf: Path, number: int, scratch: Path) -> str:
+    """Read one page that has no text layer with Tesseract."""
+    stem = scratch / f"{pdf.stem}-p{number}"
+    subprocess.run(
+        ["pdftoppm", "-r", "200", "-gray", "-png", "-singlefile", "-f", str(number), "-l", str(number), str(pdf), str(stem)],
+        check=True, timeout=120,
+    )
+    image = stem.with_name(stem.name + ".png")
+    done = subprocess.run(
+        ["tesseract", str(image), "-", "--psm", "4", "-c", "preserve_interword_spaces=1"],
+        capture_output=True, text=True, timeout=180, env={**os.environ, "OMP_THREAD_LIMIT": "1"}, check=True,
+    )
+    image.unlink()
+    return done.stdout.replace("\f", "")
 
 
-def collect_reports(out: Path, index: Path, since: date, shard: str, keep_pdf: bool, limit: int | None) -> None:
+def text_of(pdf: Path, scratch: Path) -> tuple[str, str]:
+    """Return (text, method), pages separated by a form feed.
+
+    The state blacks out names by turning a page into a picture, so one report
+    often mixes pages with text and pages without. Every page is checked on its
+    own: judging the whole file by its first page loses findings.
+    """
+    plain = subprocess.run(["pdftotext", "-layout", str(pdf), "-"], capture_output=True, text=True, timeout=120, check=True)
+    pages = plain.stdout.split("\f")
+    if pages and not pages[-1].strip():
+        pages.pop()
+    marks = []
+    for number, page in enumerate(pages, 1):
+        if len("".join(page.split())) >= 40:
+            marks.append("t")
+            continue
+        pages[number - 1] = page_text(pdf, number, scratch)
+        marks.append("o")
+    return "\f".join(pages), "".join(marks)
+
+
+def collect_reports(out: Path, index: Path, since: date, shard: str, limit: int | None) -> None:
+    """Download each report once, one at a time. Reading them is a separate step."""
     session = make_session()
     homes = [home for home in json.loads(index.read_text()) if home["reports"]]
     if limit:
         homes = homes[:limit]
     homes = shard_of(homes, shard)
-    texts = out / "text"
-    texts.mkdir(parents=True, exist_ok=True)
+    (out / "pdf").mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
-
-    def read(row: dict[str, Any], pdf: Path) -> None:
-        try:
-            text, method = text_of(pdf, ocr=True)
-            (texts / f"{row['sha256']}.txt").write_text(text)
-            row.update(method=method, chars=len(text))
-            if not keep_pdf:
-                pdf.unlink()
-        except Exception as exc:  # one bad file must not stop the rest; it is reported
-            row["error"] = f"{type(exc).__name__}: {exc}"[:300]
-
-    # Downloads stay one at a time. Only the reading of scans runs side by side.
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        for number, home in enumerate(homes, 1):
-            for report in home["reports"]:
-                if date.fromisoformat(report["date"]) < since:
-                    continue
-                row = {"external_id": home["external_id"], **report}
-                results.append(row)
-                try:
+    for number, home in enumerate(homes, 1):
+        for report in home["reports"]:
+            if date.fromisoformat(report["date"]) < since:
+                continue
+            row = {"external_id": home["external_id"], **report}
+            results.append(row)
+            try:
+                response = session.get(report["url"], timeout=90)
+                if response.status_code != 200:
+                    time.sleep(10)
                     response = session.get(report["url"], timeout=90)
-                    if response.status_code != 200:
-                        time.sleep(10)
-                        response = session.get(report["url"], timeout=90)
-                    response.raise_for_status()
-                    body = response.content
-                    digest = hashlib.sha256(body).hexdigest()
-                    row.update(sha256=digest, size=len(body), pdf=body[:5] == b"%PDF-")
-                    # The same file can be listed twice, so the name carries the row number.
-                    pdf = out / "pdf" / f"{home['external_id']}-{report['date']}-{len(results)}.pdf"
-                    pdf.parent.mkdir(exist_ok=True)
-                    pdf.write_bytes(body)
-                    row["pdf_file"] = pdf.name
-                    pool.submit(read, row, pdf)
-                except Exception as exc:
-                    row["error"] = f"{type(exc).__name__}: {exc}"[:300]
-                polite_sleep()
-            if number % 20 == 0:
-                print(f"  {number}/{len(homes)} homes, {len(results)} reports", flush=True)
-    name = f"reports-{shard.replace('/', 'of')}.json"
-    (out / name).write_text(json.dumps(results, indent=1))
+                response.raise_for_status()
+                body = response.content
+                digest = hashlib.sha256(body).hexdigest()
+                row.update(sha256=digest, size=len(body))
+                if body[:5] != b"%PDF-":
+                    row["error"] = "not a PDF"
+                else:
+                    (out / "pdf" / f"{digest}.pdf").write_bytes(body)
+            except Exception as exc:  # one bad file must not stop the rest; it is reported
+                row["error"] = f"{type(exc).__name__}: {exc}"[:300]
+            polite_sleep()
+        if number % 20 == 0:
+            print(f"  {number}/{len(homes)} homes, {len(results)} reports", flush=True)
+    (out / f"reports-{shard.replace('/', 'of')}.json").write_text(json.dumps(results, indent=1))
     errors = [row for row in results if row.get("error")]
     print(f"{len(results)} reports, {len(errors)} errors", flush=True)
     for row in errors[:20]:
         print(f"  {row['external_id']} {row['date']}: {row['error']}", flush=True)
+
+
+def read_reports(folder: Path, out: Path, shard: str) -> None:
+    """Turn downloaded files into text. Touches no website."""
+    pdfs = shard_of(sorted({pdf.name: pdf for pdf in folder.rglob("*.pdf")}.values(), key=lambda p: p.name), shard)
+    (out / "text").mkdir(parents=True, exist_ok=True)
+    scratch = out / "scratch"
+    scratch.mkdir(exist_ok=True)
+
+    def read(pdf: Path) -> dict[str, Any]:
+        try:
+            text, method = text_of(pdf, scratch)
+            (out / "text" / f"{pdf.stem}.txt").write_text(text)
+            return {"sha256": pdf.stem, "method": method, "chars": len(text)}
+        except Exception as exc:
+            return {"sha256": pdf.stem, "error": f"{type(exc).__name__}: {exc}"[:300]}
+
+    with ThreadPoolExecutor(max_workers=os.cpu_count() or 4) as pool:
+        rows = list(pool.map(read, pdfs))
+    (out / f"read-{shard.replace('/', 'of')}.json").write_text(json.dumps(rows, indent=1))
+    failed = [row for row in rows if row.get("error")]
+    print(f"{len(rows)} files read, {sum('o' in r.get('method', '') for r in rows)} with scanned pages, {len(failed)} failed", flush=True)
+    for row in failed[:20]:
+        print(f"  {row['sha256'][:12]}: {row['error']}", flush=True)
 
 
 def main() -> None:
@@ -190,7 +215,7 @@ def main() -> None:
     parser.add_argument("--index-file", type=Path)
     parser.add_argument("--since", type=date.fromisoformat, default=date(2023, 12, 1))
     parser.add_argument("--shard", default="1/1")
-    parser.add_argument("--keep-pdf", action="store_true")
+    parser.add_argument("--read", type=Path, metavar="FOLDER", help="folder of downloaded PDF files")
     parser.add_argument("--limit", type=int, help="first N homes, largest first")
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
@@ -198,8 +223,10 @@ def main() -> None:
         collect_index(args.out, args.limit)
     if args.reports:
         collect_reports(
-            args.out, args.index_file or args.out / "index.json", args.since, args.shard, args.keep_pdf, args.limit
+            args.out, args.index_file or args.out / "index.json", args.since, args.shard, args.limit
         )
+    if args.read:
+        read_reports(args.read, args.out, args.shard)
 
 
 if __name__ == "__main__":

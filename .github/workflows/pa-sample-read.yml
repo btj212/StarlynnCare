@@ -1,0 +1,28 @@
+# Check the page by page reader on twenty reports. Removed before the pull request.
+name: Pennsylvania sample read
+on:
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths: [".github/workflows/pa-sample-read.yml"]
+permissions:
+  contents: read
+  actions: read
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          pip install -q -r scrapers/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { run-id: "53157590624", name: samples, github-token: "${{ github.token }}", path: got }
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          rm -rf got/text; cd got/pdf; for f in *.pdf; do mv "$f" "$(sha256sum "$f" | cut -c1-64).pdf"; done; cd ../..
+          time python3 -u scrapers/pa_unlisted_collect.py --out got --read got/pdf
+          python3 -u scrapers/pa_report_store.py --from got --label samples-2
