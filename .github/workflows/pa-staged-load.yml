@@ -8,7 +8,7 @@ on:
       step:
         description: "What to run"
         type: choice
-        options: [promote-dry-run, promote-apply, parse, fix, summarize]
+        options: [promote-dry-run, promote-apply, parse, fix, summarize, colorado]
         default: promote-dry-run
       max_usd: { default: "30", description: "Most to spend on summaries" }
 permissions:
@@ -33,6 +33,10 @@ jobs:
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd "$MAX_USD"
+      - if: inputs.step == 'colorado'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 -u scrapers/redraft_held_summaries.py --state CO --only-table backup.co_summary_targets_20270101 --max-usd "$MAX_USD"
       - if: inputs.step == 'promote-dry-run'
         run: python3 -u scrapers/pa_unlisted_promote.py
       - if: inputs.step == 'promote-apply'
