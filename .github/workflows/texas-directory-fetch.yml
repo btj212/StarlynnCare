@@ -8,24 +8,50 @@ on:
     paths: [".github/workflows/texas-directory-fetch.yml"]
 
 permissions:
-  contents: read
+  contents: write
 
 jobs:
   fetch:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
+      - uses: actions/checkout@v4
       - name: Download the state's public files
         run: |
-          mkdir out && cd out
+          mkdir /tmp/out && cd /tmp/out
           get() { curl -sS -L --retry 3 --retry-delay 10 -m 120 -o "$1" -w "$1 %{http_code} %{size_download}\n" "$2"; sleep 3; }
           get al.xlsx https://apps.hhs.texas.gov/providers/directories/al.xlsx
           get alf_closures.xlsx https://apps.hhs.texas.gov/providers/directories/Closures/alf_closures.xlsx
           get alregulationtags.pdf https://www.hhs.texas.gov/sites/default/files/documents/doing-business-with-hhs/providers/health/alregulationtags.pdf
           get alf-violations-data.pdf https://www.hhs.texas.gov/sites/default/files/documents/alf-violations-data.pdf
           file *
-      - uses: actions/upload-artifact@v4
-        with:
-          name: texas-public-files
-          path: out
-          retention-days: 7
+      - name: Keep home-level columns only, no owner or manager names
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          pip install -q openpyxl
+          mkdir -p tx-public
+          python3 - <<'PY'
+          import csv, re, openpyxl
+          DROP = re.compile(r"owner|manager|management|admin|contact|e-?mail|fax|mailing|president|director", re.I)
+          for name in ("al", "alf_closures"):
+              wb = openpyxl.load_workbook(f"/tmp/out/{name}.xlsx", read_only=True, data_only=True)
+              for n, ws in enumerate(wb):
+                  rows = list(ws.iter_rows(values_only=True))
+                  head = max(range(min(15, len(rows))), key=lambda i: sum(c is not None for c in rows[i]))
+                  cols = [(i, str(c)) for i, c in enumerate(rows[head]) if c is not None]
+                  keep = [(i, c) for i, c in cols if not DROP.search(c)]
+                  print(name, ws.title, "rows", len(rows) - head - 1, "| title:", [c for c in rows[0] if c][:3])
+                  print("  dropped:", [c for _, c in cols if DROP.search(c)])
+                  with open(f"tx-public/{name}-{n}.csv", "w", newline="") as f:
+                      w = csv.writer(f); w.writerow([c for _, c in keep])
+                      for r in rows[head + 1:]:
+                          if any(r): w.writerow([r[i] for i, _ in keep])
+          PY
+          pdftotext -layout /tmp/out/alregulationtags.pdf tx-public/regulation-tags.txt
+          pdftotext -layout /tmp/out/alf-violations-data.pdf tx-public/violations-data.txt
+          ls -la tx-public
+      - name: Save to this branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tx-public && git commit -qm "Texas public directory and rule tags" && git push -q
