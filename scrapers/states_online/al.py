@@ -39,24 +39,23 @@ def post(source, url, page, target, argument="", **changes):
     return source.text(url, method="POST", data=data, use_cache=False)
 
 
+def show(resp, *args, **kwargs):
+    print("PROBE http", resp.request.method, resp.url, resp.status_code, "->", resp.headers.get("Location"),
+          "set-cookie", re.sub(r"=[^;,]{6,}", "=..", resp.headers.get("Set-Cookie", "")),
+          "sent", [c.split("=")[0].strip() for c in (resp.request.headers.get("Cookie") or "").split(";")])
+
+
 def roster(source: StateSource) -> list[Home]:
     M = "ctl00$MainContent$"
-    page = source.text(DEF, use_cache=False)
-    page = post(source, DEF, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
-    dump("def_P", page.encode())
-    for row in ("Select$0", "Select$5"):
+    source.session.hooks["response"].append(show)
+    page = source.text("https://dph1.adph.state.al.us/Deficiencies/", use_cache=False)
+    dump("first", page.encode())
+    for name, url in (("slash", "https://dph1.adph.state.al.us/Deficiencies/"), ("default", DEF), ("aspx", DEF + ".aspx")):
         try:
-            dump("def_" + row[7:], post(source, DEF, page, M + "GridViewByFacility", row).encode())
+            got = post(source, url, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
         except SourceError as exc:
-            print("PROBE failed", row, exc)
-    try:
-        page = source.text(DIR, use_cache=False)
-        page = post(source, DIR, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
-        dump("dir_P", page.encode())
-        dump("dir_report", source.fetch("https://dph1.adph.state.al.us/FacilitiesDirectory/ReportView.aspx?Report=FacilitiesDirectory", use_cache=False))
-        page = post(source, DIR, page, M + "RadioButtonListReportType$2", **{M + "RadioButtonListReportType": "Export to Excel"})
-        dump("dir_xl", page.encode())
-        dump("dir_report_xl", source.fetch("https://dph1.adph.state.al.us/FacilitiesDirectory/ReportView.aspx?Report=FacilitiesDirectory", use_cache=False))
-    except SourceError as exc:
-        print("PROBE failed dir", exc)
+            print("PROBE failed", name, exc)
+            continue
+        print("PROBE", name, got.count("Specialty Care)</td>"))
+        dump("post_" + name, got.encode())
     return []
