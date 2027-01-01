@@ -1,0 +1,32 @@
+# Build stored snapshots for homes listed on 2027-01-01, without waiting for the state-wide job.
+name: Refresh listed snapshots
+
+on:
+  push:
+    branches: [claude/unlisted-homes-check]
+    paths:
+      - scrapers/refresh_listed_snapshots.py
+      - .github/workflows/refresh-listed-snapshots.yml
+
+permissions:
+  contents: read
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ["0/3", "1/3", "2/3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scrapers/requirements.txt
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
+        run: python3 scrapers/refresh_listed_snapshots.py ${{ matrix.shard }}
