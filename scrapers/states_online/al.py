@@ -486,6 +486,7 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
         raise SourceError(f"survey page shows {shown}, not {row[:4]}")
     day = datetime.strptime(row[0], "%m/%d/%Y").date()
     files = survey_files(page)
+    print("FILES", home.external_id, row, files)
     reports = [(address, parse_report(source.fetch(address))) for kind, address in files if kind == "Deficiencies Report"]
     if len(reports) > 1:
         # The state files a neighbour's report here too. Keep this home's own.
@@ -544,5 +545,6 @@ def read_home(source: StateSource, home: Home) -> Home:
             if same is None:
                 home.visits.append(visit)
             elif same.citations != visit.citations:
+                print("TWICE", same.source_url, visit.source_url, same.raw, visit.raw)
                 raise SourceError(f"survey {visit.event_id} is listed twice with different findings")
     return home
