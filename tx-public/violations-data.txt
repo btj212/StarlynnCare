@@ -1,0 +1,116 @@
+                                                                                Assisted Living Facility Data
+Health Violation Data from 09/1/2020 to 02/28/2026
+    State FY      # of         % of        # of      Total     Total       % of       Total       % of       Total       % of       Total       % of       # of          # of     # of Intakes     # of
+                 Visits     Visits with Unique       State     State     Level 4      State     Level 3      State     Level 2      State     Level 1     On-site      On-site    Investigated    Texas
+                 with at    at least 1    ALFs       Tags     Level 4      Tags      Level 3      Tags      Level 2      Tags     Level 1       Tags     Visits for   Full Book                  Assisted
+               least 1 IT     IT Tag    Involved             Tags (J, K compared    Tags (G,   compared    Tags (D,   compared    Tags (A,   compared       any         First                     Living
+                  Tag                     in IT                or L)     to State    H or I)    to State    E or F)    to State    B or C)    to State   purpose       Surveys                   Facilities
+                                          Visits                           Tags                   Tags                   Tags                   Tags
+                                                                          Cited                  Cited                  Cited                  Cited
+FY 2021        113          2.60%     106          2,192     143       6.52%        22         1.00%       1,955      89.19%      72         3.28%       4,341        706         6,619          2,025
+FY 2022        96           2.76%     83           2,013     141       7.00%        26         1.29%       1,690      83.95%      156        7.75%       3,472        770         7,991          2,012
+FY 2023        112          5.00%     107          1,534     163       10.63%       18         1.17%       1,268      82.66%      85         5.54%       2,241        554         4,454          2,003
+FY 2024        145          5.71%     129          1,857     235       12.65%       21         1.13%       1,465      78.89%      136        7.32%       2,541        788         5,944          2,008
+FY 2025        167          6.00%     150          3,176     299       9.41%        24         0.76%       2,653      83.53%      200        6.30%       2,782        1,171       8,777          2,002
+FY 2026*1      126          5.86%     115          1,539     182       11.83%       25         1.62%       1,227      79.73%      105        6.82%       2,152        488         4,676          2,007
+Total          759          4.33%     690          12,311    1,163     9.45%        136        1.10%       10,258     83.32%      754        6.12%       17,529       4,477       38,461         n/a
+
+
+
+
+1
+    *FY 2026 is 9/1/2025 through 02/28/2026 as of 03/09/2026.
+
+Note: Data is subject to change through normal business processes such as the state IDR process.
+
+
+                                                                                                       1
+                                                                       Texas Health and Human Services ● hhs.texas.gov ● Revised: 03/2026
+LSC Violation Data from 09/1/2020 to 02/28/2026
+    State FY      # of            % of         # of      Total         Total       % of       Total       % of             Total        % of       Total        % of          # of            # of     # of Intakes     # of
+                 Visits          Visits      Unique      State         State     Level 4      State     Level 3            State      Level 2      State      Level 1        On-site        On-site    Investigated    Texas
+                 with at         with at      ALFs       Tags         Level 4      Tags      Level 3      Tags            Level 2       Tags     Level 1        Tags        Visits for     Full Book                  Assisted
+               least 1 IT      least 1 IT   Involved                 Tags (J, K compared    Tags (G,   compared          Tags (D,    compared    Tags (A,    compared          any           First                     Living
+                  Tag             Tag         in IT                    or L)     to State    H or I)    to State          E or F)     to State    B or C)     to State      purpose         Surveys                   Facilities
+                                              Visits                               Tags                   Tags                          Tags                    Tags
+                                                                                  Cited                  Cited                         Cited                   Cited
+FY 2021        7               0.91%        6          2,868         13         0.45%       0          0.00%            2,189        76.32%      666         23.22%         768           558          40             2,025
+
+FY 2022        2               0.38%        2          2,277         2          0.09%       0          0.00%            1,528        67.11%      747         32.81%         523           292          11             2,012
+FY 2023        3               0.85%        3          1,489         3          0.20%       0          0.00%            768          51.58%      718         48.22%         354           207          6              2,003
+FY 2024        2               0.60%        2          1,637         5          0.31%       0          0.00%            821          50.15%      811         49.54%         335           189          3              2,008
+FY 2025        9               1.74%        9          2,920         18         0.62%       0          0.00%            1,302        44.59%      1,600       54.79%         517           319          6              2,002
+FY 2026*2      18              3.54%        18         2,832         32         1.13%       0          0.00%            2,128        75.14%      672         23.73%         508           395          5              2,007
+Total          41              1.36%        40         14,023        73         0.52%       0          0.00%            8,736        62.30%      5,214       37.18%         3,005         1,960        71             n/a
+
+
+Immediate Threat Tag Counts by Month and State Fiscal Year 9/1/2020 through 2/28/2026
+        FY               Sep             Oct           Nov                Dec         Jan            Feb                Mar           Apr              May            Jun                Jul           Aug       Total for FY
+FY21                18              20            27             16              12             8              6                4                5             20                 8               12            156
+FY22                7               16            3              14              13             9              14               18               16            14                 6               13            143
+FY23                6               13            18             14              14             10             18               3                7             17                 16              30            166
+FY24                21              23            25             11              23             15             14               23               18            24                 22              21            240
+FY25                15              19            9              8               9              17             20               81               20            43                 25              51            317
+FY26*3              32              62            62             17              13             28                                                                                                              214
+
+
+
+
+2
+    *FY 2026 is 9/1/2025 through 02/28/2026 as of 03/09/2026.
+
+Note: Data is subject to change through normal business processes such as the state IDR process.
+
+3
+    *FY 2026 is 9/1/2025 through 02/28/2026 as of 03/09/2026. All numbers are subject to change.
+
+Note: Data is subject to change through normal business processes such as the state IDR process.
+
+
+                                                                                                                    2
+                                                                                Texas Health and Human Services ● hhs.texas.gov ● Revised: 03/2026
+All Tag Counts by Month and State Fiscal Year 9/1/2020 through 2/28/2026
+        FY                 Sep              Oct             Nov             Dec              Jan             Feb              Mar           Apr               May            Jun                Jul          Aug          Total for FY
+FY21                 282             375              554             588              564             333              419           305               350            360               395           535               5,060
+FY22                 413             488              266             335              361             404              446           395               325            315               263           279               4,290
+FY23                 280             223              185             200              298             188              244           286               218            318               275           308               3,023
+FY24                 186             279              282             207              299             311              231           320               306            388               294           391               3,494
+FY25                 463             402              210             403              367             410              530           679               731            882               515           504               6,096
+FY26*4               766             1270             881             543              453             460                                                                                                               4,373
+
+
+Intakes Received from 09/1/2020 to 02/28/2026
+    State FY       Complaints    Complaints       Complaints      Complaints      Complaints       Complaints      Complaints        Facility      Facility     Facility      Facility     Facility     Facility    Facility     Grand
+                    Received      Received         Received        Received        Received         Received        Received        Reported      Reported     Reported      Reported     Reported    Reported     Reported       Total
+                     Facility      Facility         Facility        Facility      Next Onsite        Non-IJ         Regional        Incidents     Incidents    Incidents     Incidents    Incidents   Incidents    Incidents     for FY
+                    24-hour        14-day           18-day          45-day                         Low - Track       Offsite         Facility      Facility     Facility      Facility      Next        Non-IJ     Regional
+                                                                                                    and Trend        Review          24-hour       14-day       18-day        45-day       Onsite        Low -      Offsite
+                                                                                                                                                                                                         Track      Review
+                                                                                                                                                                                                          and
+                                                                                                                                                                                                         Trend
+    FY 2021        982           1,259            0               0               692              0               24               1,737         1,994        0             0            1,052       0            461           8,201
+    FY 2022        853           1,491            0               1               790              1               32               282           3,669        0             0            1,323       1            498           8,941
+    FY 2023        757           1,384            3               1               749              0               14               152           1,442        0             1            1,465       0            296           6,264
+    FY 2024        975           287              1,011           657             85               8               7                308           344          1,329         1,429        264         141          54            6,899
+    FY 2025        744           0                1,452           817             0                5               7                206           0            1,555         1,487        1           194          54            6,522
+    FY 2026*   5
+                   413           0                766             455             0                10              0                132           0            688           872          0           87           5             3,428
+    Total          4,724         4,421            3,232           1,931           2,316            24              84               2,817         7,449        3,572         3,789        4,105       423          1,368
+
+
+
+
+4
+    *FY 2026 is 9/1/2025 through 02/28/2026 as of 03/09/2026. All numbers are subject to change.
+
+Note: Data is subject to change through normal business processes such as the state IDR process.
+
+5
+    *FY 2026 is 9/1/2025 through 02/28/2026 as of 03/09/2026.
+
+Note: Data is subject to change through normal business processes such as the state IDR process.
+
+
+                                                                                                                          3
+                                                                                  Texas Health and Human Services ● hhs.texas.gov ● Revised: 03/2026
+
