@@ -17,6 +17,14 @@ assert.equal(formatLicenseStatus("closed")?.label, "Closed");
 assert.equal(formatLicenseStatus(null), null);
 assert.equal(formatLicenseStatus("ON PROBATION")?.notable, true);
 assert.equal(formatLicenseStatus("LICENSED")?.notable, false);
+// Orion Personal Care (PA): still licensed, and the state lists the license as under appeal.
+assert.equal(formatLicenseStatus("LICENSED", true)?.label, "License under appeal");
+assert.equal(formatLicenseStatus("LICENSED", true)?.tone, "warn");
+assert.equal(formatLicenseStatus("LICENSED", false)?.label, "Licensed");
+assert.equal(formatLicenseStatus("LICENSED", null)?.label, "Licensed");
+assert.equal(formatLicenseStatus("CLOSED", true)?.label, "Closed");
+assert.equal(formatLicenseStatus("ON PROBATION", true)?.label, "Probationary license");
+assert.equal(formatLicenseStatus(null, true), null);
 
 assert.equal(padWaLicense("2141"), "0000002141");
 assert.equal(displayWaLicense("0000002141"), "2141");

@@ -83,9 +83,15 @@ function build(
   };
 }
 
-/** Memory care when any source labels it. Otherwise assisted living. Otherwise nothing. */
-export function summarizeHomeCost(rows: CostRow[]): HomeCost | null {
-  return build("memory_care", rows, memoryCareValue) ?? build("assisted_living", rows, assistedLivingValue);
+/**
+ * Memory care when any source labels it. Otherwise assisted living. Otherwise nothing.
+ * A home the page does not call memory care never shows a directory's memory care price.
+ */
+export function summarizeHomeCost(rows: CostRow[], memoryCare = true): HomeCost | null {
+  return (
+    (memoryCare ? build("memory_care", rows, memoryCareValue) : null) ??
+    build("assisted_living", rows, assistedLivingValue)
+  );
 }
 
 function percentile(sorted: number[], p: number): number {

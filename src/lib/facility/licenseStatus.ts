@@ -26,12 +26,25 @@ const KNOWN: Record<string, LicenseStatusDisplay> = {
   },
 };
 
+const UNDER_APPEAL: LicenseStatusDisplay = {
+  label: "License under appeal",
+  tone: "warn",
+  notable: true,
+};
+
+/**
+ * `underAppeal` is facilities.license_under_appeal. A home under appeal keeps its license until the
+ * state decides, so the row stays LICENSED and the weekly recompute keeps its page. Only the badge
+ * changes. A closed or probationary license keeps its own label.
+ */
 export function formatLicenseStatus(
   raw: string | null | undefined,
+  underAppeal?: boolean | null,
 ): LicenseStatusDisplay | null {
   const value = raw?.trim();
   if (!value) return null;
   const known = KNOWN[value.toUpperCase()];
+  if (underAppeal === true && known?.label === "Licensed") return UNDER_APPEAL;
   if (known) return known;
   return { label: value, tone: "info", notable: true };
 }

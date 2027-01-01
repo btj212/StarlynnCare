@@ -106,6 +106,8 @@ export interface Facility {
   serves_memory_care: boolean;
   memory_care_designation: string | null;
   license_status: string | null;
+  /** The state lists the license as under appeal. Pennsylvania only so far. */
+  license_under_appeal?: boolean | null;
   license_expiration: string | null;
   /** Regulator wording, or an Arizona successor note. See addressSuccessor.ts. */
   license_status_detail?: string | null;
