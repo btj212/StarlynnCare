@@ -155,3 +155,33 @@ def test_an_address_scanned_with_a_7_for_a_1_still_matches():
 def test_apostrophes_leave_the_address():
     """The state's site answers 403 to them, so 62 licensed homes were never read."""
     assert without_apostrophe("x?id=1&facilityName=MARY'S PLACE") == "x?id=1&facilityName=MARYS PLACE"
+
+
+def outcome(tail, heading="65a - FS Orientation 1st Day", text="Staff person A had no orientation."):
+    return one("\f".join([front(), PAGE.format(body=finding(1, heading, "65.a. Staff shall have an orientation.", text, tail), n=2)]))["findings"][0]
+
+
+def test_the_states_mark_reads_through_scan_noise():
+    assert outcome("Licensee's Proposed Date for POC Implementation      Not Implemented fj-  5/31/24)")["status"] == "not implemented"
+    assert outcome("Not Implemented (GBS 06/2024)")["status"] == "not implemented"
+    assert outcome("Implemented Bs 212024")["status"] == "implemented"
+    assert outcome("This was done and implemented as of 05/06/2024:\n  Not Implemented 5/31/24)")["status"] == "not implemented"
+    assert outcome("new steps were\n  implemented on 05/08/2024")["status"] != "not implemented"
+
+
+def test_a_repeat_needs_only_the_date():
+    assert outcome("", text="No orientation was held.\n  Repeat 10/22/22")["repeat"]
+    assert not outcome("", text="Staff will repeat the training.")["repeat"]
+
+
+def test_an_item_range_is_not_part_of_the_rule_number():
+    assert outcome("", heading="141a 1-10 Medical Evaluation Information")["title"] == "Medical Evaluation Information"
+    assert outcome("", heading="101o - Linens")["title"] == outcome("", heading="1010 - Linens")["title"] == "Linens"
+
+
+def test_a_summary_cannot_add_time_or_talk_about_the_text():
+    text = "The resident fell at 7:50 PM and was sent out."
+    assert summary_problem("A resident fell and was sent out days later.", "Abuse", text)
+    assert summary_problem("The text does not say what was ordered for a resident.", "Abuse", text)
+    assert summary_problem("A resident's contract dated was not signed.", "Contract", text)
+    assert summary_problem("A resident fell and was sent out.", "Abuse", text) is None

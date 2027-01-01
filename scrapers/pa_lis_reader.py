@@ -36,7 +36,15 @@ RULE_LINE = re.compile(r"^\W*(\d{1,3})\s*\.\s*(?:([a-z]{1,2})\s*\.)?\s", re.I)
 CHAPTER = re.compile(r"^\W*(2600|2800)\s*\.?\W*$")
 CLEAN = re.compile(r"no\s+deficienc(?:y|ies)\s+found|no\s+regulatory\s+citations\s+have\s+been\s+identified", re.I)
 STATUS = re.compile(r"\b(not\s+implemented|implemented|withdrawn)\b(?=[^a-z]*(?:[a-z]{0,3}[^a-z]*)?\d{2}/\d{2}/\d{4})", re.I)
-REPEAT = re.compile(r"\brepeat(?:ed)?\s+violation", re.I)
+# The state's own mark ends its line, after the home's answer: "Not Implemented - 5/31/24)".
+# In a scan the reviewer's initials turn to noise and the date may not read.
+MARK = re.compile(
+    r"(?:^|\s{2,}|Implementation\s+)\W*(not\s+implemented|implemented|withdrawn)\b(?!\s*(?:on|by|as|and|with|at|in|to|for|the|a)\b)[^\n]{0,22}$",
+    re.I | re.M,
+)
+REPEAT = re.compile(r"\brepeat(?:ed)?\s+violation|^\W*repeat(?:ed)?\W{0,4}\d{1,2}/\d{1,2}/\d{2,4}", re.I | re.M)
+# "141a 1-10 Medical Evaluation Information": the 1-10 is a list of items, not part of the number.
+ITEM_RANGE = re.compile(r"^(\W*\d{1,3}\s*[a-z])\s+\d{1,2}\s*-\s*\d{1,2}\b\s*[-\u2013\u2014]?", re.I)
 LICENSE = re.compile(r"Licen\W?s?\W?e\s*#\s*:?\s*(\d{5})", re.I)
 ADDRESS = re.compile(r"^\W*Address\s*:\s*(.+?)\s*$", re.I | re.M)
 REASONS = ("Renewal", "Complaint", "Incident", "Fine", "Provisional", "Interim", "Monitoring", "Change Legal Entity", "New", "Follow-up")
@@ -115,6 +123,7 @@ def rule_code(heading: str, rule: list[str], default_chapter: str = "2600") -> t
         if found:
             section, letter = found.group(1), (found.group(2) or "").lower()
             break
+    heading = ITEM_RANGE.sub(r"\1 - ", heading)
     head = HEADING.match(heading)
     if not head and not section:
         return None, heading.strip() or None, "no rule number"
@@ -123,6 +132,8 @@ def rule_code(heading: str, rule: list[str], default_chapter: str = "2600") -> t
     problem = None
     if head:
         h_section, h_letter, h_number, h_roman = (head.group(i) or "" for i in range(1, 5))
+        if h_number == "0" and not h_letter:  # a scan reads the letter o as a zero
+            h_letter, h_number = "o", ""
         if section and h_section != section and not letter and int(section) < 20:
             section = h_section  # the line found is an item in the rule's own list, not its number
         if section and h_section != section:
@@ -191,12 +202,14 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         code, title, problem = rule_code(lines[start] if start >= 0 else "", rule, chapter)
         found = block[at + 1 : plan] if at is not None else []
         tail = block[plan + 1 :] if plan is not None else block[(at or 0) + 1 :]
-        marks = STATUS.findall("\n".join(tail))
+        after = "\n".join(tail)
+        marks = [mark for mark in MARK.findall(after)] or STATUS.findall(after)
         status = re.sub(r"\s+", " ", marks[-1]).lower() if marks else None
         text = tidy(found)
         plan_lines = [
             line for line in tail
-            if not re.match(r"^\W*(?:Licensee's\s+)?Proposed\s+Overall\s+Completion", line, re.I) and not STATUS.search(line)
+            if not re.match(r"^\W*(?:Licensee.s\s+)?Proposed\s+(?:Overall\s+Completion|Date\s+for\s+POC)", line, re.I)
+            and not STATUS.search(line) and not MARK.search(line)
         ]
         item = {
             "number": position + 1,
@@ -229,10 +242,10 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         "address": re.sub(r"\s{2,}", " ", address.group(1)) if address else None,
         "last_number": max((n for n in printed if n <= len(anchors) + 15), default=0),
         "date": visit_date,
-        "dates": dates,
+        "dates": dates or ([visit_date] if visit_date else []),
         "license": license_number.group(1) if license_number else None,
         "scope": scope.group(1).title() if scope else None,
-        "reason": re.sub(r"\s+", " ", reason.group(1)).strip() if reason else None,
+        "reason": re.sub(r"\s+", " ", reason.group(1)).strip().replace("/n", "In") if reason else None,
         "findings": findings,
         "withdrawn": len(anchors) - len(findings),
         "clean": not anchors and clean,

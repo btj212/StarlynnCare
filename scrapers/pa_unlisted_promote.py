@@ -24,7 +24,7 @@ if str(SCRAPERS_DIR) not in sys.path:
     sys.path.insert(0, str(SCRAPERS_DIR))
 
 READY = """
-    FROM backup.pa_staged_visits_20270101 v
+    FROM backup.pa_staged_visits_20270101b v
     JOIN facilities f ON f.id = v.facility_id
     JOIN backup.pa_publish_20270101 p ON p.facility_id = v.facility_id AND p.hold IS NULL
    WHERE v.problems = '[]'::jsonb
@@ -53,14 +53,14 @@ VISITS = f"""
     INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
                              total_deficiency_count, source_url, source_agency, narrative_summary, raw_data)
     SELECT v.id, v.facility_id, v.visit_date, {KIND}, {REASON} LIKE '%%Complaint%%',
-           (SELECT count(*) FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id),
+           (SELECT count(*) FROM backup.pa_staged_findings_20270101b d WHERE d.visit_id = v.id),
            v.pdf_url, 'PA-DHS-OLTL',
            CASE WHEN v.clean THEN 'The Pennsylvania Department of Human Services report for this visit says no deficiencies were found.'
                 ELSE (SELECT 'The Pennsylvania Department of Human Services report for this visit lists '
                              || CASE WHEN n = 1 THEN 'one citation. ' ELSE n || ' citations. One of them: ' END || summary
                         FROM (SELECT d.summary, d.code, d.number,
-                                     (SELECT count(*) FROM backup.pa_staged_findings_20270101 a WHERE a.visit_id = v.id) AS n
-                                FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
+                                     (SELECT count(*) FROM backup.pa_staged_findings_20270101b a WHERE a.visit_id = v.id) AS n
+                                FROM backup.pa_staged_findings_20270101b d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
                        ORDER BY (code ~ ' (2600|2800)[.]42') DESC, number LIMIT 1) END,
            jsonb_build_object('reader', 'pa_lis_reader', 'reason', {REASON}, 'scope', v.scope,
                               'visit_dates', v.visit_dates, 'letter', v.letter, 'other_files', v.other_files)
@@ -77,8 +77,8 @@ FINDINGS = """
            1, false, d.is_repeat,
            CASE d.status WHEN 'implemented' THEN 'corrected' WHEN 'not implemented' THEN 'open' END,
            v.visit_date, 'Citation'
-      FROM backup.pa_staged_findings_20270101 d
-      JOIN backup.pa_staged_visits_20270101 v ON v.id = d.visit_id
+      FROM backup.pa_staged_findings_20270101b d
+      JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id
      CROSS JOIN LATERAL (SELECT coalesce(d.summary, 'Cited under the rule on ' || lower(coalesce(d.title, 'this subject'))
                                 || '. The state''s public copy is too blacked out to say more.') AS text) t
      WHERE d.visit_id = ANY(%s)
@@ -98,7 +98,7 @@ INVENTORY = """
     INSERT INTO pa_pdf_inventory (facility_id, inspection_id, pdf_url, inspection_date,
                                   download_status, parse_status, parse_method, backfill_status, parsed_at, backfilled_at)
     SELECT v.facility_id, v.id, v.pdf_url, v.visit_date, 'done', 'done', 'pa_lis_reader', 'done', now(), now()
-      FROM backup.pa_staged_visits_20270101 v WHERE v.id = ANY(%s)
+      FROM backup.pa_staged_visits_20270101b v WHERE v.id = ANY(%s)
     ON CONFLICT (pdf_url) DO NOTHING
 """
 
@@ -110,7 +110,7 @@ def main() -> None:
     parser.add_argument("--apply", action="store_true")
     args = parser.parse_args()
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
-        cur.execute("SELECT problems->>0, count(*) FROM backup.pa_staged_visits_20270101 WHERE problems <> '[]'::jsonb GROUP BY 1 ORDER BY 2 DESC")
+        cur.execute("SELECT problems->>0, count(*) FROM backup.pa_staged_visits_20270101b WHERE problems <> '[]'::jsonb GROUP BY 1 ORDER BY 2 DESC")
         print("held:", json.dumps(dict(cur.fetchall()), indent=1))
         cur.execute(VISITS)
         ids = [row[0] for row in cur.fetchall()]

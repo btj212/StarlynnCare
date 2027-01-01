@@ -7,6 +7,7 @@ on:
       parse: { type: boolean, default: true }
       summarize: { type: boolean, default: false }
       max_usd: { default: "30" }
+      homes: { default: "", description: "Only a fixed sample of this many homes" }
   push:
     branches: [claude/pennsylvania-all-homes]
     paths: [".github/workflows/pa-staged-load.yml"]
@@ -33,4 +34,4 @@ jobs:
       - if: env.SUMMARIZE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }}
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '8' }} ${{ inputs.homes || '--homes 30' }}

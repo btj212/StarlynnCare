@@ -78,8 +78,8 @@ def main() -> None:
             if share is not None:
                 shares[row["external_id"]].append(share)
         cur.execute("""
-            SELECT DISTINCT facility_id FROM backup.pa_staged_findings_20270101 d
-              JOIN backup.pa_staged_visits_20270101 v ON v.id = d.visit_id
+            SELECT DISTINCT facility_id FROM backup.pa_staged_findings_20270101b d
+              JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id
              WHERE v.problems = '[]'::jsonb AND v.visit_date > current_date - interval '36 months'""")
         cited = {row["facility_id"] for row in cur.fetchall()}
         cur.execute(f"""
