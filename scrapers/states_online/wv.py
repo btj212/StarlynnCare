@@ -25,5 +25,7 @@ def roster(source):
         except Exception as exc:
             print("PROBE", code, exc)
             continue
-        print("PROBE", code, len(text), text[:3000])
+        d = json.loads(text)["data"]
+        for h in d:
+            print("PROBE", code, h["DT_RowId"], h["Name"], h["City"], h["SubType"], h["LicensedBedCount"], h["TotalBeds"], h["LicenseType"], h["ExpiresDate"], h["Status"], h["Licensure"], h["Latitude"])
     return []
