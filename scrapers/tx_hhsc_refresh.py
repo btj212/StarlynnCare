@@ -54,6 +54,7 @@ from tx_alf_ingest import build_facility_row, build_header_map, cell, find_heade
 
 SOURCE_AGENCY = "TX HHSC LTCR"
 STATUS_SOURCE = "Texas HHSC assisted living directory"
+SEARCH_PAGE = "https://apps.hhs.texas.gov/LTCSearch/"
 VISIT_TYPES = {"Health": "Health Visit", "LSC": "Life Safety Code"}
 NAMESPACE = uuid.UUID("6f1d3c5e-2f0b-5b7a-9a43-7b1f8b0c9d21")
 TAGS_FILE = SCRAPERS_DIR / "data" / "tx_rule_tags.csv"
@@ -241,7 +242,7 @@ def visit_rows(
         }
         inspections.append((
             iid, home, day, VISIT_TYPES[v["VisitType"]], v["Investigation"] == "Yes", len(cited),
-            SOURCE_AGENCY, event, json.dumps(raw),
+            SOURCE_AGENCY, event, json.dumps(raw), SEARCH_PAGE,
         ))
         for n, (code, letter) in enumerate(cited):
             severity, scope = severity_and_scope(letter)
@@ -291,8 +292,8 @@ def apply_visits(cur: Any, inspections: list[tuple], deficiencies: list[tuple]) 
     """Undo: DELETE FROM inspections WHERE raw_data->>'pia_batch' = '<batch>'. Citations cascade."""
     cur.executemany(
         """INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
-             total_deficiency_count, source_agency, source_event_id, raw_data)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)""",
+             total_deficiency_count, source_agency, source_event_id, raw_data, source_url)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb, %s)""",
         inspections,
     )
     cur.executemany(
@@ -325,11 +326,13 @@ FROM inspections i, jsonb_each_text(%s::jsonb) r
 WHERE i.id = d.inspection_id AND i.source_event_id LIKE 'tx-fvh:%%' AND r.key = d.code
   AND i.inspection_date >= %s AND d.description IS DISTINCT FROM r.value
 """
-# The earlier loader made up an address per visit. HHSC has no page there.
+# The earlier loader made up an address per visit, and HHSC has no page there.
+# The column cannot be null, so it names the state's search page instead. The
+# site does not print that as a report link (stateReportLink).
 # Undo: 'https://hhs.texas.gov/ltcr-pia/' || license || '#' || date || '#' || event id.
-CLEAR_DEAD_LINKS = """
-UPDATE inspections SET source_url = NULL
-WHERE source_event_id LIKE 'tx-fvh:%' AND source_url LIKE 'https://hhs.texas.gov/ltcr-pia/%'
+REPLACE_DEAD_LINKS = """
+UPDATE inspections SET source_url = %s
+WHERE source_event_id LIKE 'tx-fvh:%%' AND source_url LIKE 'https://hhs.texas.gov/ltcr-pia/%%'
 """
 
 
@@ -404,8 +407,8 @@ def main() -> int:
             print("Citations given a severity and scope:", cur.rowcount)
             cur.execute(FILL_RULES, (json.dumps(load_rules()), TAGS_SINCE))
             print("Citations given the rule text:", cur.rowcount)
-            cur.execute(CLEAR_DEAD_LINKS)
-            print("Dead report links removed:", cur.rowcount)
+            cur.execute(REPLACE_DEAD_LINKS, (SEARCH_PAGE,))
+            print("Dead report links replaced:", cur.rowcount)
         cur.execute("""SELECT count(*), count(*) FILTER (WHERE license_status = 'LICENSED'), count(*) FILTER (WHERE publishable)
                        FROM facilities WHERE state_code = 'TX'""")
         print("Texas homes, licensed, publishable:", cur.fetchone())
