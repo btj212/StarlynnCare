@@ -30,6 +30,6 @@ jobs:
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: |
-          ARGS=(--directory /tmp/al.xlsx --closures /tmp/closures.xlsx --fill-letters --batch tx_hhsc_20270101)
+          ARGS=(--fill)
           if [ "$MODE" = "write" ]; then ARGS+=(--write); fi
           time python3 scrapers/tx_hhsc_refresh.py "${ARGS[@]}"
