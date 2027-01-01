@@ -94,6 +94,18 @@ def build_inspection_entry(insp: dict, inspection_type: str) -> dict:
     }
 
 
+# MDH lists some homes under one name and city but at different addresses, and
+# the lookup below only knows name and city. These MDH records are for another
+# building, so their reports must not attach to the report card home named here.
+# (report card id, MDH provider id)
+WRONG_BUILDING: frozenset[tuple[str, str]] = frozenset({
+    ("510", "28089"),  # Moose Lake Village, 300 Talbot Drive. Record is 1200 Talbot Drive.
+    ("510", "20329"),  # Moose Lake Village, 300 Talbot Drive. Record is 4560 County Highway 61.
+    ("484", "20451"),  # Residences at St. Anthony, 3701 Chandler Drive. Record is 3700 Foss Road.
+    ("586", "29276"),  # Serenity, Dilworth, 1125 Oakview Drive. Record is 1204 Oakview Drive.
+})
+
+
 def build_bundle(
     findings: list[dict],
     alrc_fac_by_key: dict[str, dict],
@@ -110,6 +122,7 @@ def build_bundle(
 
     matched = 0
     skipped = 0
+    wrong_building = 0
     facilities = []
 
     for fac in findings:
@@ -123,6 +136,10 @@ def build_bundle(
             continue
 
         alrc_id = alrc.get("alrc_id")
+        if (str(alrc_id), str(fac.get("id", ""))) in WRONG_BUILDING:
+            wrong_building += 1
+            continue
+
         license_number = f"ALRC:{alrc_id}" if alrc_id else "ALRC:0"
 
         inspections = []
@@ -150,6 +167,7 @@ def build_bundle(
 
     print(f"  Matched {matched} ALFs from {len(findings)} MDH findings")
     print(f"  Skipped {skipped} MDH records (no ALRC name+city match)")
+    print(f"  Skipped {wrong_building} MDH records for another building with the same name")
     total_events = sum(len(f["inspections"]) for f in facilities)
     print(f"  Total inspection/complaint events (since {cutoff}): {total_events}")
 
