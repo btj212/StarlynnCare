@@ -66,22 +66,23 @@ def tidy(lines: list[str]) -> str:
     return "\n".join(paragraphs).strip()
 
 
-def visit_pages(pages: list[str]) -> list[list[str]]:
-    """Group pages by visit. Each summary starts with its Facility Information page."""
-    groups: list[list[str]] = []
-    for page in pages:
+def visit_pages(pages: list[str]) -> list[list[int]]:
+    """Group page numbers by visit. Each summary starts with its Facility Information page."""
+    groups: list[list[int]] = []
+    for number, page in enumerate(pages):
         if re.search(r"^\W*Facility\s+Information\W*$", page, re.I | re.M) and LICENSE.search(page):
             groups.append([])
         if groups:
-            groups[-1].append(page)
+            groups[-1].append(number)
     return groups
 
 
-def body_lines(pages: list[str]) -> tuple[list[str], list[str]]:
-    """Drop page headers and footers. Returns (lines, footer dates)."""
+def body_lines(pages: list[str], marks: str) -> tuple[list[str], list[bool], list[str]]:
+    """Drop page headers and footers. Returns (lines, came from a scan, footer dates)."""
     lines: list[str] = []
+    scanned: list[bool] = []
     dates: list[str] = []
-    for page in pages:
+    for page, mark in zip(pages, marks.ljust(len(pages), "t")):
         rows = page.replace("\f", "").splitlines()
         first = next((i for i, row in enumerate(rows) if row.strip()), None)
         for index, row in enumerate(rows):
@@ -96,10 +97,11 @@ def body_lines(pages: list[str]) -> tuple[list[str], list[str]]:
             if CONTINUED.search(row):
                 continue
             lines.append(row)
-    return lines, dates
+            scanned.append(mark == "o")
+    return lines, scanned, dates
 
 
-def rule_code(heading: str, rule: list[str]) -> tuple[str | None, str | None, str | None]:
+def rule_code(heading: str, rule: list[str], default_chapter: str = "2600") -> tuple[str | None, str | None, str | None]:
     """Return (code, title, problem). The heading and the rule text must agree."""
     chapter = None
     section = letter = None
@@ -116,10 +118,12 @@ def rule_code(heading: str, rule: list[str]) -> tuple[str | None, str | None, st
     if not head and not section:
         return None, heading.strip() or None, "no rule number"
     title = re.sub(r"\s{2,}", " ", head.group(5)).strip(" -\u2013\u2014") if head else None
-    parts = [chapter or "2600"]
+    parts = [chapter or default_chapter]
     problem = None
     if head:
         h_section, h_letter, h_number, h_roman = (head.group(i) or "" for i in range(1, 5))
+        if section and h_section != section and not letter and section in (h_number, h_letter):
+            section = h_section  # a scan lost the first line of the rule, so the line found is a sub-item
         if section and h_section != section:
             problem = f"heading says {h_section}, rule says {section}"
             parts += [section] + ([letter] if letter else [])
@@ -129,15 +133,15 @@ def rule_code(heading: str, rule: list[str]) -> tuple[str | None, str | None, st
                 problem = f"heading says {h_section}{h_letter}, rule says {section}.{letter}"
     else:
         parts += [section or ""] + ([letter] if letter else [])
-    if not chapter:
-        problem = problem or "no chapter line"
     return "55 Pa Code \u00a7 " + ".".join(parts), title, problem
 
 
-def read_visit(pages: list[str]) -> dict[str, Any]:
+def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
     whole = "\n".join(pages)
-    lines, footers = body_lines(pages)
+    lines, scanned, footers = body_lines(pages, marks)
     problems: list[str] = []
+    if any(len("".join(page.split())) < 40 for page in pages):
+        problems.append("a page has no readable text")
     front = re.search(r"Inspection\s+Dates\s+and\s+Department.*?(?=Resident\s+Demographic|Inspections\s*/\s*Reviews|\Z)", whole, re.I | re.S)
     dates = sorted({found for line in (front.group(0).splitlines() if front else []) if (found := iso(line))})
     footer = max(set(footers), key=footers.count) if footers else None
@@ -154,6 +158,9 @@ def read_visit(pages: list[str]) -> dict[str, Any]:
     descriptions = sum(1 for line in lines if DESCRIPTION.match(line))
     findings: list[dict[str, Any]] = []
 
+    chapters = [mark.group(1) for line in lines if (mark := CHAPTER.match(line))]
+    chapter = max(set(chapters), key=chapters.count) if chapters else "2600"
+
     def heading_at(anchor: int) -> int:
         above = anchor - 1
         while above >= 0 and not lines[above].strip():
@@ -167,7 +174,7 @@ def read_visit(pages: list[str]) -> dict[str, Any]:
         at = next((i for i, line in enumerate(block) if DESCRIPTION.match(line)), None)
         plan = next((i for i, line in enumerate(block) if PLAN.match(line) and (at is None or i > at)), None)
         rule = block[: at if at is not None else plan]
-        code, title, problem = rule_code(lines[start] if start >= 0 else "", rule)
+        code, title, problem = rule_code(lines[start] if start >= 0 else "", rule, chapter)
         found = block[at + 1 : plan] if at is not None else []
         tail = block[plan + 1 :] if plan is not None else block[(at or 0) + 1 :]
         marks = STATUS.findall("\n".join(tail))
@@ -186,6 +193,7 @@ def read_visit(pages: list[str]) -> dict[str, Any]:
             "plan": tidy(plan_lines),
             "status": status,
             "repeat": bool(REPEAT.search("\n".join(found))),
+            "scanned": any(scanned[anchor : max(end, anchor + 1)]),
         }
         if status == "withdrawn":
             continue
@@ -214,12 +222,16 @@ def read_visit(pages: list[str]) -> dict[str, Any]:
     }
 
 
-def read_report(text: str) -> dict[str, Any]:
-    """Read one file. `letter` names what the state did, when it enclosed a letter."""
+def read_report(text: str, marks: str = "") -> dict[str, Any]:
+    """Read one file. `marks` holds one letter per page: t for text, o for a scan.
+
+    `letter` names what the state did, when it enclosed a letter.
+    """
     pages = text.split("\f")
+    marks = marks.ljust(len(pages), "t")
     groups = visit_pages(pages)
-    visits = [read_visit(group) for group in groups]
-    head = "\n".join(pages[: len(pages) - sum(len(group) for group in groups)])
+    visits = [read_visit([pages[i] for i in group], "".join(marks[i] for i in group)) for group in groups]
+    head = "\n".join(pages[: groups[0][0]] if groups else pages)
     if not visits and CLEAN.search(text):
         found = re.search(r"inspections?\s+on\s+([\d/,\s and]+)", text)
         stamp = iso(found.group(1)) if found else None
