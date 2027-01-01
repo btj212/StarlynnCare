@@ -202,6 +202,30 @@ def check_mn(store: Store) -> None:
     print(f"  findings: {len(data)} records, {hits} match; keys {sample_keys}")
 
 
+def mn_reports(store: Store, limit: int) -> None:
+    """Full text of a random set of stored visit reports, to compare with our rows."""
+    import fetch_mn_pdf_narratives as mn
+
+    store.clear("report")
+    rows = store.conn.execute(
+        """SELECT i.id::text, i.facility_id::text, i.source_url
+             FROM inspections i JOIN backup.unlisted_publish_plan p ON p.facility_id = i.facility_id
+            WHERE p.state_code = 'MN' AND p.batch = 1 AND p.decision = 'list'
+              AND i.inspection_date >= DATE '2024-01-01' AND i.source_url ILIKE '%%.pdf'
+            ORDER BY random() LIMIT %s""",
+        (limit,),
+    ).fetchall()
+    sess = mn.make_session()
+    good = 0
+    for insp_id, fac_id, url in rows:
+        data = mn.download_pdf(sess, url)
+        text = mn.extract_text_pdfplumber(data) if data else None
+        good += bool(text)
+        store.put(fac_id, "report", {"url": url, "text": (text or "")[:200000], "bytes": len(data or b"")}, insp_id)
+        time.sleep(1.0)
+    print(f"  report: {good} of {len(rows)} read")
+
+
 def check_ca(store: Store) -> None:
     from _cdss_live import GIS_LAYER_URL, fetch_facility_detail, pad_license
 
@@ -609,10 +633,15 @@ def main() -> None:
     parser.add_argument("--osm-only", action="store_true", help="only look up missing map points")
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
+    parser.add_argument("--mn-reports", type=int, default=0, help="only read this many MN reports")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.mn_reports:
+        mn_reports(store, args.mn_reports)
+        print(f"stored {store.count} rows")
+        return
     if args.or_events:
         or_events(store)
         print(f"stored {store.count} rows")

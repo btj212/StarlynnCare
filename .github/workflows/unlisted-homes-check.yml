@@ -25,8 +25,8 @@ jobs:
       max-parallel: 3
       matrix:
         include:
-          - state: OR
-            args: --or-events
+          - state: MN
+            args: --mn-reports 50
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
