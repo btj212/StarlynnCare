@@ -86,6 +86,9 @@ function contactComplete(row: FacilityRow): boolean {
   });
 }
 
+/** `violations` is "(none)" when the Texas file says the visit cited nothing. */
+type VisitRow = { id: string; facility_id: string; narrative: unknown; violations: string | null };
+
 function narrativeOk(raw: unknown): boolean {
   if (!raw || typeof raw !== "object") return false;
   const text = String((raw as { narrative?: unknown }).narrative ?? "").trim();
@@ -126,16 +129,16 @@ async function valuePassIds(
   const chunk = 80;
   for (let i = 0; i < candidates.length; i += chunk) {
     const slice = candidates.slice(i, i + chunk).map((row) => row.id);
-    const visits = await pageAll<{ id: string; facility_id: string; narrative: unknown }>((from, to) =>
+    const visits = await pageAll<VisitRow>((from, to) =>
       supabase
         .from("inspections")
-        .select("id, facility_id, narrative:raw_data->narrative")
+        .select("id, facility_id, narrative:raw_data->narrative, violations:raw_data->>raw_state_violations")
         .in("facility_id", slice)
         .gte("inspection_date", iso)
         .order("id")
         .range(from, to)
         .then((result) => ({
-          data: (result.data ?? null) as { id: string; facility_id: string; narrative: unknown }[] | null,
+          data: (result.data ?? null) as VisitRow[] | null,
           error: result.error,
         })),
     );
@@ -159,7 +162,7 @@ async function valuePassIds(
       for (const def of defs) withDeficiency.add(def.inspection_id);
     }
     for (const visit of visits) {
-      if (withDeficiency.has(visit.id) || narrativeOk({ narrative: visit.narrative })) passed.add(visit.facility_id);
+      if (withDeficiency.has(visit.id) || visit.violations === "(none)" || narrativeOk({ narrative: visit.narrative })) passed.add(visit.facility_id);
     }
   }
   return passed;

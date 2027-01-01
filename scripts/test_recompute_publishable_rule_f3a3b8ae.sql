@@ -40,6 +40,7 @@ AND (
             AND (
               inspection_has_real_narrative(i.id)
               OR EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id)
+              OR (state_code = 'TX' AND i.raw_data->>'raw_state_violations' = '(none)')
             )
         )
         AND nullif(btrim(coalesce(phone_override, phone, '')), '') IS NOT NULL

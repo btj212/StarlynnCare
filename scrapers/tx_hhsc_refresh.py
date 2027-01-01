@@ -263,6 +263,7 @@ def visit_rows(
             deficiencies.append((
                 uuid.uuid5(NAMESPACE, f"{event}#{n}"), iid, code, day, severity, scope, letter,
                 None if letter == "0" else letter, rules.get(code) if day >= TAGS_SINCE else None,
+                severity == 4,
             ))
         tally["to load"] += 1
     tally["citations to load"] = len(deficiencies)
@@ -312,8 +313,8 @@ def apply_visits(cur: Any, inspections: list[tuple], deficiencies: list[tuple]) 
     )
     cur.executemany(
         """INSERT INTO deficiencies (id, inspection_id, code, cited_date, severity, scope,
-             state_severity_raw, scope_severity_code, description)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
+             state_severity_raw, scope_severity_code, description, immediate_jeopardy)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         deficiencies,
     )
     cur.execute(

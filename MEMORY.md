@@ -14,7 +14,9 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **How a Texas page reads:** HHSC's file gives the rule tag and a letter, not what the inspector wrote. The page says so. The rule is named in our own words (`scrapers/data/tx_rule_tags.csv`) and labeled that way, never in quotes. J to L is "Immediate threat", the state's words (26 TAC 553.751), not "Immediate Jeopardy". A citation with no letter gets no tag. Tags before July 2023 meant other rules, so they show as a code only. A visit has no page of its own on HHSC's site, so there is no report link.
 
-**Rejected:** keeping "HHSC has not published a citation count", which is now untrue. Listing only Alzheimer-certified homes. Publishing the homes with visits and no citation, which the value rule holds in every state.
+**One change to the value rule:** a Texas visit the state's file marks "(none)" counts as a record, next to report text and a deficiency row. Texas visits carry no report text, so without it every home with no citation is held back and every Texas city reads "100% have a citation".
+
+**Rejected:** keeping "HHSC has not published a citation count", which is now untrue. Listing only Alzheimer-certified homes. Holding homes the state visited and did not cite.
 
 **Source:** HHSC visit history and intake files, its license directory of December 2026, 26 TAC 553.5, 553.253, 553.327 and 553.751. Tests: `scripts/test_texas_profile.ts`, `scripts/test_tx_hhsc_refresh.py`.
 

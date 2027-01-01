@@ -71,6 +71,7 @@ class Visits(unittest.TestCase):
         insp, defs, tally = self.rows([visit()])
         self.assertEqual(insp[0][5], 3)
         self.assertEqual([d[4] for d in defs], [2, 4, None])
+        self.assertEqual([d[9] for d in defs], [False, True, False])
         self.assertEqual([d[7] for d in defs], ["D", "J", None])
         self.assertEqual(tally["to load"], 1)
         self.assertEqual(defs[0][8], "Enough staff to supervise and care for residents (26 TAC §553.253(c)(3)(E))")
