@@ -37,7 +37,8 @@ CHAPTER = re.compile(r"^\W*(2600|2800)\s*\.?\W*$")
 CLEAN = re.compile(r"no\s+deficienc(?:y|ies)\s+found|no\s+regulatory\s+citations\s+have\s+been\s+identified", re.I)
 STATUS = re.compile(r"\b(not\s+implemented|implemented|withdrawn)\b(?=[^a-z]*(?:[a-z]{0,3}[^a-z]*)?\d{2}/\d{2}/\d{4})", re.I)
 REPEAT = re.compile(r"\brepeat(?:ed)?\s+violation", re.I)
-LICENSE = re.compile(r"License\s*#\s*:?\s*(\d{5})", re.I)
+LICENSE = re.compile(r"Licen\W?s?\W?e\s*#\s*:?\s*(\d{5})", re.I)
+ADDRESS = re.compile(r"^\W*Address\s*:\s*(.+?)\s*$", re.I | re.M)
 REASONS = ("Renewal", "Complaint", "Incident", "Fine", "Provisional", "Interim", "Monitoring", "Change Legal Entity", "New", "Follow-up")
 
 
@@ -70,7 +71,7 @@ def visit_pages(pages: list[str]) -> list[list[int]]:
     """Group page numbers by visit. Each summary starts with its Facility Information page."""
     groups: list[list[int]] = []
     for number, page in enumerate(pages):
-        if re.search(r"^\W*Facility\s+Information\W*$", page, re.I | re.M) and LICENSE.search(page):
+        if re.search(r"^\W*Facility\s+Information\W*$", page, re.I | re.M):
             groups.append([])
         if groups:
             groups[-1].append(number)
@@ -122,8 +123,8 @@ def rule_code(heading: str, rule: list[str], default_chapter: str = "2600") -> t
     problem = None
     if head:
         h_section, h_letter, h_number, h_roman = (head.group(i) or "" for i in range(1, 5))
-        if section and h_section != section and not letter and section in (h_number, h_letter):
-            section = h_section  # a scan lost the first line of the rule, so the line found is a sub-item
+        if section and h_section != section and not letter and int(section) < 20:
+            section = h_section  # the line found is an item in the rule's own list, not its number
         if section and h_section != section:
             problem = f"heading says {h_section}, rule says {section}"
             parts += [section] + ([letter] if letter else [])
@@ -155,7 +156,6 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
     license_number = LICENSE.search(whole)
 
     anchors = [i for i, line in enumerate(lines) if ANCHOR.match(line)]
-    descriptions = sum(1 for line in lines if DESCRIPTION.match(line))
     findings: list[dict[str, Any]] = []
 
     chapters = [mark.group(1) for line in lines if (mark := CHAPTER.match(line))]
@@ -202,14 +202,18 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         if len(text) < 15:
             problems.append(f"finding {position + 1}: no description")
         findings.append(item)
-    if descriptions != len(anchors):
-        problems.append(f"{len(anchors)} findings and {descriptions} descriptions")
+    if len(chapters) > len(anchors):
+        problems.append("more rules quoted than findings read")
     clean = bool(CLEAN.search(whole))
     if not anchors and not clean:
         problems.append("no findings and no statement that there were none")
     if anchors and re.search(r"no\s+deficienc(?:y|ies)\s+found", whole, re.I):
         problems.append("says no deficiencies but lists findings")
+    printed = [int(mark) for i in anchors if (mark := ANCHOR.match(lines[i]).group(1)).isdigit()]
+    address = ADDRESS.search(whole)
     return {
+        "address": re.sub(r"\s{2,}", " ", address.group(1)) if address else None,
+        "last_number": max((n for n in printed if n <= len(anchors) + 15), default=0),
         "date": visit_date,
         "dates": dates,
         "license": license_number.group(1) if license_number else None,
@@ -238,7 +242,7 @@ def read_report(text: str, marks: str = "") -> dict[str, Any]:
         number = re.search(r"LICENSE/COC\s*#?\s*:?\s*(\d{5})", text, re.I)
         visits = [
             {"date": stamp, "dates": [stamp] if stamp else [], "license": number.group(1) if number else None,
-             "scope": None, "reason": None, "findings": [], "withdrawn": 0, "clean": True,
+             "address": None, "last_number": 0, "scope": None, "reason": None, "findings": [], "withdrawn": 0, "clean": True,
              "problems": [] if stamp else ["no visit date"]}
         ]
     actions = []

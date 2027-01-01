@@ -15,7 +15,7 @@ import os
 import re
 import sys
 import threading
-from collections import defaultdict
+from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import date
 from pathlib import Path
@@ -58,8 +58,17 @@ def connect():
     return psycopg.connect(os.environ["DATABASE_URL"], row_factory=dict_row)
 
 
-def fingerprint(visit: dict[str, Any]) -> set[str]:
-    return {f"{item['code']}|{re.sub(r'[^a-z]', '', item['text'].lower())[:40]}" for item in visit["findings"]}
+def codes_of(visit: dict[str, Any]) -> Counter:
+    return Counter(item["code"] for item in visit["findings"])
+
+
+def same_place(address: str | None, street: str | None, zip_code: str | None) -> bool:
+    """The report's address against ours. A scan reads 1 as 7, so those count as one."""
+    if not address or not street:
+        return True
+    plain = address.replace("7", "1")
+    number = re.match(r"\s*(\d+)", street)
+    return bool((zip_code and zip_code[:5].replace("7", "1") in plain) or (number and number.group(1).replace("7", "1") in plain))
 
 
 def merge_visits(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -74,23 +83,23 @@ def merge_visits(candidates: list[dict[str, Any]]) -> list[dict[str, Any]]:
         if not same_day:
             kept.append({**visit, "other_files": []})
             continue
-        known = fingerprint(same_day)
-        codes = {item["code"] for item in same_day["findings"]}
-        new = [item for item in visit["findings"] if not fingerprint({"findings": [item]}) & known]
         same_day["other_files"].append(visit["url"])
-        if new and not {item["code"] for item in new} & codes:
-            same_day["findings"] = same_day["findings"] + new
+        extra = codes_of(visit) - codes_of(same_day)
+        if not extra:
+            continue
+        if not codes_of(visit) & codes_of(same_day):
+            same_day["findings"] = same_day["findings"] + visit["findings"]
             same_day["reason"] = ", ".join(dict.fromkeys(filter(None, [same_day["reason"], visit["reason"]])))
             same_day["problems"] += [p for p in visit["problems"] if p not in same_day["problems"]]
             same_day["clean"] = False
-        elif new:
+        else:
             same_day["problems"].append("two copies of this visit differ")
     return kept
 
 
 def parse(conn) -> None:
     reports = conn.execute(
-        "SELECT t.*, f.id::text AS facility_id FROM backup.pa_report_text_20270101 t"
+        "SELECT t.*, f.id::text AS facility_id, f.street, f.zip FROM backup.pa_report_text_20270101 t"
         " JOIN facilities f ON f.state_code = 'PA' AND f.external_id = t.external_id"
         " WHERE t.run_label LIKE 'run-%%' AND t.body IS NOT NULL ORDER BY t.url"
     ).fetchall()
@@ -102,14 +111,17 @@ def parse(conn) -> None:
             unread.append((row["external_id"], row["url"], "; ".join(read["problems"])))
         for visit in read["visits"]:
             problems = list(visit["problems"])
+            # DHS lists a home's reports from before a change of owner under its new number.
             number = visit["license"]
-            if number and number != row["external_id"][:-1] and sum(a != b for a, b in zip(number, row["external_id"])) > 2:
-                problems.append(f"report is for license {number}")
-            if visit["date"] and abs((date.fromisoformat(visit["date"]) - row["file_date"]).days) > SUSPECT_DAYS:
+            earlier = number if number and sum(a != b for a, b in zip(number, row["external_id"])) > 2 else None
+            if not same_place(visit["address"], row["street"], row["zip"]):
+                problems.append("report gives another address")
+            if visit["date"] and row["file_date"] <= date.today() and abs((date.fromisoformat(visit["date"]) - row["file_date"]).days) > SUSPECT_DAYS:
                 problems.append("visit date is far from the file date")
             by_home[row["external_id"]].append(
                 {**visit, "problems": problems, "url": row["url"], "file_date": row["file_date"].isoformat(),
-                 "facility_id": row["facility_id"], "external_id": row["external_id"], "letter": read["letter"]}
+                 "facility_id": row["facility_id"], "external_id": row["external_id"], "letter": read["letter"],
+                 "earlier_license": earlier}
             )
     visits = [visit for items in by_home.values() for visit in merge_visits([v for v in items if v["date"]])]
     undated = sum(1 for items in by_home.values() for v in items if not v["date"])
@@ -119,10 +131,12 @@ def parse(conn) -> None:
         for visit in visits:
             row = cur.execute(
                 "INSERT INTO backup.pa_staged_visits_20270101 (facility_id, external_id, visit_date, visit_dates, scope, reason,"
-                " letter, clean, withdrawn, pdf_url, other_files, problems) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
+                " letter, clean, withdrawn, pdf_url, other_files, problems,"
+                " earlier_license, last_number, total_read) VALUES (%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s,%s) RETURNING id",
                 (visit["facility_id"], visit["external_id"], visit["date"], json.dumps(visit["dates"]), visit["scope"], visit["reason"],
                  json.dumps(visit["letter"]), visit["clean"], visit["withdrawn"], visit["url"], json.dumps(visit["other_files"]),
-                 json.dumps(visit["problems"])),
+                 json.dumps(visit["problems"]), visit["earlier_license"], visit["last_number"],
+                 len(visit["findings"]) + visit["withdrawn"]),
             ).fetchone()
             if visit["findings"]:
                 cur.executemany(

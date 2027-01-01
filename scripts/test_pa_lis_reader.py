@@ -7,7 +7,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scrapers"))
 
 from pa_dhs_inspections_scraper import without_apostrophe  # noqa: E402
 from pa_lis_reader import read_report  # noqa: E402
-from pa_unlisted_load import merge_visits, summary_problem  # noqa: E402
+from pa_unlisted_collect import needs_scan  # noqa: E402
+from pa_unlisted_load import merge_visits, same_place, summary_problem  # noqa: E402
 
 
 def front(day="03/04/2026", last=3, reason="Renewal, Complaint", extra=""):
@@ -118,6 +119,24 @@ def test_a_visit_in_two_letters_is_counted_once():
     more = {"code": "y", "text": "The contract names no payer."}
     merged = merge_visits([{**base, "url": "a", "findings": [item]}, {**base, "url": "b", "findings": [item, more]}])
     assert len(merged) == 1 and len(merged[0]["findings"]) == 2 and merged[0]["other_files"] == ["a"]
+
+
+def test_a_list_item_is_not_taken_for_the_rule_number():
+    hospice = finding(1, "29 - Hospice Care", "1. The home shall keep a hospice plan.", "No hospice plan was on file.", "Implemented (  - 05/01/2026)")
+    visit = one("\f".join([front(), PAGE.format(body=hospice, n=2)]))
+    assert visit["findings"][0]["code"].endswith("2600.29") and not visit["problems"]
+
+
+def test_a_picture_with_a_few_typed_words_is_scanned():
+    """Judged as text, these pages showed 20 findings as none."""
+    assert needs_scan("   Not Implemented (   - 11/18/24)\nLicensee's Proposed Date for POC Implementation\n")
+    assert needs_scan("MNOPQRQMSPN TR " * 60)
+    assert not needs_scan("The home shall follow the directions of the prescriber. " * 15)
+
+
+def test_an_address_scanned_with_a_7_for_a_1_still_matches():
+    assert same_place("4755 ROXBURY DRIVE, ERIE, PA 16506", "4155 Roxbury Drive", "16506")
+    assert not same_place("12 MAIN STREET, YORK, PA 17401", "4155 Roxbury Drive", "16506")
 
 
 def test_apostrophes_leave_the_address():

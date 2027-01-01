@@ -1,0 +1,57 @@
+# Read the downloaded reports again after a change to the page reader, then load
+# the private tables. Uses files from an earlier run, so the state's site is not asked.
+name: Read Pennsylvania reports again
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { required: true }
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths: [".github/workflows/pa-reread.yml"]
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN_ID: ${{ inputs.run_id || '53158578271' }}
+jobs:
+  read:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          pip install -q -r scrapers/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { run-id: "${{ env.RUN_ID }}", pattern: "download-*", path: got, github-token: "${{ github.token }}" }
+      - run: python3 -u scrapers/pa_unlisted_collect.py --out out --read got --shard ${{ matrix.shard }}/10
+      - uses: actions/upload-artifact@v4
+        with:
+          name: read-${{ matrix.shard }}
+          path: |
+            out/text
+            out/read-*.json
+          retention-days: 14
+  store:
+    needs: read
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r scrapers/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { run-id: "${{ env.RUN_ID }}", pattern: "download-*", path: got, github-token: "${{ github.token }}" }
+      - uses: actions/download-artifact@v4
+        with: { path: got }
+      - run: |
+          rm -rf got/download-*/pdf
+          python3 -u scrapers/pa_report_store.py --from got --label "run-${GITHUB_RUN_ID}"
+          python3 -u scrapers/pa_unlisted_load.py --parse

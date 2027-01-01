@@ -17,6 +17,7 @@ import argparse
 import hashlib
 import json
 import os
+import re
 import subprocess
 import sys
 import time
@@ -121,6 +122,21 @@ def page_text(pdf: Path, number: int, scratch: Path) -> str:
     return done.stdout.replace("\f", "")
 
 
+def solid(text: str) -> int:
+    return len("".join(text.split()))
+
+
+def needs_scan(page: str) -> bool:
+    """True when the text layer can't be the whole page.
+
+    Some pages are a picture with a few typed words on top ("Not Implemented"),
+    and some fonts come out as symbols. Both look like text until you read them.
+    """
+    if solid(page) < 500:
+        return True
+    return not re.search(r"\b(?:the|of|and)\b", page, re.I)
+
+
 def text_of(pdf: Path, scratch: Path) -> tuple[str, str]:
     """Return (text, method), pages separated by a form feed.
 
@@ -134,10 +150,15 @@ def text_of(pdf: Path, scratch: Path) -> tuple[str, str]:
         pages.pop()
     marks = []
     for number, page in enumerate(pages, 1):
-        if len("".join(page.split())) >= 40:
+        if not needs_scan(page):
             marks.append("t")
             continue
-        pages[number - 1] = page_text(pdf, number, scratch)
+        scan = page_text(pdf, number, scratch)
+        readable = solid(page) >= 40 and re.search(r"\b(?:the|of|and|by|date|implemented|accept|page)\b", page, re.I)
+        if readable and solid(scan) <= solid(page) * 1.3:
+            marks.append("t")
+            continue
+        pages[number - 1] = scan
         marks.append("o")
     return "\f".join(pages), "".join(marks)
 
