@@ -405,7 +405,8 @@ def joined(first: Visit, second: Visit) -> Visit:
     """The copy that could be read, with the types of both."""
     kept, other = (second, first) if second.raw["document"] == "form" != first.raw["document"] else (first, second)
     kinds = [*first.visit_type.split(", "), *second.visit_type.split(", ")]
-    kept.visit_type = ", ".join(dict.fromkeys(kinds))
+    # "Visit" stands for a row without a type.
+    kept.visit_type = ", ".join(kind for kind in dict.fromkeys(kinds) if kind != "Visit") or "Visit"
     kept.is_complaint = first.is_complaint or second.is_complaint
     kept.raw["also_listed_as"] = other.event_id
     if "penalty_document" in other.raw:

@@ -259,6 +259,7 @@ def test_one_survey_listed_twice_is_one_visit(monkeypatch):
         monkeypatch,
         visit_row(1, file="scan.pdf"),
         visit_row(2, kind="Complaint Revisit", isRevisit="Yes"),
+        visit_row(3, kind=None, file="scan.pdf"),  # a row without a type adds no word
         reports={"scan.pdf": [[]], "ScannedReport_1789_a.pdf": [CITED, CITED_2]},
         codes=codes,
     )
