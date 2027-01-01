@@ -333,6 +333,7 @@ def main() -> int:
         table = f"backup.{args.batch}_facilities"
         cur.execute(f"CREATE TABLE {table} AS SELECT * FROM facilities WHERE state_code = 'TX'")
         print(f"Copied every Texas home to {table}")
+        aliases: dict[str, str] = {}
         if args.directory:
             directory = read_directory(args.directory)
             if len(directory) < 1500:
@@ -350,7 +351,9 @@ def main() -> int:
                 print("  not written, matches two homes:", row["license_number"], row["tx_facility_id"])
             for row, hit in plan["update"]:
                 if row["tx_facility_id"] != six(hit["tx_facility_id"]):
-                    print("  same license, state ID differs, ID kept:", row["license_number"], hit["tx_facility_id"], row["tx_facility_id"])
+                    # HHSC's two files can disagree on the ID. Keep ours and accept either.
+                    aliases[row["tx_facility_id"]] = hit["id"]
+                    print("  same license, two state IDs:", row["license_number"], hit["tx_facility_id"], row["tx_facility_id"])
             if len(plan["gone"]) > 100:
                 sys.exit("More than 100 homes would close. Stopping.")
             apply_directory(cur, plan, closures, args.as_of)
@@ -360,7 +363,7 @@ def main() -> int:
             shared = {f for f, n in Counter(f for f, _ in pairs).items() if n > 1}
             if shared:
                 print("State IDs on two homes, visits not loaded:", sorted(shared))
-            homes = {f: i for f, i in pairs if f not in shared}
+            homes = aliases | {f: i for f, i in pairs if f not in shared}
             cur.execute("""SELECT i.facility_id::text, i.inspection_date::text, i.source_event_id, i.inspection_type
                            FROM inspections i JOIN facilities f ON f.id = i.facility_id WHERE f.state_code = 'TX'""")
             rows = cur.fetchall()
