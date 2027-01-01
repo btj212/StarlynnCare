@@ -751,6 +751,35 @@ def mo_visits(store: Store) -> None:
     print(f"  missing visits read: {store.count}")
 
 
+def az_details(store: Store) -> None:
+    """The state's own page for each Arizona home, as text: license number and capacity."""
+    from playwright.sync_api import sync_playwright
+
+    store.clear("details")
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_page()
+        for h in store.homes():
+            if not h["az_sf_account_id"]:
+                continue
+            out: dict[str, Any] = {}
+            try:
+                for tab in ("Details", "Licenses"):
+                    page.goto(
+                        "https://azcarecheck.azdhs.gov/s/facility-details"
+                        f"?facilityId={h['az_sf_account_id']}&activeTab={tab}",
+                        wait_until="networkidle", timeout=60_000,
+                    )
+                    page.wait_for_timeout(1_500)
+                    out[tab] = page.inner_text("body")[:6000]
+            except Exception as exc:  # noqa: BLE001
+                out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+            store.put(h["id"], "details", out)
+            time.sleep(1.0)
+        browser.close()
+    print(f"  details: {store.count}")
+
+
 CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
 
 
@@ -801,12 +830,16 @@ def main() -> None:
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
     parser.add_argument("--mn-reports", default="", help="only reread MN reports, as shard/shards")
+    parser.add_argument("--az-details", action="store_true", help="only read each AZ home's state page")
     parser.add_argument("--mo-visits", action="store_true", help="only read MO visits the database lacks")
     parser.add_argument("--wa-visits", action="store_true", help="only turn staged WA reports into visit rows")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.az_details:
+        az_details(store)
+        return
     if args.mo_visits:
         mo_visits(store)
         return
