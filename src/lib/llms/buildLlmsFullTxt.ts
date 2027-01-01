@@ -181,7 +181,7 @@ StarlynnCare reads public inspection records. It does not use operator self-repo
 | State | Regulator | License class | Inspection type |
 |-------|-----------|---------------|-----------------|
 | California | CDSS Community Care Licensing | RCFE (§1569 H&S Code) | Complaint + routine visits |
-${isHiddenState("TX") ? "" : "| Texas | HHSC Long-Term Care Regulation (LTCR) | Type B ALF with Alzheimer's certification | LTCR inspection reports |\n"}| Oregon | Oregon DHS APD | ALF with Memory Care Endorsement | OAR 411-054 surveys |
+${isHiddenState("TX") ? "" : "| Texas | HHSC Long-Term Care Regulation (LTCR) | Type A, B and C ALFs | HHSC visit history file (rule and severity, no narrative) |\n"}| Oregon | Oregon DHS APD | ALF with Memory Care Endorsement | OAR 411-054 surveys |
 | Washington | WA DSHS ALTSA | Specialized Dementia Care program | DSHS survey reports |
 | Minnesota | MN MDH | Assisted Living with Dementia Care license | MDH surveys |
 

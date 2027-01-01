@@ -96,6 +96,8 @@ export interface StateProfileConfig {
    * report — unless a real `inspector_narrative` has since been ingested.
    */
   deficiencyTextIsRuleOnly?: boolean;
+  /** One or two sentences on what the state's file holds and leaves out. Printed above the visit list. */
+  recordNote?: string;
   /**
    * Stored follow-up for a finding. Omit it and the profile shows nothing extra,
    * including states whose column is a stub or a parser artifact.

@@ -270,9 +270,8 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   const noWindow = (!snapshot || !snapshot.has_inspections) && !pageHasWindowVisits;
   const hasOlderVisits =
     profile.hiddenOlderCount > 0 || profile.gateInspections.length > 0;
-  const txNoWindow = noWindow && state.code === "TX";
-  const olderOnly = noWindow && !txNoWindow && hasOlderVisits;
-  const noRows = noWindow && !txNoWindow && !hasOlderVisits;
+  const olderOnly = noWindow && hasOlderVisits;
+  const noRows = noWindow && !hasOlderVisits;
   // A visit is on the page, but this snapshot was built before it. Peer size
   // from that snapshot is not a comparison, and it is not "fewer than 10 homes."
   const figuresNotReady =
@@ -280,15 +279,13 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
     pageHasWindowVisits && (!snapshot || !snapshot.has_inspections) && peerN >= 10;
   const fewPeers =
     (Boolean(snapshot?.has_inspections) || pageHasWindowVisits) && peerN < 10;
-  const emptyBody = txNoWindow
-    ? "Texas HHS has not published recent inspection results for this home, so we can't compare it with peers."
-    : olderOnly
-      ? "The inspection visits we hold for this home are older than the last 3 years, so we can't compare it with peers on that window."
-      : noRows
-        ? "We don't hold any inspection records for this home, so we can't compare it with peers."
-        : figuresNotReady
-          ? "Peer figures for this home have not been calculated for its latest inspections yet."
-          : null;
+  const emptyBody = olderOnly
+    ? "The inspection visits we hold for this home are older than the last 3 years, so we can't compare it with peers on that window."
+    : noRows
+      ? "We don't hold any inspection records for this home, so we can't compare it with peers."
+      : figuresNotReady
+        ? "Peer figures for this home have not been calculated for its latest inspections yet."
+        : null;
 
   return (
     <section id="peer" className="scroll-mt-36 md:scroll-mt-28 bg-ink py-16 text-paper">
@@ -303,9 +300,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
           <SectionHead
             label="Peer Comparison"
             title={
-              txNoWindow
-                ? <>No recent published results to compare.</>
-                : olderOnly
+              olderOnly
                   ? <>No inspections in the last 3 years to compare.</>
                   : fewPeers && legacyOnly
                     ? <>A comparison needs at least 10 homes.</>
@@ -316,7 +311,7 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
                         : <>{lines[0]?.line}</>
             }
             deck={
-              txNoWindow || olderOnly
+              olderOnly
                 ? undefined
                 : !legacyOnly
                   ? `${plainCare.charAt(0).toUpperCase() + plainCare.slice(1)} · ${cfg.inspectionWindowMonths}-month window. Source: ${cfg.agencyLong}.`

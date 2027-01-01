@@ -25,8 +25,8 @@ Usage
     python recompute_publishable.py               # write to DB
     python recompute_publishable.py --state CA    # California (default)
     python recompute_publishable.py --all-states --dry-run
-                                                  # every supported state except TX
-    python recompute_publishable.py --state TX    # Texas publish gate (Alz cert + inspection freshness)
+                                                  # every supported state
+    python recompute_publishable.py --state TX    # Texas: same rule as the other states, 48 months
     python recompute_publishable.py --state OR    # Oregon endorsement + inspection freshness
     python recompute_publishable.py --state MN    # Minnesota dementia-care flag + freshness
     python recompute_publishable.py --state WA    # Washington dementia contract + freshness
@@ -229,6 +229,7 @@ LICENSE_TYPE_ALLOWLIST: dict[str, tuple[str, ...]] = {
     "MO": ("RCF", "RCF*", "ALF", "ALF**"),
     "OR": ("ALF", "AFH", "RCF", "NF"),
     "PA": ("ASSISTED LIVING", "PERSONAL CARE HOMES"),
+    "TX": ("TYPE A", "TYPE B", "TYPE C"),
     "UT": (
         "Nursing Care Facility",
         "Assisted Living Facility - Type I",
@@ -244,14 +245,16 @@ _NAME_EXCLUDE_SQL = (
     r"\mICF\M|\mIID\M|intellectual|developmental|group home|hospital|treatment center|"
     r"crisis|substance|detox)' AND coalesce(name,'') !~* 'fountain of youth'"
 )
-# Outside California, a home-care name stays out, except two residential licenses:
-# Arizona Assisted Living Home, and a Washington AFH (wa_facility_type). An
+# Outside California, a home-care name stays out, except residential licenses:
+# Arizona Assisted Living Home, a Washington AFH (wa_facility_type), and every
+# Texas home, because the file holds assisted living licenses only. An
 # Assisted Living Center, and every other type, stays out. Name exclusions
 # still run first, so a group-home or behavioral name is out on these too.
 _HOME_CARE_SQL = (
     "state_code <> 'CA' AND coalesce(name,'') ~* '(home health|home care|homecare)'"
     " AND NOT ("
-    "(state_code = 'AZ' AND btrim(license_type) = 'Assisted Living Home')"
+    "state_code = 'TX'"
+    " OR (state_code = 'AZ' AND btrim(license_type) = 'Assisted Living Home')"
     " OR (state_code = 'WA' AND upper(btrim(coalesce(wa_facility_type,''))) = 'AFH')"
     ")"
 )
@@ -316,9 +319,10 @@ def listing_bucket(
     license = (license_type or "").strip()
     wa = (wa_facility_type or "").strip().upper()
     # Home-care names outside California stay out, except an Arizona Assisted
-    # Living Home and a Washington AFH. The name exclusion above still wins.
+    # Living Home, a Washington AFH, and Texas, which has assisted living
+    # licenses only. The name exclusion above still wins.
     if state != "CA" and _HOME_CARE_RE.search(name or ""):
-        if not ((state == "AZ" and license == "Assisted Living Home") or (state == "WA" and wa == "AFH")):
+        if not (state == "TX" or (state == "AZ" and license == "Assisted Living Home") or (state == "WA" and wa == "AFH")):
             return "out"
     if (facility_type or "").strip() == "Nursing Home" or license in ("NF", "Nursing Care Facility"):
         return "nursing"
@@ -344,6 +348,8 @@ def listing_bucket(
     elif state == "OR" and (license == "ALF" or (license in ("AFH", "RCF") and or_type in ("AFH", "RCF"))):
         elder = True
     elif state == "PA" and (license.upper().startswith("ASSISTED LIVING") or license == "PERSONAL CARE HOMES"):
+        elder = True
+    elif state == "TX" and license in ("TYPE A", "TYPE B", "TYPE C"):
         elder = True
     elif state == "UT" and license in (
         "Assisted Living Facility - Type I",
@@ -397,6 +403,7 @@ def new_home_rule_sql() -> str:
       OR (state_code = 'OR' AND btrim(license_type) IN ('AFH','RCF') AND upper(btrim(coalesce(or_facility_type,''))) IN ('AFH','RCF'))
       OR (state_code = 'PA' AND btrim(license_type) ILIKE 'ASSISTED LIVING%%')
       OR (state_code = 'PA' AND btrim(license_type) = 'PERSONAL CARE HOMES')
+      OR (state_code = 'TX' AND btrim(license_type) IN ('TYPE A','TYPE B','TYPE C'))
       OR (state_code = 'UT' AND btrim(license_type) IN ('Assisted Living Facility - Type I','Assisted Living Facility - Type II'))
       OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH','AFH')))
       OR (state_code = 'AZ' AND (upper(btrim(license_type)) IN ('ALC','ALH') OR btrim(license_type) IN ('Assisted Living Center','Assisted Living Home')))
@@ -501,11 +508,9 @@ def publishable_from_signals(
 
     A home that is already publishable keeps the previous checks only.
     A newly added home must be on the license list and pass the value
-    rule, including a memory-care home. Texas stays as it is. A CLOSED
+    rule, including a memory-care home. A CLOSED
     row that names a successor keeps its flag.
     """
-    if (state_code or "").upper() == "TX":
-        return publishable
     if hold_closed_successor(license_status, license_status_detail):
         return publishable
     licensed = license_status in ("LICENSED", "ON PROBATION")
@@ -809,7 +814,6 @@ def recompute_publishable(
     # the dry-run preview agree. The WHERE keeps the UPDATE from writing it.
     predicate = f"""(
           CASE
-            WHEN state_code = 'TX' THEN publishable
             WHEN {CLOSED_SUCCESSOR_HOLD_SQL} THEN publishable
             ELSE (
           -- A probationary license is still a license: the page shows the
@@ -1088,24 +1092,13 @@ def supported_state_codes() -> tuple[str, ...]:
     return tuple(_FRESHNESS_MONTHS)
 
 
-def states_skipped_by_all_states() -> tuple[str, ...]:
-    """Texas is left out of a blanket run.
-
-    ``--state TX`` still runs. The publishable update keeps the current
-    Texas flag (``WHEN state_code = 'TX' THEN publishable``). A no-flag
-    run stays California only.
-    """
-    return tuple(code for code in supported_state_codes() if code == "TX")
-
-
 def states_to_run(args: argparse.Namespace) -> tuple[str, ...]:
-    """One state, or every supported state except Texas.
+    """One state, or every supported state.
 
     ``--state`` is passed through unchanged, including the CA default.
     """
     if args.all_states:
-        skipped = set(states_skipped_by_all_states())
-        return tuple(code for code in supported_state_codes() if code not in skipped)
+        return supported_state_codes()
     return (args.state,)
 
 
@@ -1132,8 +1125,8 @@ def build_parser() -> argparse.ArgumentParser:
         "--all-states",
         action="store_true",
         help=(
-            "Recompute every supported state except TX, in freshness-gate order. "
-            "TX is skipped. Each state commits or rolls back on its own. "
+            "Recompute every supported state, in freshness-gate order. "
+            "Each state commits or rolls back on its own. "
             "Works with --dry-run. Do not combine with --state."
         ),
     )
@@ -1284,12 +1277,6 @@ def main(argv: list[str] | None = None) -> None:
         sys.exit(1)
 
     states = states_to_run(args)
-    if args.all_states:
-        for skipped in states_skipped_by_all_states():
-            print(
-                f"Skipping {skipped}. --all-states does not recompute Texas. "
-                "Run --state TX to do that state alone."
-            )
     print(
         "Summary columns: publishable_to_true = rows flipping to publishable, "
         "publishable_to_false = rows flipping off, "

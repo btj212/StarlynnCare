@@ -110,7 +110,7 @@ def test_rule_sql_matches_f3a3b8ae_except_percent_escaping() -> None:
 
 
 def test_argument_parsing_keeps_the_california_default() -> None:
-    """--all-states is every supported state except TX. The default stays CA."""
+    """--all-states is every supported state. The default stays CA."""
     parser = build_parser()
 
     default = parser.parse_args([])
@@ -133,8 +133,8 @@ def test_argument_parsing_keeps_the_california_default() -> None:
     every = parser.parse_args(["--all-states", "--dry-run"])
     assert every.dry_run is True
     selected = states_to_run(every)
-    assert selected == tuple(code for code in supported if code != "TX")
-    assert "TX" not in selected
+    assert selected == supported
+    assert "TX" in selected
     assert selected == states_to_run(parser.parse_args(["--all-states"]))
     assert conflicting_state_flags(["--all-states", "--state", "WA"], True) is True
     assert conflicting_state_flags(["--all-states", "--dry-run"], True) is False
@@ -185,7 +185,6 @@ def test_default_and_one_state_use_the_same_path() -> None:
         with redirect_stdout(out):
             main(["--dry-run"])
         text = out.getvalue()
-        assert "Skipping TX" not in text
         assert "Summary CA: publishable_to_true=0 publishable_to_false=0 mc_rows=0" in text
         assert "Summary TOTAL: publishable_to_true=0 publishable_to_false=0 mc_rows=0" in text
         assert calls == [("CA", True)]
@@ -220,13 +219,11 @@ def test_all_states_stops_on_the_first_error() -> None:
             else:
                 raise AssertionError("a failed state must exit non-zero")
         assert calls == [selected[0], boom]
-        assert "TX" not in calls
         assert set(selected[2:]).isdisjoint(calls)
         err = stderr.getvalue()
         assert f"stopped on state {boom}" in err
         assert "boom" in err
         out = stdout.getvalue()
-        assert "Skipping TX" in out
         assert f"Summary {selected[0]}: publishable_to_true=1 publishable_to_false=2 mc_rows=3" in out
         assert "Summary TOTAL" not in out
         assert conn.rollbacks == 1

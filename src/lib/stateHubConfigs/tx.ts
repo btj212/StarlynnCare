@@ -16,7 +16,7 @@ export const txStateConfig: StateHubConfig = {
     {
       slug: "type-a-b-c-licensing",
       title: "Type A, B, and C assisted living in Texas",
-      desc: "HHSC license classes describe facility capability — not deficiency severity. How to read both on a profile.",
+      desc: "The license type says which residents a home may serve. It is not a severity rating.",
       tags: ["licensing", "inspection"],
       live: true,
     },
@@ -32,24 +32,24 @@ export const txStateConfig: StateHubConfig = {
     {
       n: "Step 01",
       t: "Pull the public record",
-      p: "Inspection findings for Alzheimer-certified assisted living facilities are sourced directly from Texas HHSC Long-Term Care Regulation (LTCR) public records. StarlynnCare indexes only facilities with active Alzheimer Certification where noted.",
+      p: "Visits and citations come from HHSC's visit history file for assisted living homes, January 2020 to October 2026. Homes and licenses come from its directory of active licenses.",
     },
     {
       n: "Step 02",
       t: "Note the license type difference",
-      p: "Texas ALF license Types A, B, and C describe facility capability under HHSC rules — not citation severity. Do not conflate these with California's Type-A / Type-B deficiency severity labels. StarlynnCare shows each state's findings using the regulator's own severity language.",
+      p: "Type A homes serve residents who can evacuate on their own. Type B homes can serve residents who need help. The type is not a severity rating. Citations carry HHSC's own severity, from potential for minimal harm to immediate threat.",
     },
     {
       n: "Step 03",
-      t: "Publish, with source links",
-      p: "Each profile links directly to the HHSC source record and shows source URLs and visit dates. No black box.",
+      t: "Say what the record leaves out",
+      p: "HHSC's file gives the rule and the severity of each citation. It does not include what the inspector wrote, so each page says so and names the rule in plain words.",
     },
   ],
   editorialCards: [
     {
       kind: "Texas licensing",
       title: "Type A, B, and C assisted living in Texas",
-      desc: "HHSC license classes describe facility capability — not the same as California Type A / Type B deficiency severity. How to read both on a profile.",
+      desc: "The license type says which residents a home may serve. It is not a severity rating.",
       meta: "Live · Licensing guide",
       href: "/texas/type-a-b-c-licensing",
       live: true,

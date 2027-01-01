@@ -1377,15 +1377,14 @@ assert.equal(cityListKeeps(paNursing), true);
 assert.equal(careSettingCopy("PA").h1Topic, "Licensed homes");
 assert.equal(careSettingCopy("PA").collectionName("Erie"), "Licensed homes in Erie");
 
-// Texas publishable is not recomputed from Alzheimer certification. A home
-// that is already publishable stays on the list with a plain Type B license.
+// A Texas assisted living license is elder care with or without Alzheimer certification.
 const txPlain = listedFixture({
   stateCode: "TX",
   publishable: true,
   licenseType: "TYPE B",
   name: "Houston Type B",
 });
-assert.equal(listingBucket(txPlain), "out");
+assert.equal(listingBucket(txPlain), "elder");
 assert.equal(cityListKeeps(txPlain), true);
 assert.equal(careSettingCopy("TX").h1Topic, "Licensed homes");
 assert.equal(careSettingCopy("TX").collectionName("Houston"), "Licensed homes in Houston");
@@ -2057,7 +2056,7 @@ const priorCityFaqOutput: Record<string, { q: string; a: string }[]> = {
     },
     {
       "q": "What makes a facility \"memory care\" in Texas?",
-      "a": "Texas licenses memory care communities as Assisted Living Facilities (ALFs) under Texas Health & Safety Code ch. 247, regulated by HHSC Long-Term Care Regulation (LTCR). Most Texas memory care lives in <strong>Type B ALFs</strong> (for residents who cannot evacuate without assistance) carrying the optional <strong>Alzheimer's Disease and Related Disorders certification</strong> \u2014 a separate HHSC designation requiring dementia-specific staff training, secured environments where clinically indicated, and individualized programming. Type C is reserved for adult foster homes (\u22644 residents). License type and Alzheimer's certification status appear on every StarlynnCare profile and are sourced from the HHSC public licensing portal."
+      "a": "Texas licenses memory care communities as Assisted Living Facilities (ALFs) under Texas Health & Safety Code ch. 247, regulated by HHSC Long-Term Care Regulation (LTCR). Most Texas memory care lives in <strong>Type B ALFs</strong> (for residents who cannot evacuate without assistance) carrying the optional <strong>Alzheimer's Disease and Related Disorders certification</strong> \u2014 a separate HHSC designation requiring dementia-specific staff training, secured environments where clinically indicated, and individualized programming. Type C is reserved for adult foster homes (\u22644 residents). License type and Alzheimer's certification status appear on every StarlynnCare profile and come from the HHSC directory."
     },
     {
       "q": "What's the difference between an ALF and a nursing facility in Texas?",
@@ -2065,11 +2064,11 @@ const priorCityFaqOutput: Record<string, { q: string; a: string }[]> = {
     },
     {
       "q": "How many Austin facilities have a citation on file?",
-      "a": "Of the 15 licensed homes listed in Austin, 6 (40%) carry a documented HHSC inspection or complaint finding in the indexed inspection record. Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
+      "a": "Of the 15 licensed homes listed in Austin, 6 (40%) carry a documented HHSC inspection or complaint finding in the indexed inspection record. Specific findings appear on each profile with the visit date and severity. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">methodology</a> for how deficiency classes are mapped across states."
     },
     {
       "q": "How does StarlynnCare compare memory care facilities in Austin?",
-      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 HHSC inspection or complaint finding \u2014 with dates and source links. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
+      "a": "StarlynnCare does not publish letter grades. Each profile shows the state's inspection record \u2014 HHSC inspection or complaint finding \u2014 with dates. A short history is labeled limited history. Full methodology is at <a href=\"https://www.starlynncare.com/methodology\" class=\"text-teal underline underline-offset-4\">starlynncare.com/methodology</a>."
     },
     {
       "q": "What should I look for on a memory care tour in Austin?",
@@ -2077,7 +2076,7 @@ const priorCityFaqOutput: Record<string, { q: string; a: string }[]> = {
     },
     {
       "q": "Where can I find inspection reports for memory care facilities in Austin?",
-      "a": "Every facility profile on StarlynnCare links to its state inspection records \u2014 the same documents regulators use to evaluate compliance. Texas reports come from HHSC Long-Term Care Regulation. On each facility profile, open the inspection record for verbatim citations with dates. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/texas\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
+      "a": "Each profile lists the visits in the Texas Health and Human Services Commission's visit history file, with the date, the rule cited and its severity. The file does not include what the inspector wrote. Ask the home or HHSC for the inspection report. You can also access the <a href=\"https://www.starlynncare.com/api/facilities/texas\" class=\"text-teal underline underline-offset-4\">underlying raw data</a> (open dataset)."
     },
     {
       "q": "How are memory care facilities in Austin rated?",

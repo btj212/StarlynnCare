@@ -9,6 +9,9 @@
  * report itself and are left alone.
  */
 
+/** Stored on Texas visits, which have no page of their own. A search form is not a report. */
+const HHSC_SEARCH = "https://apps.hhs.texas.gov/LTCSearch/";
+
 const CDSS_HOST = "www.ccld.dss.ca.gov";
 
 /** The state's public page for one California home. */
@@ -24,7 +27,7 @@ export type StateReportLink = {
 
 export function stateReportLink(sourceUrl: string | null | undefined): StateReportLink | null {
   const href = sourceUrl?.trim();
-  if (!href) return null;
+  if (!href || href === HHSC_SEARCH) return null;
   let url: URL;
   try {
     url = new URL(href);

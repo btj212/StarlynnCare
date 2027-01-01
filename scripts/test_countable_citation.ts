@@ -22,7 +22,6 @@ import {
   isCountableCitation,
 } from "../src/lib/facility/countableCitation";
 import type { FacilityProfile, InspectionRow } from "../src/lib/facility/loadFacilityProfile";
-import { texasRecentResultsUnpublished } from "../src/lib/facility/texasRecord";
 
 assert.equal(EXCLUDED_CITATION_CODES.includes("C0010"), true);
 assert.equal(EXCLUDED_CITATION_CODES.includes("M9999"), true);
@@ -194,9 +193,5 @@ assert.doesNotMatch(markup, /3 findings/);
 assert.doesNotMatch(markup, /1 finding/);
 assert.match(markup, /text-ink">\s*7\s*</);
 assert.match(markup, /text-ink">\s*2\s*</);
-
-// Texas still withholds a zero when nothing was published. This file does not change that.
-assert.equal(texasRecentResultsUnpublished("TX", 0, 0), true);
-assert.equal(texasRecentResultsUnpublished("OR", 1, 0), false);
 
 console.log("test_countable_citation: ok");

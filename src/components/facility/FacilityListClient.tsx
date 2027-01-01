@@ -24,7 +24,7 @@ import {
 import { listLicenseLabel, listSectionDeck, listSectionTitle } from "@/lib/city-hub/licenseLabel";
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
-import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
+import { listAbsenceLabel } from "@/lib/facility/pageCopy";
 import {
   OR_COUNTS_WITHHELD_SHORT,
   orCitationCountsHidden,
@@ -561,9 +561,8 @@ export function FacilityListView({
         <div className="flex flex-wrap items-center gap-2">
           {CHIPS.filter(
             (c) =>
-              (!hideCitationChrome ||
-                (c.id !== "no_citations" && c.id !== "has_citations")) &&
-              (c.id !== "no_citations" || !stateWithholdsWindowCitations(stateSlug)),
+              !hideCitationChrome ||
+              (c.id !== "no_citations" && c.id !== "has_citations"),
           ).map((c) => (
             <button
               key={c.id}

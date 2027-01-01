@@ -27,11 +27,6 @@ import { orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 import { parsePhone } from "@/lib/facility/phone";
 import { linkableFacilityUrl } from "@/lib/facility/aggregatorLink";
 import { regulatorPublishesSeverityScale } from "@/lib/states/severityScale";
-import {
-  TEXAS_RECENT_RESULTS,
-  texasRecentResultsUnpublished,
-  texasRegulatorRecordUrl,
-} from "@/lib/facility/texasRecord";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { WaMcSignalBadges } from "./WaMcSignalBadges";
 import { OrMcSignalBadges } from "./OrMcSignalBadges";
@@ -48,7 +43,7 @@ import {
   NO_INSPECTION_DATA_AVAILABLE,
   snapshotSeverityForCopyFromSnapshot,
   visitAbsenceLabel,
-  nonTexasRecordsHeld,
+  inspectionRecordsHeld,
   weightedCitationsPerBedPhrase,
 } from "@/lib/facility/pageCopy";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
@@ -146,9 +141,7 @@ export function severeFindingRuleCode(
 }
 
 /**
- * Suffix on the last-visit line. A zero is " · no findings" only where the
- * state has published that window. Texas has not, so the suffix is omitted
- * rather than read as a clean visit. A visit that the inspector did not finish
+ * Suffix on the last-visit line. A zero is " · no findings". A visit that the inspector did not finish
  * says so.
  */
 export function lastVisitFindingSuffix(
@@ -168,8 +161,7 @@ export function lastVisitFindingSuffix(
 
 function recordsHeldFor(profile: FacilityProfile) {
   if (!profile.gateInspections) return undefined;
-  return nonTexasRecordsHeld({
-    stateCode: profile.facility.state_code,
+  return inspectionRecordsHeld({
     windowInspectionCount: profile.totals.inspections,
     windowComplaintCount: profile.facility.state_code === "WA" ? profile.windowComplaints : 0,
     hiddenOlderCount: profile.hiddenOlderCount ?? 0,
@@ -253,17 +245,11 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
     if (!hasAnyInspection(totals.inspectionRows)) {
       return `${beds} ${licType}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
     }
-    if (texasRecentResultsUnpublished(facility.state_code, totals.inspections, totals.deficiencies)) {
-      return `${beds} ${licType}. ${TEXAS_RECENT_RESULTS}`;
-    }
     if (recordsHeld === "older") {
       const when = profile.latestInspection
         ? formatRecordDate(profile.latestInspection.date, profile.latestInspection.precision)
         : null;
       return `${beds} ${licType}. ${emptyWindowSummary(when, facility.state_code)}`;
-    }
-    if (facility.state_code === "TX" && totals.deficiencies === 0) {
-      return `${beds} ${licType}. HHSC has not published a citation count for this home in the last 3 years.`;
     }
     const citLabel = citationRecordPhrase({
       stateCode: facility.state_code,
@@ -642,22 +628,6 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               distribution={
                 facility.state_code === "CA"
                   ? caTypeDistributionSentence(profile.totals.typeA, profile.totals.typeB, profile.totals.other) || null
-                  : null
-              }
-              texasRecordUrl={
-                texasRecentResultsUnpublished(
-                  facility.state_code,
-                  profile.totals.inspections,
-                  profile.totals.deficiencies,
-                )
-                  ? texasRegulatorRecordUrl()
-                  : undefined
-              }
-              zeroCitationNote={
-                facility.state_code === "TX" &&
-                profile.totals.deficiencies === 0 &&
-                profile.totals.inspections > 0
-                  ? "HHSC has not published a citation count for this home in the last 3 years."
                   : null
               }
               combinedNote={profile.combinedVisitNote}

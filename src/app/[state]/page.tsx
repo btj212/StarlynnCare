@@ -88,7 +88,7 @@ export async function generateMetadata({
 
   const fallbackByCode: Record<string, string> = {
     CA: `Inspection records and citation history for licensed care homes in ${state.name} — from primary CDSS data, updated weekly.`,
-    TX: `HHSC-sourced inspection listings for Alzheimer-certified assisted living across Texas metro regions — scope and methodology on-site.`,
+    TX: `HHSC inspection records for licensed assisted living homes across Texas. Alzheimer certification is labeled when the state's directory lists it.`,
     OR: `Oregon DHS inspection records for licensed assisted living, residential care, and adult foster homes across Oregon — sourced from the DHS LTC Licensing portal.`,
     WA: `DSHS inspection and investigation records for Washington assisted living facilities and adult family homes, from the DSHS ALF Reports portal, and CMS surveys for nursing homes. A Specialized Dementia Care contract is labeled when DSHS records it.`,
     MN: `MDH inspection records for licensed assisted living facilities across Minnesota, including ALDC when the state file has that license — sourced from the MN Department of Health.`,

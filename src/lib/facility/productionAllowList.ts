@@ -29,6 +29,7 @@ export const LICENSE_TYPE_ALLOWLIST: Record<string, readonly string[]> = {
   MO: ["RCF", "RCF*", "ALF", "ALF**"],
   OR: ["ALF", "AFH", "RCF", "NF"],
   PA: ["ASSISTED LIVING", "PERSONAL CARE HOMES"],
+  TX: ["TYPE A", "TYPE B", "TYPE C"],
   UT: [
     "Nursing Care Facility",
     "Assisted Living Facility - Type I",
@@ -64,6 +65,8 @@ function homeCareOut(home: ListingHome): boolean {
   if (!HOME_CARE.test(home.name ?? "")) return false;
   // By license type, not by id. An Assisted Living Center stays out.
   const state = home.stateCode.toUpperCase();
+  // Texas lists assisted living licenses only, so "home care" is just a name there.
+  if (state === "TX") return false;
   if (state === "AZ" && license(home) === "Assisted Living Home") return false;
   if (state === "WA" && upper(home.waFacilityType) === "AFH") return false;
   return true;
@@ -104,6 +107,8 @@ function elderLicense(home: ListingHome): boolean {
       return (type === "AFH" || type === "RCF") && orTypeKnown(home);
     case "PA":
       return typeUp.startsWith("ASSISTED LIVING") || type === "PERSONAL CARE HOMES";
+    case "TX":
+      return type === "TYPE A" || type === "TYPE B" || type === "TYPE C";
     case "UT":
       return type === "Assisted Living Facility - Type I" || type === "Assisted Living Facility - Type II";
     case "WA": {

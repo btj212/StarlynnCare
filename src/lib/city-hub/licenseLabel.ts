@@ -101,7 +101,7 @@ function caResidentialCareElderly(licenseType: string | null | undefined): boole
 
 /**
  * The state's own name for a known license code. Null when this row is not one of those codes.
- * "Licensed home" is not decided here, except Texas TYPE B, which stays unnamed while Texas is held.
+ * "Licensed home" is not decided here.
  */
 function namedLicense(
   stateCode: string,
@@ -156,7 +156,7 @@ function namedLicense(
     if (license === "ASSISTED LIVING - SPECIAL CARE") return "Assisted living - special care";
     if (license === "ASSISTED LIVING") return "Assisted living";
   }
-  if (stateCode === "TX" && license === "TYPE B") return "Licensed home";
+  if (stateCode === "TX" && /^TYPE [ABC]$/.test(license)) return "Assisted living";
   if (license === "AL" || license === "ALF") return "Assisted living";
   return null;
 }
@@ -173,7 +173,7 @@ function unnamedLicense(label: string): boolean {
  * Sibling-card type. Uses listLicenseLabel, the facility page's license chip,
  * then the state's own name for a code the chip still prints as a code.
  * A nursing home uses the "Nursing home" badge. Colorado keeps "Assisted living".
- * "Licensed home" is an empty type, Texas TYPE B, or a code that still has no name.
+ * "Licensed home" is an empty type, or a code that still has no name.
  * The card does not say "memory care", and "RCFE" is the only all-caps label.
  */
 export function siblingCardLicenseLabel(input: {

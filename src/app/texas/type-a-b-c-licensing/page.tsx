@@ -26,11 +26,11 @@ const DATE_PUBLISHED = "2026-05-09";
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "What is the difference between a Type A, Type B, and Type C ALF in Texas?",
-    a: "Texas classifies assisted living facilities (ALFs) by the level of care residents may need and the physical requirements of the building. Type A facilities serve residents who can evacuate without staff assistance within three minutes. Type B facilities serve residents who may need evacuation assistance, require 24-hour awake staff, and permit a higher degree of hands-on personal assistance. Type C ALFs are specifically for residents who are non-ambulatory and require extensive personal care. These license types reflect capability and physical plant design — they are not ratings of quality or safety. All three types can independently hold an Alzheimer Certification.",
+    a: "Texas classifies assisted living facilities (ALFs) by the level of care residents may need and the physical requirements of the building. Type A homes serve residents who can evacuate without physical help from staff and do not need routine attendance at night. Type B homes can serve residents who need staff help to evacuate or attendance at night, and night staff must be awake. Type C homes are four-bed adult foster care homes, and HHSC no longer issues that license. The type is not a rating of quality or safety. Alzheimer Certification is separate.",
   },
   {
     q: "What is HHSC Alzheimer Certification and how does it differ from license type?",
-    a: "Alzheimer Certification is a separate, voluntary credential an ALF operator applies for from Texas Health and Human Services Commission (HHSC). Certification requires specialized staff training in dementia care, a structured activity program, and a secured or monitored environment for residents with cognitive impairment. An ALF can be Type A, B, or C and still hold — or not hold — Alzheimer Certification. StarlynnCare indexes only ALFs with active Alzheimer Certification where that data is available, because the certification signals dementia-specific programming beyond a standard ALF license.",
+    a: "Alzheimer Certification is a separate, voluntary credential an ALF operator applies for from Texas Health and Human Services Commission (HHSC). Certification requires specialized staff training in dementia care, a structured activity program, and a secured or monitored environment for residents with cognitive impairment. A Type A or Type B home can hold it or not. StarlynnCare lists licensed homes with and without it, and labels the ones HHSC lists as certified.",
   },
   {
     q: "Is a Type B ALF safer for someone with advanced dementia?",
@@ -38,11 +38,11 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "What does HHSC LTCR inspect in an assisted living facility?",
-    a: "HHSC Long-Term Care Regulation (LTCR) inspects Texas ALFs annually and following complaints. Inspectors look at resident rights, medication management, staffing levels, physical environment, dementia programming (for Alzheimer-certified facilities), emergency preparedness, and whether the facility's practices match its license type. Inspection findings are categorized by scope and severity — from isolated minor violations to widespread deficiencies that pose immediate risk. StarlynnCare shows these findings on each Texas facility profile with dates and source links to the HHSC record.",
+    a: "HHSC Long-Term Care Regulation (LTCR) inspects Texas ALFs at least once every two years after the first inspection, and after complaints. Inspectors look at resident rights, medication management, staffing levels, physical environment, dementia programming (for Alzheimer-certified facilities), emergency preparedness, and whether the facility's practices match its license type. Each citation is rated by severity, from potential for minimal harm to immediate threat, and by how widespread it is. StarlynnCare shows the date, the rule and the rating on each Texas profile. HHSC's file does not include what the inspector wrote.",
   },
   {
     q: "Where can I find the HHSC inspection record for a specific Texas ALF?",
-    a: "HHSC LTCR publishes inspection reports at hhs.texas.gov/long-term-care/assisted-living-facilities. The reports require knowing the facility's HHSC license number, and the PDFs are dense for families unfamiliar with regulatory language. StarlynnCare parses these records and surfaces them in plain language on each Texas facility profile, with a direct link to the source PDF.",
+    a: "Search the home by name on HHSC's long-term care search at apps.hhs.texas.gov/LTCSearch. A StarlynnCare profile lists the visits in HHSC's visit history file, January 2020 to October 2026, with each rule cited and its severity. For what the inspector wrote, ask the home or HHSC for the inspection report.",
   },
   {
     q: "How is Texas ALF licensing different from California RCFE licensing?",
@@ -100,33 +100,33 @@ function ComparisonTable() {
   const rows = [
     {
       attr: "Evacuation capability",
-      typeA: "Can evacuate without staff help within 3 minutes",
+      typeA: "Can evacuate without physical help from staff",
       typeB: "May need staff evacuation assistance",
-      typeC: "Non-ambulatory; requires full evacuation support",
+      typeC: "Four-bed adult foster care home",
     },
     {
       attr: "Overnight awake staff",
-      typeA: "Not required by HHSC (may be on call)",
-      typeB: "Required — 24-hour awake staff on duty",
-      typeC: "Required — 24-hour awake staff on duty",
+      typeA: "Large homes only; in small homes, immediately available",
+      typeB: "Required at every size",
+      typeC: "HHSC no longer issues this license",
     },
     {
       attr: "Resident acuity",
       typeA: "Lower care needs; early cognitive impairment",
       typeB: "Moderate to higher care needs; may include advanced dementia",
-      typeC: "Extensive care needs; non-ambulatory residents",
+      typeC: "Set by adult foster care rules",
     },
     {
       attr: "Alzheimer Certification",
       typeA: "Optional — must apply separately from HHSC",
       typeB: "Optional — must apply separately from HHSC",
-      typeC: "Optional — must apply separately from HHSC",
+      typeC: "None listed in the HHSC directory",
     },
     {
       attr: "Physical plant",
       typeA: "Standard ALF building requirements",
       typeB: "Enhanced requirements; secured perimeters common",
-      typeC: "Medical-grade design; specific HHSC standards",
+      typeC: "A house with up to four residents",
     },
   ];
   return (
@@ -236,7 +236,7 @@ export default function TxTypeLicensingPage() {
               </li>
               <li>
                 <strong className="font-medium text-ink">Alzheimer Certification is separate</strong> from license type.
-                Any Type A, B, or C ALF can apply for it. Certification requires dementia-specific programming, staff
+                A Type A or Type B home can apply for it. Certification requires dementia-specific programming, staff
                 training, and secured or monitored environments.
               </li>
               <li>
@@ -269,29 +269,28 @@ export default function TxTypeLicensingPage() {
           <Prose>
             <p>
               A Type A ALF is designed for residents who can evacuate the building{" "}
-              <strong className="font-medium text-ink">without staff assistance within three minutes</strong> of an alarm.
-              In practice, this means residents are ambulatory or can move quickly with a walker or wheelchair under their
-              own direction. HHSC does not require 24-hour awake staff for Type A facilities, although many operators
-              choose to maintain overnight coverage.
+              <strong className="font-medium text-ink">without physical help from staff</strong>.
+              That includes a resident who uses a wheelchair and can transfer and leave on their own. Residents must not
+              need routine attendance at night. Night staff must be awake in a large Type A home, and immediately
+              available in a small one.
             </p>
             <p>
               Type A facilities can and do serve residents with early-stage dementia — particularly those who are still
               mobile and oriented enough to respond to evacuation cues. If a Type A facility holds Alzheimer Certification,
               it has met HHSC&apos;s additional training and programming requirements for dementia care. But if a resident&apos;s
-              dementia progresses to the point where they can no longer meet the three-minute evacuation standard, the
+              dementia progresses to the point where they can no longer evacuate without help, the
               facility is required to reassess whether the resident can remain.
             </p>
           </Prose>
 
-          <H3>Type B — Moderate to higher care needs, 24-hour awake staff</H3>
+          <H3>Type B — Moderate to higher care needs, awake night staff</H3>
           <Prose>
             <p>
               A Type B ALF serves residents who{" "}
               <strong className="font-medium text-ink">may need staff assistance to evacuate</strong> — a broader population
               that includes residents with moderate to advanced dementia, significant mobility limitations, or behavioral
-              needs that require consistent overnight supervision. HHSC requires Type B facilities to maintain{" "}
-              <strong className="font-medium text-ink">24-hour awake staff</strong> at all times, which is a meaningful
-              structural difference from Type A.
+              needs that require consistent overnight supervision. Night staff in a Type B home must be{" "}
+              <strong className="font-medium text-ink">awake</strong>, whatever the size of the home.
             </p>
             <p>
               For families placing a loved one with moderate to advanced Alzheimer&apos;s disease, most memory care
@@ -301,13 +300,11 @@ export default function TxTypeLicensingPage() {
             </p>
           </Prose>
 
-          <H3>Type C — Non-ambulatory, extensive care needs</H3>
+          <H3>Type C — Four-bed adult foster care</H3>
           <Prose>
             <p>
-              A Type C ALF serves residents who are{" "}
-              <strong className="font-medium text-ink">completely non-ambulatory</strong> and require extensive hands-on
-              personal care. The physical plant requirements for Type C are more intensive, and these facilities are
-              relatively uncommon in the Texas memory care market. Most memory care communities do not operate as Type C.
+              A Type C home is a four-bed facility that HHSC licensed to provide adult foster care. HHSC no longer issues
+              the license, and only a few are left. New adult foster care homes need a Type A or Type B license.
             </p>
           </Prose>
 
@@ -350,8 +347,8 @@ export default function TxTypeLicensingPage() {
             <p>
               On a Texas facility profile, you will see the HHSC license class (Type A, B, or C) and whether the facility
               holds Alzheimer Certification displayed in the facility header alongside the facility name and address.
-              Below that, the inspection history section shows all HHSC LTCR findings by date, with deficiency descriptions
-              rendered in plain language and linked to the source PDF.
+              Below that, the inspection history lists each visit by date, with the rule cited and its severity. HHSC&apos;s
+              file does not include what the inspector wrote, so the page names the rule in our own words.
             </p>
             <p>
               When reading Texas inspection findings, note that HHSC uses its own severity and scope language for

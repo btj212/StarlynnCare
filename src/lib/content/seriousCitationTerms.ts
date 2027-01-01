@@ -18,8 +18,8 @@ export const SERIOUS_PROFILE_TAGS: Record<string, SeriousProfileTag> = {
     note: "On a California profile, the red tag is Type A. Type B is not that tag. Immediate Jeopardy is a CMS nursing-home term and is not used for a CDSS Type A citation.",
   },
   TX: {
-    tag: "HHSC finding",
-    note: "On a Texas assisted living profile, the red tag is the HHSC finding as written. Immediate Jeopardy is a CMS nursing-home term.",
+    tag: "Immediate threat or Actual harm",
+    note: "On a Texas assisted living profile, the red tag is Immediate threat (HHSC letters J to L) or Actual harm (G to I). Immediate Jeopardy is a CMS nursing-home term.",
   },
   OR: {
     tag: "Level 4",
