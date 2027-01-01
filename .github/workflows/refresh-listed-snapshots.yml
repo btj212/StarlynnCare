@@ -1,4 +1,5 @@
 # Build stored snapshots for homes listed on 2027-01-01, without waiting for the state-wide job.
+# Runs for homes with no snapshot yet, or whose record changed after the last one.
 name: Refresh listed snapshots
 
 on:
