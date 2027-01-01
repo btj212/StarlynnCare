@@ -164,6 +164,11 @@ def listed_home(row: dict[str, str], positions: dict[str, tuple[float, float]]) 
 
 
 def roster(source: StateSource) -> list[Home]:
+    for number in ("11971254", "11971250", "11971273", "11970253"):
+        page, _ = _open(source, f"{INSPECTIONS}/doc_results.aspx?file_number={number}&client_code=11&lic_id="
+                                "&provider_name=&provider_type=Assisted+Living+Facility")
+        table = page.find("table", id="dg1")
+        print("DOC", number, page.find(id="StatementDiv") is not None, table and table.get_text("|", strip=True))
     rows = [row for row in parse_list(source.fetch(LIST_FILE)) if row["Facility Type"] == FACILITY_TYPE]
     positions = parse_positions(source.text(LIST_PAGE))
     homes = [listed_home(row, positions) for row in rows]
