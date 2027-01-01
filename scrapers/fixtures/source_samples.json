@@ -1,1 +1,11 @@
-{}
+{
+  "NJ": [
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ25211AL",
+    "https://healthapps.nj.gov/facilities/fsFacilityDetails.aspx?item=NJ25211AL",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=LX8T11.pdf&facid=ZRXUPT",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=038711.pdf&facid=NJAL02007",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ25284",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ25308",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ25417"
+  ]
+}
