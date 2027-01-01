@@ -1,0 +1,77 @@
+# Read the state's inspection reports for licensed Pennsylvania homes that have
+# no record here. Reads the state's site and our home list. No database write.
+name: Pennsylvania homes without a record
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths:
+      - ".github/workflows/pa-unlisted-homes.yml"
+      - "scrapers/pa_unlisted_collect.py"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pa-unlisted-homes
+  cancel-in-progress: false
+
+jobs:
+  index:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r scrapers/requirements.txt
+      - name: Read the state's report list for each home
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: python3 -u scrapers/pa_unlisted_collect.py --out out --index
+      - uses: actions/upload-artifact@v4
+        with:
+          name: index
+          path: out
+
+  reports:
+    needs: index
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        shard: ["1/3", "2/3", "3/3"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y poppler-utils tesseract-ocr
+          pip install -r scrapers/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          name: index
+          path: index
+      - name: Download and read the reports
+        run: python3 -u scrapers/pa_unlisted_collect.py --out out --reports --index-file index/index.json --shard "${{ matrix.shard }}" --keep-pdf
+      - id: name
+        run: echo "n=$(echo '${{ matrix.shard }}' | tr '/' '-')" >> "$GITHUB_OUTPUT"
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports-${{ steps.name.outputs.n }}
+          path: |
+            out
+            !out/pdf
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: pdfs-${{ steps.name.outputs.n }}
+          path: out/pdf
+          retention-days: 14
