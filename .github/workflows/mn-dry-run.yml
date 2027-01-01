@@ -19,4 +19,6 @@ jobs:
           python3 scrapers/mn_mdh_inspections_scrape.py
           python3 scrapers/mn_alrc_scrape.py
       - name: Compare
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
         run: python3 scripts/mn_dry_run_probe.py
