@@ -798,6 +798,8 @@ WRONG_ROW = {
     "FARMINGTON PRESBYTERIAN MANOR": ("FARMINGTON PRESBYTERIAN MANOR", "ALF"),
     "KING'S DAUGHTERS HOME, THE": ("KING'S DAUGHTERS HOME", "RCF"),
     "HIDDEN ACRES ASSISTED LIVING II LLC": ("HIDDEN ACRES ASSISTED LIVING II", "ALF"),
+    "BUTTERFIELD RESIDENTIAL CARE CENTER": ("BUTTERFIELD RESIDENTIAL CARE", "RCF II ("),
+    "OAKS OF O'FALLON, THE": ("OAKS OF O", "RCF"),
 }
 
 
@@ -821,6 +823,10 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
              AND abs(hashtext(facility_id::text)) %% %s = %s""",
         (shards, shard),
     ).fetchall()
+    found = {str(r[0]) for r in listed}
+    # A home the first read missed altogether still gets its look by name.
+    listed += [(i, {"row": {}, "inspections": []}) for i, h in homes.items()
+               if h["name"] in WRONG_ROW and i not in found and shard == 0]
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         browser = pw.chromium.launch(headless=True)
         page = browser.new_context(user_agent=UA, accept_downloads=True).new_page()
@@ -837,7 +843,16 @@ def mo_visits(store: Store, shard: int, shards: int) -> None:
             city, row = (home["city"] or "").upper(), payload["row"]
             if home["name"] in WRONG_ROW:
                 want_name, want_level = WRONG_ROW[home["name"]]
+                if "'" in city:
+                    # The state's city list may spell it without the apostrophe.
+                    page.goto(portal.PORTAL, wait_until="domcontentloaded", timeout=60_000)
+                    options = page.eval_on_selector_all(
+                        "#ContentPlaceHolder1_ddlCity option", "els => els.map(e => e.value)")
+                    plain = "".join(c for c in city if c.isalnum())
+                    city = next((o for o in options if "".join(c for c in o.upper() if c.isalnum()) == plain), city)
+                    print(f"  {home['name']}: city listed as {city!r}", flush=True)
                 if not portal._search_city(page, city):
+                    print(f"  {home['name']}: no results page for {city!r}", flush=True)
                     continue
                 right = [g for g in portal._grid_rows(page)
                          if g["name"].upper().startswith(want_name) and g["level"].startswith(want_level)]

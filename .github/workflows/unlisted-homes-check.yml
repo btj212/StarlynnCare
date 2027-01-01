@@ -26,11 +26,7 @@ jobs:
       matrix:
         include:
           - state: MO
-            args: --mo-visits 0/3
-          - state: MO
-            args: --mo-visits 1/3
-          - state: MO
-            args: --mo-visits 2/3
+            args: --mo-visits 0/1
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
