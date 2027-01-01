@@ -52,7 +52,7 @@ assert.match(CITATION_TEXT_NOTE[kind] ?? "", /does not say what the inspector fo
 assert.equal(prefixedRuleCode("26 TAC §", "P-1861"), "Tag P-1861");
 assert.equal(prefixedRuleCode("26 TAC §", "553.265"), "26 TAC §553.265");
 
-assert.equal(stateReportLink("https://apps.hhs.texas.gov/LTCSearch/"), null);
+assert.equal(stateReportLink("https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search"), null);
 
 const visit = (inspection_type: string, is_complaint: boolean, full_book_type: string | null, visit_sequence: string | null) =>
   visitKindLabel({ inspection_type, is_complaint, raw_data: { full_book_type, visit_sequence } });

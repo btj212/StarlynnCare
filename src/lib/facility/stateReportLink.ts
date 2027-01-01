@@ -10,7 +10,7 @@
  */
 
 /** Stored on Texas visits, which have no page of their own. A search form is not a report. */
-const HHSC_SEARCH = "https://apps.hhs.texas.gov/LTCSearch/";
+const HHSC_SEARCH = "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search";
 
 const CDSS_HOST = "www.ccld.dss.ca.gov";
 

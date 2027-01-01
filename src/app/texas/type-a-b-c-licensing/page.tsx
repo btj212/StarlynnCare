@@ -43,7 +43,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Where can I find the HHSC inspection record for a specific Texas ALF?",
-    a: "Search the home by name on HHSC's long-term care search at apps.hhs.texas.gov/LTCSearch. A StarlynnCare profile lists the visits in HHSC's visit history file, January 2020 to October 2026, with each rule cited and its severity. For what the inspector wrote, ask the home or HHSC for the inspection report.",
+    a: "Search the home by name on HHSC's long-term care search at tulip.hhs.texas.gov/TULIP/s/ltc-provider-search. A StarlynnCare profile lists the visits in HHSC's visit history file, January 2020 to October 2026, with each rule cited and its severity. For what the inspector wrote, ask the home or HHSC for the inspection report.",
   },
   {
     q: "How is Texas ALF licensing different from California RCFE licensing?",

@@ -47,7 +47,7 @@ const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   },
   {
     q: "Where can I find HHSC inspection data for a Texas memory care facility?",
-    a: "Search the home by name on HHSC's long-term care search at apps.hhs.texas.gov/LTCSearch. A StarlynnCare profile lists the visits in HHSC's visit history file, with the date, each rule cited and its severity. The file does not include what the inspector wrote.",
+    a: "Search the home by name on HHSC's long-term care search at tulip.hhs.texas.gov/TULIP/s/ltc-provider-search. A StarlynnCare profile lists the visits in HHSC's visit history file, with the date, each rule cited and its severity. The file does not include what the inspector wrote.",
   },
 ];
 

@@ -494,7 +494,7 @@ const txFaq = buildFacilityFaqPairs({
   percentile: null,
   memoryCareLabel: "HHSC lists this home.",
   licenseNumber: "148715",
-  licenseUrl: "https://apps.hhs.texas.gov/LTCSearch/",
+  licenseUrl: "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search",
   regulatorName: "Texas Health and Human Services",
   regulatorAbbr: "HHSC",
 });

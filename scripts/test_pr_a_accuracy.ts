@@ -556,7 +556,7 @@ const txFaq = buildFacilityFaqPairs({
   percentile: null,
   memoryCareLabel: "HHSC lists this home.",
   licenseNumber: "148715",
-  licenseUrl: "https://apps.hhs.texas.gov/LTCSearch/",
+  licenseUrl: "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search",
   regulatorName: "Texas Health and Human Services",
   regulatorAbbr: "HHSC",
 });
@@ -587,7 +587,7 @@ const txCopy = [
 ].join("\n");
 assert.match(txCopy, /No HHSC inspection is in the records we hold/);
 assert.doesNotMatch(txCopy, /has not published/);
-assert.match(txCopy, /apps\.hhs\.texas\.gov\/LTCSearch/);
+assert.match(txCopy, /tulip\.hhs\.texas\.gov\/TULIP\/s\/ltc-provider-search/);
 assert.doesNotMatch(txCopy, /0 citations/);
 assert.doesNotMatch(txCopy, /clean record/i);
 
