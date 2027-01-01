@@ -688,6 +688,7 @@ def mo_visits(store: Store) -> None:
 
     import mo_sod_ingest as portal
 
+    portal.TESSERACT_CMD = "tesseract"  # the module's default is a Mac path
     homes = {str(h["id"]): h for h in store.homes()}
     listed = store.conn.execute(
         """SELECT facility_id::text, payload FROM backup.unlisted_homes_check
