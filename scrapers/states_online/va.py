@@ -59,7 +59,7 @@ _NAME = r"[A-Z][a-z'’-]+ [A-Z][A-Za-z'’-]+"
 _ROLE_THEN_NAME = re.compile(
     rf"\b(Administrator|Manager|Director|Nurse|Coordinator|Owner|Supervisor|Licensee)(, \(?)({_NAME})")
 _NAME_THEN_ROLE = re.compile(
-    rf"\b({_NAME})(?=, ?(?:RN|LPN|RMA|MSN|NP|MD|Administrator|Executive Director|Licensing Inspector)\b)")
+    rf"\b({_NAME})(?=, ?(?:RN|LPN|RMA|CNA|DON|ADON|MSN|NP|MD|Administrator|Executive Director|Licensing Inspector)\b)")
 _JOB_WORDS = set(
     "Activities Activity Administrator Aide And Area Assistant Assisted Assurance Business Care Certified Clinical "
     "Community Completion Coordinator Corrected Culinary Daily Date Designee Dietary Dining Director Enrichment "
