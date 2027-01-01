@@ -255,7 +255,7 @@ _NONE_CITED = re.compile(
 )
 _SOME_CITED = re.compile(r"\bthe following (?:are |is |regulatory |is a |are the )*(?:regulatory )?deficienc(?:y|ies)", re.I)
 _RESULT_OF = re.compile(
-    r"generated as (?:a|the) result of (?:an? |the )?(.{3,160}?)"
+    r"generated as (?:a|the) result of\s*(?:(?:an|a|the)\b ?)?(.{3,160}?)"
     r",? (?:conducted|completed|initiated|performed|concluded|that was|which was|was |at your|in your|at the|on \d)",
     re.I,
 )
@@ -325,6 +325,9 @@ def parse_citation(tag: re.Match[str], text: str) -> Citation:
     )
 
 
+RAW: dict = {}
+
+
 def parse_report(body: bytes) -> dict:
     """One Statement of Deficiencies: who and when it is for, the opening comments and the tags."""
     pages = pdf_pages(body)
@@ -391,18 +394,19 @@ def build_visit(home_id: str, row: dict[str, str], report: dict) -> Visit:
         raw["event_id"] = event
     if row["grade"]:
         raw["grade"] = row["grade"]
-    # A return visit (event ids ending in 12, 13 ...) prints the tags of the first visit
-    # again. Only those with new findings were cited on this visit.
+    # A return visit (event ids ending in 12, 13 ...) prints every tag of the visit before.
+    # Tags still not met carry findings. Tags that were put right carry the rule alone.
     follow_up = bool(event and re.search(r"(?!11)\d\d$", event)) or bool(
         re.search(r"re-?visit|re-?survey|re-?grad|follow[- ]?up", kind, re.I)
     )
     if bare and follow_up:
         raw["tags_listed_without_findings"] = [cite.code for cite in bare]
-        citations, count = found, None
+        citations = found
     else:
-        citations, count = report["citations"], len(report["citations"])
+        citations = report["citations"]
     if report["plans"]:
         raw["plan_of_correction_on_form"] = True
+    count: int | None = len(citations)
     if not citations:
         none_cited = report["says_none"] or (_NONE_CITED.search(comments) and not _SOME_CITED.search(comments))
         count = 0 if none_cited else None
@@ -465,7 +469,7 @@ def read_home(source: StateSource, home: Home) -> Home:
     if not place or title_case(span(page, "lblName")) != home.name:
         raise SourceError("the home's page shows another name or no address")
     home.street = title_case(span(page, "lblAddressLine2")) or None
-    home.city, home.zip = title_case(place[1]), place[2]
+    home.city, home.zip = title_case(re.sub(r"^N\.? LAS", "NORTH LAS", place[1].strip())), place[2]
 
     home.visits = []
     total = record_count(page, VISITS_GRID)
@@ -473,7 +477,9 @@ def read_home(source: StateSource, home: Home) -> Home:
     while len(home.visits) < total:
         rows = visit_rows(page)
         for row in rows:
-            report = parse_report(post_back(source, at, page, row["control"]))
+            body = post_back(source, at, page, row["control"])
+            RAW[f"{home.external_id}_{row['number']}.pdf"] = body
+            report = parse_report(body)
             home.visits.append(build_visit(home.external_id, row, report))
         if not rows:
             break
@@ -483,4 +489,15 @@ def read_home(source: StateSource, home: Home) -> Home:
     if len(home.visits) != total or (not total and "Statement of Deficiency" not in page):
         raise SourceError(f"the state lists {total} inspections but {len(home.visits)} were read")
     home.visits_complete = True
+    import base64, io, tarfile
+    buf = io.BytesIO()
+    with tarfile.open(fileobj=buf, mode="w:xz") as tar:
+        for name, body in [*RAW.items(), (f"{home.external_id}.html", page.encode())]:
+            info = tarfile.TarInfo(name)
+            info.size = len(body)
+            tar.addfile(info, io.BytesIO(body))
+    RAW.clear()
+    text = base64.b64encode(buf.getvalue()).decode()
+    for i in range(0, len(text), 4000):
+        print(f"RAW{home.external_id} " + text[i : i + 4000])
     return home
