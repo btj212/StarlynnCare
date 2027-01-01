@@ -596,6 +596,85 @@ def read_wa(store: Store, limit: int) -> None:
     print(f"  reports: {calls} model calls, {chars:,} characters sent")
 
 
+def wa_visits(store: Store) -> None:
+    """Turn the staged Washington reports into visit rows, still in staging.
+
+    Counts come from the printed headings, by the same parser the site's loader
+    uses. A page with only the state's footer as text is a scan, so the whole
+    file is read by OCR. A count the model and the headings disagree on is flagged.
+    """
+    import subprocess
+    import tempfile
+
+    import pdfplumber
+    import wa_pdf_backfill as loader
+    import wa_pdf_parse as reader
+    import wa_report_parse as parse
+
+    sess = http()
+    rows = store.conn.execute(
+        """SELECT DISTINCT ON (c.ref) c.facility_id::text, c.ref, c.payload, f.license_number
+           FROM backup.unlisted_homes_check c JOIN facilities f ON f.id = c.facility_id
+           WHERE c.state_code = 'WA' AND c.kind = 'report' ORDER BY c.ref, c.checked_at DESC"""
+    ).fetchall()
+    store.clear("wa_visit")
+    calls = 0
+    for fac_id, url, old, lic in rows:
+        out: dict[str, Any] = {"posted_month": old.get("posted_month"), "doc_type": old.get("doc_type"), "method": "text"}
+        try:
+            resp = sess.get(url, timeout=60)
+            resp.raise_for_status()
+            with tempfile.TemporaryDirectory() as tmp:
+                pdf = Path(tmp) / "r.pdf"
+                pdf.write_bytes(resp.content)
+                with pdfplumber.open(str(pdf)) as doc:
+                    pages = [page.extract_text() or "" for page in doc.pages]
+                text = "\n\n".join(p.strip() for p in pages if p.strip())
+                thin = sum(1 for p in pages if len(parse._readable_body(p).strip()) < 120)
+                out["pages"], out["thin_pages"] = len(pages), thin
+                if thin:
+                    ocr = Path(tmp) / "o.pdf"
+                    subprocess.run(
+                        ["ocrmypdf", "--force-ocr", "--rotate-pages", "--quiet", "--jobs", "2", str(pdf), str(ocr)],
+                        capture_output=True, timeout=300, check=False,
+                    )
+                    read = reader.extract_text_pdfplumber(ocr) if ocr.exists() else ""
+                    if len(read) > len(text):
+                        text, out["method"] = read, "ocr"
+            found = [{k: v for k, v in d.items() if k != "severity"} for d in old.get("deficiencies") or []]
+            if out["method"] == "ocr" and len(text) > int(old.get("chars") or 0) * 1.1:
+                calls += 1
+                found = [{k: v for k, v in d.items() if k != "severity"} for d in reader.call_claude_haiku(text)]
+            report = parse.parse_wa_report(text)
+            check = parse.cross_check_citations(text)
+            planned = loader.planned_deficiency_rows(f"staged:{url}", found, text)
+            out.update(
+                {
+                    "chars": len(text),
+                    "head": text[:5000],
+                    "license_ok": parse.same_license(lic, report.license_digits),
+                    "license": report.license_digits,
+                    "date": str(report.inspection_date or ""),
+                    "clean": parse.is_clean(text),
+                    "followup": parse.is_followup_bundle(text),
+                    "consultation": parse.is_consultation_letter(text),
+                    "count": report.citation_count,
+                    "headings": [[r.code, r.title[:140], r.repeat_identical_block] for r in report.rows],
+                    "cross_check": check.reason,
+                    "cover": list(check.cover or []),
+                    "rows": [{"code": p["final_code"], "description": p["desc"], "ordinal": p["ordinal"]} for p in planned],
+                    "model_rows": len(found),
+                    "mental_health": len(re.findall(r"schizo|bipolar|mental (?:health|illness)|psychiatr|behavioral health", text, re.I)),
+                    "dementia": len(re.findall(r"dementia|alzheimer", text, re.I)),
+                }
+            )
+        except Exception as exc:  # noqa: BLE001
+            out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        store.put(fac_id, "wa_visit", out, url)
+        time.sleep(0.7)
+    print(f"  visits: {len(rows)} reports, {calls} extra model calls")
+
+
 CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
 
 
@@ -646,10 +725,14 @@ def main() -> None:
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
     parser.add_argument("--mn-reports", default="", help="only reread MN reports, as shard/shards")
+    parser.add_argument("--wa-visits", action="store_true", help="only turn staged WA reports into visit rows")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.wa_visits:
+        wa_visits(store)
+        return
     if args.mn_reports:
         mn_reports(store, *(int(n) for n in args.mn_reports.split("/")))
         print(f"stored {store.count} rows")
