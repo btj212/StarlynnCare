@@ -509,13 +509,58 @@ def read_wa(store: Store, limit: int) -> None:
 CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
 
 
+NOMINATIM = "https://nominatim.openstreetmap.org/search"
+
+
+def osm_points(store: Store) -> None:
+    """Second source for addresses the Census file did not match exactly."""
+    store.clear("osm")
+    with store.conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+        cur.execute(
+            """SELECT f.id::text AS id, f.name, f.street, f.city, f.zip
+                 FROM backup.unlisted_homes_check c JOIN facilities f ON f.id = c.facility_id
+                WHERE c.state_code = %s AND c.kind = 'geocode'
+                  AND coalesce(c.payload->>'quality', '') <> 'Exact'
+                  AND coalesce(f.beds, 16) >= 16""",
+            (store.state,),
+        )
+        homes = cur.fetchall()
+    sess = http()
+    for h in homes:
+        hits: dict[str, Any] = {}
+        queries = {
+            "street": {"street": h["street"], "city": h["city"], "state": store.state},
+            "name": {"q": f"{h['name']}, {h['city']}, {store.state}"},
+        }
+        for key, params in queries.items():
+            time.sleep(1.5)
+            try:
+                resp = sess.get(
+                    NOMINATIM,
+                    params={**params, "format": "jsonv2", "addressdetails": 1, "limit": 3,
+                            "countrycodes": "us"},
+                    timeout=30,
+                )
+                resp.raise_for_status()
+                hits[key] = resp.json()
+            except (requests.RequestException, ValueError) as exc:
+                hits[key] = {"error": str(exc)[:200]}
+        store.put(h["id"], "osm", hits)
+    print(f"  osm: {len(homes)} homes asked")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True, choices=sorted(CHECKS))
+    parser.add_argument("--osm-only", action="store_true", help="only look up missing map points")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.osm_only:
+        osm_points(store)
+        print(f"stored {store.count} rows")
+        return
     CHECKS[args.state](store)
     if args.state == "WA" and args.read_reports:
         read_wa(store, args.read_reports)

@@ -45,4 +45,4 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           ANTHROPIC_API_KEY: ${{ matrix.state == 'WA' && secrets.ANTHROPIC_API_KEY || '' }}
           PYTHONUNBUFFERED: "1"
-        run: python3 scrapers/unlisted_homes_check.py --state ${{ matrix.state }} --read-reports 180
+        run: python3 scrapers/unlisted_homes_check.py --state ${{ matrix.state }} --osm-only
