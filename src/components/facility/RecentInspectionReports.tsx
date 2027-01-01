@@ -40,7 +40,11 @@ export function RecentInspectionReports({ reports, stateSlug, regionName, agency
               Newest inspection findings in <em>{regionName}.</em>
             </>
           }
-          deck="Each home below had at least one citation at its latest visit. Open the full report to read it."
+          deck={
+            stateSlug === "texas"
+              ? "Each home below had at least one citation at its latest visit. Open the record to see the rule and its severity."
+              : "Each home below had at least one citation at its latest visit. Open the full report to read it."
+          }
         />
         <ul className="m-0 grid list-none gap-3 p-0 md:grid-cols-2">
           {reports.map((r) => {
@@ -63,7 +67,7 @@ export function RecentInspectionReports({ reports, stateSlug, regionName, agency
                   href={`${base}/inspections`}
                   className="text-[14px] font-semibold text-teal underline underline-offset-4"
                 >
-                  Read the full report →
+                  {stateSlug === "texas" ? "See the record" : "Read the full report"} →
                 </Link>
               </li>
             );

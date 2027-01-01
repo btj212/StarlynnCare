@@ -43,6 +43,11 @@ const SUFFIX_FIXES: Array<[RegExp, string]> = [
   [/\bIi\b/g, "II"],
   [/\bIii\b/g, "III"],
   [/\bIv\b/g, "IV"],
+  [/\bVii\b/g, "VII"],
+  [/\bViii\b/g, "VIII"],
+  [/\bIx\b/g, "IX"],
+  [/\bLp$/g, "LP"],
+  [/\bMckinney\b/g, "McKinney"],
 ];
 
 function isAllUppercase(text: string): boolean {
