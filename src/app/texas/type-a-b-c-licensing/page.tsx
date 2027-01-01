@@ -22,19 +22,20 @@ const TITLE = "Type A, B & C ALF Licensing in Texas (HHSC 2026)";
 const DESC =
   "HHSC license classes describe facility capability, not deficiency severity. Learn what Type A, B, and C mean for memory care in Texas — Alzheimer Certification, staffing requirements, and how to read both on a StarlynnCare profile.";
 const DATE_PUBLISHED = "2026-05-09";
+const RULES_CHECKED = "2027-01-01";
 
 const FAQ_PAIRS: Array<{ q: string; a: string }> = [
   {
     q: "What is the difference between a Type A, Type B, and Type C ALF in Texas?",
-    a: "Texas classifies assisted living facilities (ALFs) by the level of care residents may need and the physical requirements of the building. Type A homes serve residents who can evacuate without physical help from staff and do not need routine attendance at night. Type B homes can serve residents who need staff help to evacuate or attendance at night, and night staff must be awake. Type C homes are four-bed adult foster care homes, and HHSC no longer issues that license. The type is not a rating of quality or safety. Alzheimer Certification is separate.",
+    a: "Texas classifies assisted living facilities (ALFs) by the level of care residents may need and the physical requirements of the building. Type A homes serve residents who can evacuate without physical help from staff and do not need routine attendance at night. Type B homes can serve residents who need staff help to evacuate or attendance at night, and night staff must be awake. Type C homes are four-bed adult foster care homes, and HHSC no longer issues that license. The type is not a rating of quality or safety. State rules require a Type B license for Alzheimer Certification, and not every Type B home has it.",
   },
   {
     q: "What is HHSC Alzheimer Certification and how does it differ from license type?",
-    a: "Alzheimer Certification is a separate, voluntary credential an ALF operator applies for from Texas Health and Human Services Commission (HHSC). Certification requires specialized staff training in dementia care, a structured activity program, and a secured or monitored environment for residents with cognitive impairment. A Type A or Type B home can hold it or not. StarlynnCare lists licensed homes with and without it, and labels the ones HHSC lists as certified.",
+    a: "Alzheimer Certification is a separate, voluntary credential an ALF operator applies for from Texas Health and Human Services Commission (HHSC). Certification requires specialized staff training in dementia care, a structured activity program, and a secured or monitored environment for residents with cognitive impairment. State rules require a Type B license for it. StarlynnCare lists licensed homes with and without it, and labels the ones HHSC lists as certified.",
   },
   {
     q: "Is a Type B ALF safer for someone with advanced dementia?",
-    a: "Not necessarily — 'safer' depends on the individual's clinical needs, not the license class alone. A Type B license means the building and staffing model can accommodate residents who need assistance evacuating and 24-hour awake staff coverage, which is relevant for residents with moderate to advanced dementia who may wander or need overnight support. But a Type A ALF with strong Alzheimer Certification programming and skilled dementia staff may still be a better clinical fit for an early-stage resident. Always cross-reference license type with Alzheimer Certification status, inspection history, and staff-to-resident ratios.",
+    a: "Not necessarily — 'safer' depends on the individual's clinical needs, not the license class alone. A Type B license means the building and staffing model can accommodate residents who need assistance evacuating and has night staff who stay awake, which is relevant for residents with moderate to advanced dementia who may wander or need overnight support. A Type A home may still suit someone in an early stage who can leave the building alone and needs no routine help at night, but state rules do not allow it Alzheimer Certification. Always cross-reference license type with Alzheimer Certification status, inspection history, and staff-to-resident ratios.",
   },
   {
     q: "What does HHSC LTCR inspect in an assisted living facility?",
@@ -118,8 +119,8 @@ function ComparisonTable() {
     },
     {
       attr: "Alzheimer Certification",
-      typeA: "Optional — must apply separately from HHSC",
-      typeB: "Optional — must apply separately from HHSC",
+      typeA: "Not allowed under state rules",
+      typeB: "Optional. The home applies to HHSC",
       typeC: "None listed in the HHSC directory",
     },
     {
@@ -235,8 +236,8 @@ export default function TxTypeLicensingPage() {
                 or good it is, and not how serious a deficiency is.
               </li>
               <li>
-                <strong className="font-medium text-ink">Alzheimer Certification is separate</strong> from license type.
-                A Type A or Type B home can apply for it. Certification requires dementia-specific programming, staff
+                <strong className="font-medium text-ink">Alzheimer Certification is extra</strong>, on top of a Type B
+                license. State rules do not allow it at a Type A home. Certification requires dementia-specific programming, staff
                 training, and secured or monitored environments.
               </li>
               <li>
@@ -276,8 +277,8 @@ export default function TxTypeLicensingPage() {
             </p>
             <p>
               Type A facilities can and do serve residents with early-stage dementia — particularly those who are still
-              mobile and oriented enough to respond to evacuation cues. If a Type A facility holds Alzheimer Certification,
-              it has met HHSC&apos;s additional training and programming requirements for dementia care. But if a resident&apos;s
+              mobile and oriented enough to respond to evacuation cues. State rules do not
+              allow Alzheimer Certification at a Type A facility. If a resident&apos;s
               dementia progresses to the point where they can no longer evacuate without help, the
               facility is required to reassess whether the resident can remain.
             </p>
@@ -315,7 +316,8 @@ export default function TxTypeLicensingPage() {
             <p>
               License type tells you what{" "}
               <em>capability tier</em> an ALF is built for. Alzheimer Certification tells you whether the operator has
-              gone through HHSC&apos;s additional credentialing for dementia-specific care. The two are independent.
+              gone through HHSC&apos;s additional credentialing for dementia-specific care. State
+              rules require a Type B license for it (26 TAC §553.27).
             </p>
             <p>
               To receive and maintain Alzheimer Certification, an ALF must:
@@ -405,8 +407,8 @@ export default function TxTypeLicensingPage() {
           <div className="mt-12">
             <DataFootnote
               source="Texas Health and Human Services Commission (HHSC), Long-Term Care Regulation — Texas Health & Safety Code ch. 247 (Assisted Living Facilities) and 26 TAC ch. 553 (ALF licensing rules); HHSC Alzheimer Disease and Related Disorders certification standards"
-              refreshed={DATE_PUBLISHED}
-              note="License-class definitions and Alzheimer Certification requirements verified against current 26 TAC ch. 553 rules; confirm the most current rule citations on the Texas Secretary of State Administrative Code site before relying on details for a regulatory matter"
+              refreshed={RULES_CHECKED}
+              note="License-class definitions and Alzheimer Certification requirements checked against 26 TAC ch. 553 rules; confirm the most current rule citations on the Texas Secretary of State Administrative Code site before relying on details for a regulatory matter"
             />
           </div>
 

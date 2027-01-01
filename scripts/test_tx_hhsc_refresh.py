@@ -6,14 +6,14 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scrapers"))
 from tx_hhsc_refresh import (  # noqa: E402
-    tidy,
+    rule_text, tidy, tidy_name,
     REFRESH, changed_fields, load_rules, parse_violations, plan_directory, severity_and_scope, six, visit_rows,
 )
 
 
 def home(**kw):
     base = {k: None for k in REFRESH}
-    base.update(id="a", name="Old Name", license_number="100001", tx_facility_id="000011", tx_alzheimer_certified=False,
+    base.update(id="a", name="Old Name", license_number="100001", tx_facility_id="000011", tx_alzheimer_certified=False, license_status="LICENSED",
                 serves_memory_care=False, memory_care_designation=None, care_category="alf_general",
                 memory_care_disclosure_filed=False, memory_care_disclosure_source=None)
     return {**base, **kw}
@@ -55,7 +55,14 @@ class Matching(unittest.TestCase):
 
     def test_an_id_on_two_homes_is_not_guessed(self):
         plan = plan_directory([home(license_number="9")], [home(), home(id="b", license_number="100002")])
-        self.assertEqual((len(plan["conflict"]), len(plan["update"])), (1, 0))
+        self.assertEqual((len(plan["conflict"]), len(plan["update"]), len(plan["gone"])), (1, 0, 0))
+
+    def test_a_closed_home_is_not_closed_again(self):
+        self.assertEqual(plan_directory([], [home(license_status="CLOSED")])["gone"], [])
+
+    def test_a_blank_id_matches_nothing(self):
+        plan = plan_directory([home(license_number="9", tx_facility_id="")], [home(tx_facility_id="")])
+        self.assertEqual(len(plan["insert"]), 1)
 
     def test_certificate_fields_follow_the_certificate(self):
         row = home(tx_alzheimer_certified=True, serves_memory_care=True, care_category="alf_memory_care")
@@ -88,10 +95,26 @@ class Visits(unittest.TestCase):
         self.assertEqual(sum(v for k, v in tally.items() if k != "citations to load"), 4)
 
 
+class RuleText(unittest.TestCase):
+    def test_renumbered_and_old_events_get_no_text(self):
+        rules = {"P-1948": "a", "P-2035": "b"}
+        self.assertEqual(rule_text(rules, "P-1948", "2024-12-30", "2024-12-30"), "a")
+        self.assertIsNone(rule_text(rules, "P-1948", "2024-12-31", "2024-12-31"))
+        self.assertEqual(rule_text(rules, "P-2035", "2025-02-01", "2025-02-01"), "b")
+        self.assertIsNone(rule_text(rules, "P-2035", "2024-01-17", "2022-06-01"))
+
+    def test_unreadable_violations_stop_the_load(self):
+        with self.assertRaises(ValueError):
+            parse_violations("P-1861 s/s: Q")
+        with self.assertRaises(ValueError):
+            parse_violations("see report")
+
+
 class Ids(unittest.TestCase):
     def test_tidy_drops_invisible_characters(self):
         self.assertEqual(tidy("Mckinney\u200e"), "Mckinney")
         self.assertIsNone(tidy(None))
+        self.assertEqual(tidy_name("Sage Oak Viii, Llc"), "Sage Oak VIII, Llc")
 
     def test_six_digits(self):
         self.assertEqual(six("821.0"), "000821")

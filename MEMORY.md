@@ -10,9 +10,11 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Decided:** this replaces the Dec 4 entry "Texas stays in the database and off the public site" and the Texas hold in the Dec 3 and later listing entries. `HIDDEN_STATE_CODES` is empty and stays as the switch. Texas assisted living (TYPE A, B, C) is on the license list, in Python, in the SQL rule and in TypeScript. Every Texas row is an assisted living license, so "home care" in a name does not keep a home out. `--all-states` now includes Texas. Draft migration 0108 adds Texas to the peer list in `facility_snapshot`; apply it before the Texas snapshot refresh.
 
-**Why:** Texas was hidden because we held almost no visits. HHSC sent its visit history for January 2020 to October 2026 and we hold 20,122 of those visits at 1,387 homes.
+**Why:** Texas was hidden because we held almost no visits. HHSC sent its visit history for January 2020 to October 2026 and we hold 20,141 of those visits at 1,387 homes.
 
-**How a Texas page reads:** HHSC's file gives the rule tag and a letter, not what the inspector wrote. The page says so. The rule is named in our own words (`scrapers/data/tx_rule_tags.csv`) and labeled that way, never in quotes. J to L is "Immediate threat", the state's words (26 TAC 553.751), not "Immediate Jeopardy". A citation with no letter gets no tag. Tags before July 2023 meant other rules, so they show as a code only. A visit has no page of its own on HHSC's site, so there is no report link.
+**How a Texas page reads:** HHSC's file gives the rule tag and a letter, not what the inspector wrote. The page says so. The rule is named in our own words (`scrapers/data/tx_rule_tags.csv`) and labeled that way, never in quotes. J to L is "Immediate threat", the state's words (26 TAC 553.751), not "Immediate Jeopardy". A citation with no letter gets no tag. Tags before July 2023 meant other rules, so they show as a code only. So do two later kinds: staff-record tags P-1918 to P-1957 from December 31, 2024, when HHSC renumbered them, and follow-ups to a visit before 2023, which keep the old numbers. A visit has no page of its own on HHSC's site, so there is no report link.
+
+**Older rows:** 347 rows from two earlier loaders are moved to `backup` tables at go-live (`--retire-older-sources`). They were penalty orders that repeat a visit's violations, and visit headers with no result, which printed as "No findings".
 
 **One change to the value rule:** a Texas visit the state's file marks "(none)" counts as a record, next to report text and a deficiency row. Texas visits carry no report text, so without it every home with no citation is held back and every Texas city reads "100% have a citation".
 

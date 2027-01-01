@@ -63,6 +63,12 @@ for (const path of [...TEXAS_PATHS, ...PUBLIC_PATHS]) {
   assert.equal(isHiddenPublicPath(path), false, path);
 }
 
+// The switch still hides a state's pages, API and sitemap when one is listed.
+(HIDDEN_STATE_CODES as string[]).push("TX");
+for (const path of TEXAS_PATHS) assert.equal(isHiddenPublicPath(path), true, path);
+for (const path of PUBLIC_PATHS) assert.equal(isHiddenPublicPath(path), false, path);
+(HIDDEN_STATE_CODES as string[]).pop();
+
 const stateLayout = readFileSync(new URL("../src/app/[state]/layout.tsx", import.meta.url), "utf8");
 assert.match(stateLayout, /isHiddenState\(state\)/);
 assert.match(stateLayout, /notFound\(\)/);

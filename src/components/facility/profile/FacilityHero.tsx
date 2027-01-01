@@ -409,12 +409,14 @@ export function FacilityNextSteps({
   inspectionsHref,
   cityHref,
   cityName,
+  reportsLabel = "Full citation reports",
 }: {
   inspectionRows: number | null;
   linksToReports: boolean;
   inspectionsHref: string;
   cityHref: string;
   cityName: string;
+  reportsLabel?: string;
 }) {
   const hideMissingRecord = inspectionRows != null && !hasAnyInspection(inspectionRows);
   return (
@@ -426,7 +428,7 @@ export function FacilityNextSteps({
       )}
       {hideMissingRecord || !linksToReports ? null : (
         <Link href={inspectionsHref} className={recordLinkClass}>
-          Full citation reports
+          {reportsLabel}
         </Link>
       )}
       <Link href={cityHref} className={recordLinkClass}>
@@ -661,6 +663,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             <FacilityNextSteps
               inspectionRows={profile.totals.inspectionRows}
               linksToReports={linksToFullReports(profile)}
+              reportsLabel={profile.cfg.recordNote ? "All citations" : undefined}
               inspectionsHref={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
               cityHref={`/${state.slug}/${facility.city_slug}`}
               cityName={cityName}

@@ -367,7 +367,7 @@ export function FacilityFullInspections({
                 {totals.inspections}
               </div>
               <div className="mt-1 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-wide text-ink-3">
-                reports on file
+                {cfg.recordNote ? "visits on file" : "reports on file"}
               </div>
             </div>
             {profile.orCitationClaimsWithheld ? (

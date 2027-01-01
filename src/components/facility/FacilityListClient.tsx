@@ -142,13 +142,6 @@ function TrustBadge({ signal, stateSlug }: { signal: TrustSignal; stateSlug: str
     );
   if (signal.type === "clean") {
     const absence = listAbsenceLabel(stateSlug);
-    if (!absence) {
-      return (
-        <span className="text-xs text-ink-3">
-          HHSC has not published a citation count for this home.
-        </span>
-      );
-    }
     return (
       <span className="inline-flex items-center gap-1 text-xs text-ink-3">
         <span className="h-1.5 w-1.5 rounded-full bg-ink-4 shrink-0" />

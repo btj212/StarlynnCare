@@ -247,7 +247,7 @@ export default async function MethodologyPage() {
                   <tr>
                     <td className="py-2.5 pr-4 font-medium text-ink align-top">TX</td>
                     <td className="py-2.5 pr-4 align-top">Texas HHSC — Assisted Living Facilities (Type A, B, C)</td>
-                    <td className="py-2.5 align-top">HHSC public inspection reports</td>
+                    <td className="py-2.5 align-top">HHSC inspection visit file (public records request)</td>
                   </tr>
                   <tr>
                     <td className="py-2.5 pr-4 font-medium text-ink align-top">UT</td>

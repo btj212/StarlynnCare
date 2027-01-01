@@ -140,7 +140,7 @@ const INTROS: Record<string, string> = {
   "TX:austin":
     "Austin's growth has brought a wide range of ALF memory care options at varying price points. Read HHSC inspection frequency and deficiency scope on each profile.",
   "TX:fort-worth":
-    "Fort Worth families often compare Tarrant County options against North Dallas and Denton alternatives. HHSC LTCR records here use the same scope-and-severity framework as the rest of Texas — read both routine survey and complaint investigation outcomes.",
+    "Fort Worth families often compare Tarrant County options against North Dallas and Denton alternatives. HHSC LTCR records here use the same scope-and-severity framework as the rest of Texas — read both routine surveys and complaint investigations.",
   "TX:plano":
     "Plano anchors the North Dallas Collin County corridor with a concentration of mid-to-upper market memory care operators. HHSC Alzheimer Certification is shown on a home's record when the home holds one. Deficiency history is the key differentiator.",
   "TX:spring":
@@ -156,7 +156,7 @@ const INTROS: Record<string, string> = {
   "TX:denton":
     "Denton serves the north Texas university corridor and anchors comparisons for families between Fort Worth and McKinney. HHSC license type, Alzheimer Certification, and deficiency records are all available on each profile.",
   "TX:garland":
-    "Garland sits east of Dallas with generally lower price points than Plano-area alternatives. Read HHSC LTCR complaint investigation outcomes alongside routine surveys.",
+    "Garland sits east of Dallas with generally lower price points than Plano-area alternatives. Read HHSC LTCR complaint investigations alongside routine surveys.",
   "TX:carrollton":
     "Carrollton bridges Denton and Dallas County families with mid-corridor access. HHSC inspection records here reflect the same public database — compare citation frequency across similar-sized operators before narrowing your list.",
   "TX:lewisville":
