@@ -1,19 +1,18 @@
 {
  "NY": [
-  "https://profiles.health.ny.gov/robots.txt",
-  "https://profiles.health.ny.gov/directory/acfs",
-  "https://profiles.health.ny.gov/acf/alpha",
-  "https://profiles.health.ny.gov/acf/view/1254808",
-  "https://profiles.health.ny.gov/acf/tab_inspections/1254808",
-  "https://profiles.health.ny.gov/acf/printview/1254808",
-  "https://profiles.health.ny.gov/acf/tab_inspections/1254860",
-  "https://profiles.health.ny.gov/acf/service",
-  "https://profiles.health.ny.gov/pages/disclaimer",
-  "https://health.data.ny.gov/robots.txt",
-  "https://health.data.ny.gov/api/views/wssx-idhx.json",
-  "https://health.data.ny.gov/resource/wssx-idhx.json?$limit=5",
-  "https://health.data.ny.gov/api/views/h5s5-hcxg.json",
-  "https://health.data.ny.gov/resource/h5s5-hcxg.json?$limit=3&$order=:id%20DESC",
-  "https://pubgis.health.ny.gov/arcgis/rest/services/adult_care_facilities/MapServer/0?f=pjson"
+  "https://health.data.ny.gov/api/views/vn5v-hh5r.json",
+  "https://health.data.ny.gov/api/views/2g9y-7kqm.json",
+  "https://health.data.ny.gov/resource/vn5v-hh5r.json?$select=fac_desc_short,description,count(*)&$group=fac_desc_short,description&$limit=200",
+  "https://health.data.ny.gov/resource/vn5v-hh5r.json?fac_id=14913",
+  "https://health.data.ny.gov/resource/2g9y-7kqm.json?fac_id=14913",
+  "https://health.data.ny.gov/resource/h5s5-hcxg.json?reporting_organization_id=530-F-059&$limit=2&$order=reporting_year%20DESC,reporting_quarter%20DESC",
+  "https://profiles.health.ny.gov/acf/tab_overview/1254808",
+  "https://profiles.health.ny.gov/acf/tab_overview/1254860",
+  "https://profiles.health.ny.gov/acf/service/Special+Needs+Assisted+Living+Residence+%28SNALR%29",
+  "https://profiles.health.ny.gov/acf/service/Assisted+Living+Program",
+  "https://profiles.health.ny.gov/acf/alpha/a",
+  "https://profiles.health.ny.gov/acf/services",
+  "https://profiles.health.ny.gov/acf/counties_served/county:081",
+  "https://pubgis.health.ny.gov/arcgis/rest/services/adult_care_facilities/MapServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&resultRecordCount=3&f=json"
  ]
 }
