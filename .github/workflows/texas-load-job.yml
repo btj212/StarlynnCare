@@ -1,4 +1,4 @@
-# Temporary. Reads live Texas pages and compares them with the database. Writes nothing.
+# Temporary. Refreshes the pages of 30 unlisted Texas homes, then reads live pages. Changes no data.
 name: Texas load job
 on:
   push:
@@ -23,4 +23,6 @@ jobs:
       - name: Compare live pages with the database
         env:
           FIREWALL_CI_TOKEN: ${{ secrets.FIREWALL_CI_TOKEN }}
+          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
+          REQUIRE_REVALIDATE: "1"
         run: python3 tools/check_live_tx.py
