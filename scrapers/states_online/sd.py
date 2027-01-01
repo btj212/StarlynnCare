@@ -15,6 +15,7 @@ The page gives no address, bed count or state id. The address comes from the rep
 
 from __future__ import annotations
 
+import difflib
 import hashlib
 import html
 import re
@@ -37,6 +38,15 @@ HEADINGS = ["Facility", "Survey Inspection Report", "Complaint Survey Report"]
 SURVEY, COMPLAINT = "survey", "complaint"
 # The programs that print the state's form. Anything else with text is a read scan.
 DIGITAL = ("crystal", "pdfreactor")
+
+# The list's spelling of a city, and the one on the home's own reports.
+CITY_SPELLING = {"Sommerset": "Summerset"}
+# Names on a home's older reports. The state id and address on those forms are the home's own.
+FORMER_NAMES = {
+    "rapid-city-good-samaritan-st-martin-village-rapid-city": "Heritage Place",
+    "spearfish-heartland-senior-living": "Sandstone Senior Living",
+    "winner-daybreak-village-inc": "Elder Inn",
+}
 
 Word = tuple[float, float, str]  # left, top, text
 
@@ -71,6 +81,7 @@ def parse_list(page: str) -> list[tuple[Home, list[dict]]]:
                 report = reports.setdefault(file, {"url": SITE + link["href"], "columns": []})
                 report["date"] = datetime.strptime(label[1], "%Y/%m/%d").date()
                 report["columns"].append(column)
+        city = CITY_SPELLING.get(city, city)
         home = Home(
             external_id=slugify(f"{city} {name}"),
             name=name,
@@ -93,6 +104,25 @@ def roster(source: StateSource) -> list[Home]:
     found = parse_list(source.text(LIST))
     _reports.update({home.external_id: reports for home, reports in found})
     return [home for home, _ in found]
+
+
+# Words that don't tell one home from another.
+_COMMON = set("alc assisted care center centre health home inc licing living llc poc retirement senior services the updated".split())
+
+
+def other_home(home: Home, title: str) -> bool:
+    """Whether a file name or printed name is another home's.
+
+    The state filed Courtyard Villa's report under Good Samaritan Society Miller.
+    """
+    known = slugify(f"{home.name} {home.city} {FORMER_NAMES.get(home.external_id, '')}")
+    known_words = known.split("-") + (["gss"] if "good-samaritan" in known else [])
+    joined = known.replace("-", "")
+    # The city is in most titles, so it proves nothing.
+    city = slugify(home.city).split("-")
+    words = [word for word in re.findall(r"[a-z]{3,}", title.lower()) if word not in _COMMON]
+    words = [word for word in words if not difflib.get_close_matches(word, city, cutoff=0.75)]
+    return bool(words) and not any(word in joined or difflib.get_close_matches(word, known_words, cutoff=0.8) for word in words)
 
 
 # ---------------------------------------------------------------- PDF text
@@ -178,7 +208,8 @@ def surveys_in(statement: str) -> list[dict]:
         if re.search(r"\bnot in compliance\b", part):
             result = "not in compliance"
         else:
-            result = "in compliance" if re.search(r"\b(?:in|into) compliance\b", part) else None
+            # A scan can lose the "not", so only the state's full phrase counts, and only with no rule named.
+            result = "in compliance" if re.search(r"\b(?:found|is|was|were) in compliance\b", part) and not cited else None
         found.append({"kind": kind, "result": result, "cited": list(dict.fromkeys(cited))})
     return found
 
@@ -188,7 +219,8 @@ def printed_header(words: list[Word]) -> dict:
     day = [text for left, top, text in words if left > 450 and 60 < top < 130 and re.fullmatch(r"\d\d/\d\d/\d{4}", text)]
     ids = [text for left, top, text in words if 150 < left < 240 and 70 < top < 125 and re.fullmatch(r"\d{5,6}", text)]
     marks = [text for left, top, text in words if left > 450 and 60 < top < 105 and text in ("C", "R", "R-C")]
-    header = {"id": ids[0] if ids else None, "mark": marks[0] if marks else None, "date": None, "place": None}
+    name = " ".join(text for left, top, text in sorted(words, key=lambda word: word[0]) if left < 236 and 121 < top < 152)
+    header = {"id": ids[0] if ids else None, "mark": marks[0] if marks else None, "name": name, "date": None, "place": None}
     if day:
         try:
             header["date"] = datetime.strptime(day[0], "%m/%d/%Y").date()
@@ -226,25 +258,30 @@ def parse_report(body: bytes) -> dict:
     return report
 
 
-def body_words(words: list[Word]) -> tuple[list[Word], float]:
-    """Words between the column headings and the foot, and where the right half starts."""
+def column_edges(words: list[Word]) -> tuple[float, float] | None:
+    """Where the body starts, and where its right half does."""
     heads = [(left, top) for left, top, text in words if text == "PREFIX" and 130 < top < 200]
     ends = [top for _, top, text in words if text in ("TAG", "DEFICIENCY)") and 130 < top < 210]
     right = [left for left, _ in heads if left > 250]
-    if not right or not ends:
+    return (max(ends) + 7, right[0] - 9) if right and ends else None
+
+
+def body_words(words: list[Word], edges: tuple[float, float] | None) -> tuple[list[Word], float]:
+    """Words between the column headings and the foot, and where the right half starts."""
+    if edges is None:
         raise SourceError("a report page has no column headings")
     foot = min(
         (top for _, top, text in lines_of(words) if top > 500 and re.match(r"LABORATORY DIR|STATE FORM|Office of Primary", text)),
         default=760,
     )
-    return [word for word in words if max(ends) + 7 < word[1] < foot - 2], right[0] - 9
+    return [word for word in words if edges[0] < word[1] < foot - 2], edges[1]
 
 
 def digital_body(pages: list[list[Word]]) -> dict:
     sections: list[tuple[str, list[Word]]] = []
     plan = False
     for number, words in enumerate(pages, start=1):
-        body, middle = body_words(words)
+        body, middle = body_words(words, column_edges(words))
         plan = plan or any(left > middle + 40 for left, _, _ in body)
         for left, top, text in lines_of([word for word in body if word[0] < middle]):
             tag = _TAG.match(text) if left < 60 else None
@@ -313,11 +350,19 @@ def read_scan_body(pages: list[list[Word]]) -> dict:
     titles: dict[str, str] = {}
     printed: set[str] = set()
     plan = before_rules = True
+    edges = next(filter(None, map(column_edges, pages)), None)
+    if edges is None:
+        return {"surveys": [], "citations": [], "count": None, "plan": False, "statement": None, "unconfirmed": True}
     for words in pages:
-        body, middle = body_words(words)
+        # Headings are sometimes unreadable. The form is the same on every page.
+        body, middle = body_words(words, column_edges(words) or edges)
         plan = plan or any(left > middle + 40 for left, _, _ in body)
         left_lines = lines_of([word for word in body if word[0] < middle])
-        tags = [(top, _TAG.match(text)) for _, top, text in lines_of([w for w in body if middle - 4 < w[0] < middle + 36])]
+        # "S201" can be read as "5201".
+        tags = [
+            (top, _TAG.match(re.sub(r"^5 ?(?=\d{3}$)", "S", text)))
+            for _, top, text in lines_of([word for word in body if middle - 4 < word[0] < middle + 36])
+        ]
         tags += [(top, _TAG.match(re.sub(r"^(\{?[Ss] ?\d{3,4}\}?)\b.*", r"\1", text))) for left, top, text in left_lines if left < 58]
         # Tags have three digits, or four that start with 0. "S 1651" is "S 165" and a ruled line.
         tags = [(top, tag_code(tag[1])) for top, tag in tags if tag and int(tag[1]) < 1000]
@@ -336,7 +381,7 @@ def read_scan_body(pages: list[list[Word]]) -> dict:
                 before_rules = False
             if before_rules:
                 opening.append(text)
-    surveys = surveys_in(" ".join(opening))
+    surveys = surveys_in(" ".join(opening).replace("suNey", "survey"))
     listed = {code for one in surveys for code in one["cited"]}
     printed -= {"S000"}
     if listed and listed == printed:
@@ -417,6 +462,10 @@ def read_home(source: StateSource, home: Home) -> Home:
     for one in _reports[home.external_id]:
         body = source.fetch(one["url"])
         report = parse_report(body)
+        printed_name = report["headers"][0]["name"] if report.get("headers") else ""
+        if other_home(home, one["url"].rsplit("/", 1)[1].removesuffix(".pdf")) and (not printed_name or other_home(home, printed_name)):
+            print(f"  left out {home.external_id} {one['date']}: another home's report, {one['url']}")
+            continue
         if report["form"] == "nursing home":
             print(f"  left out {home.external_id} {one['date']}: a federal nursing home form")
             continue
@@ -425,11 +474,15 @@ def read_home(source: StateSource, home: Home) -> Home:
         surveys[day] = same_survey(surveys[day], found) if day in surveys else found
         places += [(day, report["form"] == "digital", header["place"]) for header in report.get("headers", []) if header["place"]]
     home.visits = [make_visit(one, report) for _, (one, report, _) in sorted(surveys.items(), reverse=True)]
-    # A read scan can misread an address, so it takes two pages that agree.
+    # A read scan can misread an address ("225W4TH ST"), so it takes two pages that agree and no run-together words.
     repeated = Counter(place for _, _, place in places)
-    sound = [(digital, day, place) for day, digital, place in places if digital or repeated[place] > 1]
+    sound = [
+        (day, digital, repeated[place], place)
+        for day, digital, place in places
+        if digital or (repeated[place] > 1 and not re.search(r"\d(?!(?:ST|ND|RD|TH)\b)[A-Z]|[A-Z]\d", place[0]))
+    ]
     if sound:
-        _, _, (street, city, home.zip) = max(sound)
+        *_, (street, city, home.zip) = max(sound)
         if slugify(city) != slugify(home.city):
             raise SourceError(f"the reports are for a home in {city}, not {home.city}")
         home.street = " ".join(street.split())

@@ -278,3 +278,35 @@ def test_a_report_from_another_city_stops_the_home(monkeypatch):
     page = form(*TAG_000, *statement(("licensure", "Angelhaus was found in compliance.")), city="HURON, SD 57350")
     with pytest.raises(SourceError, match="HURON"):
         load(monkeypatch, {name: (CRYSTAL, [page])}, survey=[("2024/10/24", name)])
+
+
+def test_another_homes_report_is_left_out(monkeypatch):
+    """The state lists Courtyard Villa's survey under Good Samaritan Society Miller."""
+    miller = sd.Home("x", "Good Samaritan Society Miller ALC", "Miller", "", "", "")
+    assert sd.other_home(miller, "08-12-26_miller_courtyard-villa-assisted-living-center_r-c")
+    assert sd.other_home(miller, "COURTYARD VILLA ASSISTED LIVING CENTER")
+    for own in ("02-20-26_miller_gss-miller-alc_r", "07132024_miller_-good-samaritan-society-miller-alc", "GOOD SAMARITAN SOCIETY - MILLER ALC"):
+        assert not sd.other_home(miller, own)
+    files = "10-24-24_aberdeen_old-manor_r.pdf", "10-24-24_aberdeen_angelhaus_c.pdf"
+    scan = ("PDFTron PDFNet, V9.10785", [[]])
+    home = load(monkeypatch, dict.fromkeys(files, scan), [("2024/10/24", files[0])], [("2024/10/24", files[1])])
+    assert [visit.source_url.rsplit("/", 1)[1] for visit in home.visits] == [files[1]]
+
+
+def test_a_former_name_is_the_same_home():
+    """Elder Inn's forms carry Daybreak Village's state id. Left out, its complaints would vanish."""
+    home = sd.Home("winner-daybreak-village-inc", "Daybreak Village, Inc", "Winner", "", "", "")
+    assert not sd.other_home(home, "03282024_winner_-elder-inn_c")
+
+
+def test_a_read_scans_run_together_address_is_not_shown(monkeypatch):
+    name = "10-24-24_aberdeen_angelhaus_r.pdf"
+    joined = [(left, top, {"1717": "1717E"}.get(text, text)) for left, top, text in CITED if (text, top) != ("E", 124.0)]
+    home = load(monkeypatch, {name: (READ_SCAN, [joined, joined])}, survey=[("2024/10/24", name)])
+    assert home.street is None
+
+
+def test_a_lost_not_does_not_clear_a_home():
+    """A scan that reads "not" as "noi" must not turn a failed complaint survey into a clean one."""
+    text = "A complaint survey for compliance with the rules was conducted. Angelhaus was found noi in compliance."
+    assert sd.surveys_in(text)[0]["result"] is None
