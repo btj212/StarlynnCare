@@ -1,4 +1,4 @@
-# Temporary. Runs the Texas loader from this branch when MODE below changes.
+# Temporary. Runs one Texas step from this branch. Nothing here changes what is public.
 name: Texas load job
 on:
   push:
@@ -12,24 +12,13 @@ jobs:
   load:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      MODE: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
-      - name: Download the directory
-        run: |
-          base=https://apps.hhs.texas.gov/providers/directories
-          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/al.xlsx "$base/al.xlsx"
-          sleep 3
-          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/closures.xlsx "$base/Closures/alf_closures.xlsx"
-      - name: Load
+      - run: pip install -q "psycopg[binary]" python-dotenv
+      - name: Which homes the listing rule would publish (dry run)
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: |
-          ARGS=(--fill)
-          if [ "$MODE" = "write" ]; then ARGS+=(--write); fi
-          time python3 scrapers/tx_hhsc_refresh.py "${ARGS[@]}"
+        run: time python3 scrapers/recompute_publishable.py --state TX --dry-run
