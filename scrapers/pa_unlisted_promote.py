@@ -4,8 +4,8 @@
 Dry run by default. --apply copies the records. The weekly job publishes a home
 once it holds a recent visit, so apply only when these homes may go public.
 
-Held back: a visit whose report we could not read in full, and every visit of a
-home that already has a record here. Each is printed with its reason.
+Held back: a home that pa_unlisted_choose.py holds, a visit whose report we could
+not read in full, and every visit of a home that already has a record here.
 
     python3 scrapers/pa_unlisted_promote.py
     python3 scrapers/pa_unlisted_promote.py --apply
@@ -26,6 +26,7 @@ if str(SCRAPERS_DIR) not in sys.path:
 READY = """
     FROM backup.pa_staged_visits_20270101 v
     JOIN facilities f ON f.id = v.facility_id
+    JOIN backup.pa_publish_20270101 p ON p.facility_id = v.facility_id AND p.hold IS NULL
    WHERE v.problems = '[]'::jsonb
      AND f.state_code = 'PA' AND f.license_status = 'LICENSED'
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.facility_id = v.facility_id
@@ -33,10 +34,25 @@ READY = """
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.id = v.id)
 """
 
+# The state gives one or more reasons for each visit. A scan can read "Incident" as "/ncident".
+REASON = "replace(coalesce(v.reason, ''), '/n', 'In')"
+KIND = f"""
+    CASE WHEN {REASON} LIKE '%%,%%' THEN
+              replace(replace(replace({REASON}, 'Incident', 'Facility-reported incident'), 'Renewal', 'License renewal'),
+                      'Change Legal Entity', 'Change of ownership')
+         WHEN {REASON} = 'Complaint' THEN 'complaint'
+         WHEN {REASON} = 'Incident' THEN 'facility_reported_incident'
+         WHEN {REASON} = 'Monitoring' THEN 'monitoring'
+         WHEN {REASON} = 'New' THEN 'initial'
+         WHEN {REASON} = 'Change Legal Entity' THEN 'change of ownership'
+         WHEN {REASON} LIKE 'Renewal%%' THEN 'inspection'
+         ELSE 'other' END
+"""
+
 VISITS = f"""
     INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
                              total_deficiency_count, source_url, source_agency, narrative_summary, raw_data)
-    SELECT v.id, v.facility_id, v.visit_date, 'inspection', false,
+    SELECT v.id, v.facility_id, v.visit_date, {KIND}, {REASON} LIKE '%%Complaint%%',
            (SELECT count(*) FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id),
            v.pdf_url, 'PA-DHS-OLTL',
            CASE WHEN v.clean THEN 'The Pennsylvania Department of Human Services report for this visit says no deficiencies were found.'
@@ -46,7 +62,7 @@ VISITS = f"""
                                      (SELECT count(*) FROM backup.pa_staged_findings_20270101 a WHERE a.visit_id = v.id) AS n
                                 FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
                        ORDER BY (code ~ ' (2600|2800)[.]42') DESC, number LIMIT 1) END,
-           jsonb_build_object('reader', 'pa_lis_reader', 'reason', v.reason, 'scope', v.scope,
+           jsonb_build_object('reader', 'pa_lis_reader', 'reason', {REASON}, 'scope', v.scope,
                               'visit_dates', v.visit_dates, 'letter', v.letter, 'other_files', v.other_files)
     {READY}
     RETURNING id
@@ -66,6 +82,16 @@ FINDINGS = """
      CROSS JOIN LATERAL (SELECT coalesce(d.summary, 'Cited under the rule on ' || lower(coalesce(d.title, 'this subject'))
                                 || '. The state''s public copy is too blacked out to say more.') AS text) t
      WHERE d.visit_id = ANY(%s)
+"""
+
+# The homes were last read from the directory in May. Use today's name, size and license date.
+HOMES = """
+    UPDATE facilities f
+       SET name = d.home->>'name', beds = (d.home->>'beds')::int, license_subtype = d.home->>'license_subtype',
+           license_expiration = (d.home->>'license_expiration')::date, phone = coalesce(d.home->>'phone', f.phone),
+           license_status_checked_at = d.loaded_at, updated_at = now()
+      FROM backup.pa_directory_20270101 d, backup.pa_publish_20270101 p
+     WHERE p.facility_id = f.id AND p.hold IS NULL AND f.state_code = 'PA' AND d.external_id = f.external_id
 """
 
 INVENTORY = """
@@ -91,6 +117,10 @@ def main() -> None:
         cur.execute(FINDINGS, (ids,))
         findings = cur.rowcount
         cur.execute(INVENTORY, (ids,))
+        cur.execute(HOMES)
+        cur.execute("SELECT inspection_type, count(*), count(*) FILTER (WHERE is_complaint) FROM inspections WHERE id = ANY(%s) GROUP BY 1 ORDER BY 2 DESC", (ids,))
+        for kind, count, complaints in cur.fetchall():
+            print(f"{count:6} {kind} ({complaints} with a complaint)")
         cur.execute("SELECT count(DISTINCT facility_id) FROM inspections WHERE id = ANY(%s)", (ids,))
         homes = cur.fetchone()[0]
         print(f"{homes} homes, {len(ids)} visits, {findings} findings")
