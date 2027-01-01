@@ -22,11 +22,33 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 4
+      max-parallel: 12
       matrix:
         include:
-          - state: MN
-            args: --mn-texts
+          - state: WA
+            args: --wa-visits 0/6
+          - state: WA
+            args: --wa-visits 1/6
+          - state: WA
+            args: --wa-visits 2/6
+          - state: WA
+            args: --wa-visits 3/6
+          - state: WA
+            args: --wa-visits 4/6
+          - state: WA
+            args: --wa-visits 5/6
+          - state: MO
+            args: --mo-visits 0/5
+          - state: MO
+            args: --mo-visits 1/5
+          - state: MO
+            args: --mo-visits 2/5
+          - state: MO
+            args: --mo-visits 3/5
+          - state: MO
+            args: --mo-visits 4/5
+          - state: AZ
+            args: --az-details
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,7 +60,7 @@ jobs:
           if [ "${{ matrix.state }}" = AZ ] || [ "${{ matrix.state }}" = MO ]; then
             pip install -q playwright pytesseract pdf2image
             python3 -m playwright install --with-deps chromium
-            sudo apt-get install -y -q poppler-utils tesseract-ocr
+            sudo apt-get install -y -q poppler-utils tesseract-ocr ghostscript
           fi
           if [ "${{ matrix.state }}" = WA ] || [ "${{ matrix.state }}" = MN ]; then
             sudo apt-get update -q && sudo apt-get install -y -q poppler-utils tesseract-ocr ghostscript

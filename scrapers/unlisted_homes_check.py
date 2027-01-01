@@ -596,7 +596,7 @@ def read_wa(store: Store, limit: int) -> None:
     print(f"  reports: {calls} model calls, {chars:,} characters sent")
 
 
-def wa_visits(store: Store) -> None:
+def wa_visits(store: Store, shard: int, shards: int) -> None:
     """Turn the staged Washington reports into visit rows, still in staging.
 
     Counts come from the printed headings, by the same parser the site's loader
@@ -616,9 +616,12 @@ def wa_visits(store: Store) -> None:
     rows = store.conn.execute(
         """SELECT DISTINCT ON (c.ref) c.facility_id::text, c.ref, c.payload, f.license_number
            FROM backup.unlisted_homes_check c JOIN facilities f ON f.id = c.facility_id
-           WHERE c.state_code = 'WA' AND c.kind = 'report' ORDER BY c.ref, c.checked_at DESC"""
+           WHERE c.state_code = 'WA' AND c.kind = 'report' AND abs(hashtext(c.ref)) %% %s = %s
+             AND NOT EXISTS (SELECT 1 FROM backup.unlisted_homes_check d
+                             WHERE d.kind = 'wa_visit' AND d.ref = c.ref AND NOT d.payload ? 'error')
+           ORDER BY c.ref, c.checked_at DESC""",
+        (shards, shard),
     ).fetchall()
-    store.clear("wa_visit")
     calls = 0
     for fac_id, url, old, lic in rows:
         out: dict[str, Any] = {"posted_month": old.get("posted_month"), "doc_type": old.get("doc_type"), "method": "text"}
@@ -676,7 +679,20 @@ def wa_visits(store: Store) -> None:
     print(f"  visits: {len(rows)} reports, {calls} extra model calls")
 
 
-def mo_visits(store: Store) -> None:
+def scan_text(pdf: Path) -> str:
+    import subprocess
+
+    import wa_pdf_parse as reader
+
+    dst = pdf.with_suffix(".ocr.pdf")
+    subprocess.run(
+        ["ocrmypdf", "--force-ocr", "--rotate-pages", "--quiet", "--jobs", "4", str(pdf), str(dst)],
+        capture_output=True, timeout=600, check=False,
+    )
+    return reader.extract_text_pdfplumber(dst) if dst.exists() else ""
+
+
+def mo_visits(store: Store, shard: int, shards: int) -> None:
     """Read the Missouri visits the database lacks, still in staging.
 
     For each home found on the state portal: every visit since July 2023 with no
@@ -692,9 +708,10 @@ def mo_visits(store: Store) -> None:
     homes = {str(h["id"]): h for h in store.homes()}
     listed = store.conn.execute(
         """SELECT facility_id::text, payload FROM backup.unlisted_homes_check
-           WHERE state_code = 'MO' AND kind = 'portal' AND (payload->>'found')::boolean"""
+           WHERE state_code = 'MO' AND kind = 'portal' AND (payload->>'found')::boolean
+             AND abs(hashtext(facility_id::text)) %% %s = %s""",
+        (shards, shard),
     ).fetchall()
-    store.clear("mo_visit")
     with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
         browser = pw.chromium.launch(headless=True)
         page = browser.new_context(user_agent=UA, accept_downloads=True).new_page()
@@ -723,6 +740,13 @@ def mo_visits(store: Store) -> None:
                 iso = portal._to_iso(visit["date"])
                 if iso is None or iso < "2023-07-01" or iso in have:
                     continue
+                if store.conn.execute(
+                    """SELECT 1 FROM backup.unlisted_homes_check
+                       WHERE kind = 'mo_visit' AND facility_id = %s::uuid AND ref = %s AND NOT payload ? 'error'""",
+                    (fac_id, f"{iso}-{n}"),
+                ).fetchone():
+                    continue
+                print(f"  {home['name']} {iso} {visit['type']!r} poc={visit['has_poc']}", flush=True)
                 out: dict[str, Any] = {"date": iso, "type": visit["type"], "has_poc": visit["has_poc"]}
                 try:
                     if not reopen():
@@ -735,7 +759,7 @@ def mo_visits(store: Store) -> None:
                             line.locator("a", has_text="POC").first.click()
                         pdf = Path(tmp) / f"{fac_id}-{n}.pdf"
                         got.value.save_as(str(pdf))
-                        text = portal._ocr_pdf(pdf)
+                        text = scan_text(pdf)
                         out["text"], out["tags"] = text, portal._parse_tags(text)
                         out["provider_ids"] = sorted({m.group(1) for rx in portal._PROVIDER_DATE_RES for m in rx.finditer(text)})
                     with page.expect_navigation(timeout=30_000):
@@ -759,10 +783,24 @@ def az_details(store: Store) -> None:
     with sync_playwright() as pw:
         browser = pw.chromium.launch(headless=True)
         page = browser.new_page()
+        seen: list[str] = []
+
+        def keep(resp: Any) -> None:
+            if "aura" not in resp.url and "apexremote" not in resp.url:
+                return
+            try:
+                body = resp.text()
+            except Exception:  # noqa: BLE001
+                return
+            if "licenseNumber" in body or "LicenseNumber" in body or "apacity" in body:
+                seen.append(body[:60000])
+
+        page.on("response", keep)
         for h in store.homes():
             if not h["az_sf_account_id"]:
                 continue
             out: dict[str, Any] = {}
+            seen.clear()
             try:
                 page.goto(
                     "https://azcarecheck.azdhs.gov/s/facility-details"
@@ -776,6 +814,8 @@ def az_details(store: Store) -> None:
                 page.wait_for_timeout(6_000)
                 body = page.inner_text("body")
                 out["text"] = body[body.find("Back to Search"):][:6000]
+                out["frames"] = [f.url for f in page.frames][:10]
+                out["calls"] = [b for b in seen if "$Label" not in b[:2000]][:6]
             except Exception as exc:  # noqa: BLE001
                 out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
             store.put(h["id"], "details", out)
@@ -878,8 +918,8 @@ def main() -> None:
     parser.add_argument("--mn-reports", default="", help="only reread MN reports, as shard/shards")
     parser.add_argument("--mn-texts", action="store_true", help="only read MN reports stored with no orders")
     parser.add_argument("--az-details", action="store_true", help="only read each AZ home's state page")
-    parser.add_argument("--mo-visits", action="store_true", help="only read MO visits the database lacks")
-    parser.add_argument("--wa-visits", action="store_true", help="only turn staged WA reports into visit rows")
+    parser.add_argument("--mo-visits", default="", help="only read MO visits the database lacks, as shard/shards")
+    parser.add_argument("--wa-visits", default="", help="only turn staged WA reports into visit rows, as shard/shards")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
@@ -891,10 +931,10 @@ def main() -> None:
         az_details(store)
         return
     if args.mo_visits:
-        mo_visits(store)
+        mo_visits(store, *(int(n) for n in args.mo_visits.split("/")))
         return
     if args.wa_visits:
-        wa_visits(store)
+        wa_visits(store, *(int(n) for n in args.wa_visits.split("/")))
         return
     if args.mn_reports:
         mn_reports(store, *(int(n) for n in args.mn_reports.split("/")))
