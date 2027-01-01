@@ -325,9 +325,6 @@ def parse_citation(tag: re.Match[str], text: str) -> Citation:
     )
 
 
-RAW: dict = {}
-
-
 def parse_report(body: bytes) -> dict:
     """One Statement of Deficiencies: who and when it is for, the opening comments and the tags."""
     pages = pdf_pages(body)
@@ -392,8 +389,10 @@ def build_visit(home_id: str, row: dict[str, str], report: dict) -> Visit:
     raw: dict = {"inspection_number": row["number"]}
     if event:
         raw["event_id"] = event
-    if row["grade"]:
-        raw["grade"] = row["grade"]
+    # The visit list leaves the grade out now and then, though the report gives it.
+    given = re.search(r"\breceived an? (?:re-?survey )?(?:letter )?grade (?:of )?[\"“]?([A-D])\b", " ".join(comments.split()))
+    if row["grade"] or given:
+        raw["grade"] = row["grade"] or given[1]
     # A return visit (event ids ending in 12, 13 ...) prints every tag of the visit before.
     # Tags still not met carry findings. Tags that were put right carry the rule alone.
     follow_up = bool(event and re.search(r"(?!11)\d\d$", event)) or bool(
@@ -477,9 +476,7 @@ def read_home(source: StateSource, home: Home) -> Home:
     while len(home.visits) < total:
         rows = visit_rows(page)
         for row in rows:
-            body = post_back(source, at, page, row["control"])
-            RAW[f"{home.external_id}_{row['number']}.pdf"] = body
-            report = parse_report(body)
+            report = parse_report(post_back(source, at, page, row["control"]))
             home.visits.append(build_visit(home.external_id, row, report))
         if not rows:
             break
@@ -489,15 +486,4 @@ def read_home(source: StateSource, home: Home) -> Home:
     if len(home.visits) != total or (not total and "Statement of Deficiency" not in page):
         raise SourceError(f"the state lists {total} inspections but {len(home.visits)} were read")
     home.visits_complete = True
-    import base64, io, tarfile
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w:xz") as tar:
-        for name, body in [*RAW.items(), (f"{home.external_id}.html", page.encode())]:
-            info = tarfile.TarInfo(name)
-            info.size = len(body)
-            tar.addfile(info, io.BytesIO(body))
-    RAW.clear()
-    text = base64.b64encode(buf.getvalue()).decode()
-    for i in range(0, len(text), 4000):
-        print(f"RAW{home.external_id} " + text[i : i + 4000])
     return home
