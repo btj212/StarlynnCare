@@ -15,8 +15,9 @@ c.execute("""select distinct f.id::text, f.city_slug, f.slug from backup.tx_hhsc
 ids = [r[0] for r in hidden + p35]
 paths = sorted({p for _, ci, sl in hidden + p35 for p in profile_paths("TX", ci, sl)})
 post_profile_revalidation(paths, ids)
-gone = [(sl, fetch(f"{B}/texas/{ci}/{sl}")[0]) for _, ci, sl in hidden]
-print("PAGE hidden not 404:", [g for g in gone if g[1] not in (404, 410)], "of", len(gone))
+for _, ci, sl in hidden:
+    s, h = fetch(f"{B}/texas/{ci}/{sl}"); t = visible_text(h)
+    print("PAGE hidden", sl, s, re.findall(r"<title>(.*?)</title>", h)[:1], re.findall(r'rel="canonical" href="([^"]+)"', h)[:1], re.findall(r'name="robots" content="([^"]+)"', h)[:2], "refresh" if "http-equiv=\"refresh\"" in h else "", len(t))
 c.execute("select count(*) from facilities where state_code='TX' and publishable"); print("PAGE database live", c.fetchone()[0])
 for p in ("/", "/texas", "/texas/irving", "/texas/wimberley", "/texas/anna", "/texas/conroe", "/texas/galveston"):
     s, h = fetch(B + p); t = visible_text(h)
