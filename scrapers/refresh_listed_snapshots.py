@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Build the stored snapshot for newly listed homes that have none yet.
+Build the stored snapshot for newly listed homes that have none yet, or whose record changed since.
 
 refresh_snapshot_cache.py walks a whole state, which takes hours in California.
 This runs the same steps for the homes in backup.ready_plan that are marked published.
@@ -30,7 +30,8 @@ def main() -> None:
             cur.execute(
                 """
                 SELECT f.id, f.state_code, f.city_slug, f.slug,
-                       EXISTS (SELECT 1 FROM facility_snapshot_store s WHERE s.facility_id = f.id) AS stored
+                       EXISTS (SELECT 1 FROM facility_snapshot_store s WHERE s.facility_id = f.id
+                                 AND s.computed_at >= f.updated_at) AS stored
                   FROM backup.ready_plan l
                   JOIN facilities f ON f.id = l.facility_id AND f.publishable
                  WHERE l.published_at IS NOT NULL
