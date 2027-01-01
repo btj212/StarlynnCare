@@ -22,11 +22,17 @@ jobs:
     timeout-minutes: 120
     strategy:
       fail-fast: false
-      max-parallel: 3
+      max-parallel: 4
       matrix:
         include:
           - state: MN
-            args: --mn-reports 50
+            args: --mn-reports 0/4
+          - state: MN
+            args: --mn-reports 1/4
+          - state: MN
+            args: --mn-reports 2/4
+          - state: MN
+            args: --mn-reports 3/4
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
