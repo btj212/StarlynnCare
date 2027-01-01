@@ -230,6 +230,19 @@ def load_xlsx_rows(input_bytes: bytes) -> tuple[list[str], list[tuple[Any, ...]]
 # ---------------------------------------------------------------------------
 
 
+def normalize_license_status(raw: str | None) -> tuple[str | None, bool]:
+    """Return (license_status, license_under_appeal).
+
+    A home keeps its license while an appeal is open, so the appeal goes in its own
+    flag and the status stays LICENSED. recompute_publishable then keeps the page, and
+    the license badge reads the flag and says the license is under appeal.
+    """
+    status = (raw or "").upper().strip()
+    if status == "PDR-APPEAL PEND":
+        return "LICENSED", True
+    return status or None, False
+
+
 def row_to_record(raw_row: tuple[Any, ...]) -> dict[str, Any] | None:
     """Map a raw XLSX row to a facilities dict. Returns None if non-LTL."""
     row = [clean_cell(v) for v in raw_row]
@@ -291,21 +304,7 @@ def row_to_record(raw_row: tuple[Any, ...]) -> dict[str, Any] | None:
         "Special Care",
     ) or (service_type == "ASSISTED LIVING - SPECIAL CARE")
 
-    # License status normalization. v1 publishable rules (Section 8 of brief):
-    # only LICENSED rows go publishable; PDR-APPEAL PEND is flagged but excluded.
-    license_status_norm = (license_status_raw or "").upper().strip()
-    is_appeal_pending = license_status_norm == "PDR-APPEAL PEND"
-    if license_status_norm == "LICENSED":
-        license_status = "LICENSED"
-    elif is_appeal_pending:
-        # Treat appeal-pending as NOT LICENSED for publishable purposes; recompute_publishable
-        # checks for the literal 'LICENSED'. Editorial flag below preserves context.
-        license_status = "PDR-APPEAL PEND"
-    else:
-        license_status = license_status_norm or None
-
-    # Editorial flag
-    license_under_appeal = is_appeal_pending
+    license_status, license_under_appeal = normalize_license_status(license_status_raw)
 
     # Care category — mirrors the OR scheme so peer-rank logic works
     if serves_memory_care:

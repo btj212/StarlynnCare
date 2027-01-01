@@ -12,7 +12,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Why:** the home keeps its license until the state decides. `recompute_publishable.py` keeps only LICENSED and ON PROBATION, so storing the state's appeal code in `license_status` would take the page down on the next Sunday run and mark it noindex.
 
-**Watch for:** `pa_hsd_directory_ingest.py` still writes the appeal code into `license_status`. It is not scheduled. After a manual run, check any listed home whose license is under appeal.
+**Loader:** `pa_hsd_directory_ingest.py` now stores the state's appeal code as `license_status = LICENSED` with `license_under_appeal = true` (`scripts/test_pa_license_appeal.py`). Six unlisted Pennsylvania homes still hold the old code from an earlier run; the next manual run would turn them to LICENSED, so check them before the publish step picks them up.
 
 **Also decided:** a directory's memory care price shows only on a home the page calls memory care. Other homes show the listed assisted living price, or say that none is listed.
 
