@@ -991,7 +991,8 @@ def load_visits(conn, state: str, refresh: bool = False) -> list[dict]:
                    i.total_deficiency_count AS def_count,
                    d.code,
                    d.description,
-                   d.inspector_narrative
+                   d.inspector_narrative,
+                   d.state_severity_raw
             FROM inspections i
             JOIN facilities f ON f.id = i.facility_id
             LEFT JOIN deficiencies d ON d.inspection_id = i.id
@@ -1027,6 +1028,7 @@ def load_visits(conn, state: str, refresh: bool = False) -> list[dict]:
                     "code": row["code"],
                     "description": row["description"],
                     "inspector_narrative": row["inspector_narrative"],
+                    "state_severity_raw": row["state_severity_raw"],
                 }
             )
     return list(visits.values())
@@ -1054,7 +1056,14 @@ _IL_CODE_RE = re.compile(r"^295\.\d{4}$")
 def illinois_line(item: dict) -> str:
     """The recount stores the clean section in code and the raw cell piece in
     description ("5000 V", "4010-6000-6010-2"). Keep the description when it
-    names only this section, so one row is not read as several rules."""
+    names only this section, so one row is not read as several rules. A level
+    the state wrote as a heading is only in state_severity_raw, so add it."""
+    line = _illinois_rule_line(item)
+    level = (item.get("state_severity_raw") or "").strip()
+    return f"{line} {level}" if level and line and not parse_type(line) else line
+
+
+def _illinois_rule_line(item: dict) -> str:
     code = (item.get("code") or "").strip()
     # finding_text drops short rule fragments as unusable prose. Here they are
     # the citation, so fall back to the raw line.

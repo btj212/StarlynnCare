@@ -6,6 +6,26 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Illinois violation levels are read from headings and every spelling the log uses
+
+**Decided:** `scrapers/il_foia_parse.py` carries a level written on its own line ("Type 1 Violations:", "General", "All T2") to the rules under it, until another level, a line with no rule, or a technical infraction. It also reads "T1V", "T1REPEAT", "Typ1", "Ty2", "T-2", "General Violation", "General, $500" and ".4010-2". A level beside a rule wins over the heading. "General" means General Violation.
+
+**Left empty on purpose:** "V" or "Violation" alone, "Level 1" and "Level 2", technical infractions, a heading's rule marked "SOD Removed", and "General" followed by a later change note. The state's text does not settle those.
+
+**Badge:** a General Violation is stored with severity 1, the same number as Type 3, so the profile badge, the inspections page and emails printed "Type 3" on it. They now print "GV".
+
+**Summaries:** the Illinois summary takes the level from `state_severity_raw` when the row's own line has none, so `plain-refresh` keeps it.
+
+**Applied:** 141 citations on 77 visits at 58 homes, and 37 summaries. The 49 General Violations among them have an empty `severity` until the badge fix is live, then 1.
+
+**Undo:** `backup.il_levels_20270101_plan` (old and new level by citation) and `backup.il_levels_20270101_summaries` (old and new text).
+
+**Known gaps:** `il_foia_recount.py` still compares counts and codes, not levels. Four visits that read "CA changed to T1" are stored at the earlier level (00130873, 00130912, 00171733, 00172707).
+
+**Source:** IDPH FOIA visit log, 1,532 visits read again on January 1, 2027. No stored count or rule changed. Tests: `scripts/test_inspection_gate.py`, `scripts/test_plain_il_lines.py`, `scripts/test_severity_labels.ts`.
+
+---
+
 ## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
 
 **Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.

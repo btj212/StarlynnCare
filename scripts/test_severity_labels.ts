@@ -5,6 +5,7 @@ import { paFormatSeverityTag, paNhProfileConfig } from "../src/lib/states/PA/pro
 import { mnProfileConfig } from "../src/lib/states/MN/profileConfig.ts";
 import { utProfileConfig } from "../src/lib/states/UT/profileConfig.ts";
 import { waProfileConfig } from "../src/lib/states/WA/profileConfig.ts";
+import { ilProfileConfig } from "../src/lib/states/IL/profileConfig.ts";
 import { moProfileConfig } from "../src/lib/states/MO/profileConfig.ts";
 import { CMS_IJ_LABEL, isCmsImmediateJeopardy } from "../src/lib/states/cmsImmediateJeopardy.ts";
 import type { Deficiency } from "../src/lib/types.ts";
@@ -115,6 +116,13 @@ assert.equal(
   waProfileConfig.formatSeverityTag(def({ state_severity_raw: "Type B", severity: 4, immediate_jeopardy: true }))?.label,
   "Type B",
 );
+// Illinois stores a General Violation with severity 1, like Type 3. The badge has to name the state's level.
+assert.equal(
+  ilProfileConfig.formatSeverityTag(def({ state_severity_raw: "General Violation", severity: 1 }))?.label,
+  "GV",
+);
+assert.equal(ilProfileConfig.formatSeverityTag(def({ state_severity_raw: "Type 3", severity: 1 }))?.label, "Type 3");
+assert.equal(ilProfileConfig.formatSeverityTag(def({ state_severity_raw: "Type 1", severity: 3 }))?.label, "Type 1");
 assert.equal(
   moProfileConfig.formatSeverityTag(def({ class: "Class I", severity: 2 }))?.label,
   "Class I",

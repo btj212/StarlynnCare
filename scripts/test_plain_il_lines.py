@@ -51,6 +51,26 @@ def test_full_line_keeps_type_and_fine():
     assert "Type 1" in s and "$1,000" in s
 
 
+def test_level_from_a_heading_is_named():
+    # Summit of Uptown, 2025-10-16: "Type 1 Violations" is a line above the
+    # rules, so neither row's own text holds it.
+    rows = [
+        {"code": "295.2000", "description": "197812 - 295.2000a) - $1000.00", "inspector_narrative": None,
+         "state_severity_raw": "Type 1"},
+        {"code": "295.4060", "description": "295.4060c) - $1000.00", "inspector_narrative": None,
+         "state_severity_raw": "Type 1"},
+    ]
+    s = _summary(rows, def_count=2)
+    assert "(295.2000) as a Type 1 violation with a $1,000 fine" in s
+    assert "(295.4060) as a Type 1 violation with a $1,000 fine" in s
+
+
+def test_the_lines_own_level_is_not_repeated():
+    s = _summary([{"code": "295.4010", "description": "295.4010 T2, $500", "inspector_narrative": None,
+                   "state_severity_raw": "Type 2"}])
+    assert s.count("Type 2") == 1
+
+
 def test_unknown_count_is_not_a_clean_claim():
     s = _summary([], def_count=None)
     assert "No citation was recorded" not in s
