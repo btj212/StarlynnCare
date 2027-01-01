@@ -140,6 +140,8 @@ export type InspectionRow = {
    *  state ALF data (e.g. Utah). */
   source_agency: string | null;
   raw_data: {
+    /** Which reader read the report. Pennsylvania only. */
+    reader?: string;
     outcome?: string;
     /** Minnesota's complaint outcome, for example "SUBSTANTIATED". */
     status?: string | null;
