@@ -43,9 +43,9 @@ def roster(source):
 
     source.session.hooks["response"].append(note)
 
-    def post(at, page, target, **fields):
+    def post(at, page, target, arg="", **fields):
         data = form_data(page)
-        data.update({"__EVENTTARGET": target, "__EVENTARGUMENT": ""})
+        data.update({"__EVENTTARGET": target, "__EVENTARGUMENT": arg})
         data.update({P + k.replace("__", "$"): v for k, v in fields.items()})
         return source.fetch(at, method="POST", data=data, use_cache=False)
 
@@ -56,31 +56,31 @@ def roster(source):
         saved["1picked.html"] = picked
         found = post(SEARCH, picked, P + "CommonLinkButton1", **{u + "cmbLicenseType": "AGC"}).decode("utf-8", "replace")
         saved["2found.html"] = found
-        excel = post(SEARCH, found, P + "btnGenerateExcel", **{u + "cmbLicenseType": "AGC"}).decode("utf-8", "replace")
-        frame = re.search(r'src="(/Protected/LIC/ReportRender[^"]*)"', excel)
-        try:
-            saved["3excel.bin"] = source.fetch(urljoin(SEARCH, frame[1]), use_cache=False)
-        except Exception as exc:
-            print("Error excel", exc)
-        addresses = re.findall(r"window\.open\('(/Protected/INS/SODPublicView[^']+)'", html.unescape(found))
-        for number in (0, 5, 9):
-            at = urljoin(SEARCH, addresses[number])
+        res = P + "ucLicenseeSearchResult$ResultsGrid"
+        for step in (11, 21, 31, 41, 45):
+            found = post(SEARCH, found, res, arg=f"Page${step}").decode("utf-8", "replace")
+            saved[f"2roster{step}.html"] = found
+            if step == 31:
+                addresses = re.findall(r"window\.open\('(/Protected/INS/SODPublicView[^']+)'", html.unescape(found))
+        for number, path in (("old", "/Protected/INS/SODPublicView.aspx?LicenseeId=55252&Program=HHF&CredentialType=AGC&LicenseeType=B&mode=&EntityType=LSE&LicenseNumber=2194&AddressTypeCode=PHL&LicenseId=61088&LikePopUp=&Mode=V&IsPopUp=Y"), ("x", addresses[0]), ("y", addresses[4])):
+            at = urljoin(SEARCH, path)
             page = source.text(at, use_cache=False)
-            saved[f"4home{number}.html"] = page
-            n = 0
-            for a in BeautifulSoup(page, "html.parser").select("a[href], input[type=submit], input[type=image]"):
-                href, click = a.get("href", ""), a.get("onclick", "")
-                print("HOMELINK", number, a.get("id"), href[:160], "|", click[:200], "|", a.get_text(" ", strip=True)[:60])
-                opened = re.search(r"window\.open\('(/?[^']+)'", click)
-                if n < 3 and number != 5 and ("ctl00_ContentPlaceHolder1" in (a.get("id") or "") or opened):
-                    target = re.search(r"(?:__doPostBack\('|PostBackOptions\(\")([^'\"]+)", href)
-                    if not (opened or target) or re.search("Sort|Close|Print", href + a.get_text()):
-                        continue
-                    n += 1
-                    try:
-                        saved[f"5home{number}link{n}.bin"] = source.fetch(urljoin(at, opened[1]), use_cache=False) if opened else post(at, page, target[1])
-                    except Exception as exc:
-                        print("Error link", exc)
+            for grid, short in (("ucSODgrid", "s"), ("GridSODPOCAttachmentList", "a")):
+                step, view = 1, page
+                while True:
+                    saved[f"{number}_{short}{step}.html"] = view
+                    rows = BeautifulSoup(view, "html.parser").select(f"a[id*={grid}_ResultsGrid_]")
+                    for a in rows:
+                        target = re.search(r'PostBackOptions\("([^"]+)', a["href"])
+                        if target and not target[1].endswith("lnkDoc") and (number == "old" or a["id"].endswith(("ctl04_lnkStatementOfDeficiency", "ctl02_lnkDocument", "ctl08_lnkStatementOfDeficiency"))):
+                            try:
+                                saved[f"{number}_{short}{step}_{a['id'].split('_')[-2]}.pdf"] = post(at, view, target[1])
+                            except Exception as exc:
+                                print("Error link", exc)
+                    if f"{grid}$ResultsGrid','Page${step + 1}'" not in html.unescape(view):
+                        break
+                    step += 1
+                    view = post(at, view, P + f"{grid}$ResultsGrid", arg=f"Page${step}").decode("utf-8", "replace")
     finally:
         buf = io.BytesIO()
         with tarfile.open(fileobj=buf, mode="w:xz") as tar:
