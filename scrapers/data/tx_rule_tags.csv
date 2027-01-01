@@ -9,7 +9,7 @@ P-0019,553.100(f)(4),Building safety: local approvals
 P-0022,553.100(i),Building safety: safety kept up during construction
 P-0025,553.100(j),Building safety: safety features must be kept up or removed
 P-0028,553.100(l),Building safety: separated unit
-P-0031,553.103(b),Building safety: site hazards
+P-0031,553.103(b),"Building safety: fire, health or physical hazards"
 P-0034,553.103(d),Building safety: ramps
 P-0037,553.103(e),Building safety: site conditions
 P-0040,553.103(f),Building safety: outside grounds
@@ -42,7 +42,7 @@ P-0118,553.104(j)(8),Building safety: access to equipment
 P-0121,553.104(k)(1),Building safety: wastebaskets in smoking areas
 P-0124,553.104(k)(2),Building safety: wastebaskets in the kitchen
 P-0127,553.104(k)(3),Building safety: special waste
-P-0130,553.104(l),Building safety: pest control
+P-0130,553.104(l),Building safety: pest control and window screens
 P-0133,553.104(m),Building safety: storage of flammable liquids
 P-0136,553.104(n)(1),Building safety: oxygen stored by the home
 P-0139,553.104(n)(2),Building safety: oxygen used by residents
@@ -273,7 +273,7 @@ P-0811,553.142(g)(1),Building safety: resident living space (existing large Type
 P-0814,553.142(g)(2),Building safety: resident dining area (existing large Type B home)
 P-0817,553.142(g)(5),Building safety: resident exit routes (existing large Type B home)
 P-0820,553.142(h),Building safety: storage (existing large Type B home)
-P-0823,553.142(i)(1),Building safety: food prepared off site
+P-0823,553.142(i)(1),Building safety: food prepared off site (existing large Type B home)
 P-0826,553.142(i)(3),Building safety: kitchen requirements (existing large Type B home)
 P-0829,553.142(i)(4),Building safety: kitchen air temperature (existing large Type B home)
 P-0832,553.142(i)(6),Building safety: kitchen water temperature (existing large Type B home)
@@ -354,7 +354,7 @@ P-1054,553.212(i)(2),Building safety: kitchen requirements (new small Type A hom
 P-1057,553.213(b),Building safety: ways out of the building (new small Type A home)
 P-1060,553.213(c),Building safety: doors (new small Type A home)
 P-1063,553.213(c)(1),Building safety: bedroom doors without sprinklers (new small Type A home)
-P-1066,553.213(c)(2),Building safety: bedroom doors with sprinklers (new small Type A home)
+P-1066,553.213(c)(2),Building safety: bedroom doors in a home with sprinklers (new small Type A home)
 P-1069,553.213(c)(3),Building safety: bedroom doors near cooking areas (new small Type A home)
 P-1072,553.213(d),Building safety: stairs used as a way out (new small Type A home)
 P-1075,553.215(a),Building safety: fire alarm system (new small Type A home)
@@ -415,7 +415,7 @@ P-1237,553.223(c)(1),Building safety: bedroom doors (new small Type B home)
 P-1240,553.223(c)(2),Building safety: bedroom doors near cooking areas (new small Type B home)
 P-1243,553.223(c)(3),Building safety: bedroom doors must close (new small Type B home)
 P-1246,553.223(d),Building safety: stairs used as a way out (new small Type B home)
-P-1249,553.225(a),Building safety: fire alarm system (new small Type A home)
+P-1249,553.225(a),Building safety: fire alarm system (new small Type B home)
 P-1252,553.225(a)(1),Building safety: fire alarm signals (new small Type B home)
 P-1255,553.225(a)(2),Building safety: smoke detectors (new small Type B home)
 P-1258,553.225(a)(3),Building safety: fire alarm control panel (new small Type B home)
@@ -430,8 +430,8 @@ P-1282,553.225(d)(7),Building safety: fire extinguishers in hazardous rooms (new
 P-1285,553.226(a),Building safety: site hazards (new small Type B home)
 P-1288,553.226(b),Building safety: storage of flammable liquids (new small Type B home)
 P-1291,553.226(c),Building safety: commercial cooking equipment (new small Type B home)
-P-1294,553.227(a)(1),Building safety: wastewater (new small Type A home)
-P-1297,553.227(a)(2),Building safety: water supply (new small Type A home)
+P-1294,553.227(a)(1),Building safety: wastewater (new small Type B home)
+P-1297,553.227(a)(2),Building safety: water supply (new small Type B home)
 P-1300,553.227(b)(1),Building safety: toilets and sinks (new small Type B home)
 P-1303,553.227(b)(2),Building safety: tubs and showers (new small Type B home)
 P-1306,553.227(b)(3),Building safety: hot water supply and temperature (new small Type B home)
@@ -443,10 +443,10 @@ P-1321,553.227(d)(2)(D),Building safety: fuel-burning equipment (new small Type 
 P-1324,553.227(d)(2)(E),Building safety: working fireplaces (new small Type B home)
 P-1327,553.227(d)(3),Building safety: ventilation (new small Type B home)
 P-1330,553.227(d)(4),Building safety: exhaust (new small Type B home)
-P-1333,553.228(a),Building safety: electrical system (new small Type A home)
-P-1336,553.228(b),Building safety: lighting (new small Type A home)
-P-1339,553.228(c),Building safety: telephone (new small Type A home)
-P-1342,553.228(d),Building safety: call or communication system (new small Type A home)
+P-1333,553.228(a),Building safety: electrical system (new small Type B home)
+P-1336,553.228(b),Building safety: lighting (new small Type B home)
+P-1339,553.228(c),Building safety: telephone (new small Type B home)
+P-1342,553.228(d),Building safety: call or communication system (new small Type B home)
 P-1345,553.229,Building safety: elevators (new small Type B home)
 P-1348,553.230(a),Building safety: general requirements (new large Type A home)
 P-1351,553.230(c),Building safety: required rooms (new large Type A home)
@@ -478,7 +478,7 @@ P-1426,553.232(l),Building safety: kitchen finishes (new large Type A home)
 P-1429,553.232(m),Building safety: kitchen door vision panels (new large Type A home)
 P-1432,553.232(n),Building safety: auxiliary kitchen (new large Type A home)
 P-1435,553.232(p),Building safety: food storage (new large Type A home)
-P-1438,553.232(q)(1),Building safety: laundry (new large Type A home)
+P-1438,553.232(q)(1),Building safety: laundry washed together (new large Type A home)
 P-1441,553.232(q)(2),Building safety: off-site laundry (new large Type A home)
 P-1444,553.232(q)(3),Building safety: resident laundry (new large Type A home)
 P-1447,553.233(a),Building safety: exits (new large Type A home)
@@ -505,23 +505,23 @@ P-1507,553.235(c)(2),Building safety: fire extinguisher location (new large Type
 P-1510,553.235(c)(3),Building safety: fire extinguisher size (new large Type A home)
 P-1513,553.235(c)(4)-(6),Building safety: fire extinguisher mounting (new large Type A home)
 P-1516,553.235(c)(7),Building safety: fire extinguishers in hazardous rooms (new large Type A home)
-P-1519,253.236(a),Building safety: site hazards (new large Type A home)
-P-1522,253.236(b),Building safety: storage of flammable liquids (new large Type A home)
-P-1525,253.236(c),Building safety: commercial cooking equipment (new large Type A home)
-P-1528,253.237(a)(1),Building safety: wastewater (new large Type A home)
-P-1531,253.237(a)(2),Building safety: water supply (new large Type A home)
-P-1534,253.237(b)(1),Building safety: toilets and sinks (new large Type A home)
-P-1537,253.237(b)(2),Building safety: tubs and showers (new large Type A home)
-P-1540,253.237(b)(3),Building safety: hot water supply and temperature (new large Type A home)
-P-1543,253.237(b)(4),Building safety: bathroom supplies (new large Type A home)
-P-1546,253.237(c),Building safety: public and staff restrooms (new large Type A home)
-P-1549,253.237(d),Building safety: gas systems (new large Type A home)
-P-1552,253.237(e)(1),Building safety: heating and air conditioning (new large Type A home)
-P-1555,253.237(e)(2)(A)-(B),Building safety: heating and cooling (new large Type A home)
-P-1558,253.237(e)(2)(D),Building safety: fuel-burning equipment (new large Type A home)
-P-1561,253.237(e)(2)(E),Building safety: working fireplaces (new large Type A home)
-P-1564,253.237(e)(3),Building safety: ventilation (new large Type A home)
-P-1567,253.237(e)(4),Building safety: exhaust (new large Type A home)
+P-1519,553.236(a),Building safety: site hazards (new large Type A home)
+P-1522,553.236(b),Building safety: storage of flammable liquids (new large Type A home)
+P-1525,553.236(c),Building safety: commercial cooking equipment (new large Type A home)
+P-1528,553.237(a)(1),Building safety: wastewater (new large Type A home)
+P-1531,553.237(a)(2),Building safety: water supply (new large Type A home)
+P-1534,553.237(b)(1),Building safety: toilets and sinks (new large Type A home)
+P-1537,553.237(b)(2),Building safety: tubs and showers (new large Type A home)
+P-1540,553.237(b)(3),Building safety: hot water supply and temperature (new large Type A home)
+P-1543,553.237(b)(4),Building safety: bathroom supplies (new large Type A home)
+P-1546,553.237(c),Building safety: public and staff restrooms (new large Type A home)
+P-1549,553.237(d),Building safety: gas systems (new large Type A home)
+P-1552,553.237(e)(1),Building safety: heating and air conditioning (new large Type A home)
+P-1555,553.237(e)(2)(A)-(B),Building safety: heating and cooling (new large Type A home)
+P-1558,553.237(e)(2)(D),Building safety: fuel-burning equipment (new large Type A home)
+P-1561,553.237(e)(2)(E),Building safety: working fireplaces (new large Type A home)
+P-1564,553.237(e)(3),Building safety: ventilation (new large Type A home)
+P-1567,553.237(e)(4),Building safety: exhaust (new large Type A home)
 P-1570,553.238(a),Building safety: electrical system (new large Type A home)
 P-1573,553.238(b),Building safety: lighting (new large Type A home)
 P-1576,553.238(c),Building safety: telephone (new large Type A home)
@@ -547,7 +547,7 @@ P-1633,553.242(g)(1),Building safety: resident living space (new large Type B ho
 P-1636,553.242(g)(2),Building safety: resident dining area (new large Type B home)
 P-1639,553.242(g)(5),Building safety: resident exit routes (new large Type B home)
 P-1642,553.242(h),Building safety: storage (new large Type B home)
-P-1645,553.242(i)(1),Building safety: food prepared off site
+P-1645,553.242(i)(1),Building safety: food prepared off site (new large Type B home)
 P-1648,553.242(i)(3),Building safety: kitchen requirements (new large Type B home)
 P-1651,553.242(i)(4),Building safety: kitchen air temperature (new large Type B home)
 P-1654,553.242(i)(6),Building safety: kitchen water temperature (new large Type B home)
@@ -621,8 +621,8 @@ P-1855,553.253(c)(3)(C),Enough staff to prepare and serve meals
 P-1858,553.253(c)(3)(D),Enough staff to do laundry
 P-1861,553.253(c)(3)(E),Enough staff to supervise and care for residents
 P-1864,553.253(c)(3)(F),Enough staff to evacuate residents safely in an emergency
-P-1867,553.253(c)(4)(A),Night staffing in a Type A home
-P-1870,553.253(c)(4)(B),Night staffing in a Type B home
+P-1867,553.253(c)(4)(A),"Type A homes must have night staff available, and awake in a large home"
+P-1870,553.253(c)(4)(B),Type B homes must have night staff awake and available
 P-1873,553.253(d),Staff training must be documented
 P-1876,553.253(d)(1)(A),New staff must be trained to report abuse and neglect before starting work
 P-1879,553.253(d)(1)(B),New staff must be trained on resident confidentiality before starting work
@@ -677,11 +677,11 @@ P-2023,553.259(e)(3),Discharge of a resident the state finds is inappropriately 
 P-2026,553.259(e)(4),Repeated disregard of the inappropriate placement rules
 P-2029,553.259(e)(5),The disclosure statement must explain the home's aging-in-place policy
 P-2032,553.259(e)(6),Yearly manager training on aging in place and retaliation
-P-2035,553.261(a)(1)(A),"Medications must be given by a licensed, permitted or nurse-delegated person"
+P-2035,553.261(a)(1)(A),"Medications must be given as the doctor ordered, by a licensed or authorized person"
 P-2038,553.261(a)(1)(B),"Prescriptions must come from a pharmacy, physician or dentist"
 P-2041,553.261(a)(1)(C),Physician sample medications need dosing instructions
 P-2044,553.261(a)(1)(D),Each resident's medications must be listed on a medication profile
-P-2047,553.261(a)(2),Rules for supervising residents who take their own medications
+P-2047,553.261(a)(2),The home must supervise medications for residents who need help taking them
 P-2050,553.261(a)(3),Residents who keep their own medications must be counseled monthly
 P-2053,553.261(a)(3),Staff must be present when residents take medications from central storage
 P-2056,553.261(a)(4)(A),Unusual reactions to medication must be reported
@@ -833,7 +833,7 @@ P-2491,553.275(a),Definitions for the emergency preparedness rules
 P-2494,553.275(b),The home must document an assessment of the emergencies it is most at risk from
 P-2497,553.275(c),The home must have a written emergency plan based on its risks
 P-2500,553.275(c)1,The emergency plan must cover eight core areas
-P-2503,553.275(c)2,The emergency plan must include required contacts and lists
+P-2503,553.275(c)(2),The home must prepare for emergencies and follow its emergency plan
 P-2506,553.275(c)(2)(A),The emergency plan must list the local emergency management coordinator
 P-2509,553.275(c)(2)(B),The emergency plan must say how the home will reach the local coordinator
 P-2512,553.275(c)(2)(C),"The emergency plan must say where the current resident list is, with residents who need extra help"
@@ -886,7 +886,7 @@ P-2644,553.311(a)(8),Certified Alzheimer's unit: locks on control doors must rel
 P-2647,553.311(a)(9),Certified Alzheimer's unit: locks on exit doors must release in an emergency
 P-2650,553.327(a-h),"State inspections, and the home's duty to give the state access to records"
 P-2653,553.329(a-d),"State investigations of abuse, neglect or exploitation"
-P-2656,553.331(a-g),The home must send the state an acceptable plan of correction
+P-2656,553.331(a-g),State findings and the home's plan of correction
 P-2659,553.333(a),Informal dispute resolution
 P-2662,553.333(b),Informal dispute resolution
 P-2665,553.333(c),Informal dispute resolution

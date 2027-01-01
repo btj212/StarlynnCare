@@ -18,13 +18,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
-      - name: Download the directory
-        run: |
-          base=https://apps.hhs.texas.gov/providers/directories
-          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/al.xlsx "$base/al.xlsx"
-          sleep 3
-          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/closures.xlsx "$base/Closures/alf_closures.xlsx"
-      - name: Refresh the Texas homes, unpublished
+      - name: Correct the rule text, unpublished
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python3 scrapers/tx_hhsc_refresh.py --directory /tmp/al.xlsx --closures /tmp/closures.xlsx --batch tx_hhsc_20270101b --write
+        run: python3 scrapers/tx_hhsc_refresh.py --fill --write
