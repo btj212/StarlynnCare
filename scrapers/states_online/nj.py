@@ -1,0 +1,546 @@
+"""New Jersey: assisted living residences, comprehensive personal care homes,
+residential dementia care homes and residential health care in a campus.
+
+The Department of Health publishes:
+  * All_LTC.xlsx: every licensed long-term care facility, with its bed count.
+  * A routine and a complaint inspection list for each home, covering the last
+    five years. One survey is often on both lists.
+  * Each survey's Statement of Deficiencies as a PDF.
+
+Under each tag the report prints the rule, then "This REQUIREMENT is not met as
+evidenced by:", then what the surveyor found. The state covers parts of the
+findings before it publishes them, and prints "NJ Exec Order 26.4b1" in the gap.
+Some reports are scans with no text. Those keep their date and link only.
+"""
+
+from __future__ import annotations
+
+import html
+import io
+import re
+import subprocess
+import tempfile
+from datetime import date, datetime
+from statistics import median
+from typing import Any
+
+from bs4 import BeautifulSoup
+
+from new_state_records import Citation, Home, Visit
+from state_source import SourceError, StateSource
+
+AGENCY = "NJ-DOH"
+MIN_GAP_S = 2.5
+
+SITE = "https://healthapps.nj.gov/facilities/"
+ROSTER = f"{SITE}documents2/All_LTC.xlsx"
+
+# The workbook's type, and the name of one such home. Assisted living programs are
+# left out: they are a service inside ordinary apartment buildings and have no beds.
+TYPES = {
+    "ASSISTED LIVING RESIDENCE": "Assisted Living Residence",
+    "COMPREHENSIVE PERSONAL CARE HOME": "Comprehensive Personal Care Home",
+    "RESIDENTIAL DEMENTIA CARE HOME": "Residential Dementia Care Home",
+    "RESIDENTIAL HEALTH CARE in a LONG-TERM CARE FACILITY": "Residential Health Care Facility",
+}
+DEMENTIA = "Residential Dementia Care Home"
+MEMORY_CARE_SOURCE = "New Jersey Department of Health facility list: licensed as a Residential Dementia Care Home"
+
+# In place of the state's label, and in place of a gap that has none.
+WITHHELD = "[withheld by the state]"
+BLANK = "[blank in the state's copy]"
+
+Word = tuple[float, float, float, float, str]  # left, top, right, bottom, text
+Line = tuple[float, float, str]  # left, top, text of the whole line
+
+
+# ---------------------------------------------------------------- roster
+
+_SMALL = {"at", "of", "and", "the", "in", "on", "for"}
+_CAPITALS = {"LLC", "LP", "II", "III", "NJ", "N", "J", "S"}
+_BUSINESS = re.compile(
+    r"\b(?:LLC|L\.L\.C|INC|CORP|CORPORATION|LP|L\.P|LTD|LLP|COMPANY|TRUST|FOUNDATION|ASSOCIATES|ASSOCIATION|PARTNERS|GROUP"
+    r"|HOMES?|LIVING|CARE|VILLAGE|MANOR|CENTER|RESIDENCES?|SENIOR|OPERATIONS?|COMMUNIT(?:Y|IES)|CHURCH|HOUSE|ESTATES"
+    r"|GARDENS|SERVICES|MANAGEMENT|COUNTY|STATE|HEALTH\w*)\b",
+    re.I,
+)
+
+
+def display_name(text: str) -> str:
+    """"VILLAS, THE" as "The Villas". The state's own pages show names in this case too."""
+    text = re.sub(r"^(.+), THE$", r"The \1", " ".join(text.split()), flags=re.I)
+    words = []
+    for number, word in enumerate(text.split(" ")):
+        bare = word.strip(",.()").upper()
+        if bare in _CAPITALS:
+            words.append(word.upper())
+        elif number and bare.lower() in _SMALL:
+            words.append(word.lower())
+        else:
+            words.append(re.sub(r"[A-Za-z]+(?:['’][A-Za-z]+)?", lambda m: m[0].capitalize(), word))
+    return " ".join(words)
+
+
+def parse_roster(body: bytes) -> list[Home]:
+    import openpyxl
+
+    sheet = openpyxl.load_workbook(io.BytesIO(body), read_only=True).worksheets[0]
+    rows = list(sheet.iter_rows(values_only=True))
+    needed = {"FACILITY_TYPE", "FacID", "LIC#", "LICENSED_NAME", "ADDRESS", "FAC_CITY", "ZIP", "Lic_Expires", "Lic_Beds_Slots"}
+    if not rows or not needed <= set(rows[0]):
+        raise SourceError("the facility workbook has other columns")
+    listed = [dict(zip(rows[0], row)) for row in rows[1:]]
+    homes = [roster_home(row) for row in listed if row["FACILITY_TYPE"] in TYPES]
+    if {home.facility_type for home in homes} != set(TYPES.values()):
+        raise SourceError("the facility workbook lacks one of the home types")
+    return sorted(homes, key=lambda home: -(home.beds or 0))
+
+
+def roster_home(row: dict[str, Any]) -> Home:
+    item = str(row["FacID"]).strip()
+    name = str(row["LICENSED_NAME"]).strip().removesuffix(f"({item})").strip()
+    kind = TYPES[row["FACILITY_TYPE"]]
+    lines = list(dict.fromkeys(line.strip() for line in str(row["ADDRESS"]).split("\n")))
+    owner = str(row.get("LICENSED_OWNER") or "").strip()
+    expires = row["Lic_Expires"]
+
+    def point(key: str) -> float | None:
+        value = float(row.get(key) or 0)
+        return value or None
+
+    return Home(
+        external_id=item,
+        name=display_name(name),
+        street=display_name(", ".join(lines[:-1])) or None,
+        city=display_name(str(row["FAC_CITY"])),
+        zip=str(row["ZIP"]).strip()[:5],
+        county=display_name(str(row.get("COUNTY") or "")) or None,
+        phone=str(row.get("TELEPHONE") or "").strip() or None,
+        beds=int(row["Lic_Beds_Slots"] or 0) or None,
+        facility_type=kind,
+        license_type=kind,
+        license_number=str(row["LIC#"]).strip(),
+        # The workbook holds licensed facilities only and has no status column.
+        license_status="LICENSED",
+        license_expiration=expires.date() if isinstance(expires, datetime) else None,
+        operator_name=display_name(owner) if _BUSINESS.search(owner) else None,
+        latitude=point("LAT"),
+        longitude=point("LNG"),
+        source_url=f"{SITE}fsFacilityDetails.aspx?item={item}",
+        memory_care=kind == DEMENTIA,
+        memory_care_source=MEMORY_CARE_SOURCE if kind == DEMENTIA else None,
+    )
+
+
+def roster(source: StateSource) -> list[Home]:
+    return parse_roster(source.fetch(ROSTER))
+
+
+# ---------------------------------------------------------------- survey lists
+
+
+def parse_list(page: str, kind: str, home: Home) -> list[tuple[date, str]]:
+    """(date, survey id) of each survey on a routine or a complaint list."""
+    soup = BeautifulSoup(page, "html.parser")
+    content = soup.select_one("#main_table")
+    text = content.get_text(" ", strip=True) if content else ""
+    name = soup.select_one("#middleContent_Label1")
+    if not text.startswith(f"{kind} Inspection Details for") or name is None:
+        raise SourceError(f"the {kind.lower()} list of {home.external_id} is another page")
+    if display_name(name.get_text(" ", strip=True)) != home.name:
+        raise SourceError(f"the {kind.lower()} list is headed {name.get_text(strip=True)!r}")
+    surveys = []
+    for link in content.select("a[href*='survey-id=']"):
+        found = re.search(r"survey-id=([A-Za-z0-9]+)\.pdf&(?:amp;)?facid=(\w+)", link["href"])
+        cells = [cell.get_text(" ", strip=True) for cell in link.find_parent("tr").find_all("td", recursive=False)]
+        if not found or found[2] != home.external_id or not re.fullmatch(r"\d\d/\d\d/\d{4}", cells[0]):
+            raise SourceError(f"survey row not understood: {cells[:2]}")
+        surveys.append((datetime.strptime(cells[0], "%m/%d/%Y").date(), found[1]))
+    # The state prints this for every home it posts no survey for. It's not a clean record.
+    if not surveys and "No deficiencies cited during this period" not in text:
+        raise SourceError(f"the {kind.lower()} list of {home.external_id} has no surveys and doesn't say so")
+    return surveys
+
+
+# ---------------------------------------------------------------- PDF text
+
+
+def pdf_pages(body: bytes) -> list[list[Word]]:
+    """Words with their place on each page, in points from the top left."""
+    with tempfile.NamedTemporaryFile(suffix=".pdf") as file:
+        file.write(body)
+        file.flush()
+        done = subprocess.run(["pdftotext", "-bbox", file.name, "-"], capture_output=True, timeout=120, check=False)
+    if done.returncode:
+        raise SourceError(f"pdftotext failed: {done.stderr.decode('utf-8', 'replace')[:120]}")
+    pages = []
+    for page in re.findall(r"<page [^>]*>(.*?)</page>", done.stdout.decode("utf-8", "replace"), re.S):
+        found = re.findall(r'<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">(.*?)</word>', page)
+        pages.append([(*map(float, place), html.unescape(text)) for *place, text in found])
+    return pages
+
+
+# "NJ Exec Order 26.4b1", "NJ Ex Order 26. 4B1" and the same cut short to fit its gap.
+_LABEL_WORD = re.compile(r"^(?:NJ|ex|exe|exec|or|ord|orde|order|26\.?|2|(?:26\.?)?[\[(]?4[\])]?[\[(]?b?[\])]?[\[(]?1?[\])]?)$", re.I)
+
+
+def split_labels(words: list[Word]) -> tuple[list[Word], list[Word]]:
+    """The report's own words, and one mark for each label the state put over a gap.
+
+    A label is set in its own size, so its words share a top and a height. In a
+    narrow gap it takes two rows, which are put back together here.
+    """
+    size = median([bottom - top for _, top, _, bottom, _ in words]) if words else 0
+    kept: list[Word] = []
+    pieces: list[Word] = []
+    for word in words:
+        other_size = abs(word[3] - word[1] - size) > 0.3
+        is_label = (other_size and _LABEL_WORD.match(word[4])) or re.match(r"26\. ?4[(]?b", word[4], re.I)
+        (pieces if is_label else kept).append(word)
+    labels: list[Word] = []
+    for left, top, right, bottom, text in sorted(pieces, key=lambda word: (word[1], word[0])):
+        for number, (left0, top0, right0, bottom0, _) in enumerate(labels):
+            beside = text != "NJ" and abs(bottom - bottom0) < 0.2 and -1 < left - right0 < 8
+            below = text != "NJ" and abs(left - left0) < 12 and 0 < top - top0 < 1.6 * (bottom - top)
+            if beside or below:
+                labels[number] = (left0, top0, max(right, right0), bottom, WITHHELD)
+                break
+        else:
+            labels.append((left, top, right, bottom, WITHHELD))
+    return kept, labels
+
+
+def place_label(rows: list[list[Word]], label: Word) -> None:
+    """A label sits a little above or below the line whose gap it covers."""
+    middle = (label[1] + label[3]) / 2
+
+    def rank(row: list[Word]) -> tuple[bool, float]:
+        covered = sum(max(0.0, min(word[2], label[2]) - max(word[0], label[0])) for word in row)
+        return covered > 4, abs((row[0][1] + row[0][3]) / 2 - middle)
+
+    near = min((row for row in rows if rank(row)[1] < 9), key=rank, default=None)
+    if near is not None and (not rank(near)[0] or rank(near)[1] < 4):
+        near.append(label)
+    else:
+        rows.append([(label[0], middle - 5.5, label[2], middle + 5.5, WITHHELD)])
+
+
+def lines_of(words: list[Word]) -> list[Line]:
+    """Words joined into lines, top to bottom, with every gap the state left marked."""
+    kept, labels = split_labels(words)
+    rows: list[list[Word]] = []
+    for word in sorted(kept, key=lambda item: (item[1], item[0])):
+        if rows and abs(word[1] - rows[-1][0][1]) < 4:
+            rows[-1].append(word)
+        else:
+            rows.append([word])
+    for label in labels:
+        place_label(rows, label)
+    lines = []
+    for row in rows:
+        top = row[0][1]
+        text, end = "", 0.0
+        for left, _, right, _, word in sorted(row):
+            if text and left - end > 20 and not {word, text[-len(WITHHELD) :]} & {WITHHELD} and not _LIST_MARK.match(text):
+                text += f" {BLANK}"
+            text = f"{text} {word}".strip()
+            end = max(end, right)
+        lines.append((min(word[0] for word in row), top, text))
+    return sorted(lines, key=lambda line: line[1])
+
+
+_LIST_MARK = re.compile(r"^(?:[-*•]|\(?\w{1,3}[.)])$")
+
+
+def tidy(text: str) -> str:
+    text = re.sub(rf"{re.escape(WITHHELD)}(?: {re.escape(WITHHELD)})+", WITHHELD, text)
+    return re.sub(r"(?<=[\])]) ([.,;:)])", r"\1", text)
+
+
+# Left edge of the findings on the form. Indented lines start further in.
+TEXT_LEFT = 68.0
+_OWN_LINE = re.compile(r"^(?:TYPE OF SURVEY|COMPLAINT ?(?:#|NO|NUM)|CENSUS|SAMPLE(?: SIZE)?\b|SURVEY DATE|DATES? OF SURVEY)", re.I)
+
+
+def paragraphs(lines: list[Line]) -> str:
+    """Lines put back into paragraphs. A gap or an indented line starts a new one."""
+    parts: list[str] = []
+    last_top = None
+    for left, top, text in lines:
+        # After a gap at the left edge, a line starts further in but still runs on.
+        runs_on = left < TEXT_LEFT + 12 or bool(re.match(r"(?!\(?\w{1,3}[.)])[a-z;:,.)(\[]", text))
+        if last_top is not None and top < last_top:  # a new page
+            runs_on = runs_on and not re.search(r"[.:]$", parts[-1])
+        elif last_top is None or top - last_top > 16:
+            runs_on = False
+        if runs_on and not _OWN_LINE.match(text):
+            parts[-1] += " " + text
+        else:
+            parts.append(text)
+        last_top = top
+    return tidy("\n\n".join(parts))
+
+
+# ---------------------------------------------------------------- people's names
+
+REMOVED = "[name removed]"
+# Reports call people Resident #1 and LPN #2. A few use real names.
+_TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.? ((?:[A-Z][\w'’-]+ )?[A-Z][\w'’-]+)")
+_BEFORE_ROLE = re.compile(
+    r"\b([A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][a-z'’-]+)"
+    r"(?=,? (?:(?:the )?[Aa]dministrator|RN|LPN|CHHA|CMA|MD|DO|APN)\b)"
+)
+_ROLE_WORD = re.compile(
+    r"\b(?:the|an?|and|with|by|to|of|for|facility|coordinator|directors?|manager|nurse|nursing|unit|care|assistant|acting"
+    r"|interim|new|current|former|licensed|registered|practical|residents?|services|executive|supervisor|owner|staff"
+    r"|designee|assisted|living|department|health|medication|aide|wellness|clinical|regional|physician|employee|certified"
+    r"|when|on|in|at|during|interview|order)\b",
+    re.I,
+)
+
+
+def without_people(text: str) -> str:
+    names = {match[1] for match in _TITLED.finditer(text)}
+    names |= {match[1] for match in _BEFORE_ROLE.finditer(text) if not _ROLE_WORD.search(match[1])}
+    text = _TITLED.sub(REMOVED, text)
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"\b{re.escape(name)}\b", REMOVED, text)
+    return text
+
+
+# ---------------------------------------------------------------- one report
+
+_TAG = re.compile(r"^([A-Z]) ?(\d{3,4})\b ?(.*)$")
+_NOT_MET = re.compile(r"This (?:requirement|rule|regulation|standard|statute) is not met as evidenced\s+by:?", re.I)
+_RULE_NUMBER = re.compile(r"^(\d+:\d+[A-Z]?(?:-[\w.]+(?:\s?\(\w+\))*)?)")
+_TYPE = re.compile(r"^TYPE OF SURVEY\s*:?\s*(.+)$", re.I | re.M)
+_DAY = re.compile(r"\d{1,2}/\d{1,2}/\d{4}")
+
+
+def as_date(text: str) -> date:
+    return datetime.strptime(text, "%m/%d/%Y").date()
+
+
+def form_page(words: list[Word]) -> tuple[float, float, int, int] | None:
+    """Where the findings start and end, and the sheet number and count."""
+    start = max((top for left, top, _, _, text in words if text == "DEFICIENCY)" and left > 330 and top < 260), default=None)
+    at = next((top for _, top, _, _, text in words if text == "sheet" and top > 400), 0)
+    tail = " ".join(word[4] for word in sorted(words) if abs(word[1] - at) < 4)
+    sheet = re.search(r"continuation sheet (\d+) of (\d+)", tail)
+    ends = [top for left, top, _, _, text in words if top > 400 and left < 60 and text in ("LABORATORY", "STATE")]
+    if start is None or not sheet or not ends:
+        return None
+    return start + 8, min(ends) - 2, int(sheet[1]), int(sheet[2])
+
+
+def parse_revisit(words: list[Word]) -> dict[str, Any] | None:
+    """A "State Form: Revisit Report": the tags it says were corrected, each with its date."""
+    text = " ".join(word[4] for word in words)
+    if "REVISIT REPORT" not in text[:400] or "previously reported that have been corrected" not in text:
+        return None
+    days = [word for word in words if _DAY.fullmatch(word[4])]
+    followed = next((as_date(day[4]) for day in days if day[0] < 120 and day[1] > 600), None)
+    visited = next((as_date(day[4]) for day in days if day[0] > 400 and day[1] < 130), None)
+    corrected = {}
+    for left, top, _, _, code in words:
+        if re.fullmatch(r"[A-Z]\d{3,4}", code) and top > 150:
+            below = [day for day in days if 8 < day[1] - top < 45 and 0 < day[0] - left < 150]
+            if below:
+                corrected[code] = as_date(min(below, key=lambda day: day[0])[4])
+    return {"survey_date": followed, "revisit_date": visited, "corrected": corrected}
+
+
+def parse_report(body: bytes) -> dict[str, Any]:
+    """One Statement of Deficiencies.
+
+    ``kind`` is "form" when every sheet of it was read. Otherwise nothing of its
+    findings is kept: "scan" has no text, "partly scanned" lacks some sheets,
+    "federal form" is for another licence, "other layout" is anything else.
+    """
+    if not body.startswith(b"%PDF"):
+        raise SourceError("a report is not a PDF")
+    pages = pdf_pages(body)
+    if not any(len(words) > 10 for words in pages):
+        return {"kind": "scan"}
+    if any("CENTERS FOR MEDICARE" in " ".join(word[4] for word in words[:80]) for words in pages):
+        return {"kind": "federal form"}
+    places = [form_page(words) for words in pages]
+    forms = [(words, place) for words, place in zip(pages, places) if place]
+    if not forms:
+        return {"kind": "other layout"}
+    sheets = [place[2] for _, place in forms]
+    total = forms[0][1][3]
+    report: dict[str, Any] = {"kind": "form", "comments": "", "citations": []}
+    if sheets[0] == 1:
+        report.update(parse_header(forms[0][0], forms[0][1][0]))
+    if sheets != list(range(1, total + 1)) or any(place[3] != total for _, place in forms):
+        # A sheet that is a picture can hold a whole tag, so no count can be given.
+        report.update(kind="partly scanned", sheets=f"{len(set(sheets))} of {total}")
+        forms = forms[:1] if sheets[0] == 1 else []
+    sections = read_sections(forms)
+    comments = [paragraphs(lines[1:]) for code, lines in sections if is_comment(code)]
+    report["comments"] = without_people("\n\n".join(part for part in comments if part))
+    if report["kind"] == "form":
+        report["citations"] = [parse_citation(code, lines) for code, lines in sections if not is_comment(code)]
+        report["revisits"] = [found for words in pages if (found := parse_revisit(words))]
+        report["attachments"] = len(pages) - total - len(report["revisits"])
+    return report
+
+
+def is_comment(code: str) -> bool:
+    return not code[1:].strip("0")
+
+
+def read_sections(forms: list[tuple[list[Word], tuple[float, float, int, int]]]) -> list[tuple[str, list[Line]]]:
+    """Each tag with the lines printed under it, over all sheets."""
+    sections: list[tuple[str, list[Line]]] = []
+    for words, (start, end, sheet, _) in forms:
+        band = [word for word in words if start < word[1] < end and word[0] < 290]
+        codes = sorted(word for word in band if word[0] < 62)
+        expected: str | None = None
+        for left, top, text in lines_of([word for word in band if word[0] >= 62]):
+            code = "".join(word[4] for word in codes if abs(word[1] - top) < 5)
+            if code and not re.fullmatch(r"[A-Z]\d{3,4}", code):
+                raise SourceError(f"report sheet {sheet} has an unknown tag {code!r}")
+            if code and text.startswith("Continued From"):
+                expected = code  # also printed above a tag pushed whole to a new page
+                continue
+            if code:
+                sections.append((code, []))
+            if not sections or (expected and sections[-1][0] != expected):
+                raise SourceError(f"report sheet {sheet} has text that belongs to no tag")
+            expected = None
+            sections[-1][1].append((left, top, text))
+    return sections
+
+
+def parse_header(words: list[Word], start: float) -> dict[str, Any]:
+    head = [word for word in words if 60 < word[1] < start - 60]
+    days = [word[4] for word in head if word[0] > 480 and _DAY.fullmatch(word[4])]
+    tail = [word[4] for word in words if word[1] > 400 and word[0] > 300]  # the survey id is at the foot
+    return {
+        "home_ids": [word[4] for word in head if 110 < word[0] < 330 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4])],
+        "date": as_date(days[0]) if days else None,
+        "mark": next((word[4] for word in head if word[0] > 480 and word[4] in ("C", "R", "R-C")), None),
+        "events": [text for text in tail if re.fullmatch(r"(?=.*\d)[A-Z0-9]{6,10}", text)],
+    }
+
+
+def parse_citation(code: str, lines: list[Line]) -> Citation:
+    # The title may take two lines. A gap ends it.
+    end = 1
+    while end < len(lines) and 0 < lines[end][1] - lines[end - 1][1] < 16:
+        end += 1
+    title = " ".join(text for _, _, text in lines[:end])
+    text = paragraphs(lines[end:])
+    found = _NOT_MET.search(text)
+    # Gaps in the rule are only spacing. The state covers nothing there.
+    rule = (text[: found.start()].strip() if found else text).replace(f" {BLANK}", "")
+    narrative = without_people(text[found.end() :].strip()) if found else None
+    return Citation(code=code, description=f"{title}\n\n{rule}".strip(), narrative=narrative or None)
+
+
+def stated_count(comments: str) -> int | None:
+    """0 when a report without tags says the home was in compliance. None when it doesn't say."""
+    said = " ".join(comments.split())
+    if re.search(r"\bnot\b[^.]{0,20}\bin (?:substantial )?compliance\b", said, re.I):
+        return None
+    if re.search(r"\bin (?:substantial )?compliance with\b", said, re.I) or re.search(r"\bno deficienc(?:y|ies)\b", said, re.I):
+        return 0
+    return None
+
+
+def survey_type(comments: str) -> str | None:
+    """The type the surveyor wrote, without the number of units."""
+    found = _TYPE.search(comments)
+    if found:
+        return re.sub(r"\s+of (?:an? )?\d.*$", "", found[1]).strip(" .")[:120] or None
+    if re.search(r"COVID-19 Focused Infection Control Survey", comments, re.I):
+        return "COVID-19 Focused Infection Control Survey"
+    return None
+
+
+# ---------------------------------------------------------------- one home
+
+
+def same_home(printed: list[str], home: Home) -> bool:
+    """The form prints the licence number, with or without a leading zero or NJ."""
+
+    def plain(text: str) -> str:
+        return text.removeprefix("NJ").lstrip("0")
+
+    own = {plain(home.external_id), plain(home.license_number or "")}
+    return any(plain(text) in own for text in printed)
+
+
+def read_visit(source: StateSource, home: Home, day: date, survey: str, lists: list[str]) -> Visit | None:
+    """One survey, or None when its report is another facility's."""
+    address = f"{SITE}fssurvey.aspx?survey-id={survey}.pdf&facid={home.external_id}"
+    report = parse_report(source.fetch(address))
+    complaint = "complaint" in lists
+    raw: dict[str, Any] = {"state_lists": lists, "document": report["kind"]}
+    visit = Visit(
+        event_id=survey,
+        visit_date=day,
+        visit_type="Complaint inspection" if complaint else "Routine inspection",
+        is_complaint=complaint,
+        source_url=address,
+        raw=raw,
+    )
+    if report["kind"] == "federal form":
+        return None
+    if "sheets" in report:
+        raw["sheets_with_text"] = report["sheets"]
+    if "home_ids" not in report:
+        return visit
+    if not same_home(report["home_ids"], home):
+        print(f"  {home.external_id} {survey}: the report is for {report['home_ids']}")
+        return None
+    if report["date"] != day or survey not in report["events"]:
+        raise SourceError(f"report {survey} of {day} prints {report['date']} and {report['events'][:3]}")
+    comments = report["comments"]
+    kind = survey_type(comments)
+    visit.visit_type = kind or visit.visit_type
+    visit.is_complaint = complaint or "complaint" in (kind or "").lower()
+    raw["form_mark"] = report["mark"]
+    if report["kind"] != "form":
+        return visit
+    visit.narrative = comments or None
+    visit.citations = report["citations"]
+    visit.citation_count = len(visit.citations) or stated_count(comments)
+    if any(WITHHELD in (cite.narrative or "") for cite in visit.citations):
+        raw["parts_withheld_by_state"] = True
+    if report["attachments"] > 0:
+        raw["attached_pages"] = report["attachments"]
+    add_corrections(visit, report["revisits"])
+    return visit
+
+
+def add_corrections(visit: Visit, revisits: list[dict[str, Any]]) -> None:
+    """Correction dates from the state's revisit report filed with the survey."""
+    for revisit in revisits:
+        if revisit["survey_date"] != visit.visit_date:
+            continue
+        if revisit["revisit_date"]:
+            visit.raw["revisit_date"] = str(revisit["revisit_date"])
+        for cite in visit.citations:
+            number = f"{cite.code[0]}{cite.code[1:].zfill(4)}"
+            cite.corrected_date = revisit["corrected"].get(number) or revisit["corrected"].get(cite.code) or cite.corrected_date
+
+
+def read_home(source: StateSource, home: Home) -> Home:
+    surveys: dict[tuple[date, str], list[str]] = {}
+    for kind, page in (("Routine", "fsCertDetails"), ("Complaint", "fsCompDetails")):
+        text = source.text(f"{SITE}{page}.aspx?item={home.external_id}")
+        for survey in parse_list(text, kind, home):
+            lists = surveys.setdefault(survey, [])
+            if kind.lower() not in lists:
+                lists.append(kind.lower())
+    for (day, survey), lists in sorted(surveys.items(), reverse=True):
+        visit = read_visit(source, home, day, survey, lists)
+        if visit is None:
+            print(f"  left out {home.external_id} {survey}: not this home's state report")
+        else:
+            home.visits.append(visit)
+    home.visits_complete = True
+    return home
