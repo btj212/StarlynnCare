@@ -232,6 +232,8 @@ def test_a_report_for_another_home_or_day_is_refused(monkeypatch):
             good = {**good, "event": "JHU911"}
         with pytest.raises(SourceError):
             nv.build_visit(home_id, given, good)
+    # The state's list and its report can differ in the visit number of one case.
+    nv.build_visit("11168", row(event="JHU912"), good)
 
 
 def test_a_page_that_is_not_the_form_is_refused():

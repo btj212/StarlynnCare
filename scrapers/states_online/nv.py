@@ -263,7 +263,7 @@ _RESULT_OF = re.compile(
     re.I,
 )
 _COMPLAINTS_SEEN = re.compile(
-    r"\bcomplaints? (?:was|were) investigated|\bcomplaints? investigated\b|\binvestigat\w+ of (?:the )?complaint"
+    r"\bcomplaints? (?:was|were) investigated|\bcomplaints? investigated\b|\binvestigat\w+ of (?:the )?complaint|\bcomplaint investigation\b"
     r"|\bcomplaint ?(?:intake )?#? ?(?:NV)?\d{4,}",
     re.I,
 )
@@ -384,7 +384,9 @@ def outcome(comments: str) -> str | None:
 def build_visit(home_id: str, row: dict[str, str], report: dict) -> Visit:
     day = to_date(row["date"])
     event = row["event"] if row["event"] != "N/A" else None
-    if report["date"] != day or report["home_id"] not in (home_id, None) or report["event"] not in (event, None):
+    # The list can say 9CPU12 where the report says 9CPU11: one case, so the last two digits may differ.
+    same_event = not (event and report["event"]) or event[:4] == report["event"][:4]
+    if report["date"] != day or report["home_id"] not in (home_id, None) or not same_event:
         raise SourceError(
             f"inspection {row['number']} is listed as {day} {event}, but its report says "
             f"{report['date']} {report['event']} for home {report['home_id']}"
