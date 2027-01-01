@@ -83,14 +83,13 @@ def test_a_list_shorter_than_the_state_says_is_an_error():
         ny.parse_roster(LIST.format(said=381), "Adult Home")
 
 
-def test_overview_gives_address_beds_programs_and_the_state_memory_care_flag(home, monkeypatch):
-    monkeypatch.setattr(ny, "_open_data", {"400-F-331": {"ownership_type": "LLC", "latitude": "40.77", "longitude": "-73.55"}})
+def test_overview_gives_address_beds_programs_and_the_state_memory_care_flag(home):
     beds = ny.read_overview(OVERVIEW, home)
     assert (home.street, home.city, home.zip, home.phone) == ("3400 Brush Hollow Road", "Westbury", "11590", "(516) 334-3838")
     assert home.beds == 64 and beds["Special Needs Assisted Living Residence (SNALR)"] == 32
     assert home.memory_care and "SNALR" in home.memory_care_source
     assert "Respite" not in home.license_type
-    assert home.operator_name == "Amber Court of Westbury II, LLC" and home.latitude == 40.77
+    assert home.operator_name == "Amber Court of Westbury II, LLC" and home.license_number == "400-F-331"
 
 
 def test_no_special_needs_beds_means_no_memory_care_flag(home):
@@ -100,10 +99,9 @@ def test_no_special_needs_beds_means_no_memory_care_flag(home):
     assert not home.memory_care and home.memory_care_source is None
 
 
-@pytest.mark.parametrize("ownership", ["Individual", None])
-def test_a_person_who_holds_the_license_is_not_named(home, monkeypatch, ownership):
-    monkeypatch.setattr(ny, "_open_data", {"400-F-331": {"ownership_type": ownership}})
-    ny.read_overview(OVERVIEW, home)
+def test_a_person_who_holds_the_license_is_not_named(home):
+    """The state prints some owners' own names. Our pages name businesses only."""
+    ny.read_overview(OVERVIEW.replace("Amber Court of Westbury II, LLC", "Pat Q. Example Sr."), home)
     assert home.operator_name is None
 
 

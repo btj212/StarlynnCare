@@ -4,8 +4,6 @@ Roster:     two service lists (Adult Home, Enriched Housing Program). Every
             licensed adult care facility is one or the other.
 One home:   an overview tab (address, beds by type, operator, certificate) and an
             inspections tab (every report of about the last four years).
-Open data:  one file on health.data.ny.gov adds the coordinates and says whether
-            the operator is a business, matched on the certificate number.
 
 The dates are the dates a report was issued, not the dates of the visits. The
 state prints the rule cited and its text. It does not print what was found, and
@@ -14,7 +12,6 @@ it leaves out violations the operator is disputing.
 
 from __future__ import annotations
 
-import json
 import re
 from collections import Counter
 from datetime import date, datetime
@@ -29,12 +26,6 @@ MIN_GAP_S = 2.5
 
 BASE = "https://profiles.health.ny.gov/acf"
 ROSTERS = {"Adult Home": "Adult+Home", "Enriched Housing Program": "Enriched+Housing+Program"}
-OPEN_DATA = (
-    "https://health.data.ny.gov/resource/vn5v-hh5r.json"
-    "?$select=opcert_num,ownership_type,latitude,longitude"
-    "&$where=fac_desc_short%20in%28%27AH%27,%27EHP%27%29&$limit=5000&$order=fac_id"
-)
-
 CAPACITY = "Overall Capacity"
 SPECIAL_NEEDS = "Special Needs Assisted Living Residence (SNALR)"
 # Certifications held on top of the base license. Respite and day care beds are not programs.
@@ -44,9 +35,8 @@ PROGRAMS = (
     "Enhanced Assisted Living Residence (EALR)",
     SPECIAL_NEEDS,
 )
-BUSINESS_OWNERS = {"LLC", "LLP", "Not for Profit Corporation", "Business Corporation", "County"}
-
-_open_data: dict[str, dict[str, str]] = {}
+# About one operator in twenty is a person. Only a name with a legal form in it is kept.
+BUSINESS = re.compile(r"\b(LLC|LLP|LP|Inc|Incorporated|Corp|Corporation|Company|County)\b|L\.L\.C|L\.L\.P|L\.P\.", re.I)
 
 
 def _words(node: Tag | str | None) -> str:
@@ -85,7 +75,6 @@ def parse_roster(body: str, facility_type: str) -> list[Home]:
 
 
 def roster(source: StateSource) -> list[Home]:
-    _open_data.update({row["opcert_num"]: row for row in json.loads(source.text(OPEN_DATA)) if "opcert_num" in row})
     return [
         home
         for facility_type, name in ROSTERS.items()
@@ -132,12 +121,8 @@ def read_overview(body: str, home: Home) -> dict[str, int]:
     home.license_number = facts.get("Operating Certificate Number")
     if not home.license_number:
         raise SourceError("no certificate number on the overview")
-    row = _open_data.get(home.license_number, {})
-    # A person who holds the license in their own name is left out.
-    if row.get("ownership_type") in BUSINESS_OWNERS:
-        home.operator_name = facts.get("Operated by")
-    if row.get("latitude") and row.get("longitude"):
-        home.latitude, home.longitude = float(row["latitude"]), float(row["longitude"])
+    operator = facts.get("Operated by", "")
+    home.operator_name = operator if BUSINESS.search(operator) else None
     return beds
 
 
