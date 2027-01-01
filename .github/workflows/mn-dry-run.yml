@@ -1,0 +1,22 @@
+name: Minnesota loader dry run
+on:
+  push:
+    branches: [claude/mn-dry-run]
+permissions:
+  contents: read
+jobs:
+  dry-run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r scrapers/requirements.txt
+      - name: Fetch the current state listing
+        run: |
+          python3 scrapers/mn_mdh_inspections_scrape.py
+          python3 scrapers/mn_alrc_scrape.py
+      - name: Compare
+        run: python3 scripts/mn_dry_run_probe.py
