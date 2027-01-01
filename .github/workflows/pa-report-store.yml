@@ -1,0 +1,35 @@
+# Store what an earlier run collected in private working tables. Nothing public.
+name: Store Pennsylvania reports
+on:
+  workflow_dispatch:
+    inputs:
+      run_id: { required: true }
+      pattern: { default: "reports-*" }
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths: [".github/workflows/pa-report-store.yml"]
+permissions:
+  contents: read
+  actions: read
+env:
+  RUN_ID: "53157590624"
+  PATTERN: "samples"
+jobs:
+  store:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r scrapers/requirements.txt
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.run_id || env.RUN_ID }}
+          pattern: ${{ inputs.pattern || env.PATTERN }}
+          github-token: ${{ github.token }}
+          path: got
+      - env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          LABEL: run-${{ inputs.run_id || env.RUN_ID }}
+        run: python3 -u scrapers/pa_report_store.py --from got --label "$LABEL"
