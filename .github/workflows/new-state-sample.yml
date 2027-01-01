@@ -19,10 +19,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - id: list
+        # An empty file means there is nothing to sample.
         run: echo "list=$(jq -c keys scrapers/fixtures/source_samples.json)" >> "$GITHUB_OUTPUT"
 
   sample:
     needs: states
+    if: needs.states.outputs.list != '[]'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
