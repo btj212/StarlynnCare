@@ -435,6 +435,22 @@ assert.match(html, /href="#inspection-old"/);
 assert.match(html, /home=11111111-1111-1111-1111-111111111111/);
 assert.match(html, /home=11111111-1111-1111-1111-111111111111#sample/);
 assert.doesNotMatch(html, /undefined|NaN|\u2014/);
+
+// ─── Pennsylvania reports that give the reason for the visit ─────
+
+const read = { raw_data: { reader: "pa_lis_reader" } };
+const renewal = visit("r", "2026-03-02", read);
+const both = visit("b", "2025-03-02", { ...read, inspection_type: "License renewal, Complaint", is_complaint: true });
+const monitoring = visit("m", "2026-06-02", { ...read, inspection_type: "monitoring" });
+const pennsylvania = brief("PA", [monitoring, renewal, both], []);
+const factOf = (label: string) => pennsylvania.facts.find((fact) => fact.label.startsWith(label))?.value ?? "";
+assert.match(factOf("Last visit"), /monitoring/);
+assert.match(factOf("Last routine inspection"), /March 2, 2026|Mar 2, 2026/);
+assert.match(factOf("Complaints"), /1 also a routine inspection/);
+const unmarked = /does not mark which visits began with a complaint/;
+assert.ok(!pennsylvania.gaps.some((gap) => unmarked.test(gap.text)));
+// One visit from the older reader, which gives no reason, brings the line back.
+assert.ok(brief("PA", [visit("o", "2026-07-02"), renewal], []).gaps.some((gap) => unmarked.test(gap.text)));
 assert.equal(contractReviewTerms(null), "Free for now. Not legal advice.");
 assert.match(contractReviewTerms(79), /^\$79 for one agreement\. We email an invoice first/);
 

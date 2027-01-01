@@ -6,9 +6,10 @@ To undo: delete the inspections whose raw_data reader is pa_lis_reader, then put
 back `before` and `publishable_before` from backup.pa_publish_20270101b.
 
 Held back: a home that pa_unlisted_choose.py holds, a visit whose report we could
-not read in full, and every visit of a home that already has a record here. A visit
-made under an earlier license is left out too. The state lists those with the home,
-but they are the record of whoever ran it before.
+not read in full, a home with a report that did not download, and every visit of a
+home that already has a record here. A visit made under an earlier license is left
+out too. The state lists those with the home, but they are the record of whoever
+ran it before.
 
     python3 scrapers/pa_unlisted_promote.py
     python3 scrapers/pa_unlisted_promote.py --apply
@@ -36,6 +37,7 @@ READY = """
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.facility_id = v.facility_id
                       AND i.raw_data->>'reader' IS DISTINCT FROM 'pa_lis_reader')
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.id = v.id)
+     AND NOT EXISTS (SELECT 1 FROM backup.pa_report_text_20270101 t WHERE t.external_id = v.external_id AND t.body IS NULL)
 """
 
 # A few summaries were written by hand, and the second reading fixed some titles and marks.

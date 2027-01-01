@@ -436,6 +436,10 @@ function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
       if (insp.is_complaint && CO_COMPLAINT_ONLY.test(comments) && !CO_SAYS_ROUTINE.test(comments)) return false;
       return !type.startsWith("revisit") && CO_ROUTINE.test(type);
     }
+    case "PA":
+      // Only reports read in full give the state's reason for the visit.
+      if (insp.raw_data?.reader !== "pa_lis_reader") return null;
+      return type === "inspection" || type.includes("license renewal");
     default:
       return null;
   }
