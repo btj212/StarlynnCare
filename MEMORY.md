@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2026-12-31: Colorado's combined surveys count as routine inspections
+
+**Decided:** on the inspections page, Colorado "Licensure and Licensure Complaint (Combined)" and "State Certification and State Certification Complaint (Combined)" are routine inspections. A complaint visit whose inspector comments describe only a complaint is not, whatever its type says.
+
+**Why:** the routine test looked for "re-licensure", so it missed the first wording. In the last three years the inspector calls 68 of the 73 "Licensure and Licensure Complaint" surveys a relicensure survey, and 33 of the 34 certification ones a recertification survey. Colorado types first surveys "Initial". The other way round, a few "State Licensure Survey" visits read "A complaint investigation, prompted by #CO42758".
+
+**Effect:** 68 of 344 published Colorado homes with records change. The "also routine" count changes at 67, and "Last routine inspection" at 21, where 17 had none before.
+
+**Rejected:** reading only the comments, because some rows have none. Changing the visit labels, which print the state's own type.
+
+**Source:** read-only SQL, January 1, 2027. Test: `npm run test:record-brief`.
+
 ## 2026-12-31: The complaint count on the inspections page says how many visits were also routine
 
 **Decided:** "Complaints, 3 years" at the top of a home's inspections page adds the visits the state typed as both kinds, as in "7 complaint visits (4 also routine inspections)". It uses the same routine test as the "Last routine inspection" line. California and Minnesota file one report per complaint and keep "investigated".
