@@ -1,16 +1,32 @@
 {
- "AL": [
-  "https://dph1.adph.state.al.us/DeficienciesReports/Assisted%20Living%20of%20Arab%20D4805%20(SOD)%206.11.25.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/agape%20village%2012062012.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/agape%20village%2009272012.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/agape%20village%2008202009%20SC.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/Brennity%20at%20Daphne%20MC,%20The%20%20%20P0203%20(SOD)%202.20.25.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/Brennity%20at%20Daphne,%20MC,%20the%20P02023%20(SOD)%20%208.28.24.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/Signed%20POC%20BRD%20MC%2010.3.2024%20accepted%20GZ.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/john%20mcclure%20snook%20regional%20center%2005242007.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/angels%20for%20the%20elderly%20iv%20inc%2011.18.21.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/angels%20for%20the%20elderly%20iv%2010.8.20.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/P5112%20POC%20accepted%205.13.21.pdf",
-  "https://dph1.adph.state.al.us/DeficienciesReports/angels%20for%20the%20elderly%20IV%2012172008.pdf"
+ "VA": [
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?endpoint=alf&facilityName=&location=&zipCode=&page=1&perPage=0",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?endpoint=alf&facilityName=&location=&zipCode=&page=24&perPage=25",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=52040&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=41024&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=49514&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=52412&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=54200&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=52040&inspectionNumber=36463&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=52040&inspectionNumber=38997&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=41024&inspectionNumber=33992&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=39977&inspectionNumber=31290&endpoint=alf",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?action=inspection&licenseId=37190&inspectionNumber=31878&endpoint=alf",
+  "https://www.dss.virginia.gov/general-info/web-policy/",
+  "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/?licenseId=10318&endpoint=alf"
+ ],
+ "FL": [
+  "https://apps.ahca.myflorida.com/dm_web/facility_inspection_details.aspx?client_code=11&file_number=11969105&provider_name=&provider_type=Assisted+Living+Facility",
+  "https://apps.ahca.myflorida.com/dm_web/facility_inspection_details.aspx?client_code=11&file_number=11969202&provider_name=&provider_type=Assisted+Living+Facility",
+  "https://apps.ahca.myflorida.com/dm_web/facility_inspection_details.aspx?client_code=11&file_number=11966251&provider_name=&provider_type=Assisted+Living+Facility",
+  "https://apps.ahca.myflorida.com/dm_web/facility_inspection_details.aspx?client_code=11&file_number=11970253&provider_name=&provider_type=Assisted+Living+Facility",
+  "https://apps.ahca.myflorida.com/dm_web/default.aspx",
+  "https://apps.ahca.myflorida.com/dm_web/doc_results.aspx?file_number=11968311&provider_type=Assisted+Living+Facility&client_code=11&provider_name=&lic_id="
+ ],
+ "FLHF": [
+  "https://quality.healthfinder.fl.gov/Facility-Provider/Facility-Map?LID=907",
+  "https://quality.healthfinder.fl.gov/Facility-Provider/Facility-Map?LID=403133",
+  "https://quality.healthfinder.fl.gov/Facility-Provider/ALF?&type=1",
+  "https://quality.healthfinder.fl.gov/Facility-Provider/ExportFacilityData?countySelection=null&facilityType=23"
  ]
 }
