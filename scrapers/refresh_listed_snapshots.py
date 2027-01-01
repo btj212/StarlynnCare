@@ -29,14 +29,15 @@ def main() -> None:
             cur.execute("SET statement_timeout = '90s'")
             cur.execute(
                 """
-                SELECT f.id, f.state_code, f.city_slug, f.slug
+                SELECT f.id, f.state_code, f.city_slug, f.slug,
+                       EXISTS (SELECT 1 FROM facility_snapshot_store s WHERE s.facility_id = f.id) AS stored
                   FROM backup.unlisted_listed_20270101 l
                   JOIN facilities f ON f.id = l.facility_id AND f.publishable
-                 WHERE NOT EXISTS (SELECT 1 FROM facility_snapshot_store s WHERE s.facility_id = f.id)
                  ORDER BY f.id
                 """
             )
-            homes = cur.fetchall()[shard::shards]
+            # Split first, then drop the finished ones, so the shards never overlap or leave gaps.
+            homes = [h for h in cur.fetchall()[shard::shards] if not h["stored"]]
             print(f"{len(homes)} homes", flush=True)
             for home in homes:
                 try:
