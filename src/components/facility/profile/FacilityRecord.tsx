@@ -23,6 +23,7 @@ import {
 import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { worstFinding } from "@/lib/facility/seriousFindings";
 import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
 import { OlderVisits } from "./OlderVisits";
 
@@ -346,7 +347,7 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
           defs.length === 0;
         const hasCitation = defs.length > 0 || isSubGap;
 
-        const worstDef = defs.find((d) => d.class === "Type A") ?? defs[0] ?? null;
+        const worstDef = worstFinding(profile.facility.state_code, defs);
         const tag = worstDef ? cfg.formatSeverityTag(worstDef as Parameters<typeof cfg.formatSeverityTag>[0]) : null;
         const withheld = orHomeWithholdsCitationClaims({ state: profile.facility.state_code });
         const findingLabel = withheld

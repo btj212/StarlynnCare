@@ -27,3 +27,13 @@ export function seriousFindingCounts(
     .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
     .map(([label, count]) => ({ label, count }));
 }
+
+/** The finding a visit's badge names. Texas visits often hold several levels, in no set order. */
+export function worstFinding<T extends { class: string | null; severity: number | null }>(
+  stateCode: string,
+  defs: readonly T[],
+): T | null {
+  const ordered =
+    stateCode.toUpperCase() === "TX" ? [...defs].sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0)) : defs;
+  return ordered.find((d) => d.class === "Type A") ?? ordered[0] ?? null;
+}

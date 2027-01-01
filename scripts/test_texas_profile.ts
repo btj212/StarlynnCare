@@ -11,6 +11,7 @@ import { CITATION_TEXT_NOTE, citationTextKind, prefixedRuleCode } from "../src/l
 import type { DeficiencyRow, FacilityProfile } from "../src/lib/facility/loadFacilityProfile";
 import { stateReportLink } from "../src/lib/facility/stateReportLink";
 import { findingLevel } from "../src/lib/facility/recordBrief";
+import { worstFinding } from "../src/lib/facility/seriousFindings";
 import { visitKindLabel } from "../src/lib/facility/visitLabel";
 import { txProfileConfig } from "../src/lib/states/TX/profileConfig";
 import type { Deficiency } from "../src/lib/types";
@@ -60,5 +61,10 @@ assert.equal(visit("Health Visit", false, "Renewal", "Initial"), "License renewa
 assert.equal(visit("Health Visit", true, null, "Initial"), "Complaint or incident investigation");
 assert.equal(visit("Health Visit", true, null, "Follow-up"), "Complaint or incident investigation (follow-up)");
 assert.equal(visit("Life Safety Code", false, null, "Initial"), "Building safety inspection");
+
+// A visit's badge names its worst finding, whatever order the rows arrive in.
+const mixed = [cited("D", 2), cited("J", 4), cited("G", 3)];
+assert.equal(worstFinding("TX", mixed)?.scope_severity_code, "J");
+assert.equal(worstFinding("OR", mixed)?.scope_severity_code, "D");
 
 console.log("Texas profile checks passed");

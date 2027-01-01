@@ -23,6 +23,7 @@ import {
 import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
+import { worstFinding } from "@/lib/facility/seriousFindings";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { NO_INSPECTION_DATA_AVAILABLE, visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
@@ -139,9 +140,7 @@ function InspectionItem({
     cited.length === 0;
   const hasCitation = cited.length > 0 || isSubGap;
 
-  // Texas visits often hold several levels. The badge names the most serious one.
-  const byLevel = stateCode === "TX" ? [...cited].sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0)) : cited;
-  const worstDef = byLevel.find((d) => d.class === "Type A") ?? byLevel[0] ?? null;
+  const worstDef = worstFinding(stateCode, cited);
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
   const absence = visitAbsenceLabel(stateCode);
