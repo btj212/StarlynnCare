@@ -53,7 +53,7 @@ def main() -> None:
                  body.replace("\x00", "") if body is not None else None)
             )
     index = []
-    for listing in sorted(args.folder.rglob("index.json")):
+    for listing in sorted(args.folder.rglob("index-*.json")):
         for home in json.loads(listing.read_text()):
             index.append(
                 (home["external_id"], home["name"], home["city"], home["license_type"], home["beds"],

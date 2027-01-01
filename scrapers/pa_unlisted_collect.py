@@ -64,22 +64,21 @@ def shard_of(items: list[Any], shard: str) -> list[Any]:
     return items[index - 1 :: total]
 
 
-def collect_index(out: Path, limit: int | None) -> None:
+def collect_index(out: Path, shard: str, limit: int | None) -> None:
     session = make_session()
-    directory = session.get(f"{DHS_BASE}/HUMAN_SERVICE_PROVIDER_DIRECTORY/Home/ExportToExcel", timeout=180)
-    directory.raise_for_status()
-    (out / "directory.xlsx").write_bytes(directory.content)
+    if shard.startswith("1/"):
+        directory = session.get(f"{DHS_BASE}/HUMAN_SERVICE_PROVIDER_DIRECTORY/Home/ExportToExcel", timeout=180)
+        directory.raise_for_status()
+        (out / "directory.xlsx").write_bytes(directory.content)
     homes = load_homes()
     if limit:
         homes = homes[:limit]
-    print(f"{len(homes)} licensed homes with no record", flush=True)
+    homes = shard_of(homes, shard)
+    print(f"{len(homes)} licensed homes with no record in this part", flush=True)
     rows: list[dict[str, Any]] = []
     for number, home in enumerate(homes, 1):
         url = home["inspection_index_url"] or inspection_index_url(home["external_id"], home["name"])
         html, blocked = fetch_inspection_page(session, url)
-        if blocked:
-            time.sleep(15)
-            html, blocked = fetch_inspection_page(session, url)
         reports = parse_inspection_table(html) if html else []
         status = "blocked" if blocked else "missing" if html is None else "ok"
         if status == "ok" and not reports and "Inspection/Violation Report" not in html:
@@ -95,10 +94,10 @@ def collect_index(out: Path, limit: int | None) -> None:
                 ],
             }
         )
-        if number % 50 == 0:
+        if number % 25 == 0 or number == len(homes):
+            (out / f"index-{shard.replace('/', 'of')}.json").write_text(json.dumps(rows, indent=1))
             print(f"  {number}/{len(homes)}", flush=True)
         polite_sleep()
-    (out / "index.json").write_text(json.dumps(rows, indent=1))
     tally: dict[str, int] = {}
     for row in rows:
         key = f"{row['status']}:{'reports' if row['reports'] else 'empty'}"
@@ -149,7 +148,6 @@ def collect_reports(out: Path, index: Path, since: date, shard: str, limit: int 
     homes = [home for home in json.loads(index.read_text()) if home["reports"]]
     if limit:
         homes = homes[:limit]
-    homes = shard_of(homes, shard)
     (out / "pdf").mkdir(parents=True, exist_ok=True)
     results: list[dict[str, Any]] = []
     for number, home in enumerate(homes, 1):
@@ -220,10 +218,10 @@ def main() -> None:
     args = parser.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
     if args.index:
-        collect_index(args.out, args.limit)
+        collect_index(args.out, args.shard, args.limit)
     if args.reports:
         collect_reports(
-            args.out, args.index_file or args.out / "index.json", args.since, args.shard, args.limit
+            args.out, args.index_file or args.out / f"index-{args.shard.replace('/', 'of')}.json", args.since, args.shard, args.limit
         )
     if args.read:
         read_reports(args.read, args.out, args.shard)
