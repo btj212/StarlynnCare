@@ -254,7 +254,11 @@ def lines_of(words: list[Word]) -> list[Line]:
 _LIST_MARK = re.compile(r"^(?:[-*•]|\(?\w{1,3}[.)])$")
 
 
+_LABEL_TEXT = re.compile(r"\bNJ ex(?:ec)?\b(?: ord(?:er)?\b)?(?: 26\.? ?[(]?4[)]?[(]?b?[)]?[(]?1?[)]?)?", re.I)
+
+
 def tidy(text: str) -> str:
+    text = _LABEL_TEXT.sub(WITHHELD, text)  # a label set in the same size as the text
     text = re.sub(rf"{re.escape(WITHHELD)}(?: {re.escape(WITHHELD)})+", WITHHELD, text)
     return re.sub(r"(?<=[\])]) ([.,;:)])", r"\1", text)
 
@@ -364,12 +368,14 @@ def parse_report(body: bytes, survey: str) -> dict[str, Any]:
     """The Statement of Deficiencies for one survey.
 
     ``kind`` is "form" when every sheet of it was read. Otherwise nothing of its
-    findings is kept: "scan" has no text, "partly scanned" lacks some sheets,
+    findings is kept: "not posted" is the state's own word, "scan" has no text, "partly scanned" lacks some sheets,
     "federal form" is for another licence, "other layout" is anything else.
     """
     if not body.startswith(b"%PDF"):
-        said = BeautifulSoup(body, "html.parser").select_one("#main_table, #mainBody")
-        raise SourceError(f"report {survey} is not a PDF: {said.get_text(' ', strip=True)[:200] if said else body[:80]!r}")
+        said = BeautifulSoup(body, "html.parser").get_text(" ", strip=True)
+        if f"The report for this survey ({survey}) is not currently available in electronic format" in said:
+            return {"kind": "not posted"}
+        raise SourceError(f"report {survey} is another page: {said[-600:-400]!r}")
     pages = pdf_pages(body)
     if not any(len(words) > 10 for words in pages):
         return {"kind": "scan"}
@@ -561,10 +567,12 @@ def add_corrections(visit: Visit, revisits: list[dict[str, Any]]) -> None:
     for revisit in revisits:
         if revisit["survey_date"] != visit.visit_date:
             continue
-        if revisit["revisit_date"]:
+        if revisit["revisit_date"] and revisit["revisit_date"] > visit.visit_date:
             visit.raw["revisit_date"] = str(revisit["revisit_date"])
         for cite in visit.citations:
-            cite.corrected_date = revisit["corrected"].get(cite.code) or cite.corrected_date
+            day = revisit["corrected"].get(cite.code)
+            if day and day >= visit.visit_date:
+                cite.corrected_date = day
 
 
 def read_home(source: StateSource, home: Home) -> Home:
