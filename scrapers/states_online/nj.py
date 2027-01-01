@@ -450,7 +450,8 @@ def read_sections(sheets: list[Sheet]) -> list[tuple[str, list[Line]]]:
                     continue
                 sections.append((code, []))
             if not sections or (expected and sections[-1][0] != expected):
-                raise SourceError(f"report sheet {sheet.number} has text that belongs to no tag")
+                last = sections[-1][0] if sections else "no tag"
+                raise SourceError(f"report sheet {sheet.number} goes on under {expected} after {last}: {text[:40]!r}")
             expected = None
             sections[-1][1].append((left, top, text))
     return sections
@@ -534,7 +535,11 @@ def same_home(printed: list[str], home: Home) -> bool:
 def read_visit(source: StateSource, home: Home, day: date, survey: str, lists: list[str]) -> Visit | None:
     """One survey, or None when its report is another facility's."""
     address = f"{SITE}fssurvey.aspx?survey-id={survey}.pdf&facid={home.external_id}"
-    report = parse_report(source.fetch(address), survey)
+    body = source.fetch(address)
+    try:
+        report = parse_report(body, survey)
+    except SourceError as exc:
+        raise SourceError(f"{survey}: {exc}") from exc
     complaint = "complaint" in lists
     raw: dict[str, Any] = {"state_lists": lists, "document": report["kind"]}
     visit = Visit(
