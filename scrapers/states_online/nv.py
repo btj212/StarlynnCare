@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import html
 import io
 import re
 import sys
@@ -55,31 +56,29 @@ def roster(source):
         saved["1picked.html"] = picked
         found = post(SEARCH, picked, P + "CommonLinkButton1", **{u + "cmbLicenseType": "AGC"}).decode("utf-8", "replace")
         saved["2found.html"] = found
-        at = source.last
+        excel = post(SEARCH, found, P + "btnGenerateExcel", **{u + "cmbLicenseType": "AGC"}).decode("utf-8", "replace")
+        frame = re.search(r'src="(/Protected/LIC/ReportRender[^"]*)"', excel)
         try:
-            saved["3excel.bin"] = post(at, found, P + "btnGenerateExcel", **{u + "cmbLicenseType": "AGC"})
+            saved["3excel.bin"] = source.fetch(urljoin(SEARCH, frame[1]), use_cache=False)
         except Exception as exc:
             print("Error excel", exc)
-        soup = BeautifulSoup(found, "html.parser")
-        links = [a for a in soup.select("a[href]") if "ucLicenseeSearchResult" in (a.get("id") or "") + a["href"]]
-        for a in links[:12]:
-            print("LINK", a.get("id"), a["href"][:200], a.get_text(strip=True)[:40])
-        rows = [a for a in links if "Page" not in a["href"] and "Sort" not in a["href"] and a.get_text(strip=True)]
-        if rows:
-            href = rows[0]["href"]
-            m = re.search(r"(?:__doPostBack\('|PostBackOptions\(\")([^'\"]+)", href)
-            home = post(at, found, m[1]) if m else source.fetch(urljoin(at, href), use_cache=False)
-            saved["4home.html"] = home
-            at2 = source.last
-            page = home.decode("utf-8", "replace")
+        addresses = re.findall(r"window\.open\('(/Protected/INS/SODPublicView[^']+)'", html.unescape(found))
+        for number in (0, 5, 9):
+            at = urljoin(SEARCH, addresses[number])
+            page = source.text(at, use_cache=False)
+            saved[f"4home{number}.html"] = page
             n = 0
-            for a in BeautifulSoup(page, "html.parser").select("a[href]"):
-                print("HOMELINK", a.get("id"), a["href"][:200], a.get_text(" ", strip=True)[:60])
-                if re.search(r"inspect|report|view|deficien", (a.get_text() + (a.get("id") or "")), re.I) and n < 4:
-                    m = re.search(r"(?:__doPostBack\('|PostBackOptions\(\")([^'\"]+)", a["href"])
+            for a in BeautifulSoup(page, "html.parser").select("a[href], input[type=submit], input[type=image]"):
+                href, click = a.get("href", ""), a.get("onclick", "")
+                print("HOMELINK", number, a.get("id"), href[:160], "|", click[:200], "|", a.get_text(" ", strip=True)[:60])
+                opened = re.search(r"window\.open\('(/?[^']+)'", click)
+                if n < 3 and number != 5 and ("ctl00_ContentPlaceHolder1" in (a.get("id") or "") or opened):
+                    target = re.search(r"(?:__doPostBack\('|PostBackOptions\(\")([^'\"]+)", href)
+                    if not (opened or target) or re.search("Sort|Close|Print", href + a.get_text()):
+                        continue
                     n += 1
                     try:
-                        saved[f"5link{n}.bin"] = post(at2, page, m[1]) if m else source.fetch(urljoin(at2, a["href"]), use_cache=False)
+                        saved[f"5home{number}link{n}.bin"] = source.fetch(urljoin(at, opened[1]), use_cache=False) if opened else post(at, page, target[1])
                     except Exception as exc:
                         print("Error link", exc)
     finally:
