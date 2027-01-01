@@ -1,0 +1,41 @@
+# Temporary. Runs the Texas loader from this branch when MODE below changes.
+name: Texas load job
+on:
+  push:
+    branches: [claude/texas-load-job]
+permissions:
+  contents: write # a draft release is only visible to a token that can write
+concurrency:
+  group: texas-load-job
+  cancel-in-progress: false
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      MODE: dry-run
+      STEPS: all
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
+      - name: Download the directory and the visit file
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          base=https://apps.hhs.texas.gov/providers/directories
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/al.xlsx "$base/al.xlsx"
+          sleep 3
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/closures.xlsx "$base/Closures/alf_closures.xlsx"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/releases?per_page=20" --jq '.[] | select(.draft and .name=="texas-load-job") | .assets[0].id')
+          gh api -H "Accept: application/octet-stream" "repos/$GITHUB_REPOSITORY/releases/assets/$id" > /tmp/visits.csv.gz
+          ls -l /tmp/*.xlsx /tmp/visits.csv.gz
+      - name: Load
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+        run: |
+          ARGS=(--directory /tmp/al.xlsx --closures /tmp/closures.xlsx --visits /tmp/visits.csv.gz --fill-letters --batch tx_hhsc_20270101)
+          if [ "$MODE" = "write" ]; then ARGS+=(--write); fi
+          time python3 scrapers/tx_hhsc_refresh.py "${ARGS[@]}"
