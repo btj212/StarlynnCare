@@ -1,0 +1,898 @@
+code,section,rule
+P-0001,553.1(b),Purpose of the assisted living licensing rules
+P-0004,553.5(a),A facility must hold the license type that fits how well its residents can evacuate
+P-0007,553.5(b),Type A homes may only house residents who can evacuate on their own
+P-0010,553.5(c),Limits on which residents a Type B home may house
+P-0013,553.5(d),Type C license rules
+P-0016,553.7(a),"Required services: food, shelter, and personal care or medication administration"
+P-0019,553.100(f)(4),Building and fire safety: local approvals
+P-0022,553.100(i),Building and fire safety: safety kept up during construction
+P-0025,553.100(j),Building and fire safety: safety features must be kept up or removed
+P-0028,553.100(l),Building and fire safety: separated unit
+P-0031,553.103(b),Building and fire safety: site hazards
+P-0034,553.103(d),Building and fire safety: ramps
+P-0037,553.103(e),Building and fire safety: site conditions
+P-0040,553.103(f),Building and fire safety: outside grounds
+P-0043,553.103(g),Building and fire safety: drainage
+P-0046,553.103(h),Building and fire safety: floodplain
+P-0049,553.104(a),Building and fire safety: yearly fire marshal inspection
+P-0052,553.104(b),Building and fire safety: emergency evacuation floor plan
+P-0055,553.104(c),Building and fire safety: fire safety plan
+P-0058,553.104(d),Building and fire safety: fire drills
+P-0061,553.104(e),Building and fire safety: reporting fires
+P-0064,553.104(f),Building and fire safety: smoking policy
+P-0067,553.104(g)(1)-(3),"Building and fire safety: fire alarm inspection, testing and maintenance program"
+P-0070,553.104(g)(4),"Building and fire safety: fire alarm inspection, testing and maintenance"
+P-0073,553.104(g)(5),Building and fire safety: carbon monoxide detector testing
+P-0076,553.104(g)(6),Building and fire safety: smoke dampers
+P-0079,553.104(g)(7),Building and fire safety: smoke detector sensitivity testing
+P-0082,553.104(g)(8)-(9),Building and fire safety: fire alarm records kept on site
+P-0085,553.104(h)(1)-(3),"Building and fire safety: sprinkler inspection, testing and maintenance program"
+P-0088,553.104(h)(4)-(7),"Building and fire safety: sprinkler inspection, testing and maintenance"
+P-0091,553.104(h)(8)-(9),Building and fire safety: sprinkler records kept on site
+P-0094,553.104(i),Building and fire safety: portable fire extinguishers
+P-0097,553.104(j)(1),Building and fire safety: preventing contamination
+P-0100,553.104(j)(2),Building and fire safety: building in good repair
+P-0103,553.104(j)(3),Building and fire safety: building kept clean and free of hazards
+P-0106,553.104(j)(4),Building and fire safety: floors in good repair
+P-0109,553.104(j)(5),Building and fire safety: walls and ceilings in good repair
+P-0112,553.104(j)(6),Building and fire safety: storage kept organized and clear
+P-0115,553.104(j)(7),Building and fire safety: no storage in attics
+P-0118,553.104(j)(8),Building and fire safety: access to equipment
+P-0121,553.104(k)(1),Building and fire safety: wastebaskets in smoking areas
+P-0124,553.104(k)(2),Building and fire safety: wastebaskets in the kitchen
+P-0127,553.104(k)(3),Building and fire safety: special waste
+P-0130,553.104(l),Building and fire safety: pest control
+P-0133,553.104(m),Building and fire safety: storage of flammable liquids
+P-0136,553.104(n)(1),Building and fire safety: oxygen stored by the home
+P-0139,553.104(n)(2),Building and fire safety: oxygen used by residents
+P-0142,553.104(o),Building and fire safety: gas line pressure test
+P-0145,553.104(p),Building and fire safety: yearly gas heating check
+P-0148,553.104(q),Building and fire safety: generator
+P-0151,553.107(a),Building and fire safety: notice to the state (building work)
+P-0154,553.107(b),Building and fire safety: final construction inspection (building work)
+P-0157,553.107(c)(1),Building and fire safety: repair (building work)
+P-0160,553.107(c)(2),Building and fire safety: renovation (building work)
+P-0163,553.107(c)(3),Building and fire safety: modification (building work)
+P-0166,553.107(c)(4),Building and fire safety: reconstruction (building work)
+P-0169,553.107(c)(5),Building and fire safety: change of use (building work)
+P-0172,553.107(c)(6),Building and fire safety: change of occupancy (building work)
+P-0175,553.107(c)(7),Building and fire safety: addition (building work)
+P-0178,553.107(d),Building and fire safety: life safety code (building work)
+P-0181,553.107(e),Building and fire safety: safety kept up during work (building work)
+P-0184,553.111(b),Building and fire safety: separation from other buildings (existing small Type A home)
+P-0187,553.111(c),Building and fire safety: wall sheathing (existing small Type A home)
+P-0190,553.111(d),Building and fire safety: interior finish (existing small Type A home)
+P-0193,553.111(e),Building and fire safety: openings between floors (existing small Type A home)
+P-0196,553.112(a)(1),Building and fire safety: bedroom floor level (existing small Type A home)
+P-0199,553.112(a)(2),Building and fire safety: bedroom size (existing small Type A home)
+P-0202,553.112(a)(4),Building and fire safety: bedrooms with three or more residents (existing small Type A home)
+P-0205,553.112(b)(1)-(2),Building and fire safety: bedroom windows (existing small Type A home)
+P-0208,553.112(b)(3),Building and fire safety: bedroom window size (existing small Type A home)
+P-0211,553.112(b)(5),Building and fire safety: bedroom windows without sprinklers (existing small Type A home)
+P-0214,553.112(b)(6),Building and fire safety: bedroom windows with sprinklers (existing small Type A home)
+P-0217,553.112(c),Building and fire safety: bedroom furnishings (existing small Type A home)
+P-0220,553.112(d),Building and fire safety: bedroom arrangement (existing small Type A home)
+P-0223,553.112(e)(2),Building and fire safety: staff area (existing small Type A home)
+P-0226,553.112(f),Building and fire safety: resident toilets and bathing (existing small Type A home)
+P-0229,553.112(g)(1),Building and fire safety: resident living space (existing small Type A home)
+P-0232,553.112(g)(2),Building and fire safety: resident dining area (existing small Type A home)
+P-0235,553.112(g)(4),Building and fire safety: resident escape routes (existing small Type A home)
+P-0238,553.112(h),Building and fire safety: storage (existing small Type A home)
+P-0241,553.112(i)(1),Building and fire safety: food prepared off site (existing small Type A home)
+P-0244,553.112(i)(2),Building and fire safety: kitchen requirements (existing small Type A home)
+P-0247,553.113(b),Building and fire safety: ways out of the building (existing small Type A home)
+P-0250,553.113(c),Building and fire safety: doors (existing small Type A home)
+P-0253,553.113(c)(1),Building and fire safety: bedroom doors without sprinklers (existing small Type A home)
+P-0256,553.113(c)(2),Building and fire safety: bedroom doors with sprinklers (existing small Type A home)
+P-0259,553.113(c)(3),Building and fire safety: bedroom doors near cooking areas (existing small Type A home)
+P-0262,553.113(c)(4),Building and fire safety: bedroom doors must close (existing small Type A home)
+P-0265,553.113(e),Building and fire safety: stairs used as a way out (existing small Type A home)
+P-0268,553.115(a),Building and fire safety: fire alarm system (existing small Type A home)
+P-0271,553.115(a)(1),Building and fire safety: fire alarm signals (existing small Type A home)
+P-0274,553.115(a)(2),Building and fire safety: smoke detectors (existing small Type A home)
+P-0277,553.115(a)(3),Building and fire safety: fire alarm control panel (existing small Type A home)
+P-0280,553.115(a)(4),Building and fire safety: fire alarm power source (existing small Type A home)
+P-0283,553.115(b),Building and fire safety: fire sprinkler system (existing small Type A home)
+P-0286,553.115(d)(1),Building and fire safety: portable fire extinguishers (existing small Type A home)
+P-0289,553.115(d)(2),Building and fire safety: fire extinguisher location (existing small Type A home)
+P-0292,553.115(d)(3),Building and fire safety: fire extinguisher size (existing small Type A home)
+P-0295,553.115(d)(4)-(6),Building and fire safety: fire extinguisher mounting (existing small Type A home)
+P-0298,553.115(d)(7),Building and fire safety: fire extinguishers in hazardous rooms (existing small Type A home)
+P-0301,553.116(a),Building and fire safety: site hazards (existing small Type A home)
+P-0304,553.116(b),Building and fire safety: storage of flammable liquids (existing small Type A home)
+P-0307,553.116(c),Building and fire safety: commercial cooking equipment (existing small Type A home)
+P-0310,553.117(a)(1),Building and fire safety: wastewater (existing small Type A home)
+P-0313,553.117(a)(2),Building and fire safety: water supply (existing small Type A home)
+P-0316,553.117(b)(1),Building and fire safety: toilets and sinks (existing small Type A home)
+P-0319,553.117(b)(2),Building and fire safety: tubs and showers (existing small Type A home)
+P-0322,553.117(b)(3),Building and fire safety: hot water supply and temperature (existing small Type A home)
+P-0325,553.117(b)(4),Building and fire safety: bathroom supplies (existing small Type A home)
+P-0328,553.117(c),Building and fire safety: gas systems (existing small Type A home)
+P-0331,553.117(d)(1),Building and fire safety: heating and air conditioning (existing small Type A home)
+P-0334,553.117(d)(2)(A)-(B),Building and fire safety: heating and cooling (existing small Type A home)
+P-0337,553.117(d)(2)(D),Building and fire safety: fuel-burning equipment (existing small Type A home)
+P-0340,553.117(d)(2)(E),Building and fire safety: working fireplaces (existing small Type A home)
+P-0343,553.117(d)(3),Building and fire safety: ventilation (existing small Type A home)
+P-0346,553.117(d)(4),Building and fire safety: exhaust (existing small Type A home)
+P-0349,553.118(a),Building and fire safety: electrical system (existing small Type A home)
+P-0352,553.118(b),Building and fire safety: lighting (existing small Type A home)
+P-0355,553.118(c),Building and fire safety: telephone (existing small Type A home)
+P-0358,553.118(d),Building and fire safety: call or communication system (existing small Type A home)
+P-0361,553.119,Building and fire safety: elevators (existing small Type A home)
+P-0364,553.121(b),Building and fire safety: separation from other buildings (existing small Type B home)
+P-0367,553.121(c),Building and fire safety: wall sheathing (existing small Type B home)
+P-0370,553.121(d),Building and fire safety: interior finish (existing small Type B home)
+P-0373,553.121(e),Building and fire safety: openings between floors (existing small Type B home)
+P-0376,553.122(a)(1),Building and fire safety: bedroom floor level (existing small Type B home)
+P-0379,553.122(a)(2),Building and fire safety: bedroom size (existing small Type B home)
+P-0382,553.122(a)(4),Building and fire safety: bedrooms with three or more residents (existing small Type B home)
+P-0385,553.122(b)(1)-(2),Building and fire safety: bedroom windows (existing small Type B home)
+P-0388,553.122(b)(3),Building and fire safety: bedroom window size (existing small Type B home)
+P-0391,553.122(c),Building and fire safety: bedroom furnishings (existing small Type B home)
+P-0394,553.122(d),Building and fire safety: bedroom arrangement (existing small Type B home)
+P-0397,553.122(e),Building and fire safety: staff area (existing small Type B home)
+P-0400,553.122(f),Building and fire safety: resident toilets and bathing (existing small Type B home)
+P-0403,553.122(g)(1),Building and fire safety: resident living space (existing small Type B home)
+P-0406,553.122(g)(2),Building and fire safety: resident dining area (existing small Type B home)
+P-0409,553.122(g)(4),Building and fire safety: resident escape routes (existing small Type B home)
+P-0412,553.122(h),Building and fire safety: storage (existing small Type B home)
+P-0415,553.122(i)(1),Building and fire safety: food prepared off site (existing small Type B home)
+P-0418,553.122(i)(2),Building and fire safety: kitchen requirements (existing small Type B home)
+P-0421,553.123(b),Building and fire safety: ways out of the building (existing small Type B home)
+P-0424,553.123(c),Building and fire safety: doors (existing small Type B home)
+P-0427,553.123(c)(1),Building and fire safety: bedroom doors (existing small Type B home)
+P-0430,553.123(c)(2),Building and fire safety: bedroom doors near cooking areas (existing small Type B home)
+P-0433,553.123(c)(3),Building and fire safety: bedroom doors must close (existing small Type B home)
+P-0436,553.123(d),Building and fire safety: stairs used as a way out (existing small Type B home)
+P-0439,553.125(a),Building and fire safety: fire alarm system (existing small Type B home)
+P-0442,553.125(a)(1),Building and fire safety: fire alarm signals (existing small Type B home)
+P-0445,553.125(a)(2),Building and fire safety: smoke detectors (existing small Type B home)
+P-0448,553.125(a)(3),Building and fire safety: fire alarm control panel (existing small Type B home)
+P-0451,553.125(a)(4),Building and fire safety: fire alarm power source (existing small Type B home)
+P-0454,553.125(b),Building and fire safety: fire sprinkler system (existing small Type B home)
+P-0457,553.125(d)(1),Building and fire safety: portable fire extinguishers (existing small Type B home)
+P-0460,553.125(d)(2),Building and fire safety: fire extinguisher location (existing small Type B home)
+P-0463,553.125(d)(3),Building and fire safety: fire extinguisher size (existing small Type B home)
+P-0466,553.125(d)(4)-(6),Building and fire safety: fire extinguisher mounting (existing small Type B home)
+P-0469,553.125(d)(7),Building and fire safety: fire extinguishers in hazardous rooms (existing small Type B home)
+P-0472,553.126(a),Building and fire safety: site hazards (existing small Type B home)
+P-0475,553.126(b),Building and fire safety: storage of flammable liquids (existing small Type B home)
+P-0478,553.126(c),Building and fire safety: commercial cooking equipment (existing small Type B home)
+P-0481,553.127(a)(1),Building and fire safety: wastewater (existing small Type B home)
+P-0484,553.127(a)(2),Building and fire safety: water supply (existing small Type B home)
+P-0487,553.127(b)(1),Building and fire safety: toilets and sinks (existing small Type B home)
+P-0490,553.127(b)(2),Building and fire safety: tubs and showers (existing small Type B home)
+P-0493,553.127(b)(3),Building and fire safety: hot water supply and temperature (existing small Type B home)
+P-0496,553.127(b)(4),Building and fire safety: bathroom supplies (existing small Type B home)
+P-0499,553.127(c),Building and fire safety: gas systems (existing small Type B home)
+P-0502,553.127(d)(1),Building and fire safety: heating and air conditioning (existing small Type B home)
+P-0505,553.127(d)(2)(A)-(B),Building and fire safety: heating and cooling (existing small Type B home)
+P-0508,553.127(d)(2)(D),Building and fire safety: fuel-burning equipment (existing small Type B home)
+P-0511,553.127(d)(2)(E),Building and fire safety: working fireplaces (existing small Type B home)
+P-0514,553.127(d)(3),Building and fire safety: ventilation (existing small Type B home)
+P-0517,553.127(d)(4),Building and fire safety: exhaust (existing small Type B home)
+P-0520,553.128(a),Building and fire safety: electrical system (existing small Type B home)
+P-0523,553.128(b),Building and fire safety: lighting (existing small Type B home)
+P-0526,553.128(c),Building and fire safety: telephone (existing small Type B home)
+P-0529,553.128(d),Building and fire safety: call or communication system (existing small Type B home)
+P-0532,553.129,Building and fire safety: elevators (existing small Type B home)
+P-0535,553.131(b),Building and fire safety: separation from other buildings (existing large Type A home)
+P-0538,553.131(c),Building and fire safety: wall sheathing (existing large Type A home)
+P-0541,553.131(d),Building and fire safety: interior finish (existing large Type A home)
+P-0544,553.131(e),Building and fire safety: openings between floors (existing large Type A home)
+P-0547,553.132(a)(1),Building and fire safety: bedroom floor level (existing large Type A home)
+P-0550,553.132(a)(2),Building and fire safety: bedroom size (existing large Type A home)
+P-0553,553.132(a)(4),Building and fire safety: bedrooms with three or more residents (existing large Type A home)
+P-0556,553.132(b)(1)-(2),Building and fire safety: bedroom windows (existing large Type A home)
+P-0559,553.132(b)(3),Building and fire safety: bedroom window size (existing large Type A home)
+P-0562,553.132(c),Building and fire safety: bedroom furnishings (existing large Type A home)
+P-0565,553.132(d),Building and fire safety: bedroom arrangement (existing large Type A home)
+P-0568,553.132(e)(2),Building and fire safety: staff area (existing large Type A home)
+P-0571,553.132(f),Building and fire safety: resident toilets and bathing (existing large Type A home)
+P-0574,553.132(g)(1),Building and fire safety: resident living space (existing large Type A home)
+P-0577,553.132(g)(2),Building and fire safety: resident dining area (existing large Type A home)
+P-0580,553.132(g)(5),Building and fire safety: resident exit routes (existing large Type A home)
+P-0583,553.132(h),Building and fire safety: storage (existing large Type A home)
+P-0586,553.132(i)(1),Building and fire safety: food prepared off site (existing large Type A home)
+P-0589,553.132(i)(3),Building and fire safety: kitchen requirements (existing large Type A home)
+P-0592,553.132(i)(4),Building and fire safety: kitchen air temperature (existing large Type A home)
+P-0595,553.132(i)(6),Building and fire safety: kitchen water temperature (existing large Type A home)
+P-0598,553.132(i)(7)-(8),Building and fire safety: separate clean and soiled dish areas (existing large Type A home)
+P-0601,553.132(j),Building and fire safety: kitchen staff restroom (existing large Type A home)
+P-0604,553.132(k),Building and fire safety: kitchen janitorial area (existing large Type A home)
+P-0607,553.132(l),Building and fire safety: kitchen finishes (existing large Type A home)
+P-0610,553.132(m)(1),Building and fire safety: kitchen door vision panels (existing large Type A home)
+P-0613,553.132(n),Building and fire safety: auxiliary kitchen (existing large Type A home)
+P-0616,553.132(p),Building and fire safety: food storage (existing large Type A home)
+P-0619,553.132(q)(1),Building and fire safety: laundry (existing large Type A home)
+P-0622,553.132(q)(2),Building and fire safety: off-site laundry (existing large Type A home)
+P-0625,553.132(q)(3),Building and fire safety: resident laundry (existing large Type A home)
+P-0628,553.133(a),Building and fire safety: exits (existing large Type A home)
+P-0631,553.133(b),Building and fire safety: rules on lockups (existing large Type A home)
+P-0634,553.133(c),Building and fire safety: doors (existing large Type A home)
+P-0637,553.133(c)(1),Building and fire safety: bedroom doors (existing large Type A home)
+P-0640,553.133(c)(2),Building and fire safety: bedroom doors near cooking areas (existing large Type A home)
+P-0643,553.133(c)(3),Building and fire safety: bedroom doors must close (existing large Type A home)
+P-0646,553.133(d),Building and fire safety: exit stairs (existing large Type A home)
+P-0649,553.133(e),Building and fire safety: exit signs (existing large Type A home)
+P-0652,553.133(f),Building and fire safety: emergency lighting (existing large Type A home)
+P-0655,553.134(a),Building and fire safety: corridors (existing large Type A home)
+P-0658,553.134(b),Building and fire safety: smoke compartments (existing large Type A home)
+P-0661,553.135(a),Building and fire safety: fire alarm system (existing large Type A home)
+P-0664,553.135(a)(1),Building and fire safety: fire alarm signals (existing large Type A home)
+P-0667,553.135(a)(2)(A)-(C),Building and fire safety: smoke detectors (existing large Type A home)
+P-0670,553.135(a)(2)(D),Building and fire safety: fire alarm near cooking areas (existing large Type A home)
+P-0673,553.135(a)(3),Building and fire safety: fire alarm control panel (existing large Type A home)
+P-0676,553.135(a)(4),Building and fire safety: fire alarm power source (existing large Type A home)
+P-0679,553.135(a)(5),Building and fire safety: fire alarm must notify the fire department (existing large Type A home)
+P-0682,553.135(b)(1)-(2),Building and fire safety: fire sprinkler system (existing large Type A home)
+P-0685,553.135(b)(3),Building and fire safety: high-rise sprinkler system (existing large Type A home)
+P-0688,553.135(d)(1),Building and fire safety: portable fire extinguishers (existing large Type A home)
+P-0691,553.135(d)(2),Building and fire safety: fire extinguisher location (existing large Type A home)
+P-0694,553.135(d)(3),Building and fire safety: fire extinguisher size (existing large Type A home)
+P-0697,553.135(d)(4)-(6),Building and fire safety: fire extinguisher mounting (existing large Type A home)
+P-0700,553.135(d)(7),Building and fire safety: fire extinguishers in hazardous rooms (existing large Type A home)
+P-0703,553.136(a),Building and fire safety: site hazards (existing large Type A home)
+P-0706,553.136(b),Building and fire safety: storage of flammable liquids (existing large Type A home)
+P-0709,553.136(c),Building and fire safety: commercial cooking equipment (existing large Type A home)
+P-0712,553.137(a)(1),Building and fire safety: wastewater (existing large Type A home)
+P-0715,553.137(a)(2),Building and fire safety: water supply (existing large Type A home)
+P-0718,553.137(b)(1),Building and fire safety: toilets and sinks (existing large Type A home)
+P-0721,553.137(b)(2),Building and fire safety: tubs and showers (existing large Type A home)
+P-0724,553.137(b)(3),Building and fire safety: hot water supply and temperature (existing large Type A home)
+P-0727,553.137(b)(4),Building and fire safety: bathroom supplies (existing large Type A home)
+P-0730,553.137(c),Building and fire safety: public and staff restrooms (existing large Type A home)
+P-0733,553.137(d),Building and fire safety: gas systems (existing large Type A home)
+P-0736,553.137(e)(1),Building and fire safety: heating and air conditioning (existing large Type A home)
+P-0739,553.137(e)(2)(A)-(B),Building and fire safety: heating and cooling (existing large Type A home)
+P-0742,553.137(e)(2)(D),Building and fire safety: fuel-burning equipment (existing large Type A home)
+P-0745,553.137(e)(2)(E),Building and fire safety: working fireplaces (existing large Type A home)
+P-0748,553.137(e)(3),Building and fire safety: ventilation (existing large Type A home)
+P-0751,553.137(e)(4),Building and fire safety: exhaust (existing large Type A home)
+P-0754,553.138(a),Building and fire safety: electrical system (existing large Type A home)
+P-0757,553.138(b),Building and fire safety: lighting (existing large Type A home)
+P-0760,553.138(c),Building and fire safety: telephone (existing large Type A home)
+P-0763,553.138(d),Building and fire safety: call or communication system (existing large Type A home)
+P-0766,553.139,Building and fire safety: elevators (existing large Type A home)
+P-0769,553.140,Building and fire safety: limited care building rules (existing large Type B home)
+P-0772,553.141(b),Building and fire safety: separation from other buildings (existing large Type B home)
+P-0775,553.141(c),Building and fire safety: construction type (existing large Type B home)
+P-0778,553.141(d),Building and fire safety: interior finish (existing large Type B home)
+P-0781,553.141(e),Building and fire safety: openings between floors (existing large Type B home)
+P-0784,553.142(a)(1),Building and fire safety: bedroom floor level (existing large Type B home)
+P-0787,553.142(a)(2),Building and fire safety: bedroom size (existing large Type B home)
+P-0790,553.142(a)(3),Building and fire safety: bedrooms with three or more residents (existing large Type B home)
+P-0793,553.142(b)(1)-(2),Building and fire safety: bedroom windows (existing large Type B home)
+P-0796,553.142(b)(3),Building and fire safety: bedroom window size (existing large Type B home)
+P-0799,553.142(c),Building and fire safety: bedroom furnishings (existing large Type B home)
+P-0802,553.142(d),Building and fire safety: bedroom arrangement (existing large Type B home)
+P-0805,553.142(e),Building and fire safety: staff area (existing large Type B home)
+P-0808,553.142(f),Building and fire safety: resident toilets and bathing (existing large Type B home)
+P-0811,553.142(g)(1),Building and fire safety: resident living space (existing large Type B home)
+P-0814,553.142(g)(2),Building and fire safety: resident dining area (existing large Type B home)
+P-0817,553.142(g)(5),Building and fire safety: resident exit routes (existing large Type B home)
+P-0820,553.142(h),Building and fire safety: storage (existing large Type B home)
+P-0823,553.142(i)(1),Building and fire safety: food prepared off site
+P-0826,553.142(i)(3),Building and fire safety: kitchen requirements (existing large Type B home)
+P-0829,553.142(i)(4),Building and fire safety: kitchen air temperature (existing large Type B home)
+P-0832,553.142(i)(6),Building and fire safety: kitchen water temperature (existing large Type B home)
+P-0835,553.142(i)(7)-(8),Building and fire safety: separate clean and soiled dish areas (existing large Type B home)
+P-0838,553.142(j),Building and fire safety: kitchen staff restroom (existing large Type B home)
+P-0841,553.142(k),Building and fire safety: kitchen janitorial area (existing large Type B home)
+P-0844,553.142(l),Building and fire safety: kitchen finishes (existing large Type B home)
+P-0847,553.142(m),Building and fire safety: kitchen door vision panels (existing large Type B home)
+P-0850,553.142(n),Building and fire safety: auxiliary kitchen (existing large Type B home)
+P-0853,553.142(p),Building and fire safety: food storage (existing large Type B home)
+P-0856,553.142(q)(1),Building and fire safety: laundry (existing large Type B home)
+P-0859,553.142(q)(2),Building and fire safety: off-site laundry (existing large Type B home)
+P-0862,553.142(q)(3),Building and fire safety: resident laundry (existing large Type B home)
+P-0865,553.143(a),Building and fire safety: exits (existing large Type B home)
+P-0868,553.143(b),Building and fire safety: doors (existing large Type B home)
+P-0871,553.143(b)(1),Building and fire safety: bedroom doors (existing large Type B home)
+P-0874,553.143(b)(2),Building and fire safety: bedroom doors near cooking areas (existing large Type B home)
+P-0877,553.143(b)(3),Building and fire safety: bedroom doors must close (existing large Type B home)
+P-0880,553.143(c),Building and fire safety: exit stairs (existing large Type B home)
+P-0883,553.143(d),Building and fire safety: exit signs (existing large Type B home)
+P-0886,553.143(e),Building and fire safety: emergency lighting (existing large Type B home)
+P-0889,553.144(a),Building and fire safety: corridors (existing large Type B home)
+P-0892,553.144(b),Building and fire safety: smoke compartments (existing large Type B home)
+P-0895,553.145(a),Building and fire safety: fire alarm system (existing large Type B home)
+P-0898,553.145(a)(1),Building and fire safety: fire alarm signals (existing large Type B home)
+P-0901,553.145(a)(2)(A),Building and fire safety: smoke detectors (existing large Type B home)
+P-0904,553.145(a)(2)(B),Building and fire safety: fire alarm near cooking areas (existing large Type B home)
+P-0907,553.145(a)(3),Building and fire safety: fire alarm control panel (existing large Type B home)
+P-0910,553.145(a)(4),Building and fire safety: fire alarm power source (existing large Type B home)
+P-0913,553.145(a)(5),Building and fire safety: fire alarm must notify the fire department (existing large Type B home)
+P-0916,553.145(b),Building and fire safety: fire sprinkler system (existing large Type B home)
+P-0919,553.145(c)(1),Building and fire safety: portable fire extinguishers (existing large Type B home)
+P-0922,553.145(c)(2),Building and fire safety: fire extinguisher location (existing large Type B home)
+P-0925,553.145(c)(3),Building and fire safety: fire extinguisher size (existing large Type B home)
+P-0928,553.145(c)(4)-(6),Building and fire safety: fire extinguisher mounting (existing large Type B home)
+P-0931,553.145(c)(7),Building and fire safety: fire extinguishers in hazardous rooms (existing large Type B home)
+P-0934,553.146(a),Building and fire safety: site hazards (existing large Type B home)
+P-0937,553.146(b),Building and fire safety: storage of flammable liquids (existing large Type B home)
+P-0940,553.146(c),Building and fire safety: commercial cooking equipment (existing large Type B home)
+P-0943,553.147(a)(1),Building and fire safety: wastewater (existing large Type B home)
+P-0946,553.147(a)(2),Building and fire safety: water supply (existing large Type B home)
+P-0949,553.147(b)(1),Building and fire safety: toilets and sinks (existing large Type B home)
+P-0952,553.147(b)(2),Building and fire safety: tubs and showers (existing large Type B home)
+P-0955,553.147(b)(3),Building and fire safety: hot water supply and temperature (existing large Type B home)
+P-0958,553.147(b)(4),Building and fire safety: bathroom supplies (existing large Type B home)
+P-0961,553.147(c),Building and fire safety: public and staff restrooms (existing large Type B home)
+P-0964,553.147(d),Building and fire safety: gas systems (existing large Type B home)
+P-0967,553.147(e)(1),Building and fire safety: heating and air conditioning (existing large Type B home)
+P-0970,553.147(e)(2)(A)-(B),Building and fire safety: heating and cooling (existing large Type B home)
+P-0973,553.147(e)(2)(D),Building and fire safety: fuel-burning equipment (existing large Type B home)
+P-0976,553.147(e)(2)(E),Building and fire safety: working fireplaces (existing large Type B home)
+P-0979,553.147(e)(3),Building and fire safety: ventilation (existing large Type B home)
+P-0982,553.147(e)(4),Building and fire safety: exhaust (existing large Type B home)
+P-0985,553.148(a),Building and fire safety: electrical system (existing large Type B home)
+P-0988,553.148(b),Building and fire safety: lighting (existing large Type B home)
+P-0991,553.148(c),Building and fire safety: telephone (existing large Type B home)
+P-0994,553.148(d),Building and fire safety: call or communication system (existing large Type B home)
+P-0997,553.149,Building and fire safety: elevators (existing large Type B home)
+P-1000,553.211(b),Building and fire safety: separation from other buildings (new small Type A home)
+P-1003,553.211(c),Building and fire safety: wall sheathing (new small Type A home)
+P-1006,553.211(d),Building and fire safety: interior finish (new small Type A home)
+P-1009,553.211(e),Building and fire safety: openings between floors (new small Type A home)
+P-1012,553.212(a)(1),Building and fire safety: bedroom floor level (new small Type A home)
+P-1015,553.212(a)(2),Building and fire safety: bedroom size (new small Type A home)
+P-1018,553.212(a)(4),Building and fire safety: bedrooms with three or more residents (new small Type A home)
+P-1021,553.212(b)(1)-(2),Building and fire safety: bedroom windows (new small Type A home)
+P-1024,553.212(b)(3),Building and fire safety: bedroom window size (new small Type A home)
+P-1027,553.212(c),Building and fire safety: bedroom furnishings (new small Type A home)
+P-1030,553.212(d),Building and fire safety: bedroom arrangement (new small Type A home)
+P-1033,553.212(e)(2),Building and fire safety: staff area (new small Type A home)
+P-1036,553.212(f),Building and fire safety: resident toilets and bathing (new small Type A home)
+P-1039,553.212(g)(1),Building and fire safety: resident living space (new small Type A home)
+P-1042,553.212(g)(2),Building and fire safety: resident dining area (new small Type A home)
+P-1045,553.212(g)(4),Building and fire safety: resident escape routes (new small Type A home)
+P-1048,553.212(h),Building and fire safety: storage (new small Type A home)
+P-1051,553.212(i)(1),Building and fire safety: food prepared off site (new small Type A home)
+P-1054,553.212(i)(2),Building and fire safety: kitchen requirements (new small Type A home)
+P-1057,553.213(b),Building and fire safety: ways out of the building (new small Type A home)
+P-1060,553.213(c),Building and fire safety: doors (new small Type A home)
+P-1063,553.213(c)(1),Building and fire safety: bedroom doors without sprinklers (new small Type A home)
+P-1066,553.213(c)(2),Building and fire safety: bedroom doors with sprinklers (new small Type A home)
+P-1069,553.213(c)(3),Building and fire safety: bedroom doors near cooking areas (new small Type A home)
+P-1072,553.213(d),Building and fire safety: stairs used as a way out (new small Type A home)
+P-1075,553.215(a),Building and fire safety: fire alarm system (new small Type A home)
+P-1078,553.215(a)(1),Building and fire safety: fire alarm signals (new small Type A home)
+P-1081,553.215(a)(2),Building and fire safety: smoke detectors (new small Type A home)
+P-1084,553.215(a)(3),Building and fire safety: fire alarm control panel (new small Type A home)
+P-1087,553.215(a)(4),Building and fire safety: fire alarm power source (new small Type A home)
+P-1090,553.215(b),Building and fire safety: fire sprinkler system (new small Type A home)
+P-1093,553.215(c),Building and fire safety: attic fire protection (new small Type A home)
+P-1096,553.215(d)(1),Building and fire safety: portable fire extinguishers (new small Type A home)
+P-1099,553.215(d)(2),Building and fire safety: fire extinguisher location (new small Type A home)
+P-1102,553.215(d)(3),Building and fire safety: fire extinguisher size (new small Type A home)
+P-1105,553.215(d)(4)-(6),Building and fire safety: fire extinguisher mounting (new small Type A home)
+P-1108,553.215(d)(7),Building and fire safety: fire extinguishers in hazardous rooms (new small Type A home)
+P-1111,553.216(a),Building and fire safety: site hazards (new small Type A home)
+P-1114,553.216(b),Building and fire safety: storage of flammable liquids (new small Type A home)
+P-1117,553.216(c),Building and fire safety: commercial cooking equipment (new small Type A home)
+P-1120,553.217(a)(1),Building and fire safety: wastewater (new small Type A home)
+P-1123,553.217(a)(2),Building and fire safety: water supply (new small Type A home)
+P-1126,553.217(b)(1),Building and fire safety: toilets and sinks (new small Type A home)
+P-1129,553.217(b)(2),Building and fire safety: tubs and showers (new small Type A home)
+P-1132,553.217(b)(3),Building and fire safety: hot water supply and temperature (new small Type A home)
+P-1135,553.217(b)(4),Building and fire safety: bathroom supplies (new small Type A home)
+P-1138,553.217(c),Building and fire safety: gas systems (new small Type A home)
+P-1141,553.217(d)(1),Building and fire safety: heating and air conditioning (new small Type A home)
+P-1144,553.217(d)(2)(A)-(B),Building and fire safety: heating and cooling (new small Type A home)
+P-1147,553.217(d)(2)(D),Building and fire safety: fuel-burning equipment (new small Type A home)
+P-1150,553.217(d)(2)(E),Building and fire safety: working fireplaces (new small Type A home)
+P-1153,553.217(d)(3),Building and fire safety: ventilation (new small Type A home)
+P-1156,553.217(d)(4),Building and fire safety: exhaust (new small Type A home)
+P-1159,553.218(a),Building and fire safety: electrical system (new small Type A home)
+P-1162,553.218(b),Building and fire safety: lighting (new small Type A home)
+P-1165,553.218(c),Building and fire safety: telephone (new small Type A home)
+P-1168,553.218(d),Building and fire safety: call or communication system (new small Type A home)
+P-1171,553.219,Building and fire safety: elevators (new small Type A home)
+P-1174,553.221(b),Building and fire safety: separation from other buildings (new small Type B home)
+P-1177,553.221(c),Building and fire safety: wall sheathing (new small Type B home)
+P-1180,553.221(d),Building and fire safety: interior finish (new small Type B home)
+P-1183,553.221(e),Building and fire safety: openings between floors (new small Type B home)
+P-1186,553.222(a)(1),Building and fire safety: bedroom floor level (new small Type B home)
+P-1189,553.222(a)(2),Building and fire safety: bedroom size (new small Type B home)
+P-1192,553.222(a)(4),Building and fire safety: bedrooms with three or more residents (new small Type B home)
+P-1195,553.222(b)(1)-(2),Building and fire safety: bedroom windows (new small Type B home)
+P-1198,553.222(b)(3),Building and fire safety: bedroom window size (new small Type B home)
+P-1201,553.222(c),Building and fire safety: bedroom furnishings (new small Type B home)
+P-1204,553.222(d),Building and fire safety: bedroom arrangement (new small Type B home)
+P-1207,553.222(e),Building and fire safety: staff area (new small Type B home)
+P-1210,553.222(f),Building and fire safety: resident toilets and bathing (new small Type B home)
+P-1213,553.222(g)(1),Building and fire safety: resident living space (new small Type B home)
+P-1216,553.222(g)(2),Building and fire safety: resident dining area (new small Type B home)
+P-1219,553.222(g)(4),Building and fire safety: resident escape routes (new small Type B home)
+P-1222,553.222(h),Building and fire safety: storage (new small Type B home)
+P-1225,553.222(i)(1),Building and fire safety: food prepared off site (new small Type B home)
+P-1228,553.222(i)(2),Building and fire safety: kitchen requirements (new small Type B home)
+P-1231,553.223(b),Building and fire safety: ways out of the building (new small Type B home)
+P-1234,553.223(c),Building and fire safety: doors (new small Type B home)
+P-1237,553.223(c)(1),Building and fire safety: bedroom doors (new small Type B home)
+P-1240,553.223(c)(2),Building and fire safety: bedroom doors near cooking areas (new small Type B home)
+P-1243,553.223(c)(3),Building and fire safety: bedroom doors must close (new small Type B home)
+P-1246,553.223(d),Building and fire safety: stairs used as a way out (new small Type B home)
+P-1249,553.225(a),Building and fire safety: fire alarm system (new small Type A home)
+P-1252,553.225(a)(1),Building and fire safety: fire alarm signals (new small Type B home)
+P-1255,553.225(a)(2),Building and fire safety: smoke detectors (new small Type B home)
+P-1258,553.225(a)(3),Building and fire safety: fire alarm control panel (new small Type B home)
+P-1261,553.225(a)(4),Building and fire safety: fire alarm power source (new small Type B home)
+P-1264,553.225(b),Building and fire safety: fire sprinkler system (new small Type B home)
+P-1267,553.225(c),Building and fire safety: attic fire protection (new small Type B home)
+P-1270,553.225(d)(1),Building and fire safety: portable fire extinguishers (new small Type B home)
+P-1273,553.225(d)(2),Building and fire safety: fire extinguisher location (new small Type B home)
+P-1276,553.225(d)(3),Building and fire safety: fire extinguisher size (new small Type B home)
+P-1279,553.225(d)(4)-(6),Building and fire safety: fire extinguisher mounting (new small Type B home)
+P-1282,553.225(d)(7),Building and fire safety: fire extinguishers in hazardous rooms (new small Type B home)
+P-1285,553.226(a),Building and fire safety: site hazards (new small Type B home)
+P-1288,553.226(b),Building and fire safety: storage of flammable liquids (new small Type B home)
+P-1291,553.226(c),Building and fire safety: commercial cooking equipment (new small Type B home)
+P-1294,553.227(a)(1),Building and fire safety: wastewater (new small Type A home)
+P-1297,553.227(a)(2),Building and fire safety: water supply (new small Type A home)
+P-1300,553.227(b)(1),Building and fire safety: toilets and sinks (new small Type B home)
+P-1303,553.227(b)(2),Building and fire safety: tubs and showers (new small Type B home)
+P-1306,553.227(b)(3),Building and fire safety: hot water supply and temperature (new small Type B home)
+P-1309,553.227(b)(4),Building and fire safety: bathroom supplies (new small Type B home)
+P-1312,553.227(c),Building and fire safety: gas systems (new small Type B home)
+P-1315,553.227(d)(1),Building and fire safety: heating and air conditioning (new small Type B home)
+P-1318,553.227(d)(2)(A)-(B),Building and fire safety: heating and cooling (new small Type B home)
+P-1321,553.227(d)(2)(D),Building and fire safety: fuel-burning equipment (new small Type B home)
+P-1324,553.227(d)(2)(E),Building and fire safety: working fireplaces (new small Type B home)
+P-1327,553.227(d)(3),Building and fire safety: ventilation (new small Type B home)
+P-1330,553.227(d)(4),Building and fire safety: exhaust (new small Type B home)
+P-1333,553.228(a),Building and fire safety: electrical system (new small Type A home)
+P-1336,553.228(b),Building and fire safety: lighting (new small Type A home)
+P-1339,553.228(c),Building and fire safety: telephone (new small Type A home)
+P-1342,553.228(d),Building and fire safety: call or communication system (new small Type A home)
+P-1345,553.229,Building and fire safety: elevators (new small Type B home)
+P-1348,553.230(a),Building and fire safety: general requirements (new large Type A home)
+P-1351,553.230(c),Building and fire safety: required rooms (new large Type A home)
+P-1354,553.231(b),Building and fire safety: separation from other buildings (new large Type A home)
+P-1357,553.231(c),Building and fire safety: construction type (new large Type A home)
+P-1360,553.231(d),Building and fire safety: interior finish (new large Type A home)
+P-1363,553.231(e),Building and fire safety: openings between floors (new large Type A home)
+P-1366,553.232(a)(1),Building and fire safety: bedroom floor level (new large Type A home)
+P-1369,553.232(a)(2),Building and fire safety: bedroom size (new large Type A home)
+P-1372,553.232(a)(4),Building and fire safety: bedrooms with three or more residents (new large Type A home)
+P-1375,553.232(b)(1)-(2),Building and fire safety: bedroom windows (new large Type A home)
+P-1378,553.232(b)(3),Building and fire safety: bedroom window size (new large Type A home)
+P-1381,553.232(c),Building and fire safety: bedroom furnishings (new large Type A home)
+P-1384,553.232(d),Building and fire safety: bedroom arrangement (new large Type A home)
+P-1387,553.232(e)(2),Building and fire safety: staff area (new large Type A home)
+P-1390,553.232(f),Building and fire safety: resident toilets and bathing (new large Type A home)
+P-1393,553.232(g)(1),Building and fire safety: resident living space (new large Type A home)
+P-1396,553.232(g)(2),Building and fire safety: resident dining area (new large Type A home)
+P-1399,553.232(g)(5),Building and fire safety: resident exit routes (new large Type A home)
+P-1402,553.232(h),Building and fire safety: resident exit routes (new large Type A home)
+P-1405,553.232(i)(1),Building and fire safety: food prepared off site (new large Type A home)
+P-1408,553.232(i)(3),Building and fire safety: kitchen requirements (new large Type A home)
+P-1411,553.232(i)(4),Building and fire safety: kitchen air temperature (new large Type A home)
+P-1414,553.232(i)(6),Building and fire safety: kitchen water temperature (new large Type A home)
+P-1417,553.232(i)(7)-(8),Building and fire safety: separate clean and soiled dish areas (new large Type A home)
+P-1420,553.232(j),Building and fire safety: kitchen staff restroom (new large Type A home)
+P-1423,553.232(k),Building and fire safety: kitchen janitorial area (new large Type A home)
+P-1426,553.232(l),Building and fire safety: kitchen finishes (new large Type A home)
+P-1429,553.232(m),Building and fire safety: kitchen door vision panels (new large Type A home)
+P-1432,553.232(n),Building and fire safety: auxiliary kitchen (new large Type A home)
+P-1435,553.232(p),Building and fire safety: food storage (new large Type A home)
+P-1438,553.232(q)(1),Building and fire safety: laundry (new large Type A home)
+P-1441,553.232(q)(2),Building and fire safety: off-site laundry (new large Type A home)
+P-1444,553.232(q)(3),Building and fire safety: resident laundry (new large Type A home)
+P-1447,553.233(a),Building and fire safety: exits (new large Type A home)
+P-1450,553.233(b),Building and fire safety: rules on lockups (new large Type A home)
+P-1453,553.233(c),Building and fire safety: doors (new large Type A home)
+P-1456,553.233(c)(1),Building and fire safety: bedroom doors (new large Type A home)
+P-1459,553.233(c)(2),Building and fire safety: bedroom doors near cooking areas (new large Type A home)
+P-1462,553.233(c)(3),Building and fire safety: bedroom doors must close (new large Type A home)
+P-1465,553.233(d),Building and fire safety: exit stairs (new large Type A home)
+P-1468,553.233(e),Building and fire safety: exit signs (new large Type A home)
+P-1471,553.233(f),Building and fire safety: emergency lighting (new large Type A home)
+P-1474,553.234(a),Building and fire safety: corridors (new large Type A home)
+P-1477,553.234(b),Building and fire safety: smoke compartments (new large Type A home)
+P-1480,553.235(a),Building and fire safety: fire alarm system (new large Type A home)
+P-1483,553.235(a)(1),Building and fire safety: fire alarm signals (new large Type A home)
+P-1486,553.235(a)(2)(A)-(C),Building and fire safety: smoke detectors (new large Type A home)
+P-1489,553.235(a)(2)(D),Building and fire safety: fire alarm near cooking areas (new large Type A home)
+P-1492,553.235(a)(3),Building and fire safety: fire alarm control panel (new large Type A home)
+P-1495,553.235(a)(4),Building and fire safety: fire alarm power source (new large Type A home)
+P-1498,553.235(a)(5),Building and fire safety: fire alarm must notify the fire department (new large Type A home)
+P-1501,553.235(b),Building and fire safety: fire sprinkler system (new large Type A home)
+P-1504,553.235(c)(1),Building and fire safety: portable fire extinguishers (new large Type A home)
+P-1507,553.235(c)(2),Building and fire safety: fire extinguisher location (new large Type A home)
+P-1510,553.235(c)(3),Building and fire safety: fire extinguisher size (new large Type A home)
+P-1513,553.235(c)(4)-(6),Building and fire safety: fire extinguisher mounting (new large Type A home)
+P-1516,553.235(c)(7),Building and fire safety: fire extinguishers in hazardous rooms (new large Type A home)
+P-1519,253.236(a),Building and fire safety: site hazards (new large Type A home)
+P-1522,253.236(b),Building and fire safety: storage of flammable liquids (new large Type A home)
+P-1525,253.236(c),Building and fire safety: commercial cooking equipment (new large Type A home)
+P-1528,253.237(a)(1),Building and fire safety: wastewater (new large Type A home)
+P-1531,253.237(a)(2),Building and fire safety: water supply (new large Type A home)
+P-1534,253.237(b)(1),Building and fire safety: toilets and sinks (new large Type A home)
+P-1537,253.237(b)(2),Building and fire safety: tubs and showers (new large Type A home)
+P-1540,253.237(b)(3),Building and fire safety: hot water supply and temperature (new large Type A home)
+P-1543,253.237(b)(4),Building and fire safety: bathroom supplies (new large Type A home)
+P-1546,253.237(c),Building and fire safety: public and staff restrooms (new large Type A home)
+P-1549,253.237(d),Building and fire safety: gas systems (new large Type A home)
+P-1552,253.237(e)(1),Building and fire safety: heating and air conditioning (new large Type A home)
+P-1555,253.237(e)(2)(A)-(B),Building and fire safety: heating and cooling (new large Type A home)
+P-1558,253.237(e)(2)(D),Building and fire safety: fuel-burning equipment (new large Type A home)
+P-1561,253.237(e)(2)(E),Building and fire safety: working fireplaces (new large Type A home)
+P-1564,253.237(e)(3),Building and fire safety: ventilation (new large Type A home)
+P-1567,253.237(e)(4),Building and fire safety: exhaust (new large Type A home)
+P-1570,553.238(a),Building and fire safety: electrical system (new large Type A home)
+P-1573,553.238(b),Building and fire safety: lighting (new large Type A home)
+P-1576,553.238(c),Building and fire safety: telephone (new large Type A home)
+P-1579,553.238(d),Building and fire safety: call or communication system (new large Type A home)
+P-1582,553.238(e),Building and fire safety: generator (new large Type A home)
+P-1585,553.239,Building and fire safety: elevators (new large Type A home)
+P-1588,553.240(a),Building and fire safety: limited care building rules (new large Type B home)
+P-1591,553.240(b),Building and fire safety: required rooms (new large Type B home)
+P-1594,553.241(b)(1),Building and fire safety: separation from other buildings (new large Type B home)
+P-1597,553.241(c),Building and fire safety: construction type (new large Type B home)
+P-1600,553.241(d),Building and fire safety: interior finish (new large Type B home)
+P-1603,553.241(e),Building and fire safety: openings between floors (new large Type B home)
+P-1606,553.242(a)(1),Building and fire safety: bedroom floor level (new large Type B home)
+P-1609,553.242(a)(2),Building and fire safety: bedroom size (new large Type B home)
+P-1612,553.242(a)(4),Building and fire safety: bedrooms with three or more residents (new large Type B home)
+P-1615,553.242(b)(1)-(2),Building and fire safety: bedroom windows (new large Type B home)
+P-1618,553.242(b)(3),Building and fire safety: bedroom window size (new large Type B home)
+P-1621,553.242(c),Building and fire safety: bedroom furnishings (new large Type B home)
+P-1624,553.242(d),Building and fire safety: bedroom arrangement (new large Type B home)
+P-1627,553.242(e),Building and fire safety: staff area (new large Type B home)
+P-1630,553.242(f),Building and fire safety: resident toilets and bathing (new large Type B home)
+P-1633,553.242(g)(1),Building and fire safety: resident living space (new large Type B home)
+P-1636,553.242(g)(2),Building and fire safety: resident dining area (new large Type B home)
+P-1639,553.242(g)(5),Building and fire safety: resident exit routes (new large Type B home)
+P-1642,553.242(h),Building and fire safety: storage (new large Type B home)
+P-1645,553.242(i)(1),Building and fire safety: food prepared off site
+P-1648,553.242(i)(3),Building and fire safety: kitchen requirements (new large Type B home)
+P-1651,553.242(i)(4),Building and fire safety: kitchen air temperature (new large Type B home)
+P-1654,553.242(i)(6),Building and fire safety: kitchen water temperature (new large Type B home)
+P-1657,553.242(i)(7)-(8),Building and fire safety: separate clean and soiled dish areas (new large Type B home)
+P-1660,553.242(j),Building and fire safety: kitchen staff restroom (new large Type B home)
+P-1663,553.242(k),Building and fire safety: kitchen janitorial area (new large Type B home)
+P-1666,553.242(l),Building and fire safety: kitchen finishes (new large Type B home)
+P-1669,553.242(m),Building and fire safety: kitchen door vision panels (new large Type B home)
+P-1672,553.242(n),Building and fire safety: auxiliary kitchen (new large Type B home)
+P-1675,553.242(p),Building and fire safety: food storage (new large Type B home)
+P-1678,553.242(q)(1),Building and fire safety: laundry (new large Type B home)
+P-1681,553.242(q)(2),Building and fire safety: off-site laundry (new large Type B home)
+P-1684,553.242(q)(3),Building and fire safety: resident laundry (new large Type B home)
+P-1687,553.243(a),Building and fire safety: exits (new large Type B home)
+P-1690,553.243(b),Building and fire safety: doors (new large Type B home)
+P-1693,553.243(b)(1),Building and fire safety: bedroom doors (new large Type B home)
+P-1696,553.243(b)(2),Building and fire safety: bedroom doors near cooking areas (new large Type B home)
+P-1699,553.243(b)(3),Building and fire safety: bedroom doors must close (new large Type B home)
+P-1702,553.243(c),Building and fire safety: exit stairs (new large Type B home)
+P-1705,553.243(d),Building and fire safety: exit signs (new large Type B home)
+P-1708,553.243(e),Building and fire safety: emergency lighting (new large Type B home)
+P-1711,553.244(a),Building and fire safety: corridors (new large Type B home)
+P-1714,553.244(b),Building and fire safety: smoke compartments (new large Type B home)
+P-1717,553.245(a),Building and fire safety: fire alarm system (new large Type B home)
+P-1720,553.245(a)(1),Building and fire safety: fire alarm signals (new large Type B home)
+P-1723,553.245(a)(2),Building and fire safety: smoke detectors (new large Type B home)
+P-1726,553.245(a)(3),Building and fire safety: fire alarm near cooking areas (new large Type B home)
+P-1729,553.245(a)(4),Building and fire safety: fire alarm control panel (new large Type B home)
+P-1732,553.245(a)(5),Building and fire safety: fire alarm power source (new large Type B home)
+P-1735,553.245(b),Building and fire safety: fire alarm must notify the fire department (new large Type B home)
+P-1738,553.245(c)(1),Building and fire safety: portable fire extinguishers (new large Type B home)
+P-1741,553.245(c)(2),Building and fire safety: fire extinguisher location (new large Type B home)
+P-1744,553.245(c)(3),Building and fire safety: fire extinguisher size (new large Type B home)
+P-1747,553.245(c)(4)-(6),Building and fire safety: fire extinguisher mounting (new large Type B home)
+P-1750,553.245(c)(7),Building and fire safety: fire extinguishers in hazardous rooms (new large Type B home)
+P-1753,553.246(a),Building and fire safety: site hazards (new large Type B home)
+P-1756,553.246(b),Building and fire safety: storage of flammable liquids (new large Type B home)
+P-1759,553.246(c),Building and fire safety: commercial cooking equipment (new large Type B home)
+P-1762,553.247(a)(1),Building and fire safety: wastewater (new large Type B home)
+P-1765,553.247(a)(2),Building and fire safety: water supply (new large Type B home)
+P-1768,553.247(b)(1),Building and fire safety: toilets and sinks (new large Type B home)
+P-1771,553.247(b)(2),Building and fire safety: tubs and showers (new large Type B home)
+P-1774,553.247(b)(3),Building and fire safety: hot water supply and temperature (new large Type B home)
+P-1777,553.247(b)(4),Building and fire safety: bathroom supplies (new large Type B home)
+P-1780,553.247(c),Building and fire safety: public and staff restrooms (new large Type B home)
+P-1783,553.247(d),Building and fire safety: gas systems (new large Type B home)
+P-1786,553.247(e)(1),Building and fire safety: heating and air conditioning (new large Type B home)
+P-1789,553.247(e)(2)(A)-(B),Building and fire safety: heating and cooling (new large Type B home)
+P-1792,553.247(e)(2)(D),Building and fire safety: fuel-burning equipment (new large Type B home)
+P-1795,553.247(e)(2)(E),Building and fire safety: unit heaters (new large Type B home)
+P-1798,553.247(e)(2)(F),Building and fire safety: working fireplaces (new large Type B home)
+P-1801,553.247(e)(3),Building and fire safety: ventilation (new large Type B home)
+P-1804,553.247(e)(4),Building and fire safety: exhaust (new large Type B home)
+P-1807,553.248(a),Building and fire safety: electrical system (new large Type B home)
+P-1810,553.248(b),Building and fire safety: lighting (new large Type B home)
+P-1813,553.248(c),Building and fire safety: telephone (new large Type B home)
+P-1816,553.248(d),Building and fire safety: call or communication system (new large Type B home)
+P-1819,553.248(e),Building and fire safety: generator (new large Type B home)
+P-1822,553.249,Building and fire safety: elevators (new large Type B home)
+P-1825,553.253(a)(1),The manager must meet the education and experience requirements
+P-1828,553.253(a)(2),The manager must complete the required 24-hour assisted living management course
+P-1831,553.253(a)(3),The manager must complete 12 hours of continuing education each year
+P-1834,553.253(a)(4),The manager must be on duty for the required hours
+P-1837,553.253(a)(5),A named employee must be in charge when the manager is away
+P-1840,553.253(b),"An attendant must be in the building whenever residents are there, and must meet age or education rules"
+P-1843,553.253(c)(1),The home must set staffing levels based on residents' needs
+P-1846,553.253(c)(2),The home must disclose and post its normal 24-hour staffing pattern
+P-1849,553.253(c)(3)(A),"Enough staff to keep order, safety and cleanliness"
+P-1852,553.253(c)(3)(B),Enough staff to help residents with medications
+P-1855,553.253(c)(3)(C),Enough staff to prepare and serve meals
+P-1858,553.253(c)(3)(D),Enough staff to do laundry
+P-1861,553.253(c)(3)(E),Enough staff to supervise and care for residents
+P-1864,553.253(c)(3)(F),Enough staff to evacuate residents safely in an emergency
+P-1867,553.253(c)(4)(A),Night staffing in a Type A home
+P-1870,553.253(c)(4)(B),Night staffing in a Type B home
+P-1873,553.253(d),Staff training must be documented
+P-1876,553.253(d)(1)(A),New staff must be trained to report abuse and neglect before starting work
+P-1879,553.253(d)(1)(B),New staff must be trained on resident confidentiality before starting work
+P-1882,553.253(d)(1)(C),New staff must be trained on universal precautions before starting work
+P-1885,553.253(d)(1)(D),New staff must be trained on when to notify the manager before starting work
+P-1888,553.253(d)(1)(E),New staff must be trained on residents' rights before starting work
+P-1891,553.253(d)(1)(F),New staff must be trained on emergency and evacuation procedures before starting work
+P-1894,553.253(d)(2)(A),Attendants must be trained to help with activities of daily living
+P-1897,553.253(d)(2)(B),Attendants must be trained on residents' health conditions
+P-1900,553.253(d)(2)(C),Attendants must be trained on safety measures
+P-1903,553.253(d)(2)(D),Attendants must be trained in first aid
+P-1906,553.253(d)(2)(E),Attendants must be trained to manage disruptive behavior
+P-1909,553.253(d)(2)(F),Attendants must be trained in behavior management
+P-1912,553.253(d)(2)(G),Attendants must be trained in fall prevention
+P-1915,553.253,Direct care staff must complete yearly continuing education
+P-1918,553.253,"Yearly in-service training where nurses, nurse aides or medication aides work"
+P-1921,553.255(a)(1),The home must have a written policy requiring dementia training for staff who care for residents with Alzheimer's
+P-1924,553.255(a)(2),The home's dementia policy must cover each resident's specific needs
+P-1927,553.255(b),What the required dementia training must cover
+P-1930,553.257(a),The home must keep a complete personnel file for each employee
+P-1933,553.257(b)(1),The home must run criminal history checks on employees
+P-1936,553.257(b)(2),"Before hiring, the home must check the employee misconduct and nurse aide registries"
+P-1939,553.257(b)(3),The home may not employ anyone barred by a registry listing or conviction
+P-1942,553.257(b)(4),The home must tell employees about the misconduct registry
+P-1945,553.257(b)(5),The home must recheck the misconduct and nurse aide registries every year
+P-1948,553.257(b)(6),The home must keep registry search results in each personnel file
+P-1951,553.257(b)(7),Applicants who lived in another state need a background check there
+P-1954,553.259(a)(1),The home may not admit or keep a resident whose needs it cannot meet
+P-1957,553.259(a)(2),Each resident must have a written admission agreement covering services and charges
+P-1960,553.259(a)(3),The home must share care plans with outside service providers and record their visits
+P-1963,553.259(a)(4),A home that advertises memory care must give residents the memory care disclosure statement
+P-1966,553.259(a)(5),Each resident must have a physician's health exam around admission
+P-1969,553.259(a)(6),The home must collect required resident information at admission
+P-1972,553.259(b),"Each resident must be assessed and have a signed, followed and updated service plan"
+P-1975,553.259(c)(1),The home must explain and give its disclosure statement before admission
+P-1978,553.259(c)(2),Each resident must get a copy of the Residents' Bill of Rights
+P-1981,553.259(c)(3),Families must get the state hotline number for reporting abuse
+P-1984,553.259(c)(4),"The home must have written policies on admission, services, charges and refunds"
+P-1987,553.259(c)(5),The home must share its policies and give notice before changing them
+P-1990,553.259(c)(6),Residents must be told the rules on restraint and seclusion
+P-1993,553.259(c)(7),Residents must get the emergency plan or evacuation summary
+P-1996,553.259(d)(1),The home must have a written policy on advance directives
+P-1999,553.259(d)(2),Residents must get written notice of the advance directive policy
+P-2002,553.259(d)(3),Notice of the advance directive policy once a resident is able to receive it
+P-2005,553.259(d)(4),Residents must be told of the advance directive policy
+P-2008,553.259(e)(1),Required state forms when a resident's condition changes and the home wants to keep them
+P-2011,553.259(e)(2),A resident the home cannot evacuate properly needs a state waiver or must be discharged
+P-2014,553.259(e)(2)(C-E),What an evacuation waiver request must include
+P-2017,553.259(e)(2)(F),The home must follow its approved evacuation waiver plan
+P-2020,553.259(e)(2)(G),Yearly review of an evacuation waiver
+P-2023,553.259(e)(3),Discharge of a resident the state finds is inappropriately placed
+P-2026,553.259(e)(4),Repeated disregard of the inappropriate placement rules
+P-2029,553.259(e)(5),The disclosure statement must explain the home's aging-in-place policy
+P-2032,553.259(e)(6),Yearly manager training on aging in place and retaliation
+P-2035,553.261(a)(1)(A),"Medications must be given by a licensed, permitted or nurse-delegated person"
+P-2038,553.261(a)(1)(B),"Prescriptions must come from a pharmacy, physician or dentist"
+P-2041,553.261(a)(1)(C),Physician sample medications need dosing instructions
+P-2044,553.261(a)(1)(D),Each resident's medications must be listed on a medication profile
+P-2047,553.261(a)(2),Rules for supervising residents who take their own medications
+P-2050,553.261(a)(3),Residents who keep their own medications must be counseled monthly
+P-2053,553.261(a)(3),Staff must be present when residents take medications from central storage
+P-2056,553.261(a)(4)(A),Unusual reactions to medication must be reported
+P-2059,553.261(a)(4)(B),Missed medication doses must be documented
+P-2062,553.261(a)(5),Medications must be locked and stored properly
+P-2065,553.261(a)(5)(B),Each resident's medications must be stored apart from other residents' medications
+P-2068,553.261(a)(5)(C),Refrigerated medications must be kept in a locked section
+P-2071,553.261(a)(5)(D),Poisons and external-use medications must be stored separately
+P-2074,553.261(a)(5)(E),The home must guard against theft of controlled drugs
+P-2077,553.261(a)(6),Discontinued and expired medications must be kept apart and disposed of properly
+P-2080,553.261(a)(6),Discontinued and expired medications must be kept apart and disposed of properly
+P-2083,553.261(b)(1)(A),The home must get emergency care for an injured or ill resident
+P-2086,553.261(b)(1)(B),"The home must notify the physician and family of an accident, injury or illness"
+P-2089,553.261(b)(1)(C),"The home must document accidents, injuries and illnesses"
+P-2092,553.261(c),Rules on health care professionals working in the home
+P-2095,553.261(d),The home must offer an activity or social program at least weekly
+P-2098,553.261(e)(1),One person must be in charge of food service
+P-2101,553.261(e)(2),"Three meals a day, no more than 16 hours between supper and breakfast"
+P-2104,553.261(e)(3),"Menus must be planned a week ahead, followed and kept on file"
+P-2107,553.261(e)(4),Therapeutic diets must follow the physician's orders
+P-2110,553.261(e)(5),The home must keep a 4-day supply of staples and a 1-day supply of perishables
+P-2113,553.261(e)(6),"Food must come from safe sources, and opened food must be sealed, labeled and dated"
+P-2116,553.261(e)(7),Dry foods must be kept in containers with tight lids
+P-2119,553.261(e)(8),Hot and cold foods must be kept at safe temperatures
+P-2122,553.261(e)(9),Refrigerators and freezers must hold safe temperatures and have thermometers
+P-2125,553.261(e)(10),Food must be prepared with clean utensils and sanitized surfaces
+P-2128,553.261(e)(11),The home must follow safe food preparation practices
+P-2131,553.261(e)(12),Food workers who are ill may not handle food
+P-2134,553.261(e)(13),Kitchen staff must wear hair restraints
+P-2137,553.261(e)(14),No tobacco use in food areas
+P-2140,553.261(e)(15),Kitchen staff must wash their hands
+P-2143,553.261(e)(16),Kitchen chemicals must be stored in their original containers
+P-2146,553.261(e)(17),Dishes must be washed and sanitized properly
+P-2149,553.261(e)(18),Homes with 17 or more residents must meet retail food safety rules
+P-2152,553.261(f)(1),The home must keep an infection prevention and control policy
+P-2155,553.261(f)(2),Medical waste must be handled under state rules
+P-2158,553.261(f)(3),Reportable diseases must be reported to the health authority
+P-2161,553.261(f)(4),The home must have a communicable disease policy for staff and residents
+P-2164,553.261(f)(4)(A),Staff with a contagious disease may not give care or handle food
+P-2167,553.261(f)(4)(B),The home must keep proof that it meets health codes
+P-2170,553.261(f)(4)(C),Employees must be screened for tuberculosis at hire and every year
+P-2173,553.261(f)(4)(D),Residents must be screened for tuberculosis
+P-2176,553.261(f)(5),The infection control program must have written procedures
+P-2179,553.261(f)(6),Flu testing must be available to residents with symptoms
+P-2182,553.261(f)(7),Linens must be handled so that infection does not spread
+P-2185,553.261(f)(8),Staff must use universal precautions
+P-2188,553.261(f)(9),The home must have a vaccine-preventable disease policy
+P-2191,553.261(g)(1)(A),Restraints need a physician's written authorization outside an emergency
+P-2194,553.261(g)(1)(B),Emergency restraint is allowed only to protect someone from injury
+P-2197,553.261(g)(2),What counts as a behavioral emergency
+P-2200,553.261(g)(3),Only qualified medical staff may apply a restraint outside an emergency
+P-2203,553.261(g)(4),"Prohibited restraint methods, such as blocking breathing"
+P-2206,553.261(g)(5)(A),What an acceptable restraint hold is
+P-2209,553.261(g)(5)(B),A physician appointment must be set after a restraint
+P-2212,553.261(g)(5)(C),Family must be told within 24 hours of a restraint
+P-2215,553.261(g)(5)(D),Who may be told about a restraint
+P-2218,553.261(g)(6),Staff must use resident assessments to reduce restraint use
+P-2221,553.261(g)(7),The home's own restraint policy
+P-2224,553.261(g)(8)(A),No retaliation for reporting misuse of restraints
+P-2227,553.261(g)(8)(B),No retaliation for reporting misuse of restraints
+P-2230,553.261(h)(1),Rules on self-release wheelchair seat belts
+P-2233,553.261(h)(2),Rules on self-release wheelchair seat belts
+P-2236,553.261(h)(3),Rules on self-release wheelchair seat belts
+P-2239,553.261(h)(4),Rules on self-release wheelchair seat belts
+P-2242,553.263(a),When staff may perform health maintenance activities without nurse delegation
+P-2245,553.263(b)and(c),A registered nurse must assess the resident for health maintenance activities
+P-2248,553.263(d)(1)and(2),A registered nurse must properly delegate care tasks
+P-2251,553.263(d)(3),A registered nurse must properly delegate care tasks
+P-2254,553.265(a),The home must keep complete and confidential resident records
+P-2257,553.265(b),The home must keep records of charges and of resident money it manages
+P-2260,553.265(c)(1),The home must ask for guardianship papers
+P-2263,553.265(c)(2),The home must ask for guardianship papers at admission
+P-2266,553.265(c)(3),The home must update guardianship papers every year
+P-2269,553.265(c)(4),The home must follow up on missing guardianship papers
+P-2272,553.267(a)(1),The home must post and give out the Residents' Bill of Rights
+P-2275,553.267(a)(2),A resident keeps all rights under state and federal law
+P-2278,553.267(a)(3),"Residents' rights, including freedom from abuse and improper restraint"
+P-2281,553.267(a)(3)(B),"Residents have the right to take part in social, religious or community groups"
+P-2284,553.267(a)(3)(C),Residents have the right to practice their religion
+P-2287,553.267(a)(3)(D),Consent rules for behavior programs that use restraint
+P-2290,553.267(a)(3)(E)(i),Residents have the right to make their own choices about their care and personal affairs
+P-2293,553.267(a)(3)(E)(ii),"Residents have the right to be free from abuse, neglect and exploitation"
+P-2296,553.267(a)(3)(E)(iii),Residents have the right to name a guardian or representative
+P-2299,553.267(a)(3)(F),Residents have the right to a safe and decent living environment
+P-2302,553.267(a)(3)(G),Residents have the right to communicate in their own language
+P-2305,553.267(a)(3)(H),Residents have the right to complain about their care without retaliation
+P-2308,553.267(a)(3)(I),Residents have the right to send and receive unopened mail
+P-2311,553.267(a)(3)(J),Residents have the right to communicate with and see visitors
+P-2314,553.267(a)(3)(K),Residents have the right to contact with the community and as much independence as possible
+P-2317,553.267(a)(3)(L),Residents have the right to manage their own money
+P-2320,553.267(a)(3)(M),Residents have the right to see their records and have them kept confidential
+P-2323,553.267(a)(3)(N),Residents have the right to choose their own physician
+P-2326,553.267(a)(3)(O),Residents have the right to take part in their own service plan
+P-2329,553.267(a)(3)(P),Residents have the right to refuse treatment after being told the consequences
+P-2332,553.267(a)(3)(Q),Residents have the right to use a telephone in private
+P-2335,553.267(a)(3)(R),Residents have the right to privacy
+P-2338,553.267(a)(3)(S),Residents have the right to keep and use personal belongings
+P-2341,553.267(a)(3)(T),Residents have the right to choose their own clothing and hairstyle
+P-2344,553.267(a)(3)(U),Residents have the right to a locked place for personal items
+P-2347,553.267(a)(3)(V),Residents have the right to refuse to work for the home
+P-2350,553.267(a)(3)(W)(i),Residents must be told about Medicare and Medicaid within 30 days
+P-2353,553.267(a)(3)(W)(ii),Residents must be told what Medicare and Medicaid cover
+P-2356,553.267(a)(3)(X)(i),A resident may only be transferred or discharged for the reasons the rule allows
+P-2359,553.267(a)(3)(X)(ii),A resident may only be transferred or discharged for the reasons the rule allows
+P-2362,553.267(a)(3)(X)(iii),A resident may only be transferred or discharged for the reasons the rule allows
+P-2365,553.267(a)(3)(X)(iv),A resident may only be transferred or discharged for the reasons the rule allows
+P-2368,553.267(a)(3)(X)(v),A resident may only be transferred or discharged for the reasons the rule allows
+P-2371,553.267(a)(3)(Y)(i),"Residents must get 30 days' written notice of a transfer or discharge, with the required details"
+P-2374,553.267(a)(3)(Y)(ii),"Residents must get 30 days' written notice of a transfer or discharge, with the required details"
+P-2377,553.267(a)(3)(Y)(iii),"Residents must get 30 days' written notice of a transfer or discharge, with the required details"
+P-2380,553.267(a)(3)(Y)(iv),"Residents must get 30 days' written notice of a transfer or discharge, with the required details"
+P-2383,553.267(a)(3)(Y)(v),"Residents must get 30 days' written notice of a transfer or discharge, with the required details"
+P-2386,553.267(a)(3)(Z),Residents have the right to leave the home
+P-2389,553.267(a)(3)(AA),Residents have the right to contact the state ombudsman
+P-2392,553.267(a)(3)(BB),Residents have the right to sign an advance directive
+P-2395,553.267(b),The home must post the Providers' Bill of Rights
+P-2398,553.267(c),State and local agency staff must be allowed in to serve residents
+P-2401,553.267(d)(1),The home must allow a resident to monitor their room electronically
+P-2404,553.267(d)(2),The home may not refuse or discharge a resident over electronic monitoring
+P-2407,553.267(d)(3),Residents must sign the electronic monitoring information form
+P-2410,553.267(d)(4),How a resident asks for electronic monitoring
+P-2413,553.267(d)(5),Roommates must consent to electronic monitoring
+P-2416,553.267(d)(6),The home must accommodate approved electronic monitoring
+P-2419,553.267(d)(7),The home must post an electronic monitoring notice at its entrance
+P-2422,553.267(d)(8),What the home may require for electronic monitoring
+P-2425,553.267(d)(9),The home may not discharge a resident for covert monitoring
+P-2428,553.267(d)(10),Reporting abuse seen on a monitoring device
+P-2431,553.269(a),The state must have access to residents and records
+P-2434,553.269(b),The state must have access to residents and records
+P-2437,553.269(c),The state must have access to residents and records
+P-2440,553.269(d),The state must have access to residents and records
+P-2443,553.271(a)(1),The home must post its license
+P-2446,553.271(a)(2),The home must post how to file a complaint with the state
+P-2449,553.271(a)(3),The home must post that inspection reports are available
+P-2452,553.271(a)(4),The home must post its most recent inspection report
+P-2455,553.271(a)(5),The home must post the Residents' Bill of Rights
+P-2458,553.271(a)(6),The home must post the Providers' Bill of Rights
+P-2461,553.271(a)(7),The home must post the ombudsman's phone number
+P-2464,553.271(a)(8),The home must post its 24-hour staffing pattern
+P-2467,553.271(a)(9),"The home must post how to report abuse, neglect or exploitation"
+P-2470,553.272,Rules on advertising and promotional material
+P-2473,553.273(a),"Staff must report suspected abuse, neglect or exploitation to the state and police"
+P-2476,553.273(b),"The home must follow its own policies to prevent, detect and report abuse"
+P-2479,553.273(c),What an abuse report must include
+P-2482,553.273(d),"The home must report abuse at once, investigate, and send the state a written report within five days"
+P-2485,553.273(e),No retaliation against anyone who reports abuse or complains
+P-2488,553.273(f),Staff must sign a statement that they can be liable for not reporting abuse
+P-2491,553.275(a),Definitions for the emergency preparedness rules
+P-2494,553.275(b),The home must document an assessment of the emergencies it is most at risk from
+P-2497,553.275(c),The home must have a written emergency plan based on its risks
+P-2500,553.275(c)1,The emergency plan must cover eight core areas
+P-2503,553.275(c)2,The emergency plan must include required contacts and lists
+P-2506,553.275(c)(2)(A),The emergency plan must list the local emergency management coordinator
+P-2509,553.275(c)(2)(B),The emergency plan must say how the home will reach the local coordinator
+P-2512,553.275(c)(2)(C),"The emergency plan must say where the current resident list is, with residents who need extra help"
+P-2515,553.275(c)3,The home must share its plan with the local emergency coordinator
+P-2518,553.275(d)(1),A printed emergency plan must be kept where everyone can reach it
+P-2521,553.275(d)(2),The emergency plan must be reviewed and updated every year
+P-2524,553.275(d)(3),Emergency plan reviews must be documented
+P-2527,553.275(d)(4),Residents must get the emergency plan or evacuation summary
+P-2530,553.275(d)(5),Residents must be told evacuation destinations on request
+P-2533,553.275(d)(6),Residents must be told how to register for evacuation help through 2-1-1 Texas
+P-2536,553.275(d)(7),The home must register with 2-1-1 Texas
+P-2539,553.275(e)(1-3),"The emergency plan must name a coordinator, a backup and staff roles"
+P-2542,553.275(f)(1-4),The emergency plan must cover how people are warned
+P-2545,553.275(g)(1-5),The emergency plan must cover communication during an emergency
+P-2548,553.275(h)(1-2),The emergency plan must cover sheltering in place
+P-2551,553.275(i)(1-2),The emergency plan must cover evacuation
+P-2554,553.275(j)(1-4),The emergency plan must cover transportation
+P-2557,553.275(k)(1-3),The emergency plan must cover residents' health and medical needs
+P-2560,553.275(l)(1-4),"The emergency plan must cover supplies, staff and medications"
+P-2563,553.275(m)(1-5),Rules for taking in residents from another home during an emergency
+P-2566,553.275(n)(1-5),Staff must be trained on the emergency plan and drilled every year
+P-2569,553.275(o)(1-2),"Fires, deaths and serious injuries in an emergency must be reported to the state"
+P-2570,553.275(p)(1),The administrator must enroll in the state's emergency communication system
+P-2571,553.275(p)(2),The home must respond to requests from the state's emergency communication system
+P-2572,553.301,Certified Alzheimer's unit: manager qualifications and training
+P-2575,553.303(a),Certified Alzheimer's unit: four hours of dementia orientation for all staff
+P-2578,553.303(b),Certified Alzheimer's unit: 16 hours of supervised training for attendants
+P-2581,553.303(c),Certified Alzheimer's unit: 12 hours of yearly dementia training for attendants
+P-2584,553.305,Certified Alzheimer's unit: required staffing
+P-2587,553.307(a),Certified Alzheimer's unit: an accurate disclosure statement
+P-2590,553.307(b),Certified Alzheimer's unit: the disclosure statement must be reviewed with the family
+P-2593,553.307(c),Certified Alzheimer's unit: an assessment within 14 days of admission and every year
+P-2596,553.307(d),"Certified Alzheimer's unit: a service plan within 14 days of admission, kept up to date"
+P-2599,553.309(a),Certified Alzheimer's unit: a planned activity program suited to each resident
+P-2602,553.309(d)(1),Certified Alzheimer's unit: a named employee must run activities
+P-2605,553.309(d)(2),Certified Alzheimer's unit: a qualified activity director at least 20 hours a week
+P-2608,553.309(e),Certified Alzheimer's unit: activities must fit each resident's history and preferences
+P-2611,553.309(f),Certified Alzheimer's unit: required daily and weekly activities
+P-2614,553.309(g),Certified Alzheimer's unit: a monthly activities schedule
+P-2617,553.309(h),Certified Alzheimer's unit: yearly training for the activity director
+P-2620,553.309(i),Certified Alzheimer's unit: equipment for residents with special needs
+P-2623,553.311(a)(1),Certified Alzheimer's unit: living areas
+P-2626,553.311(a)(2),Certified Alzheimer's unit: dining areas
+P-2629,553.311(a)(3),Certified Alzheimer's unit: toilet and bathing rooms
+P-2632,553.311(a)(4),Certified Alzheimer's unit: a staffed monitoring station
+P-2635,553.311(a)(5),Certified Alzheimer's unit: two separate exits
+P-2638,553.311(a)(6),Certified Alzheimer's unit: security doors in corridors
+P-2641,553.311(a)(7),Certified Alzheimer's unit: a secure outdoor area
+P-2644,553.311(a)(8),Certified Alzheimer's unit: locks on control doors must release in an emergency
+P-2647,553.311(a)(9),Certified Alzheimer's unit: locks on exit doors must release in an emergency
+P-2650,553.327(a-h),"State inspections, and the home's duty to give the state access to records"
+P-2653,553.329(a-d),"State investigations of abuse, neglect or exploitation"
+P-2656,553.331(a-g),The home must send the state an acceptable plan of correction
+P-2659,553.333(a),Informal dispute resolution
+P-2662,553.333(b),Informal dispute resolution
+P-2665,553.333(c),Informal dispute resolution
+P-2668,553.333(d),Informal dispute resolution
+P-2671,553.333(e),Informal dispute resolution
+P-2674,553.335(a),Confidentiality of information
+P-2677,553.335(e)(1-7),Confidentiality of information
+P-2680,553.337(a),"No retaliation against residents, families or staff"
+P-2683,553.801,Arbitration

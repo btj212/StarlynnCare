@@ -6,7 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scrapers"))
 from tx_hhsc_refresh import (  # noqa: E402
-    REFRESH, changed_fields, parse_violations, plan_directory, severity_and_scope, six, visit_rows,
+    REFRESH, changed_fields, load_rules, parse_violations, plan_directory, severity_and_scope, six, visit_rows,
 )
 
 
@@ -64,7 +64,7 @@ class Matching(unittest.TestCase):
 
 class Visits(unittest.TestCase):
     def rows(self, visits, known=(), other=()):
-        return visit_rows(visits, {"000011": "a"}, set(known), set(other), "t")
+        return visit_rows(visits, {"000011": "a"}, set(known), set(other), "t", load_rules())
 
     def test_counts_every_citation_and_invents_no_text(self):
         insp, defs, tally = self.rows([visit()])
@@ -72,6 +72,11 @@ class Visits(unittest.TestCase):
         self.assertEqual([d[4] for d in defs], [2, 4, None])
         self.assertEqual([d[7] for d in defs], ["D", "J", None])
         self.assertEqual(tally["to load"], 1)
+        self.assertEqual(defs[0][8], "Enough staff to supervise and care for residents (26 TAC §553.253(c)(3)(E))")
+
+    def test_old_rule_numbers_get_no_text(self):
+        _, defs, _ = self.rows([visit(EXIT_DATE="2022-05-01")])
+        self.assertEqual({d[8] for d in defs}, {None})
 
     def test_skips_loaded_unknown_and_same_day_visits(self):
         _, _, tally = self.rows(

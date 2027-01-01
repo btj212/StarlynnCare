@@ -12,7 +12,12 @@ publishable = false. This script never sets publishable to true.
 Visit history (HHSC records response, one row per visit). It has no license
 number, so it joins on the facility ID. It gives the rule code and a
 scope/severity letter for each violation. It does not give what the inspector
-wrote, and every row loaded here leaves the text columns null.
+wrote. inspector_narrative stays null, and description holds the rule that was
+cited, in our words, from scrapers/data/tx_rule_tags.csv. The site labels it
+"Regulation cited" (deficiencyTextIsRuleOnly).
+
+That file covers the rule numbers HHSC has used since 2023. Before then the same
+numbers meant other rules, so a citation older than TAGS_SINCE gets no rule text.
 
 Letters (26 TAC 553.751): A-C potential for minimal harm, D-F potential for more
 than minimal harm, G-I actual harm, J-L immediate threat. Within each group the
@@ -51,6 +56,8 @@ SOURCE_AGENCY = "TX HHSC LTCR"
 STATUS_SOURCE = "Texas HHSC assisted living directory"
 VISIT_TYPES = {"Health": "Health Visit", "LSC": "Life Safety Code"}
 NAMESPACE = uuid.UUID("6f1d3c5e-2f0b-5b7a-9a43-7b1f8b0c9d21")
+TAGS_FILE = SCRAPERS_DIR / "data" / "tx_rule_tags.csv"
+TAGS_SINCE = "2023-07-01"
 VIOLATION = re.compile(r"(P-\d+)\s*s/s:\s*([A-L0])")
 
 # Always taken from the directory for a matched home.
@@ -94,6 +101,11 @@ def severity_and_scope(letter: str | None) -> tuple[int | None, str | None]:
 
 def parse_violations(text: str | None) -> list[tuple[str, str]]:
     return VIOLATION.findall(text or "")
+
+
+def load_rules(path: Path = TAGS_FILE) -> dict[str, str]:
+    with open(path, newline="", encoding="utf-8") as f:
+        return {r["code"]: f"{r['rule']} (26 TAC §{r['section']})" for r in csv.DictReader(f)}
 
 
 def six(raw: Any) -> str:
@@ -192,6 +204,7 @@ def visit_rows(
     known_events: set[str],
     other_dates: set[tuple[str, str]],
     batch: str,
+    rules: dict[str, str],
 ) -> tuple[list[tuple], list[tuple], Counter]:
     """Rows for inspections and deficiencies, plus what was left out and why."""
     tally: Counter = Counter()
@@ -234,7 +247,7 @@ def visit_rows(
             severity, scope = severity_and_scope(letter)
             deficiencies.append((
                 uuid.uuid5(NAMESPACE, f"{event}#{n}"), iid, code, day, severity, scope, letter,
-                None if letter == "0" else letter,
+                None if letter == "0" else letter, rules.get(code) if day >= TAGS_SINCE else None,
             ))
         tally["to load"] += 1
     tally["citations to load"] = len(deficiencies)
@@ -284,8 +297,8 @@ def apply_visits(cur: Any, inspections: list[tuple], deficiencies: list[tuple]) 
     )
     cur.executemany(
         """INSERT INTO deficiencies (id, inspection_id, code, cited_date, severity, scope,
-             state_severity_raw, scope_severity_code)
-           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+             state_severity_raw, scope_severity_code, description)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)""",
         deficiencies,
     )
     cur.execute(
@@ -297,13 +310,26 @@ def apply_visits(cur: Any, inspections: list[tuple], deficiencies: list[tuple]) 
     )
 
 
+# For rows an earlier loader saved without these. Undo: set the columns back to null.
 FILL_LETTERS = """
 UPDATE deficiencies d
 SET severity = (ascii(d.scope_severity_code) - 65) / 3 + 1,
-    scope = (ARRAY['isolated','pattern','widespread'])[(ascii(d.scope_severity_code) - 65) %% 3 + 1]
+    scope = (ARRAY['isolated','pattern','widespread'])[(ascii(d.scope_severity_code) - 65) % 3 + 1]
 FROM inspections i
-WHERE i.id = d.inspection_id AND i.source_event_id LIKE 'tx-fvh:%%'
+WHERE i.id = d.inspection_id AND i.source_event_id LIKE 'tx-fvh:%'
   AND d.scope_severity_code ~ '^[A-L]$' AND d.severity IS NULL
+"""
+FILL_RULES = """
+UPDATE deficiencies d SET description = r.value
+FROM inspections i, jsonb_each_text(%s::jsonb) r
+WHERE i.id = d.inspection_id AND i.source_event_id LIKE 'tx-fvh:%%' AND r.key = d.code
+  AND i.inspection_date >= %s AND d.description IS DISTINCT FROM r.value
+"""
+# The earlier loader made up an address per visit. HHSC has no page there.
+# Undo: 'https://hhs.texas.gov/ltcr-pia/' || license || '#' || date || '#' || event id.
+CLEAR_DEAD_LINKS = """
+UPDATE inspections SET source_url = NULL
+WHERE source_event_id LIKE 'tx-fvh:%' AND source_url LIKE 'https://hhs.texas.gov/ltcr-pia/%'
 """
 
 
@@ -312,7 +338,7 @@ def main() -> int:
     ap.add_argument("--directory", type=Path)
     ap.add_argument("--closures", type=Path)
     ap.add_argument("--visits", type=Path)
-    ap.add_argument("--fill-letters", action="store_true", help="Set severity and scope on loaded rows that lack them")
+    ap.add_argument("--fill", action="store_true", help="Set severity, scope and rule text on visits already loaded")
     ap.add_argument("--existing-homes-only", action="store_true", help="Update and close, but do not add new homes")
     ap.add_argument("--as-of", default=date.today().isoformat(), help="Date of the directory file")
     ap.add_argument("--batch", default=f"tx_hhsc_{date.today():%Y%m%d}")
@@ -330,9 +356,10 @@ def main() -> int:
     # One transaction. Any failure leaves the database as it was.
     with psycopg.connect(dsn) as conn, conn.cursor() as cur:
         cur.execute("SET LOCAL statement_timeout = '10min'")
-        table = f"backup.{args.batch}_facilities"
-        cur.execute(f"CREATE TABLE {table} AS SELECT * FROM facilities WHERE state_code = 'TX'")
-        print(f"Copied every Texas home to {table}")
+        if args.directory or args.visits:
+            table = f"backup.{args.batch}_facilities"
+            cur.execute(f"CREATE TABLE {table} AS SELECT * FROM facilities WHERE state_code = 'TX'")
+            print(f"Copied every Texas home to {table}")
         aliases: dict[str, str] = {}
         if args.directory:
             directory = read_directory(args.directory)
@@ -369,12 +396,16 @@ def main() -> int:
             rows = cur.fetchall()
             known = {e for _, _, e, _ in rows if e}
             other = {(f, d) for f, d, e, t in rows if not (e or "").startswith("tx-fvh:") and t != "Administrative Penalty"}
-            insp, defs, tally = visit_rows(read_visits(args.visits), homes, known, other, args.batch)
+            insp, defs, tally = visit_rows(read_visits(args.visits), homes, known, other, args.batch, load_rules())
             print("Visits:", dict(tally))
             apply_visits(cur, insp, defs)
-        if args.fill_letters:
-            cur.execute(FILL_LETTERS, ())
+        if args.fill:
+            cur.execute(FILL_LETTERS)
             print("Citations given a severity and scope:", cur.rowcount)
+            cur.execute(FILL_RULES, (json.dumps(load_rules()), TAGS_SINCE))
+            print("Citations given the rule text:", cur.rowcount)
+            cur.execute(CLEAR_DEAD_LINKS)
+            print("Dead report links removed:", cur.rowcount)
         cur.execute("""SELECT count(*), count(*) FILTER (WHERE license_status = 'LICENSED'), count(*) FILTER (WHERE publishable)
                        FROM facilities WHERE state_code = 'TX'""")
         print("Texas homes, licensed, publishable:", cur.fetchone())
