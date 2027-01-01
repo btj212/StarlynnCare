@@ -16,7 +16,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Summaries:** the Illinois summary takes the level from `state_severity_raw` when the row's own line has none, so `plain-refresh` keeps it.
 
-**Applied:** 141 citations on 77 visits at 58 homes, and 37 summaries. The 49 General Violations among them have an empty `severity` until the badge fix is live, then 1.
+**Applied:** 141 citations on 77 visits at 58 homes, and 38 summaries. The 49 General Violations among them have an empty `severity` until the badge fix is live, then 1.
 
 **Undo:** `backup.il_levels_20270101_plan` (old and new level by citation) and `backup.il_levels_20270101_summaries` (old and new text).
 
