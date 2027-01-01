@@ -4,6 +4,7 @@ name: Load Pennsylvania visits privately
 on:
   workflow_dispatch:
     inputs:
+      parse: { type: boolean, default: true }
       summarize: { type: boolean, default: false }
       max_usd: { default: "30" }
   push:
@@ -14,7 +15,7 @@ permissions:
 concurrency:
   group: pa-staged-load
 env:
-  SUMMARIZE: ${{ inputs.summarize || 'false' }}
+  SUMMARIZE: ${{ inputs.summarize || 'true' }}
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -26,8 +27,9 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q -r scrapers/requirements.txt
-      - run: python3 -u scrapers/pa_unlisted_load.py --parse
+      - if: inputs.parse
+        run: python3 -u scrapers/pa_unlisted_load.py --parse
       - if: env.SUMMARIZE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }}
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }} --limit 240
