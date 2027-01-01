@@ -6,6 +6,24 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
+
+**Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.
+
+**Earlier owners:** the state lists a building's old reports under its new license. A visit whose report carries another license number belongs to whoever ran the home then, so it is left off. It is not shown under the current owner's name.
+
+**Held homes:** license gone or under appeal, programs for mental health, brain injury or disability, homes where most residents are under 60, and homes with no citation in three years. Reasons are in `backup.pa_publish_20270101b`.
+
+**Summaries:** written by one model, checked by a second, and rewritten or held when they disagree. Where the state's copy is too blacked out, the page says so.
+
+**Undo:** delete the inspections with `raw_data->>'reader' = 'pa_lis_reader'` and restore `before` and `publishable_before` from that table.
+
+**Also:** a license number that ends in 1, 2 or 3 is a provisional license. Pages do not show that yet. The weekly Pennsylvania job still uses the older reader.
+
+**Source:** the state's reports and directory, January 1, 2027. Tests: `python3 -m pytest scripts/test_pa_lis_reader.py scripts/test_pa_unlisted_choose.py`.
+
+---
+
 ## 2027-01-01: Texas is back on the public site, by the same rules as every other state
 
 **Decided:** this replaces the Dec 4 entry "Texas stays in the database and off the public site" and the Texas hold in the Dec 3 and later listing entries. `HIDDEN_STATE_CODES` is empty and stays as the switch. Texas assisted living (TYPE A, B, C) is on the license list, in Python, in the SQL rule and in TypeScript. Every Texas row is an assisted living license, so "home care" in a name does not keep a home out. `--all-states` now includes Texas. Draft migration 0108 adds Texas to the peer list in `facility_snapshot`; apply it before the Texas snapshot refresh.

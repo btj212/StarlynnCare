@@ -436,6 +436,10 @@ function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
       if (insp.is_complaint && CO_COMPLAINT_ONLY.test(comments) && !CO_SAYS_ROUTINE.test(comments)) return false;
       return !type.startsWith("revisit") && CO_ROUTINE.test(type);
     }
+    case "PA":
+      // Only reports read in full give the state's reason for the visit.
+      if (insp.raw_data?.reader !== "pa_lis_reader") return null;
+      return type === "inspection" || type.includes("license renewal");
     default:
       return null;
   }
@@ -708,7 +712,9 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
       ask: `Ask the home for the full report of the ${findings[0]?.date} visit.`,
     });
   }
-  if (stateCode === "PA" || visits.every((insp) => insp.source_agency === "CMS" && !insp.inspection_type)) {
+  // Pennsylvania visits loaded from the full report carry the state's reason for the visit. Older ones do not.
+  const reasonsUnknown = stateCode === "PA" && !visits.every((insp) => insp.raw_data?.reader === "pa_lis_reader");
+  if (reasonsUnknown || visits.every((insp) => insp.source_agency === "CMS" && !insp.inspection_type)) {
     gaps.push({
       text: "This file does not mark which visits began with a complaint.",
       ask: null,

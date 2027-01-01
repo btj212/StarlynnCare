@@ -110,6 +110,15 @@ def inspection_index_url(license_number: str, facility_name: str | None) -> str:
     )
 
 
+def without_apostrophe(url: str) -> str:
+    """The state's site answers 403 to any address holding an apostrophe.
+
+    The id picks the home and the name is only a label, so "PAUL'S RUN" is asked
+    for as "PAULS RUN". Until January 2027 those homes were recorded as blocked.
+    """
+    return re.sub(r"'|\u2019|%27|%E2%80%99", "", url, flags=re.I)
+
+
 def polite_sleep() -> None:
     time.sleep(REQUEST_DELAY + random.random() * REQUEST_JITTER)
 
@@ -208,7 +217,7 @@ def fetch_inspection_page(session: requests.Session, url: str) -> tuple[str | No
     last_status = None
     for attempt, wait in enumerate(FETCH_BACKOFF_SEC, start=1):
         try:
-            response = session.get(url, timeout=30)
+            response = session.get(without_apostrophe(url), timeout=30)
         except requests.RequestException as exc:
             print(f"  HTTP ERROR {url}: {exc}", file=sys.stderr, flush=True)
             if attempt < len(FETCH_BACKOFF_SEC):
