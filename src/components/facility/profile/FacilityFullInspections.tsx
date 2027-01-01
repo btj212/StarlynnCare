@@ -24,7 +24,7 @@ import { FacilityWatchPaid } from "@/components/facility/FacilityWatchPaid";
 import { FullHistoryWaitlist } from "./FullHistoryWaitlist";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
-import { NO_INSPECTION_DATA_AVAILABLE, stateWithholdsWindowCitations, visitAbsenceLabel } from "@/lib/facility/pageCopy";
+import { NO_INSPECTION_DATA_AVAILABLE, visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { OlderVisits } from "./OlderVisits";
 
@@ -139,7 +139,9 @@ function InspectionItem({
     cited.length === 0;
   const hasCitation = cited.length > 0 || isSubGap;
 
-  const worstDef = cited.find((d) => d.class === "Type A") ?? cited[0] ?? null;
+  // Texas visits often hold several levels. The badge names the most serious one.
+  const byLevel = stateCode === "TX" ? [...cited].sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0)) : cited;
+  const worstDef = byLevel.find((d) => d.class === "Type A") ?? byLevel[0] ?? null;
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
   const absence = visitAbsenceLabel(stateCode);
@@ -147,7 +149,7 @@ function InspectionItem({
     ? orVisitStoredCountLine(insp.total_deficiency_count)
     : unfinishedInspectionSentence(stateCode, insp)
     ? NOT_FINISHED_LABEL
-    : absence ?? (stateWithholdsWindowCitations(stateCode) ? null : "No findings");
+    : absence ?? "No findings";
   const verdictLabel = claimsWithheld
     ? orVisitStoredCountLine(insp.total_deficiency_count)
     : isSubGap
@@ -269,6 +271,10 @@ function holdsInspectionVisit(profile: FacilityProfile): boolean {
 
 function fullRecordDeck(profile: FacilityProfile): string {
   const { inspections, totals, facility, hasRealInspectionText } = profile;
+  if (inspections.length > 0 && profile.cfg.recordNote) {
+    const shown = inspections.length + profile.olderWindowVisits;
+    return `${shown} ${shown === 1 ? "visit" : "visits"} in the public record, most recent first. ${profile.cfg.recordNote}`;
+  }
   if (inspections.length > 0 && !hasRealInspectionText) {
     return "Inspection reports for this home have not been parsed yet.";
   }
@@ -327,15 +333,19 @@ export function FacilityFullInspections({
         <SectionHead
           label="Full Inspection Record"
           title={
-            <>
-              Every inspection visit, <em>in plain language.</em>
-            </>
+            cfg.recordNote ? (
+              <>Every inspection visit.</>
+            ) : (
+              <>
+                Every inspection visit, <em>in plain language.</em>
+              </>
+            )
           }
           deck={fullRecordDeck(profile)}
         />
 
         {/* PDF-links-only banner — shown when no inspection has parsed narrative text */}
-        {inspections.length > 0 && !hasRealInspectionText && (
+        {inspections.length > 0 && !hasRealInspectionText && !cfg.recordNote && (
           <div className="mb-6 flex items-start gap-3 rounded-sm border border-amber-400 bg-amber-50 px-5 py-4">
             <span className="mt-0.5 shrink-0 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.1em] text-amber-700">
               Note
@@ -363,10 +373,6 @@ export function FacilityFullInspections({
             {profile.orCitationClaimsWithheld ? (
               <div className="max-w-[36ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
                 {OR_COUNTS_WITHHELD_SHORT}
-              </div>
-            ) : stateWithholdsWindowCitations(profile.facility.state_code) && totals.deficiencies === 0 ? (
-              <div className="max-w-[28ch] font-[family-name:var(--font-mono)] text-[12px] leading-snug text-ink-3">
-                HHSC has not published a citation count for this home in the last 3 years.
               </div>
             ) : (
             <div className="text-center">

@@ -22,7 +22,6 @@ import {
 } from "@/lib/facility/orHold";
 import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility/profile/OrViolationsList";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
-import { TEXAS_RECENT_RESULTS, texasRecentResultsUnpublished, texasRegulatorRecordUrl } from "@/lib/facility/texasRecord";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
 import { OlderVisits } from "./OlderVisits";
@@ -328,11 +327,7 @@ function recordDeck(profile: FacilityProfile): string {
     lastCitationDate: totals.lastCitationAllTime,
     earliestInspectionDate: totals.earliestInspectionDate,
   });
-  if (
-    phrase.includes("records we hold") ||
-    phrase.startsWith("HHSC") ||
-    phrase.startsWith("Texas Health")
-  ) {
+  if (phrase.includes("records we hold")) {
     return `${phrase}.`;
   }
   return `${phrase}. Each bar is a month with a citation.`;
@@ -436,22 +431,7 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           deck={
             !hasAnyInspection(totals.inspectionRows)
               ? NO_INSPECTION_DATA_AVAILABLE
-              : texasRecentResultsUnpublished(
-              profile.facility.state_code,
-              totals.inspections,
-              totals.deficiencies,
-            ) ? (
-              <>
-                {TEXAS_RECENT_RESULTS}{" "}
-                {texasRegulatorRecordUrl() ? (
-                  <a href={texasRegulatorRecordUrl()!} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-                    Texas HHS record
-                  </a>
-                ) : null}
-              </>
-            ) : profile.facility.state_code === "TX" && totals.deficiencies === 0
-                ? "HHSC has not published a citation count for this home in the last 3 years."
-                : recordDeck(profile)
+              : recordDeck(profile)
           }
         />
 

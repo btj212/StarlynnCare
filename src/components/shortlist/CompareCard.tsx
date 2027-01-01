@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { ShortlistButton } from "@/components/shortlist/ShortlistButton";
 import type { ShortlistItem } from "@/lib/shortlist/context";
-import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
+import { listAbsenceLabel } from "@/lib/facility/pageCopy";
 import { OR_COUNTS_WITHHELD_SHORT, orHomeWithholdsCitationClaims } from "@/lib/facility/orHold";
 
 export const CATEGORY_LABEL: Record<string, string> = {
@@ -84,10 +84,6 @@ export function CompareCard({ item }: { item: ShortlistItem }) {
           <span className="text-ink-3">Total citations</span>
           {orHomeWithholdsCitationClaims({ state: item.state_slug }) ? (
             <span className="text-right text-xs text-ink-3">{OR_COUNTS_WITHHELD_SHORT}</span>
-          ) : stateWithholdsWindowCitations(item.state_slug) && item.total_citations === 0 ? (
-            <span className="text-right text-xs text-ink-3">
-              HHSC has not published a citation count for this home.
-            </span>
           ) : (
             <span className="font-[family-name:var(--font-mono)] font-semibold text-ink tabular-nums">
               {item.total_citations}

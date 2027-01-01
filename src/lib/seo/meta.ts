@@ -11,11 +11,6 @@ import {
   type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
 import { recordPromise, type RecordText } from "@/lib/facility/recordText";
-import {
-  texasRecentResultsSentence,
-  texasRecentResultsUnpublished,
-  texasRegulatorRecordUrl,
-} from "@/lib/facility/texasRecord";
 import type { TitleCitationInspection } from "@/lib/facility/titleCitations";
 import {
   OR_COUNTS_WITHHELD_LONG,
@@ -279,12 +274,8 @@ export function buildFacilityTitle(input: {
   const reviews = reviewCount ?? 0;
   const year = lastInspectionDate?.slice(0, 4) ?? null;
   const inspected = shortMonthYear(lastInspectionDate);
-  // A zero total is not a title claim. Texas still drops the hook and keeps
-  // the inspection-record candidates below. Other states use the records title.
-  if (
-    inspections > 0 &&
-    (isOregon(input.stateCode) || (citationCount === 0 && input.stateCode !== "TX"))
-  ) {
+  // A zero total is not a title claim. It uses the records title.
+  if (inspections > 0 && (isOregon(input.stateCode) || citationCount === 0)) {
     return clipTitle(stateRecordsTitle(name, stateName));
   }
   const inspectionHook = citationsMatchNamedInspection(
@@ -304,7 +295,6 @@ export function buildFacilityTitle(input: {
     inspections > 0 &&
     citationCount != null &&
     citationCount > 0 &&
-    !(input.stateCode === "TX" && citationCount === 0) &&
     (inspectionHook || yearHook)
       ? pluralize(citationCount, "citation", "citations")
       : null;
@@ -313,8 +303,7 @@ export function buildFacilityTitle(input: {
   if (
     citationCount != null &&
     citationCount > 0 &&
-    inspections > 0 &&
-    !(input.stateCode === "TX" && citationCount === 0)
+    inspections > 0
   ) {
     facts.push(pluralize(citationCount, "citation", "citations"));
   }
@@ -530,16 +519,10 @@ export function buildFacilityRecordSentence(input: {
   earliestInspectionDate?: string | null;
   /** Inspection rows ever. Zero is an empty file, not a clean record. */
   inspectionRows?: number | null;
-  /** Non-Texas. "older" names an empty window whose visits are all older. */
+  /** "older" names an empty window whose visits are all older. */
   recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) return `${NO_INSPECTION_DATA_AVAILABLE}.`;
-  if (
-    input.stateCode &&
-    texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
-  ) {
-    return texasRecentResultsSentence(texasRegulatorRecordUrl());
-  }
   if (input.recordsHeld === "older" && input.inspectionCount < 1) {
     const line = emptyWindowSummary(input.lastInspected, input.stateCode);
     return input.licenseNumber ? `${line} License ${input.licenseNumber}.` : line;
@@ -617,7 +600,7 @@ export function buildFacilityDescription(f: {
   nursingHome?: boolean;
   /** Stored license type. Utah uses it so a secure-bed basis does not name memory care. */
   licenseType?: string | null;
-  /** Non-Texas. When "older", an empty window is not "no inspection in the records we hold". */
+  /** When "older", an empty window is not "no inspection in the records we hold". */
   recordsHeld?: InspectionRecordsHeld | null;
   severityValue?: number | null;
   severityPeerMedian?: number | null;
@@ -650,17 +633,14 @@ export function buildFacilityDescription(f: {
     if (lead.length >= MIN_DESC) return lead;
     return `${lead} View the full inspection record on StarlynnCare.`;
   }
-  const unpublishedTexas =
-    f.stateCode != null &&
-    texasRecentResultsUnpublished(f.stateCode, inspectionCount, f.citationCount);
   // Every visit we hold is older than the window: say so, and name the last
   // visit once, instead of "no inspection is in the records we hold".
-  const olderOnly = f.recordsHeld === "older" && inspectionCount < 1 && !unpublishedTexas;
+  const olderOnly = f.recordsHeld === "older" && inspectionCount < 1;
   const citations = orHomeWithholdsCitationClaims({ state: f.stateCode }) && inspectionCount >= 1
     ? OR_COUNTS_WITHHELD_LONG.replace(/\.$/, "")
     : olderOnly
     ? emptyWindowSummary(f.lastInspected, f.stateCode).replace(/\.$/, "")
-    : inspectionCount < 1 && !unpublishedTexas
+    : inspectionCount < 1
       ? `No ${f.agency} inspection is in the records we hold`
       : citationRecordPhrase({
           stateCode: f.stateCode,
@@ -714,7 +694,7 @@ export interface FacilitySnippetArgs {
   repeatsPercentile?: number | null;
   /** Deficiency rows inside the 3-year window. */
   citationCount: number;
-  /** Inspections in the profile window. Used so Texas does not call an empty window clean. */
+  /** Inspections in the profile window. Used so an empty window is not called clean. */
   inspectionCount?: number;
   /** Most recent inspection date as ISO yyyy-mm-dd. */
   lastInspectionDate: string | null;
@@ -819,7 +799,7 @@ export function buildFacilityDirectAnswer(input: {
   earliestInspectionDate?: string | null;
   /** Inspection rows ever. Zero replaces the window-empty sentence. */
   inspectionRows?: number | null;
-  /** Non-Texas. "older" replaces "on file yet" when every visit is older than the window. */
+  /** "older" replaces "on file yet" when every visit is older than the window. */
   recordsHeld?: InspectionRecordsHeld | null;
 }): string | null {
   if (input.inspectionCount < 1 && !input.licenseNumber && input.inspectionRows !== 0) return null;
@@ -836,19 +816,12 @@ export function buildFacilityDirectAnswer(input: {
   let record: string;
   if (input.inspectionRows != null && !hasAnyInspection(input.inspectionRows)) {
     record = `${NO_INSPECTION_DATA_AVAILABLE}.`;
-  } else if (
-    input.stateCode &&
-    texasRecentResultsUnpublished(input.stateCode, input.inspectionCount, input.citationCount)
-  ) {
-    record = texasRecentResultsSentence(texasRegulatorRecordUrl());
   } else if (input.recordsHeld === "older" && input.inspectionCount < 1) {
     record = OLDER_INSPECTIONS_HELD;
   } else if (input.inspectionCount < 1) {
     record = `No ${input.regulatorAbbr} inspection is on file yet.`;
   } else if (orHomeWithholdsCitationClaims({ state: input.stateCode }) && input.inspectionCount >= 1) {
     record = OR_COUNTS_WITHHELD_LONG;
-  } else if (input.stateCode === "TX" && input.citationCount === 0) {
-    record = "HHSC has not published a citation count for this home in the last 3 years.";
   } else if (citeKnown) {
     const visits = `${input.inspectionCount} ${input.regulatorAbbr} ${input.inspectionCount === 1 ? "inspection is" : "inspections are"} on file from the last 3 years.`;
     const cite = citationRecordPhrase({
