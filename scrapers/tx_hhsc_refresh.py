@@ -55,7 +55,7 @@ from tx_alf_ingest import build_facility_row, build_header_map, cell, find_heade
 
 SOURCE_AGENCY = "TX HHSC LTCR"
 STATUS_SOURCE = "Texas HHSC assisted living directory"
-SEARCH_PAGE = "https://apps.hhs.texas.gov/LTCSearch/"
+SEARCH_PAGE = "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search"
 VISIT_TYPES = {"Health": "Health Visit", "LSC": "Life Safety Code"}
 NAMESPACE = uuid.UUID("6f1d3c5e-2f0b-5b7a-9a43-7b1f8b0c9d21")
 TAGS_FILE = SCRAPERS_DIR / "data" / "tx_rule_tags.csv"
@@ -392,7 +392,7 @@ FROM want WHERE want.id = d.id AND d.description IS DISTINCT FROM want.rule
 # Undo: 'https://hhs.texas.gov/ltcr-pia/' || license || '#' || date || '#' || event id.
 REPLACE_DEAD_LINKS = """
 UPDATE inspections SET source_url = %s
-WHERE source_event_id LIKE 'tx-fvh:%%' AND source_url LIKE 'https://hhs.texas.gov/ltcr-pia/%%'
+WHERE source_event_id LIKE 'tx-fvh:%%' AND source_url IS DISTINCT FROM %s
 """
 
 # Rows two earlier loaders took from HHSC's provider search: penalty orders,
@@ -493,7 +493,7 @@ def main() -> int:
             print("Citations given a severity and scope:", cur.rowcount)
             cur.execute(FILL_RULES, (json.dumps(load_rules()),))
             print("Citations whose rule text changed:", cur.rowcount)
-            cur.execute(REPLACE_DEAD_LINKS, (SEARCH_PAGE,))
+            cur.execute(REPLACE_DEAD_LINKS, (SEARCH_PAGE, SEARCH_PAGE))
             print("Dead report links replaced:", cur.rowcount)
         cur.execute("""SELECT count(*), count(*) FILTER (WHERE license_status = 'LICENSED'), count(*) FILTER (WHERE publishable)
                        FROM facilities WHERE state_code = 'TX'""")
