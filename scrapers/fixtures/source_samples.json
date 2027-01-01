@@ -1,13 +1,12 @@
 {
   "NJ": [
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=HBZ411.pdf&facid=NJ04A022",
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=8X5811.pdf&facid=NJ10A002",
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=61LZ11.pdf&facid=NJ10A002",
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=O68E11.pdf&facid=NJ10A002",
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=3SDP11.pdf&facid=NJ16A023",
-    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=06XO11.pdf&facid=NJ10A002",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJAL02005",
-    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJAL02005",
-    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ65A007"
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=8YRX11.pdf&facid=NJAL02005",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=7JVL11.pdf&facid=NJAL02005",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=PPT011.pdf&facid=NJAL02005",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=U10Q11.pdf&facid=NJAL02005",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=29QZ11.pdf&facid=NJ65A007",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=YIC911.pdf&facid=NJ65A007",
+    "https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=C9IH11.pdf&facid=NJ65A007",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ65A001"
   ]
 }

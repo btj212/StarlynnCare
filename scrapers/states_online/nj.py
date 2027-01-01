@@ -22,7 +22,7 @@ import subprocess
 import tempfile
 from datetime import date, datetime
 from statistics import median
-from typing import Any
+from typing import Any, NamedTuple
 
 from bs4 import BeautifulSoup
 
@@ -176,7 +176,9 @@ def pdf_pages(body: bytes) -> list[list[Word]]:
     pages = []
     for page in re.findall(r"<page [^>]*>(.*?)</page>", done.stdout.decode("utf-8", "replace"), re.S):
         found = re.findall(r'<word xMin="([\d.-]+)" yMin="([\d.-]+)" xMax="([\d.-]+)" yMax="([\d.-]+)">(.*?)</word>', page)
-        pages.append([(*map(float, place), html.unescape(text)) for *place, text in found])
+        words = [(*map(float, place), html.unescape(text)) for *place, text in found]
+        # The newer form repeats each tag as a mark one point high.
+        pages.append([word for word in words if word[3] - word[1] > 2])
     return pages
 
 
@@ -311,8 +313,7 @@ def without_people(text: str) -> str:
 # ---------------------------------------------------------------- one report
 
 _TAG = re.compile(r"^([A-Z]) ?(\d{3,4})\b ?(.*)$")
-_NOT_MET = re.compile(r"This (?:requirement|rule|regulation|standard|statute) is not met as evidenced\s+by:?", re.I)
-_RULE_NUMBER = re.compile(r"^(\d+:\d+[A-Z]?(?:-[\w.]+(?:\s?\(\w+\))*)?)")
+_NOT_MET = re.compile(r"This (?:licensure )?(?:requirement|rule|regulation|standard|statute) is not met as evidenced\s+by:?", re.I)
 _TYPE = re.compile(r"^TYPE OF SURVEY\s*:?\s*(.+)$", re.I | re.M)
 _DAY = re.compile(r"\d{1,2}/\d{1,2}/\d{4}")
 
@@ -321,16 +322,25 @@ def as_date(text: str) -> date:
     return datetime.strptime(text, "%m/%d/%Y").date()
 
 
-def form_page(words: list[Word]) -> tuple[float, float, int, int] | None:
-    """Where the findings start and end, and the sheet number and count."""
+class Sheet(NamedTuple):
+    """One page of a Statement of Deficiencies."""
+
+    words: list[Word]
+    start: float  # where the findings begin and end
+    end: float
+    number: int
+    total: int
+
+
+def form_page(words: list[Word]) -> Sheet | None:
     start = max((top for left, top, _, _, text in words if text == "DEFICIENCY)" and left > 330 and top < 260), default=None)
     at = next((top for _, top, _, _, text in words if text == "sheet" and top > 400), 0)
-    tail = " ".join(word[4] for word in sorted(words) if abs(word[1] - at) < 4)
-    sheet = re.search(r"continuation sheet (\d+) of (\d+)", tail)
-    ends = [top for left, top, _, _, text in words if top > 400 and left < 60 and text in ("LABORATORY", "STATE")]
+    foot = " ".join(word[4] for word in sorted(words) if abs(word[1] - at) < 4)
+    sheet = re.search(r"continuation sheet (?:Page )?(\d+) of (\d+)", foot)
+    ends = [top for left, top, _, _, text in words if top > 400 and left < 60 and text in ("LABORATORY", "STATE", "Office")]
     if start is None or not sheet or not ends:
         return None
-    return start + 8, min(ends) - 2, int(sheet[1]), int(sheet[2])
+    return Sheet(words, start + 8, min(ends) - 2, int(sheet[1]), int(sheet[2]))
 
 
 def parse_revisit(words: list[Word]) -> dict[str, Any] | None:
@@ -346,45 +356,61 @@ def parse_revisit(words: list[Word]) -> dict[str, Any] | None:
         if re.fullmatch(r"[A-Z]\d{3,4}", code) and top > 150:
             below = [day for day in days if 8 < day[1] - top < 45 and 0 < day[0] - left < 150]
             if below:
-                corrected[code] = as_date(min(below, key=lambda day: day[0])[4])
+                corrected[f"{code[0]}{code[1:].zfill(4)}"] = as_date(min(below, key=lambda day: day[0])[4])
     return {"survey_date": followed, "revisit_date": visited, "corrected": corrected}
 
 
-def parse_report(body: bytes) -> dict[str, Any]:
-    """One Statement of Deficiencies.
+def parse_report(body: bytes, survey: str) -> dict[str, Any]:
+    """The Statement of Deficiencies for one survey.
 
     ``kind`` is "form" when every sheet of it was read. Otherwise nothing of its
     findings is kept: "scan" has no text, "partly scanned" lacks some sheets,
     "federal form" is for another licence, "other layout" is anything else.
     """
     if not body.startswith(b"%PDF"):
-        said = BeautifulSoup(body, "html.parser").get_text(" ", strip=True)
-        raise SourceError(f"a report is not a PDF but {len(body)} bytes saying {said[:80]!r} ... {said[-300:]!r}")
+        said = BeautifulSoup(body, "html.parser").select_one("#main_table, #mainBody")
+        raise SourceError(f"report {survey} is not a PDF: {said.get_text(' ', strip=True)[:200] if said else body[:80]!r}")
     pages = pdf_pages(body)
     if not any(len(words) > 10 for words in pages):
         return {"kind": "scan"}
     if any("CENTERS FOR MEDICARE" in " ".join(word[4] for word in words[:80]) for words in pages):
         return {"kind": "federal form"}
-    places = [form_page(words) for words in pages]
-    forms = [(words, place) for words, place in zip(pages, places) if place]
-    if not forms:
+    sheets = [sheet for words in pages if (sheet := form_page(words))]
+    if not sheets:
         return {"kind": "other layout"}
-    sheets = [place[2] for _, place in forms]
-    total = forms[0][1][3]
-    report: dict[str, Any] = {"kind": "form", "comments": "", "citations": []}
-    if sheets[0] == 1:
-        report.update(parse_header(forms[0][0], forms[0][1][0]))
-    if sheets != list(range(1, total + 1)) or any(place[3] != total for _, place in forms):
+    revisits = [found for words in pages if (found := parse_revisit(words))]
+    # One file can hold the form twice, or a later visit's form behind it.
+    copies: list[list[Sheet]] = []
+    for sheet in sheets:
+        if not copies or sheet.number <= copies[-1][-1].number:
+            copies.append([])
+        copies[-1].append(sheet)
+    reports = [one for copy in copies if survey in (one := read_form(copy))["events"]]
+    if not reports:
+        raise SourceError(f"report {survey} prints {sorted({event for copy in copies for event in read_events(copy[0].words)})}")
+    whole = [one for one in reports if one["kind"] == "form"]
+    if len({tuple(cite.code for cite in one["citations"]) for one in whole}) > 1:
+        raise SourceError(f"report {survey} is filed twice with different tags")
+    report = (whole or reports)[0]
+    report["revisits"] = revisits
+    report["attachments"] = len(pages) - len(sheets) - len(revisits)
+    return report
+
+
+def read_form(sheets: list[Sheet]) -> dict[str, Any]:
+    first = sheets[0]
+    report: dict[str, Any] = {"kind": "form", "comments": "", "citations": [], "events": read_events(first.words)}
+    if first.number == 1:
+        report.update(parse_header(first))
+    if [sheet.number for sheet in sheets] != list(range(1, first.total + 1)):
         # A sheet that is a picture can hold a whole tag, so no count can be given.
-        report.update(kind="partly scanned", sheets=f"{len(set(sheets))} of {total}")
-        forms = forms[:1] if sheets[0] == 1 else []
-    sections = read_sections(forms)
+        report.update(kind="partly scanned", sheets=f"{len(sheets)} of {first.total}")
+        sheets = sheets[:1] if first.number == 1 else []
+    sections = read_sections(sheets)
     comments = [paragraphs(lines[1:]) for code, lines in sections if is_comment(code)]
     report["comments"] = without_people("\n\n".join(part for part in comments if part))
     if report["kind"] == "form":
         report["citations"] = [parse_citation(code, lines) for code, lines in sections if not is_comment(code)]
-        report["revisits"] = [found for words in pages if (found := parse_revisit(words))]
-        report["attachments"] = len(pages) - total - len(report["revisits"])
     return report
 
 
@@ -392,38 +418,44 @@ def is_comment(code: str) -> bool:
     return not code[1:].strip("0")
 
 
-def read_sections(forms: list[tuple[list[Word], tuple[float, float, int, int]]]) -> list[tuple[str, list[Line]]]:
+def read_sections(sheets: list[Sheet]) -> list[tuple[str, list[Line]]]:
     """Each tag with the lines printed under it, over all sheets."""
     sections: list[tuple[str, list[Line]]] = []
-    for words, (start, end, sheet, _) in forms:
-        band = [word for word in words if start < word[1] < end and word[0] < 290]
+    for sheet in sheets:
+        band = [word for word in sheet.words if sheet.start < word[1] < sheet.end and word[0] < 282]
         codes = sorted(word for word in band if word[0] < 62)
         expected: str | None = None
         for left, top, text in lines_of([word for word in band if word[0] >= 62]):
-            code = "".join(word[4] for word in codes if abs(word[1] - top) < 5)
-            if code and not re.fullmatch(r"[A-Z]\d{3,4}", code):
-                raise SourceError(f"report sheet {sheet} has an unknown tag {code!r}")
-            if code and text.startswith("Continued From"):
-                expected = code  # also printed above a tag pushed whole to a new page
-                continue
+            code = "".join(word[4] for word in codes if abs(word[1] - top) < 5).strip("{}")
             if code:
+                if not re.fullmatch(r"[A-Z]\d{3,4}", code):
+                    raise SourceError(f"report sheet {sheet.number} has an unknown tag {code!r}")
+                # Printed "A 310" on the older form and "A0310" on the newer one and on revisit reports.
+                code = f"{code[0]}{code[1:].zfill(4)}"
+                if text.lower().startswith("continued from"):
+                    expected = code  # also printed above a tag pushed whole to a new page
+                    continue
                 sections.append((code, []))
             if not sections or (expected and sections[-1][0] != expected):
-                raise SourceError(f"report sheet {sheet} has text that belongs to no tag")
+                raise SourceError(f"report sheet {sheet.number} has text that belongs to no tag")
             expected = None
             sections[-1][1].append((left, top, text))
     return sections
 
 
-def parse_header(words: list[Word], start: float) -> dict[str, Any]:
-    head = [word for word in words if 60 < word[1] < start - 60]
-    days = [word[4] for word in head if word[0] > 480 and _DAY.fullmatch(word[4])]
-    tail = [word[4] for word in words if word[1] > 400 and word[0] > 300]  # the survey id is at the foot
+def read_events(words: list[Word]) -> list[str]:
+    """The survey id is at the foot of each sheet."""
+    foot = [word[4] for word in words if word[1] > 400 and word[0] > 170 and word[3] - word[1] < 10]
+    return [text for text in foot if re.fullmatch(r"(?=.*\d)(?=.*[A-Z])[A-Z0-9]{6,10}", text)]
+
+
+def parse_header(sheet: Sheet) -> dict[str, Any]:
+    head = [word for word in sheet.words if 60 < word[1] < sheet.start - 60]
+    days = [word[4] for word in head if word[0] > 455 and _DAY.fullmatch(word[4])]
     return {
-        "home_ids": [word[4] for word in head if 110 < word[0] < 330 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4])],
+        "home_ids": [word[4] for word in head if 110 < word[0] < 310 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4])],
         "date": as_date(days[0]) if days else None,
         "mark": next((word[4] for word in head if word[0] > 480 and word[4] in ("C", "R", "R-C")), None),
-        "events": [text for text in tail if re.fullmatch(r"(?=.*\d)[A-Z0-9]{6,10}", text)],
     }
 
 
@@ -434,6 +466,10 @@ def parse_citation(code: str, lines: list[Line]) -> Citation:
         end += 1
     title = " ".join(text for _, _, text in lines[:end])
     text = paragraphs(lines[end:])
+    # The newer form prints the New Jersey rule number on its own line, after "CFR(s):".
+    number = re.match(r"CFR\(s\): (.+)(?:\n\n|$)", text)
+    if number:
+        title, text = f"{number[1]} {title}", text[number.end() :]
     found = _NOT_MET.search(text)
     # Gaps in the rule are only spacing. The state covers nothing there.
     rule = (text[: found.start()].strip() if found else text).replace(f" {BLANK}", "")
@@ -477,7 +513,7 @@ def same_home(printed: list[str], home: Home) -> bool:
 def read_visit(source: StateSource, home: Home, day: date, survey: str, lists: list[str]) -> Visit | None:
     """One survey, or None when its report is another facility's."""
     address = f"{SITE}fssurvey.aspx?survey-id={survey}.pdf&facid={home.external_id}"
-    report = parse_report(source.fetch(address))
+    report = parse_report(source.fetch(address), survey)
     complaint = "complaint" in lists
     raw: dict[str, Any] = {"state_lists": lists, "document": report["kind"]}
     visit = Visit(
@@ -497,12 +533,15 @@ def read_visit(source: StateSource, home: Home, day: date, survey: str, lists: l
     if not same_home(report["home_ids"], home):
         print(f"  {home.external_id} {survey}: the report is for {report['home_ids']}")
         return None
-    if report["date"] != day or survey not in report["events"]:
-        raise SourceError(f"report {survey} of {day} prints {report['date']} and {report['events'][:3]}")
+    if report["date"] != day:
+        raise SourceError(f"report {survey} of {day} prints {report['date']}")
     comments = report["comments"]
     kind = survey_type(comments)
-    visit.visit_type = kind or visit.visit_type
-    visit.is_complaint = complaint or "complaint" in (kind or "").lower()
+    if kind and complaint and "complaint" not in kind.lower():
+        visit.visit_type = f"{kind}; Complaint inspection"  # the form's type, and the list it is on
+    elif kind:
+        visit.visit_type = kind
+    visit.is_complaint = "complaint" in visit.visit_type.lower()
     raw["form_mark"] = report["mark"]
     if report["kind"] != "form":
         return visit
@@ -525,8 +564,7 @@ def add_corrections(visit: Visit, revisits: list[dict[str, Any]]) -> None:
         if revisit["revisit_date"]:
             visit.raw["revisit_date"] = str(revisit["revisit_date"])
         for cite in visit.citations:
-            number = f"{cite.code[0]}{cite.code[1:].zfill(4)}"
-            cite.corrected_date = revisit["corrected"].get(number) or revisit["corrected"].get(cite.code) or cite.corrected_date
+            cite.corrected_date = revisit["corrected"].get(cite.code) or cite.corrected_date
 
 
 def read_home(source: StateSource, home: Home) -> Home:
