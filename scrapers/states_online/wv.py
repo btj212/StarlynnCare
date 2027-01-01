@@ -50,7 +50,7 @@ def _title(text: str) -> str:
     """Most names are printed in capitals. Mixed case is left as it is."""
     text = " ".join(text.split())
     if not text.isupper():
-        return text
+        return re.sub(r"\bLlc\b", "LLC", text)
 
     def word(match: re.Match[str]) -> str:
         raw = match[0]
@@ -94,7 +94,7 @@ def parse_search(body: str, code: str) -> list[Home]:
     for row in rows:
         if row["Status"] != "Active" or not (row["FedCode"] or "").startswith(code):
             raise SourceError(f"the search sent {row['Name']} with status {row['Status']} and type {row['FedCode']}")
-        owner = re.split(r"\s+DBA\b", row["LegalName"] or "", flags=re.I)[0].strip(" ,")
+        owner = re.split(r"\s+(?:DBA|TRADENAME)\b", row["LegalName"] or "", flags=re.I)[0].strip(" ,")
         kind = row["LicenseType"]
         expires = datetime.strptime(row["ExpiresDate"], "%Y/%m/%d").date() if row["ExpiresDate"] else None
         if "provisional" in (kind or "").lower():
@@ -107,7 +107,7 @@ def parse_search(body: str, code: str) -> list[Home]:
             name=display_name(row["Name"]),
             street=_title(", ".join(dict.fromkeys(filter(None, (row["Street"], row["Street2"]))))) or None,
             city=_title(row["City"]),
-            zip=row["ZIP"],
+            zip=(row["ZIP"] or "")[:5] or None,
             county=row["County"],
             phone=row["PhoneNumberExport"] if re.search(r"\d", row["PhoneNumberExport"] or "") else None,
             beds=row["LicensedBedCount"] or None,
@@ -132,20 +132,25 @@ def roster(source: StateSource) -> list[Home]:
 # ---------------------------------------------------------------- names of people
 
 # Findings call people "Employee #66" and "Resident #49". A few plans use real names.
-_NAME = r"[A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][A-Za-z'’-]+"
+_NAME = r"[A-Z][a-z'’-]+\s{1,2}(?:[A-Z]\.?\s)?[A-Z][A-Za-z'’-]+"  # a name can run over a line
 _TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\b\.? [A-Z][\w'’-]+(?: [A-Z][a-z'’-]+)?")
 _BEFORE = re.compile(
-    rf"\b(?i:administrator|director|owner|manager|nurse|RN|LPN|coordinator|licensee)\b[:,]? ({_NAME})"
+    rf"\b(?i:administrator|director|owner|manager|nurse|RN|LPN|coordinator|licensee)\b[:,]?\s({_NAME})"
 )
 _AFTER = re.compile(
-    rf"\b({_NAME})(?=,? (?:the )?(?i:administrator|owner|RN|LPN|APRN|FNP|MD|DO|PA-C|(?:executive |nursing )?director)\b)"
+    rf"\b({_NAME}|[A-Z]{{2}} [A-Z][a-z]+)(?=,?\s(?:the )?"
+    r"(?i:administrator|owner|certified|licensed|RN|LPN|APRN|FNP|MD|DO|PA-C|(?:executive |nursing )?director)\b)"
 )
+# Words that show a capitalised pair is a job or a heading and not a name.
 _NOT_A_NAME = re.compile(
-    r"\b(?:the|and|will|was|is|or|of|to|on|at|by|assisted|living|memory|care|activit\w+|maintenance|assistant|director|executive"
-    r"|licensed|practical|registered|nurs\w+|health\w*|wellness|resident\w*|staff|employee|facility|administrator|manager|owner"
-    r"|going|forward|designee|dietary|culinary|services?|human|resources|regional|community|documentation|interview|review"
-    r"|medication|medical|clinical|program|operations|business|office|plan|correction|date|completion|fire|safety|emergency"
-    r"|social|worker|square|life|lifestyle|enrichment|engagement|activity|sales|marketing|move|approved|interim|acting|new|former|current|approved|assistive|personnel|hospice|home|physician|primary|during|findings?|based)\b",
+    r"\b(?:the|and|will|was|is|or|of|to|on|at|by|during|based|going|forward|assisted|living|memory|care|activit\w+"
+    r"|maintenance|assistant|director|executive|licensed|practical|registered|certified|nurs\w+|health\w*"
+    r"|wellness|resident\w*|staff|employee|facility|administrator|manager|owner|designee|dietary|culinary"
+    r"|services?|human|resources|regional|community|documentation|interview|review|medication|medical|clinical"
+    r"|program|operations|business|office|plan|correction|date|completion|fire|safety|emergency|job|description"
+    r"|title|training|social|worker|square|life|lifestyle|enrichment|engagement|sales|marketing|move|approved"
+    r"|assistive|interim|acting|new|former|current|personnel|hospice|home|physician|primary|findings?|orders?"
+    r"|appointments?|visits?)\b",
     re.I,
 )
 REMOVED = "[name removed]"
@@ -153,10 +158,13 @@ REMOVED = "[name removed]"
 
 def without_people(text: str) -> str:
     names = {match[1] for pattern in (_BEFORE, _AFTER) for match in pattern.finditer(text)}
+    names = {name for name in names if not _NOT_A_NAME.search(name)}
+    surnames = {name.split()[-1] for name in names | set(_TITLED.findall(text)) if not _NOT_A_NAME.search(name)}
     text = _TITLED.sub(REMOVED, text)
     for name in sorted(names, key=len, reverse=True):
-        if not _NOT_A_NAME.search(name):
-            text = text.replace(name, REMOVED)
+        text = text.replace(name, REMOVED)
+    for surname in surnames:
+        text = re.sub(rf"(?:\b[A-Z][A-Za-z.]* )?\b{re.escape(surname)}\b", REMOVED, text)
     return text
 
 
@@ -168,10 +176,12 @@ _CLASS = re.compile(r"\((Class I{1,3})\)")
 _COMPLAINT = re.compile(r"complaints? *#? *(\d{4,6})", re.I)
 _CENSUS = re.compile(r"^(?:\d+\. *)?(?:facility )?census\b\W*(.+)$", re.I | re.M)
 _CITED = re.compile(r"\b(?:deficienc\w+|citations?) (?:was|were|is|are)? ?(?:re-?)?cited\b", re.I)
+_MEETS = re.compile(r"\bfacility substantially meets the state requirements", re.I)
 _NONE_CITED = re.compile(
     r"\bno (?:\w+ )?(?:deficienc|citation)"
-    r"|\btags?(?: cited)?: *none\b"
-    r"|\b(?:deficiencies|citations)(?: cited)?: *(?:none|no|0)\b"
+    r"|\btags?(?: cited)?: *(?:none|n/?a)\b"
+    r"|\b(?:deficiencies|citations)(?: cited)?: *(?:none|no|0|n/?a)\b"
+    rf"|{_MEETS.pattern}"
     r"|\bin (?:substantial )?compliance with all\b"
     r"|\b(?:deficienc\w+|citations?|tags?) (?:(?:was|were|is|are|has been|have been) )?(?:all )?(?:corrected|cleared)\b",
     re.I,
@@ -179,8 +189,8 @@ _NONE_CITED = re.compile(
 
 # The state cuts a rule's title at 45 characters. These are the ones that lose letters.
 _CUT_TITLES = {
-    "Accident, Illness, and Major Incident Procedu": "Accident, Illness, and Major Incident Procedures",
-    "Fire Safety, Disaster and Emergency Preparedn": "Fire Safety, Disaster and Emergency Preparedness",
+    "Accident, Illness, and Major Incident Proced": "Accident, Illness, and Major Incident Procedures",
+    "Fire Safety, Disaster and Emergency Prepared": "Fire Safety, Disaster and Emergency Preparedness",
 }
 
 
@@ -197,13 +207,15 @@ def rule_text(text: str) -> str | None:
     return None if not text or "\x7f" in text or text.count("{") > 3 else text
 
 
-def outcome(comments: str) -> str | None:
+def outcome(comments: str, follow_up: bool) -> str | None:
     """The state's own sentence on the result, such as "The complaint was unsubstantiated, and ..."."""
     if complaint := re.search(r"The (?:complaint|allegation)s? (?:was|were) [^.\n]*substantiated[^.\n]*", comments):
         return complaint[0].strip() + "."
+    # A follow-up often repeats the first survey's tag list, which is not its own result.
+    words = r"\b(?:corrected|cleared|re-?cited?)\b" if follow_up else r"deficienc|citation|\btags?\b|compliance|meets"
     for sentence in re.split(r"\n|(?<=\.)\s", comments):
         # A comment that lost its line breaks runs the dates and the result together.
-        if re.search(r"deficienc|citation|\btags?\b|compliance", sentence, re.I) and "Date" not in sentence:
+        if re.search(words, sentence, re.I) and not re.search(r"[a-z\d][A-Z][a-z]", sentence):
             return sentence.strip()
     return None
 
@@ -236,9 +248,12 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
         if not rule or len(heads) != len(texts) or len(heads) < 2 or heads[1:] != expected:
             raise SourceError(f"survey {body['id']} has a deficiency window headed {heads}")
         number, title = rule[1].rstrip("."), rule[2].strip(" .")
-        title = _CUT_TITLES.get(title, title)
+        title = next((full for cut, full in _CUT_TITLES.items() if title.startswith(cut)), title)
         if title.lower().startswith("initial comment"):
             comments.append(texts[1])
+            continue
+        if _MEETS.search(texts[1]) and not re.search(r"\bfail", texts[1], re.I):
+            comments.append(texts[1])  # A clean life safety survey, filed by the state as a listed rule.
             continue
         if follow_up and not texts[1]:
             continue  # Listed again with nothing under it: the follow-up found it corrected.
@@ -259,7 +274,7 @@ def parse_panel(panel: Tag, source_url: str) -> Visit:
     raw: dict[str, object] = {"follow_up": follow_up, "life_safety": "life safety" in kind.lower()}
     if numbers := list(dict.fromkeys(_COMPLAINT.findall(remarks))):
         raw["complaint_numbers"] = numbers
-    if result := outcome(remarks):
+    if result := outcome(remarks, follow_up):
         raw["outcome"] = without_people(result)
     if citations and none_cited(remarks, follow_up):
         raw["summary_conflict"] = True  # The summary says none were cited, yet a citation is listed.
