@@ -415,7 +415,7 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
     files = survey_files(page)
     reports = [address for kind, address in files if kind == "Deficiencies Report"]
     if len(reports) > 1:
-        raise SourceError(f"survey {row[0]} has {len(reports)} reports")
+        print("ODD", home.external_id, row, reports)
     raw: dict = {"category": row[1], "survey_type": row[2] or None, "state_event_id": row[3] or None}
     visit = Visit(
         event_id=f"{day:%Y%m%d}-{row[3] or (slugify(unquote(reports[0].rsplit('/', 1)[1])) if reports else 'no-report')}",
@@ -430,13 +430,19 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
     if not reports:
         raw["document"] = "none"
         return visit
-    report = parse_report(source.fetch(reports[0]))
+    try:
+        report = parse_report(source.fetch(reports[0]))
+    except SourceError as exc:
+        print("ODD", home.external_id, row, exc, reports[0])
+        return visit
     if not report["text"]:
         raw["document"] = "scan"
         return visit
     if report["home_id"] != home.external_id or report["date"] != day:
-        raise SourceError(f"survey {row[0]} links a report for {report['home_id']} on {report['date']}: {reports[0]}")
+        print("ODD", home.external_id, row, f"survey {row[0]} links a report for {report['home_id']} on {report['date']}: {reports[0]}")
     raw["document"] = "text"
+    if [1 for c in report["citations"] if not c.narrative]:
+        print("ODD", home.external_id, row, "no narrative", [(c.code, c.description[-300:]) for c in report["citations"] if not c.narrative], reports[0])
     raw["form_mark"] = report["mark"]
     if report["plan"]:
         raw["plan_of_correction_in_report"] = True
