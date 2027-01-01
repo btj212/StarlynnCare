@@ -62,8 +62,11 @@ def export(rows):
 
 
 def documents(rows=0):
-    table = '<table id="dg1"><tr><td>Select</td></tr></table>' if rows else ""
-    return f'<div id="StatementDiv">a complete list of inspections</div>{table}'
+    row = (
+        "<td>Select</td><td>Initial Licensure</td><td>Statement of Deficiencies</td><td>11/18/2026</td><td>1</td>"
+        "<td>No Deficiencies</td>" if rows else "<td>There is no document assigned at this time.</td>"
+    )
+    return f'<div id="StatementDiv">a complete list of inspections</div><table id="dg1"><tr>{row}</tr></table>'
 
 
 class Site:
@@ -168,10 +171,13 @@ def test_an_export_that_lost_rows_is_refused():
 
 
 def test_an_empty_table_counts_as_no_visits_only_when_the_state_has_no_documents():
+    """A new home's first survey reaches the document list before this table."""
     got, _ = read(page([]), documents())
     assert got.visits == [] and got.visits_complete
     got, _ = read(page([]), documents(rows=1))
     assert not got.visits_complete
+    with pytest.raises(SourceError, match="document list"):
+        read(page([]), "<html>Please enter search criteria</html>")
 
 
 def test_a_page_for_another_home_or_a_failed_page_is_refused():

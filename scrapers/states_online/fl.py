@@ -164,11 +164,6 @@ def listed_home(row: dict[str, str], positions: dict[str, tuple[float, float]]) 
 
 
 def roster(source: StateSource) -> list[Home]:
-    for number in ("11971254", "11971250", "11971273", "11970253"):
-        page, _ = _open(source, f"{INSPECTIONS}/doc_results.aspx?file_number={number}&client_code=11&lic_id="
-                                "&provider_name=&provider_type=Assisted+Living+Facility")
-        table = page.find("table", id="dg1")
-        print("DOC", number, page.find(id="StatementDiv") is not None, table and table.get_text("|", strip=True))
     rows = [row for row in parse_list(source.fetch(LIST_FILE)) if row["Facility Type"] == FACILITY_TYPE]
     positions = parse_positions(source.text(LIST_PAGE))
     homes = [listed_home(row, positions) for row in rows]
@@ -271,14 +266,16 @@ def read_home(source: StateSource, home: Home) -> Home:
         raise SourceError("not this home's inspection page")
     table = page.find("table", id="gridView")
     if table is None:
-        # No table means no surveys only when the state's document list is empty too.
+        # A new home's first survey can be in the document list before it reaches this
+        # table, so only a home with no documents either has truly had no survey.
         documents, _ = _open(source, (
             f"{INSPECTIONS}/doc_results.aspx?file_number={home.external_id}&client_code=11&lic_id="
             "&provider_name=&provider_type=Assisted+Living+Facility"
         ))
-        if documents.find(id="StatementDiv") is None:
+        listed = documents.find("table", id="dg1")
+        if documents.find(id="StatementDiv") is None or listed is None:
             raise SourceError("the document list did not open")
-        return replace(home, visits=[], visits_complete=documents.find("table", id="dg1") is None)
+        return replace(home, visits=[], visits_complete="There is no document assigned" in listed.get_text(" "))
 
     rows = parse_rows(table)
     if not rows:
