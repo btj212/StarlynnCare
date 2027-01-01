@@ -3,7 +3,11 @@ import os, re, sys
 from concurrent.futures import ThreadPoolExecutor
 import psycopg
 sys.path.insert(0, "scripts/validate")
-from comparison_guard_check import fetch, fetch_with_retry, visible_text
+_src = open("scripts/validate/comparison_guard_check.py").read()
+_g = {"__name__": "guard", "__file__": os.path.abspath("scripts/validate/comparison_guard_check.py")}
+exec(_src[: _src.index("def main(")], _g)
+fetch, fetch_with_retry, visible_text = _g["fetch"], _g["fetch_with_retry"], _g["visible_text"]
+print("START", flush=True)
 B = "https://www.starlynncare.com"
 for p in ("/", "/texas", "/texas/new-braunfels", "/texas/el-paso"):
     s, h = fetch(B + p)
