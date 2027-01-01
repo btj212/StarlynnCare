@@ -280,14 +280,50 @@ TEXT_LEFT = 68.0
 # Left edge of the half kept for the home's plan of correction.
 PLAN_COLUMN = 293.0
 
+_TAG = re.compile(r"^\{?([A-Z0-9]) ?(\d{3,4})\}?(?: (.*))?$")
 _NOT_MET = re.compile(r"This (?:Rule|Regulation|Requirement|Standard|Statute) is not met as evidenced by:?", re.I)
 _REPEAT = re.compile(r"\bthis is a repeat deficiency\b", re.I)
-_CREDENTIAL = re.compile(
-    r"\b(?:RN|R\.N\.?|LPN|L\.P\.N\.?|BSN|MSN|LBSW|LMSW|LGSW|RD|Registered Nurse|Nurse Consultant|Licensure Surveyor"
-    r"|Surveyor|Dietitian|Social Worker|Health Services|Inspector)\b\.?",
+_SCORE = re.compile(r"\b(?:(green|yellow|red)\b[^.]{0,20}?)?score (?:of|is) (\d{1,3})\b", re.I)
+_COMPLAINT_VISIT = re.compile(
+    r"\bcomplaint (?:survey|investigation)s? (?:was|were) conducted"
+    r"|\bthis (?:is|was) an? (?:unannounced )?complaint (?:survey|investigation)\b",
     re.I,
 )
-_SCORE = re.compile(r"\b(green|yellow|red)\s+with\s+a\s+(?:final\s+)?score\s+of\s+(\d{1,3})\b", re.I)
+_CREDENTIAL = re.compile(r"\b(?:RN|R\.N|LPN|L\.P\.N|BSN|MSN|SW|LBSW|LGSW|LMSW|RD|Nurse|Surveyor|Dietitian|Inspector)\b", re.I)
+_VERB = re.compile(r"\b(?:is|are|was|were|has|had|be|conducted|cited|resulted|requires?|poses?|amended|\w*substantiated)\b", re.I)
+
+# Names. Reports call people RI#1 and EI#1, but a few use real names.
+_TITLED = re.compile(
+    r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.? (?!The\b|In\b|On\b|At\b|When\b|During\b|A\b)((?:[A-Z][\w'’-]+ ){0,1}[A-Z][\w'’-]+)"
+)
+_NAMED_ROLE = re.compile(
+    r"\b([A-Z][A-Za-z'’-]+ (?:[A-Z]\.? )?[A-Z][A-Za-z'’-]+)"
+    r"(?=,? (?i:the |facility )*(?i:administrator|RN|LPN|CRNP|MD|registered nurse)\b)"
+)
+_ROLE_NAMED = re.compile(r"(?i:\badministrator)(?i:/owner)?, ([A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][a-z'’-]+)\b")
+# Words that show a capitalised pair is a job title and not a name.
+_ROLE_WORD = re.compile(
+    r"\b(?:the|an?|and|with|by|to|of|for|that|was|is|as|or|no|not|facility|coordinator|director|manager|nurse|nursing|unit|care"
+    r"|governing|authority|assistant|corporate|acting|interim|new|current|former|licensed|registered|practical|residents?"
+    r"|identifier|services|executive|supervisor|owner|staff|designee|assisted|living|department|health"
+    r"|medication|technician|med|tech|activities|dietary|maintenance|human|resources|office|charge|wellness|home|hospice"
+    r"|clinical|program|regional|vice|president|physician|employee|memory|community|addition|interview|weekend|shift|agency)\b",
+    re.I,
+)
+# A surveyor's signature under the last finding: "JANE DOE, REGISTERED NURSE".
+_SIGNATURE = re.compile(r"^[A-Z][\w.'’-]+(?: [A-Z][\w.'’-]*){1,3},? .{2,40}$")
+REMOVED = "[name removed]"
+
+
+def without_people(text: str) -> str:
+    """Take out the names of staff, residents and doctors."""
+    names = {match[1] for match in _TITLED.finditer(text)}
+    for pattern in (_NAMED_ROLE, _ROLE_NAMED):
+        names |= {match[1] for match in pattern.finditer(text) if not _ROLE_WORD.search(match[1])}
+    text = _TITLED.sub(REMOVED, text)
+    for name in sorted(names, key=len, reverse=True):
+        text = re.sub(rf"(?:\b[A-Z][a-z]+ )?\b{re.escape(name)}\b", REMOVED, text)
+    return text
 
 
 def paragraphs(lines: list[Line]) -> str:
@@ -306,79 +342,113 @@ def paragraphs(lines: list[Line]) -> str:
     return "\n\n".join(parts)
 
 
-def without_names(text: str) -> str:
-    """Drop the surveyors who sign the opening comments, and sentences about the administrator."""
+def is_signature(line: str) -> bool:
+    return bool(_SIGNATURE.match(line) and not _VERB.search(line) and (line.isupper() or _CREDENTIAL.search(line)))
+
+
+def sentences_of(text: str) -> list[str]:
+    return re.split(r"(?<=[.:])\s+(?=[A-Z])", text)
+
+
+def clean_comments(text: str) -> str:
+    """The opening comments without the surveyors who sign them or the administrator's name."""
     kept = []
     for part in text.split("\n\n"):
-        sentences = re.split(r"(?<=[.:])\s+(?=[A-Z])", part)
-        # A signature has no full stop. It stands alone or runs on after the last sentence.
-        while sentences and _CREDENTIAL.search(sentences[-1]) and len(sentences[-1].split()) < 14:
-            sentences.pop()
-        part = " ".join(one for one in sentences if "administrator" not in one.lower())
-        if part:
-            kept.append(part)
-    return "\n\n".join(kept)
+        sentences = [
+            one
+            for one in sentences_of(part)
+            if "administrator" not in one.lower()
+            # A signature or a stray heading: no verb, and no full stop or a credential.
+            and (_VERB.search(one) or (one.endswith((".", ":")) and not _CREDENTIAL.search(one)))
+        ]
+        if sentences:
+            kept.append(" ".join(sentences))
+    return without_people("\n\n".join(kept))
 
 
 def stated_count(comments: str) -> int | None:
-    """0 when a report without tags says nothing was cited. None when it doesn't say."""
+    """0 when a report without tags says nothing was cited. None when it doesn't say.
+
+    Reports up to 2012 that carry a score leave the tags out of the public copy.
+    There, "no deficiencies" may speak of a complaint alone, so it isn't enough.
+    """
+    scored = _SCORE.search(comments)
     none_cited = False
-    for sentence in re.split(r"(?<=[.:])\s+", comments):
+    for sentence in re.split(r"(?<=[.:])\s*(?=[A-Z])|\n+", comments):
         said = sentence.lower()
-        if re.search(r"\b(no|not any|without|zero)\b[^.]*\bdeficien", said) or re.search(
-            r"\b(is|are|was|were|be) (found )?(to be )?in (substantial )?compliance\b", said
+        if re.search(r"\b(?:no|not any|without|zero)\b[^.]*\bdefici", said) or re.search(
+            r"(?<!not )\bin (?:substantial )?compl[ia]+nce\b", said
         ):
-            none_cited = True
-        elif "deficien" in said:
+            about_complaint = re.search(r"complaint|allegation|unsubstantiated", said)
+            none_cited = none_cited or not (scored and about_complaint)
+        elif "defici" in said and "substantiated" not in said:
             return None
     return 0 if none_cited else None
 
 
+def outcome(comments: str) -> str | None:
+    """The state's sentences on whether a complaint was substantiated."""
+    said = [one for part in comments.split("\n\n") for one in sentences_of(part) if "substantiated" in one.lower()]
+    return " ".join(said) or None
+
+
 def parse_report(body: bytes) -> dict:
-    """One Statement of Deficiencies. ``text`` is False for a scan."""
-    report: dict = {"text": False, "home_id": None, "date": None, "mark": None, "comments": "", "citations": [], "plan": False}
-    sections: list[tuple[str, list[Line]]] = []
-    expected: str | None = None
+    """One Statement of Deficiencies.
+
+    ``kind`` is "form" when the whole report was read. Otherwise nothing of it is
+    kept: "scan" has no text, "nursing home" is a federal form for another licence,
+    and "other layout" covers score sheets and the letters used before 2007.
+    """
     pages = pdf_pages(body)
     # A scanned page has no words, or only a stamp. Half a report is no report.
     if min(map(len, pages), default=0) < 10:
-        return report
+        return {"kind": "scan"}
+    opening = " ".join(text for _, _, text in pages[0][:60])
+    if "CENTERS FOR MEDICARE" in opening:
+        return {"kind": "nursing home"}
+    report: dict = {"kind": "form", "home_id": None, "date": None, "event": None, "mark": None, "comments": "", "plan": False}
+    sections: list[tuple[str, list[Line]]] = []
+    expected: str | None = None
     for number, words in enumerate(pages, start=1):
         header_end = max((top for left, top, text in words if text == "DEFICIENCY)" and left > 330 and top < 260), default=None)
         footer = min((top for left, top, text in words if text == "Health" and left < 25 and top > 600), default=None)
         if header_end is None or footer is None:
-            raise SourceError(f"report page {number} of {len(pages)} is not the state's form")
+            return {"kind": "other layout"}
         if number == 1:
             header = [word for word in words if word[1] < header_end]
-            report["home_id"] = next((text for _, _, text in header if re.fullmatch(r"[DP]\d{4}", text)), None)
-            dates = [text for left, top, text in header if left > 480 and top > 60 and re.fullmatch(r"\d\d/\d\d/\d{4}", text)]
+            # Printed "P0203", "P-5903" or "D 4802".
+            middle = " ".join(text for _, _, text in lines_of([word for word in header if 130 < word[0] < 300]))
+            found = re.search(r"\b([DP])[ -]?(\d{4})\b", middle)
+            if not found:
+                raise SourceError("report prints no facility id")
+            report["home_id"] = found[1] + found[2]
+            right = [text for left, top, text in header if left > 480 and top > 60]
+            dates = [text for text in right if re.fullmatch(r"\d\d/\d\d/\d{4}", text)]
             report["date"] = datetime.strptime(dates[0], "%m/%d/%Y").date() if dates else None
-            report["mark"] = next(
-                (text for left, top, text in header if left > 510 and top > 60 and re.fullmatch(r"C|R|R-C", text)), None
-            )
+            report["mark"] = next((text for text in right if re.fullmatch(r"C|R|R-C", text)), None)
+            below = [text for _, top, text in words if top > footer]
+            report["event"] = next((text for text in below if re.fullmatch(r"[A-Z0-9]{4}\d\d", text)), None)
+        report["plan"] = report["plan"] or any(header_end + 8 < top < footer - 2 and left > 330 for left, top, _ in words)
         band = [word for word in words if header_end + 8 < word[1] < footer - 2 and word[0] < PLAN_COLUMN]
-        if any(header_end + 8 < top < footer - 2 and left > 330 for left, top, _ in words):
-            report["plan"] = True
         for left, top, text in lines_of(band):
-            tag = re.match(r"^([A-Z]) ?(\d{3,4})\b ?(.*)$", text) if left < 65 else None
-            if tag and tag[3].startswith("Continued From"):
+            tag = _TAG.match(text) if left < 65 else None
+            if tag and (tag[3] or "").startswith("Continued From"):
                 # The form also prints this above a tag that it pushed whole to a new page.
-                expected = f"{tag[1]}{tag[2]}"
+                expected = tag[1] + tag[2]
                 continue
             if tag:
-                sections.append((f"{tag[1]}{tag[2]}", []))
-                left, text = TEXT_LEFT, tag[3]
+                sections.append((tag[1] + tag[2], []))
+                left, text = TEXT_LEFT, tag[3] or ""
             if not sections or (expected and sections[-1][0] != expected):
                 raise SourceError(f"report page {number} has text that belongs to no tag")
             expected = None
             sections[-1][1].append((left, top, text))
-    report["text"] = True
-    for code, lines in sections:
-        title, text = paragraphs(lines[:1]), paragraphs(lines[1:])
-        if code.endswith("000"):
-            report["comments"] = without_names(text)
-            continue
-        report["citations"].append(parse_citation(code, lines))
+    last = sections[-1][1] if sections else []
+    while len(last) > 1 and is_signature(last[-1][2]):
+        last.pop()
+    comments = [paragraphs(lines[1:]) for code, lines in sections if code.endswith("000")]
+    report["comments"] = clean_comments("\n\n".join(comments))
+    report["citations"] = [parse_citation(code, lines) for code, lines in sections if not code.endswith("000")]
     return report
 
 
@@ -391,7 +461,7 @@ def parse_citation(code: str, lines: list[Line]) -> Citation:
     text = paragraphs(lines[end:])
     found = _NOT_MET.search(text)
     rule = text[: found.start()].strip() if found else ""
-    narrative = text[found.end() :].strip() if found else None
+    narrative = without_people(text[found.end() :].strip()) if found else None
     return Citation(
         code=code,
         description=f"{title}\n\n{rule}".strip(),
@@ -406,57 +476,73 @@ def parse_citation(code: str, lines: list[Line]) -> Citation:
 SURVEY_CELLS = ("TableCellSurveyDate", "TableCellPOCCategory", "TableCellPOCSurveyType", "TableCellEventNumber")
 
 
-def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Visit:
-    """``row`` is the survey as listed: date, category, type, event id."""
-    listed = (cell_text(page, "TableCellFacID"), [cell_text(page, cell) for cell in SURVEY_CELLS])
-    if listed != (home.external_id, row[:4]):
-        raise SourceError(f"survey page shows {listed}, not {row[:4]}")
+def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Visit | None:
+    """One survey, or None when its report is another facility's.
+
+    ``row`` is the survey as listed: date, category, type, event id.
+    """
+    shown = (cell_text(page, "TableCellFacID"), [cell_text(page, cell) for cell in SURVEY_CELLS])
+    if shown != (home.external_id, row[:4]):
+        raise SourceError(f"survey page shows {shown}, not {row[:4]}")
     day = datetime.strptime(row[0], "%m/%d/%Y").date()
     files = survey_files(page)
-    reports = [address for kind, address in files if kind == "Deficiencies Report"]
+    reports = [(address, parse_report(source.fetch(address))) for kind, address in files if kind == "Deficiencies Report"]
     if len(reports) > 1:
-        raise SourceError(f"survey {row[0]} has {len(reports)} reports")
-    raw: dict = {"category": row[1], "survey_type": row[2] or None, "state_event_id": row[3] or None}
+        # The state files a neighbour's report here too. Keep this home's own.
+        reports = [one for one in reports if one[1].get("home_id") == home.external_id]
+        if len(reports) != 1:
+            raise SourceError(f"survey {row[0]} has {len(reports)} reports for this home")
+    address, report = reports[0] if reports else (DEFICIENCIES, {"kind": "none"})
+    if report["kind"] == "nursing home" or report.get("home_id", home.external_id) != home.external_id:
+        return None
+    raw: dict = {"category": row[1], "survey_type": row[2] or None, "listed_date": str(day), "document": report["kind"]}
+    if any(re.search(r"\bPOC\b", unquote(other)) for _, other in files):
+        raw["plan_of_correction_posted"] = True
+    name = slugify(unquote(address.rsplit("/", 1)[1])) or "no-report"
     visit = Visit(
-        event_id=f"{day:%Y%m%d}-{row[3] or (slugify(unquote(reports[0].rsplit('/', 1)[1])) if reports else 'no-report')}",
+        event_id=f"{day:%Y%m%d}-{row[3] or name}",
         visit_date=day,
         visit_type=row[2] or "Survey",
         is_complaint="complaint" in row[2].lower(),
-        source_url=reports[0] if reports else DEFICIENCIES,
+        source_url=address,
         raw=raw,
     )
-    if any(re.search(r"\bPOC\b", unquote(address)) for _, address in files):
-        raw["plan_of_correction_posted"] = True
-    if not reports:
-        raw["document"] = "none"
+    if report["kind"] != "form":
         return visit
-    report = parse_report(source.fetch(reports[0]))
-    if not report["text"]:
-        raw["document"] = "scan"
-        return visit
-    if report["home_id"] != home.external_id or report["date"] != day:
-        raise SourceError(f"survey {row[0]} links a report for {report['home_id']} on {report['date']}: {reports[0]}")
-    raw["document"] = "text"
+    comments = report["comments"]
+    # The list has typing errors in its dates. The report carries the survey's own.
+    visit.visit_date = report["date"] or day
+    visit.event_id = f"{visit.visit_date:%Y%m%d}-{report['event'] or row[3] or name}"
+    visit.is_complaint = bool(visit.is_complaint or "C" in (report["mark"] or "") or _COMPLAINT_VISIT.search(comments))
+    visit.narrative = comments or None
+    visit.citations = report["citations"]
+    visit.citation_count = len(visit.citations) or stated_count(comments)
     raw["form_mark"] = report["mark"]
+    raw["outcome"] = outcome(comments)
     if report["plan"]:
         raw["plan_of_correction_in_report"] = True
-    score = _SCORE.search(report["comments"])
+    score = _SCORE.search(comments)
     if score:
-        raw["score_color"], raw["score"] = score[1].title(), int(score[2])
-    visit.narrative = report["comments"] or None
-    visit.is_complaint = visit.is_complaint or "C" in (report["mark"] or "")
-    visit.citations = report["citations"]
-    visit.citation_count = len(visit.citations) or stated_count(report["comments"])
+        raw["score"], raw["score_color"] = int(score[2]), score[1].title() if score[1] else None
     return visit
 
 
 def read_home(source: StateSource, home: Home) -> Home:
-    opened = open_home(source, home)
-    if opened is not None:
-        at, first = opened
-        for page in all_pages(source, at, first, "GridViewSurveys"):
-            for number, row in enumerate(grid_rows(page, "GridViewSurveys")):
-                survey = post_back(source, at, page, "GridViewSurveys", f"Select${number}")
-                home.visits.append(read_visit(source, home, row, survey))
     home.visits_complete = True
+    opened = open_home(source, home)
+    if opened is None:
+        return home
+    at, first = opened
+    for page in all_pages(source, at, first, "GridViewSurveys"):
+        for number, row in enumerate(grid_rows(page, "GridViewSurveys")):
+            survey = post_back(source, at, page, "GridViewSurveys", f"Select${number}")
+            visit = read_visit(source, home, row, survey)
+            if visit is None:
+                print(f"  left out {home.external_id} {row[0]}: the report is another facility's")
+                continue
+            same = next((one for one in home.visits if one.event_id == visit.event_id), None)
+            if same is None:
+                home.visits.append(visit)
+            elif same.citations != visit.citations:
+                raise SourceError(f"survey {visit.event_id} is listed twice with different findings")
     return home
