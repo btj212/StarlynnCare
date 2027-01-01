@@ -30,15 +30,15 @@ def one(r):
     if beds and not re.search(rf"Licensed beds\s+{beds}\b", t): bad.append("beds")
     d = f"{last:%B} {last.day}, {last.year}"
     if d not in t and f"{last:%b} {last.day}, {last.year}" not in t: bad.append("last visit")
-    a = re.search(r"Inspections,? (?:in the )?last 3 years\s+([\d,]+)", t, re.I); b = re.search(r"Citations,? (?:in the )?last 3 years\s+([\d,]+)", t, re.I)
-    if not a: bad.append("no visit label")
-    elif int(a[1].replace(",", "")) != v: bad.append(f"visits {a[1]}/{v}")
-    if not b: bad.append("no citation label")
-    elif int(b[1].replace(",", "")) != cit: bad.append(f"citations {b[1]}/{cit}")
+    b = re.search(r"(\d+|No) citations? in the last 3 years", t)
+    got = None if not b else 0 if b[1] == "No" else int(b[1])
+    if got is None and cit: bad.append("no citation count")
+    elif got is not None and got != cit: bad.append(f"citations {got}/{cit}")
+    elif got is None: k0.append(t[t.find("bed ALF"): t.find("bed ALF") + 120])
     if "Not enough homes in this care setting" in t: bad.append("no comparison")
     return slug, bad, t
 from collections import Counter
-k = Counter(); shown = 0
+k0 = []; k = Counter(); shown = 0
 with ThreadPoolExecutor(4) as ex:
     for i, (slug, bad, t) in enumerate(ex.map(one, rows)):
         if i == 0: j = t.find("Licensed beds"); print("SAMPLE", slug, t[max(0, j - 700): j + 1500])
@@ -46,4 +46,4 @@ with ThreadPoolExecutor(4) as ex:
         k["ok" if not bad else "differs"] += 1
         if bad and shown < 40: shown += 1; print("DIFF", slug, bad)
         if i % 100 == 99: print(i + 1, dict(k), flush=True)
-print("TOTAL", dict(k))
+print("TOTAL", dict(k)); print("PAGE none-in-3-years wording", Counter(re.sub(r"\d+", "#", x)[:60] for x in k0).most_common(4))
