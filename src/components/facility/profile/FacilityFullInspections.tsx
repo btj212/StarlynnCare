@@ -101,7 +101,7 @@ function ExpandedRow({
           href={fullReportHref}
           className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-clearing-rule-2 bg-clearing-card px-3.5 py-2 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-teal transition-colors hover:border-teal/30"
         >
-          Read the full report
+          {cfg.recordNote ? "See the rule cited" : "Read the full report"}
           <span aria-hidden>→</span>
         </a>
       )}

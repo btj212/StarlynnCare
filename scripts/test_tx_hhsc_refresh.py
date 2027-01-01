@@ -6,6 +6,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "scrapers"))
 from tx_hhsc_refresh import (  # noqa: E402
+    tidy,
     REFRESH, changed_fields, load_rules, parse_violations, plan_directory, severity_and_scope, six, visit_rows,
 )
 
@@ -87,9 +88,14 @@ class Visits(unittest.TestCase):
 
 
 class Ids(unittest.TestCase):
+    def test_tidy_drops_invisible_characters(self):
+        self.assertEqual(tidy("Mckinney\u200e"), "Mckinney")
+        self.assertIsNone(tidy(None))
+
     def test_six_digits(self):
         self.assertEqual(six("821.0"), "000821")
         self.assertEqual(six(None), "")
+
 
 
 if __name__ == "__main__":

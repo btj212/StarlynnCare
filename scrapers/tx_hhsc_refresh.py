@@ -40,6 +40,7 @@ import json
 import os
 import re
 import sys
+import unicodedata
 import uuid
 from collections import Counter
 from datetime import date, datetime, timezone
@@ -115,6 +116,16 @@ def six(raw: Any) -> str:
     return digits.zfill(6) if digits else ""
 
 
+CITY_NAMES = {"Mckinney": "McKinney", "Mcallen": "McAllen", "Desoto": "DeSoto"}
+
+
+def tidy(text: str | None) -> str | None:
+    """Drop invisible characters. Some directory rows carry a left-to-right mark."""
+    if text is None:
+        return None
+    return "".join(c for c in text if unicodedata.category(c) != "Cf").strip()
+
+
 def read_directory(path: Path) -> list[dict[str, Any]]:
     from openpyxl import load_workbook
 
@@ -129,6 +140,9 @@ def read_directory(path: Path) -> list[dict[str, Any]]:
         if not row:
             continue
         row["tx_facility_id"] = six(row["tx_facility_id"])
+        for key in ("name", "street", "city"):
+            row[key] = tidy(row[key])
+        row["city"] = CITY_NAMES.get(row["city"], row["city"])
         # Outside Texas means a bad pair, not a home.
         if row["latitude"] is not None and not (25.5 < row["latitude"] < 36.7 and -106.9 < row["longitude"] < -93.3):
             row["latitude"] = row["longitude"] = None
