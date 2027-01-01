@@ -851,7 +851,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             )}
 
             {/* PDF-links-only badge — shown when no inspection narrative has been parsed */}
-            {!profile.hasRealInspectionText && !noInspectionData && (
+            {!profile.hasRealInspectionText && !noInspectionData && !profile.cfg.recordNote && (
               <div className="mt-3">
                 <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-1 font-[family-name:var(--font-sans)] text-[11px] font-medium uppercase tracking-[0.08em] text-amber-700">
                   Inspection text not parsed · PDF links only
