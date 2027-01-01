@@ -603,6 +603,7 @@ def wa_visits(store: Store) -> None:
     uses. A page with only the state's footer as text is a scan, so the whole
     file is read by OCR. A count the model and the headings disagree on is flagged.
     """
+    import re
     import subprocess
     import tempfile
 
