@@ -163,19 +163,7 @@ def listed_home(row: dict[str, str], positions: dict[str, tuple[float, float]]) 
     )
 
 
-def document_rows(source: StateSource, file_number: str) -> None:
-    page, address = _open(source, f"{INSPECTIONS}/doc_results.aspx?file_number={file_number}&client_code=11&lic_id="
-                                  "&provider_name=&provider_type=Assisted+Living+Facility")
-    form = {field["name"]: field.get("value", "") for field in page.select("form input[type=hidden]")}
-    form |= {"__EVENTTARGET": "lbtSpreadsheet", "__EVENTARGUMENT": ""}
-    body = source.text(address, method="POST", data=form, use_cache=False)
-    for line in BeautifulSoup(body, "html.parser").find_all("tr"):
-        print("DOC", file_number, json.dumps([cell.get_text(strip=True) for cell in line.find_all("td")]))
-
-
 def roster(source: StateSource) -> list[Home]:
-    for file_number in ("11932659", "11910496", "11970708", "11969306", "11967444", "11910731", "11969341", "11968438"):
-        document_rows(source, file_number)
     rows = [row for row in parse_list(source.fetch(LIST_FILE)) if row["Facility Type"] == FACILITY_TYPE]
     positions = parse_positions(source.text(LIST_PAGE))
     homes = [listed_home(row, positions) for row in rows]
@@ -224,6 +212,10 @@ def visits_from(rows: list[tuple[str, ...]], url: str) -> list[Visit]:
             if level or title or corrected:
                 raise SourceError(f"survey {track} on {day} has a class or rule with no tag")
             clean.add(key)
+            continue
+        # "ZZ000 INITIAL COMMENTS" opens a report. The state's own status for a visit
+        # with nothing else is "No Deficiencies".
+        if title == "INITIAL COMMENTS" and not level:
             continue
         if level and level not in SEVERITY:
             raise SourceError(f"survey {track} on {day} has class {level!r}")

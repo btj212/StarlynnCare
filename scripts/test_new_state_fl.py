@@ -134,6 +134,15 @@ def test_one_track_id_over_two_dates_stays_two_visits():
     assert len({v.event_id for v in got.visits}) == 3
 
 
+def test_opening_remarks_are_not_counted_as_a_citation():
+    """The state marks this visit "No Deficiencies" and still prints a row for the report's opening remarks."""
+    remarks = ("12/14/2020", "Monitor", "X9PW", "CZ000", "None", "INITIAL COMMENTS", "None")
+    got, _ = read(page([remarks]))
+    assert got.visits[0].citation_count == 0
+    got, _ = read(page([COMPLAINT_CITED, (*COMPLAINT_CITED[:3], "ZZ000", "None", "INITIAL COMMENTS", "None")]))
+    assert [cite.code for cite in got.visits[0].citations] == ["A0025"]
+
+
 def test_a_missing_correction_date_stays_missing():
     got, _ = read(page([OPEN_DATE]))
     assert got.visits[0].citations[0].corrected_date is None
