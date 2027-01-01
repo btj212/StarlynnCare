@@ -1,4 +1,7 @@
-"""Oklahoma State Department of Health, Long Term Care survey search."""
+"""Oklahoma State Department of Health, Long Term Care survey search.
+
+Only the facility list and each home's document list are read. No visit can be loaded yet.
+"""
 
 from __future__ import annotations
 
@@ -55,5 +58,6 @@ def documents(source: StateSource, home: Home) -> list[dict]:
 
 
 def read_home(source: StateSource, home: Home) -> Home:
-    docs = documents(source, home)
-    raise SourceError("list only: " + json.dumps(docs)[:6000])
+    """Not built. The document list gives a date and a page count, but not whether a visit was a
+    complaint or what it found, and the reports don't open from an ordinary public address."""
+    raise SourceError("Oklahoma's inspection reports can't be read by this loader")
