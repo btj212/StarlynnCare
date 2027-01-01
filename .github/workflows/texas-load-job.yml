@@ -17,8 +17,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "psycopg[binary]" python-dotenv
-      - name: Which homes the listing rule would publish (dry run)
+      - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
+      - name: Download the directory
+        run: |
+          base=https://apps.hhs.texas.gov/providers/directories
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/al.xlsx "$base/al.xlsx"
+          sleep 3
+          curl -sSfL --retry 3 --retry-delay 10 -m 120 -o /tmp/closures.xlsx "$base/Closures/alf_closures.xlsx"
+      - name: Refresh the Texas homes, unpublished
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: time python3 scrapers/recompute_publishable.py --state TX --dry-run
+        run: python3 scrapers/tx_hhsc_refresh.py --directory /tmp/al.xlsx --closures /tmp/closures.xlsx --batch tx_hhsc_20270101b --write
