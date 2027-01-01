@@ -1,7 +1,7 @@
 """Read the live page of every listed Texas home and compare it with the database."""
 import os, re, sys
 from concurrent.futures import ThreadPoolExecutor
-import psycopg2
+import psycopg
 sys.path.insert(0, "scripts/validate")
 from comparison_guard_check import fetch, fetch_with_retry, visible_text
 B = "https://www.starlynncare.com"
@@ -9,7 +9,7 @@ for p in ("/", "/texas", "/texas/new-braunfels", "/texas/el-paso"):
     s, h = fetch(B + p)
     t = visible_text(h)
     print("PAGE", p, s, re.findall(r"<title>(.*?)</title>", h)[:1], re.findall(r"[\d,]+ (?:licensed )?(?:facilities|homes)", t)[:4])
-c = psycopg2.connect(os.environ["DATABASE_URL"]).cursor()
+c = psycopg.connect(os.environ["DATABASE_URL"], prepare_threshold=None).cursor()
 c.execute("""select f.city_slug,f.slug,f.license_number,f.beds,f.last_inspection_date,
  count(distinct i.id) filter (where i.inspection_date>=current_date-interval '36 months'),
  count(d.id) filter (where i.inspection_date>=current_date-interval '36 months'), bool_or(i.raw_data->>'pia_batch'='tx_hhsc_b2')
