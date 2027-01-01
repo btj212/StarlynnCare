@@ -23,7 +23,7 @@ def links(page):
 
 
 def wanted(rows):
-    return [r for r in rows if re.search(r"inspection|survey", r[1], re.I) or "/attachments/" in r[2]]
+    return [r for r in rows if re.search(r"inspection|survey", r[1], re.I) or ".pdf" in r[2].lower()]
 
 
 def roster(source):
@@ -35,6 +35,9 @@ def roster(source):
             homes.append(Home(external_id=a["href"].rsplit("/", 1)[1], name=a.get_text(" ", strip=True), city="Washington", source_url=urljoin(LIST, a["href"]), facility_type="x", license_status="LICENSED"))
             print("PROBE HOME", homes[-1].external_id, homes[-1].name)
     return homes
+
+
+OLD = ("1767881", "1283141", "1283171")
 
 
 def pdf(source, url):
@@ -59,9 +62,9 @@ def read_home(source, home):
     print("PROBE ==", home.external_id, home.name, "|", title)
     for head, text, href in wanted(rows):
         url = urljoin(home.source_url, href)
-        if "/attachments/" in url:
+        if ".pdf" in url.lower():
             print("PROBE DIRECT", head, "|", text, url)
-            if url not in seen:
+            if url not in seen and (home.external_id in OLD or "/attachments/" not in url):
                 seen.add(url); pdf(source, url)
             continue
         print("PROBE YEAR", head, "|", text, url)
@@ -75,9 +78,9 @@ def read_home(source, home):
             continue
         print("PROBE TITLE", t2)
         for h, t, u in r2:
-            if "/attachments/" in u:
+            if ".pdf" in u.lower():
                 u = urljoin(url, u)
                 print("PROBE FILE", h, "|", t, u)
-                if u not in seen:
+                if u not in seen and (home.external_id in OLD or "/attachments/" not in u):
                     seen.add(u); pdf(source, u)
     return home
