@@ -1,0 +1,510 @@
+#!/usr/bin/env python3
+"""Compare unlisted licensed homes with the state's own public record.
+
+Reads the state source and stores what it says in backup.unlisted_homes_check.
+It never writes to facilities, inspections or deficiencies, so nothing here can
+change what the public site shows.
+
+Usage:
+    python3 scrapers/unlisted_homes_check.py --state MN
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import json
+import os
+import sys
+import time
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any
+
+import psycopg
+import requests
+
+REPO_ROOT = Path(__file__).resolve().parent.parent
+SCRAPERS_DIR = Path(__file__).resolve().parent
+for entry in (str(REPO_ROOT), str(SCRAPERS_DIR)):
+    if entry not in sys.path:
+        sys.path.insert(0, entry)
+
+UA = "Mozilla/5.0 (compatible; public-records-check/1.0)"
+CENSUS_BATCH = "https://geocoding.geo.census.gov/geocoder/locations/addressbatch"
+
+CANDIDATES = """
+SELECT f.id::text AS id, f.name, f.street, f.city, f.zip, f.beds, f.license_number,
+       f.external_id, f.mn_hfid, f.az_sf_account_id, f.latitude, f.longitude, f.phone,
+       f.wa_facility_type
+FROM facilities f
+WHERE f.state_code = %s
+  AND NOT coalesce(f.publishable, false)
+  AND f.license_status IN ('LICENSED', 'ON PROBATION', 'PROBATIONARY')
+  AND coalesce(f.wa_facility_type, '') <> 'AFH'
+  AND EXISTS (SELECT 1 FROM inspections i
+              WHERE i.facility_id = f.id AND i.inspection_date >= DATE '2024-01-01')
+ORDER BY f.name
+"""
+
+
+def squash(value: Any) -> str:
+    return "".join(ch for ch in str(value or "").upper() if ch.isalnum())
+
+
+def clean(value: Any) -> Any:
+    """JSON-safe, and no NUL bytes, which Postgres refuses."""
+    return json.loads(json.dumps(value, default=str).replace("\\u0000", ""))
+
+
+class Store:
+    def __init__(self, state: str) -> None:
+        self.state = state
+        self.conn = psycopg.connect(os.environ["DATABASE_URL"], autocommit=True)
+        self.conn.execute("CREATE SCHEMA IF NOT EXISTS backup")
+        self.conn.execute(
+            """CREATE TABLE IF NOT EXISTS backup.unlisted_homes_check (
+                 state_code text NOT NULL, facility_id uuid, kind text NOT NULL,
+                 ref text NOT NULL DEFAULT '', payload jsonb NOT NULL,
+                 checked_at timestamptz NOT NULL DEFAULT now())"""
+        )
+        self.conn.execute("ALTER TABLE backup.unlisted_homes_check ENABLE ROW LEVEL SECURITY")
+        self.count = 0
+
+    def homes(self) -> list[dict[str, Any]]:
+        with self.conn.cursor(row_factory=psycopg.rows.dict_row) as cur:
+            cur.execute(CANDIDATES, (self.state,))
+            return cur.fetchall()
+
+    def clear(self, kind: str) -> None:
+        self.conn.execute(
+            "DELETE FROM backup.unlisted_homes_check WHERE state_code = %s AND kind = %s",
+            (self.state, kind),
+        )
+
+    def put(self, facility_id: str | None, kind: str, payload: Any, ref: str = "") -> None:
+        self.conn.execute(
+            "INSERT INTO backup.unlisted_homes_check (state_code, facility_id, kind, ref, payload) "
+            "VALUES (%s, %s::uuid, %s, %s, %s::jsonb)",
+            (self.state, facility_id, kind, ref, json.dumps(clean(payload))),
+        )
+        self.count += 1
+
+
+def http() -> requests.Session:
+    from _http_helpers import make_session
+
+    return make_session(user_agent=UA)
+
+
+def census_geocode(store: Store, homes: list[dict[str, Any]], state: str) -> None:
+    """US Census batch geocoder. One upload, no key, no cost."""
+    store.clear("geocode")
+    todo = [h for h in homes if h["street"] and (h["latitude"] is None)]
+    if not todo:
+        print("  geocode: nothing missing")
+        return
+    buf = io.StringIO()
+    writer = csv.writer(buf)
+    for h in todo:
+        writer.writerow([h["id"], h["street"], h["city"] or "", state, (h["zip"] or "")[:5]])
+    resp = requests.post(
+        CENSUS_BATCH,
+        files={"addressFile": ("a.csv", buf.getvalue(), "text/csv")},
+        data={"benchmark": "Public_AR_Current"},
+        headers={"User-Agent": UA},
+        timeout=600,
+    )
+    resp.raise_for_status()
+    matched = 0
+    for row in csv.reader(io.StringIO(resp.text)):
+        ok = len(row) >= 6 and row[2] == "Match"
+        matched += ok
+        store.put(
+            row[0],
+            "geocode",
+            {
+                "input": row[1],
+                "match": row[2] if len(row) > 2 else None,
+                "quality": row[3] if len(row) > 3 else None,
+                "matched": row[4] if len(row) > 4 else None,
+                "lonlat": row[5] if len(row) > 5 else None,
+            },
+        )
+    print(f"  geocode: {matched} of {len(todo)} matched")
+
+
+def check_mn(store: Store) -> None:
+    from openpyxl import load_workbook
+
+    homes = store.homes()
+    by_lic = {(h["license_number"] or "").zfill(10): h for h in homes}
+    by_addr: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for h in homes:
+        by_addr.setdefault((squash(h["street"])[:10], (h["zip"] or "")[:5]), []).append(h)
+    sess = http()
+    resp = sess.get(
+        "https://mdhprovidercontent.web.health.state.mn.us/facilityDirectoryExtract.cfm", timeout=180
+    )
+    resp.raise_for_status()
+    sheet = load_workbook(io.BytesIO(resp.content), read_only=True, data_only=True).worksheets[0]
+    header: list[str] | None = None
+    store.clear("directory")
+    hits = total = 0
+    for row in sheet.iter_rows(values_only=True):
+        if header is None:
+            names = [str(c or "").strip().lower() for c in row]
+            if "hfid" in names:
+                header = names
+            continue
+        total += 1
+        rec = dict(zip(header, row))
+        digits = "".join(ch for ch in str(rec.get("hfid") or "") if ch.isdigit()).zfill(10)
+        matches = [by_lic[digits]] if digits in by_lic else by_addr.get(
+            (squash(rec.get("address"))[:10], str(rec.get("zip") or "")[:5]), []
+        )
+        for home in matches:
+            store.put(home["id"], "directory", rec, digits)
+            hits += 1
+    print(f"  directory: {total} rows, {hits} match {len(homes)} homes; columns {header}")
+    census_geocode(store, homes, "MN")
+    import mn_mdh_inspections_scrape as findings
+
+    out = findings.fetch_all_alf_findings(Path("/tmp"))
+    data = json.loads(out.read_text())
+    store.clear("findings")
+    sample_keys = sorted(data[0].keys()) if data else []
+    hits = 0
+    for rec in data:
+        flat = json.dumps({k: v for k, v in rec.items() if not isinstance(v, (list, dict))})
+        zip5 = str(rec.get("zipCode") or rec.get("zip") or rec.get("postalCode") or "")[:5]
+        street = rec.get("address") or rec.get("address1") or rec.get("streetAddress") or ""
+        for home in by_addr.get((squash(street)[:10], zip5), []):
+            store.put(home["id"], "findings", rec, flat[:60])
+            hits += 1
+    print(f"  findings: {len(data)} records, {hits} match; keys {sample_keys}")
+
+
+def check_ca(store: Store) -> None:
+    from _cdss_live import GIS_LAYER_URL, fetch_facility_detail, pad_license
+
+    homes = store.homes()
+    sess = http()
+    store.clear("gis")
+    by_lic = {pad_license(h["license_number"]): h for h in homes}
+    keys = sorted(by_lic)
+    hits = 0
+    for start in range(0, len(keys), 60):
+        chunk = keys[start : start + 60]
+        nums = ",".join(str(int(k)) for k in chunk)
+        resp = sess.post(
+            f"{GIS_LAYER_URL}/query",
+            data={"where": f"FAC_NBR IN ({nums})", "outFields": "*", "returnGeometry": "true",
+                  "outSR": "4326", "f": "json"},
+            timeout=60,
+        )
+        payload = resp.json()
+        if payload.get("error"):
+            quoted = ",".join(f"'{k}'" for k in chunk)
+            resp = sess.post(
+                f"{GIS_LAYER_URL}/query",
+                data={"where": f"FAC_NBR IN ({quoted})", "outFields": "*", "returnGeometry": "true",
+                      "outSR": "4326", "f": "json"},
+                timeout=60,
+            )
+            payload = resp.json()
+        for feat in payload.get("features") or []:
+            attrs = feat.get("attributes") or {}
+            home = by_lic.get(pad_license(attrs.get("FAC_NBR")))
+            if home:
+                store.put(home["id"], "gis", feat, str(attrs.get("FAC_NBR")))
+                hits += 1
+        time.sleep(0.5)
+    print(f"  gis: {hits} of {len(homes)} homes listed as open")
+    census_geocode(store, homes, "CA")
+    store.clear("detail")
+    misses = 0
+    for n, (lic, home) in enumerate(by_lic.items()):
+        try:
+            store.put(home["id"], "detail", fetch_facility_detail(lic, session=sess), lic)
+            misses = 0
+        except Exception as exc:  # noqa: BLE001
+            misses += 1
+            print(f"  detail {n}: {type(exc).__name__}")
+            if misses >= 3:
+                print("  detail: state site not reachable from here, stopping")
+                return
+        time.sleep(1.0)
+    print(f"  detail: read for {len(by_lic)} homes")
+
+
+def check_mo(store: Store) -> None:
+    homes = store.homes()
+    by_ext = {str(h["external_id"]): h for h in homes}
+    resp = http().get("https://data.mo.gov/resource/fenu-sipv.json?$limit=5000", timeout=60)
+    resp.raise_for_status()
+    rows = resp.json()
+    store.clear("directory")
+    hits = 0
+    for rec in rows:
+        for value in rec.values():
+            if isinstance(value, str) and value in by_ext:
+                store.put(by_ext[value]["id"], "directory", rec, value)
+                hits += 1
+                break
+    print(f"  directory: {len(rows)} rows, {hits} match {len(homes)} homes; keys {sorted(rows[0])}")
+    store.clear("portal")
+    from playwright.sync_api import sync_playwright
+
+    import mo_sod_ingest as portal
+
+    wanted = {}
+    for h in homes:
+        wanted.setdefault((h["city"] or "").upper(), []).append(h)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_context(user_agent=UA).new_page()
+        for city, group in sorted(wanted.items()):
+            try:
+                if not portal._search_city(page, city):
+                    print(f"  portal: no results page for {city}")
+                    continue
+                listing = portal._grid_rows(page)
+                for home in group:
+                    target = "".join(c for c in home["name"].upper() if c.isalnum())
+                    row = next(
+                        (r for r in listing
+                         if target[:18] in "".join(c for c in json.dumps(r).upper() if c.isalnum())),
+                        None,
+                    )
+                    if row is None:
+                        store.put(home["id"], "portal", {"found": False, "city": city})
+                        continue
+                    if not portal._search_city(page, city):
+                        continue
+                    portal._open_facility(page, str(row.get("idx", row.get("index", ""))))
+                    store.put(
+                        home["id"],
+                        "portal",
+                        {"found": True, "row": row, "inspections": portal._inspection_rows(page),
+                         "text": page.inner_text("body")[:6000]},
+                    )
+                    time.sleep(1.0)
+            except Exception as exc:  # noqa: BLE001
+                print(f"  portal: {city}: {type(exc).__name__}: {str(exc)[:160]}")
+        browser.close()
+
+
+def check_az(store: Store) -> None:
+    from playwright.sync_api import sync_playwright
+
+    import az_adhs_inspections_ingest as az
+
+    homes = store.homes()
+    store.clear("visit")
+    store.clear("deficiency")
+    visits: list[tuple[dict[str, Any], dict[str, Any], date | None]] = []
+    for h in homes:
+        sf_id = h["az_sf_account_id"]
+        if not sf_id:
+            store.put(h["id"], "visit", {"missing": "no state account id"})
+            continue
+        try:
+            records = az._aura_post(
+                "AZCCInspectionHistoryController", "getFacilityOrLicenseInspections",
+                params={"facilityId": sf_id, "licenseId": None}, cacheable=True,
+                page_uri=f"/s/facility-details?facilityId={sf_id}&activeTab=Inspections",
+            ) or []
+        except Exception as exc:  # noqa: BLE001
+            print(f"  {h['name']}: {type(exc).__name__}")
+            continue
+        for rec in records:
+            store.put(h["id"], "visit", rec, str(rec.get("Id")))
+            when = az._parse_date(rec.get("inspectionStartDate") or rec.get("inspectionDates"))
+            visits.append((h, rec, when))
+        time.sleep(0.6)
+    cutoff = date(date.today().year - 3, date.today().month, 1)
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_page()
+        for h, rec, when in visits:
+            if when is None or when < cutoff:
+                continue
+            try:
+                found = az._scrape_deficiencies_page(
+                    page, str(rec.get("Id")), h["az_sf_account_id"],
+                    rec.get("inspectionStatus") or "", when,
+                )
+                store.put(h["id"], "deficiency", {"date": when, "rows": found}, str(rec.get("Id")))
+            except Exception as exc:  # noqa: BLE001
+                store.put(h["id"], "deficiency", {"date": when, "error": str(exc)[:300]}, str(rec.get("Id")))
+            time.sleep(1.0)
+        browser.close()
+
+
+def check_or(store: Store) -> None:
+    import or_csv_export as export
+    import or_inspection_narratives as text
+
+    homes = store.homes()
+    by_ext = {str(h["external_id"]): h for h in homes}
+    sess = http()
+    for kind, page, url, filters, sorts, extra in (
+        ("provider", export.PROVIDERS_PAGE, export.PROVIDERS_EXPORT, "", "Name", {"initialLoad": "false"}),
+        ("inspection_list", export.INSPECTIONS_PAGE, export.INSPECTIONS_EXPORT, "", "InspectionDate_desc", None),
+        ("violation_list", export.VIOLATIONS_PAGE, export.VIOLATIONS_EXPORT, "", "IncidentDate_desc", None),
+    ):
+        try:
+            path = Path(f"/tmp/{kind}.csv")
+            export._export_csv(sess, page, url, filters, sorts, path, extra)
+            store.clear(kind)
+            rows = list(csv.DictReader(io.StringIO(path.read_bytes().decode("utf-8-sig", "replace"))))
+            hits = 0
+            for rec in rows:
+                for value in rec.values():
+                    if isinstance(value, str) and value.strip() in by_ext:
+                        store.put(by_ext[value.strip()]["id"], kind, rec, value.strip())
+                        hits += 1
+                        break
+            print(f"  {kind}: {len(rows)} rows, {hits} match; keys {list(rows[0]) if rows else []}")
+        except Exception as exc:  # noqa: BLE001
+            print(f"  {kind}: {type(exc).__name__}: {str(exc)[:200]}")
+        time.sleep(2.0)
+    store.clear("detail")
+    rows = store.conn.execute(
+        """SELECT i.id::text, i.facility_id::text, i.complaint_id, i.inspection_date
+           FROM inspections i WHERE i.facility_id = ANY(%s::uuid[])
+             AND i.complaint_id IS NOT NULL
+             AND i.inspection_date >= CURRENT_DATE - INTERVAL '36 months'
+           ORDER BY i.inspection_date DESC""",
+        ([h["id"] for h in homes],),
+    ).fetchall()
+    for insp_id, fac_id, event_id, when in rows:
+        try:
+            page_html = text.fetch_detail_html(sess, str(event_id))
+            store.put(
+                fac_id, "detail",
+                {"inspection_id": insp_id, "event_id": event_id, "date": when,
+                 "citations": text.parse_citations(page_html) if page_html else None},
+                insp_id,
+            )
+        except Exception as exc:  # noqa: BLE001
+            print(f"  detail {event_id}: {type(exc).__name__}")
+        time.sleep(1.5)
+    print(f"  detail: {len(rows)} visits read")
+
+
+def check_wa(store: Store) -> None:
+    from wa_forms_links import parse_forms_links
+    from wa_geo_directory_ingest import GEO_FEATURE_URL
+
+    homes = store.homes()
+    sess = http()
+    store.clear("directory")
+    store.clear("documents")
+    layer = sess.get(GEO_FEATURE_URL.rsplit("/", 1)[0], params={"f": "json"}, timeout=60).json()
+    fields = [f["name"] for f in layer.get("fields", [])]
+    lic_field = next((f for f in fields if "lic" in f.lower() and "num" in f.lower()), None)
+    print(f"  directory fields: {fields}")
+    for h in homes:
+        lic = h["license_number"]
+        if not lic:
+            continue
+        if lic_field:
+            for value in (f"'{lic}'", f"'{int(lic)}'", str(int(lic))):
+                got = sess.get(
+                    GEO_FEATURE_URL,
+                    params={"where": f"{lic_field}={value}", "outFields": "*", "outSR": "4326", "f": "json"},
+                    timeout=60,
+                ).json()
+                if got.get("features"):
+                    for feat in got["features"]:
+                        store.put(h["id"], "directory", feat, lic)
+                    break
+        page_url = f"https://fortress.wa.gov/dshs/adsaapps/lookup/BHForms.aspx?Lic={lic}"
+        try:
+            page = sess.get(page_url, timeout=60)
+            links = parse_forms_links(page.text, page_url)
+            store.put(h["id"], "documents", {"status": page.status_code, "links": [vars(x) for x in links]}, lic)
+        except Exception as exc:  # noqa: BLE001
+            store.put(h["id"], "documents", {"error": str(exc)[:300]}, lic)
+        time.sleep(1.2)
+
+
+def read_wa(store: Store, limit: int) -> None:
+    """Read posted inspection and investigation PDFs into the staging table.
+
+    One Claude Haiku call per PDF, the same reader the Washington job uses. The
+    reader's severity letter is its own choice, not the state's, so it is dropped.
+    """
+    import tempfile
+
+    import wa_pdf_parse as reader
+
+    sess = http()
+    already = {
+        r[0]
+        for r in store.conn.execute(
+            "SELECT ref FROM backup.unlisted_homes_check WHERE state_code='WA' AND kind='report'"
+        ).fetchall()
+    }
+    rows = store.conn.execute(
+        """SELECT facility_id::text, l->>'url', l->>'doc_type', l->>'posted_month'
+           FROM backup.unlisted_homes_check c, jsonb_array_elements(c.payload->'links') l
+           WHERE c.state_code = 'WA' AND c.kind = 'documents'
+             AND l->>'doc_type' IN ('inspection', 'investigation')
+             AND l->>'posted_month' >= to_char(now() - interval '36 months', 'YYYY-MM')
+           ORDER BY l->>'posted_month' DESC"""
+    ).fetchall()
+    todo = [r for r in rows if r[1] not in already][:limit]
+    print(f"  reports: {len(rows)} posted in 36 months, {len(todo)} to read")
+    calls = chars = 0
+    for fac_id, url, doc_type, month in todo:
+        payload: dict[str, Any] = {"doc_type": doc_type, "posted_month": month}
+        try:
+            resp = sess.get(url, timeout=60)
+            resp.raise_for_status()
+            with tempfile.TemporaryDirectory() as tmp:
+                pdf = Path(tmp) / "r.pdf"
+                pdf.write_bytes(resp.content)
+                text = reader.extract_text_pdfplumber(pdf)
+                payload["method"] = "text"
+                if len(text) < 200:
+                    ocr = Path(tmp) / "o.pdf"
+                    text = reader.extract_text_pdfplumber(ocr) if reader.run_ocrmypdf(pdf, ocr) else ""
+                    payload["method"] = "ocr"
+            payload["chars"] = len(text)
+            payload["text"] = text[:60_000]
+            if text.strip():
+                calls += 1
+                chars += min(len(text), 12_000)
+                found = reader.call_claude_haiku(text)
+                payload["deficiencies"] = [
+                    {k: v for k, v in d.items() if k != "severity"} for d in found
+                ]
+        except Exception as exc:  # noqa: BLE001
+            payload["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        store.put(fac_id, "report", payload, url)
+        time.sleep(1.0)
+    print(f"  reports: {calls} model calls, {chars:,} characters sent")
+
+
+CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--state", required=True, choices=sorted(CHECKS))
+    parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
+    args = parser.parse_args()
+    store = Store(args.state)
+    print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    CHECKS[args.state](store)
+    if args.state == "WA" and args.read_reports:
+        read_wa(store, args.read_reports)
+    print(f"stored {store.count} rows")
+
+
+if __name__ == "__main__":
+    main()

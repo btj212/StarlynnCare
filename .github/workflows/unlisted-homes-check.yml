@@ -1,0 +1,48 @@
+# Compare unlisted licensed homes with the state's own public record.
+# Writes only to a staging table. Nothing here changes a published page.
+name: Unlisted homes check
+
+on:
+  push:
+    branches: [claude/unlisted-homes-check]
+    paths:
+      - scrapers/unlisted_homes_check.py
+      - .github/workflows/unlisted-homes-check.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: unlisted-homes-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        state: [AZ, CA, MN, MO, OR, WA]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install -q -r scrapers/requirements.txt
+          if [ "${{ matrix.state }}" = AZ ] || [ "${{ matrix.state }}" = MO ]; then
+            pip install -q playwright pytesseract pdf2image
+            python3 -m playwright install --with-deps chromium
+          fi
+          if [ "${{ matrix.state }}" = WA ]; then
+            sudo apt-get update -q && sudo apt-get install -y -q poppler-utils tesseract-ocr ghostscript
+          fi
+      - name: Check
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          ANTHROPIC_API_KEY: ${{ matrix.state == 'WA' && secrets.ANTHROPIC_API_KEY || '' }}
+          PYTHONUNBUFFERED: "1"
+        run: python3 scrapers/unlisted_homes_check.py --state ${{ matrix.state }} --read-reports 180
