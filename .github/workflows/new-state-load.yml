@@ -1,0 +1,71 @@
+# Load one state that publishes assisted living inspections online.
+#
+# Started by hand, one state at a time per run; different states can run side by
+# side. Homes are always written unpublished (scrapers/new_state_records.py).
+# Only write and undo get the database secret. A push to this file runs the
+# unit tests and nothing else.
+name: New state load
+
+on:
+  push:
+    branches: ["claude/new-state-*"]
+    paths: [".github/workflows/new-state-load.yml"]
+  workflow_dispatch:
+    inputs:
+      state:
+        description: "State code, such as VA"
+        required: true
+        type: string
+      mode:
+        description: "roster and dry-run save nothing"
+        required: true
+        default: dry-run
+        type: choice
+        options: [roster, dry-run, write, undo]
+      args:
+        description: "Extra flags, such as: --limit 10 --random 7 --print-records"
+        required: false
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: new-state-load-${{ inputs.state || github.run_id }}
+  cancel-in-progress: false
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
+          pip install -q requests beautifulsoup4 "psycopg[binary]" openpyxl pytest
+      - name: Unit tests
+        run: python3 -m pytest -q scripts/test_new_state_*.py
+      - name: Read without saving
+        if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'roster' || inputs.mode == 'dry-run')
+        env:
+          STATE: ${{ inputs.state }}
+          MODE: ${{ inputs.mode }}
+          ARGS: ${{ inputs.args }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          read -r -a EXTRA <<< "$ARGS"
+          python3 scrapers/new_state_ingest.py --state "$STATE" --mode "$MODE" "${EXTRA[@]}"
+      - name: Write or undo
+        if: github.event_name == 'workflow_dispatch' && (inputs.mode == 'write' || inputs.mode == 'undo')
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STATE: ${{ inputs.state }}
+          MODE: ${{ inputs.mode }}
+          ARGS: ${{ inputs.args }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          read -r -a EXTRA <<< "$ARGS"
+          python3 scrapers/new_state_ingest.py --state "$STATE" --mode "$MODE" "${EXTRA[@]}"
