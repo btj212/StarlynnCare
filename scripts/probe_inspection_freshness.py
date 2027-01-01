@@ -492,6 +492,12 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Cron probe 2027-01-01T23:03 UTC: OR source max=2026-12-31 (+94 rows after ingested max 2026-11-24;
+#   export 1,098,594 bytes, +2 rows vs 2026-12-31 probe); MN insertDate max=2026-12-31 (+64 events vs
+#   LAST_MN_INSERT_BASELINE 2026-12-18, unchanged vs 2026-12-31); MN resolved max=2026-12-21 unchanged;
+#   CA Mac launchd; TX TULIP manual; WA/UT/IL/PA/AZ/MO/CO no new probe-layer signal vs Sunday GHA
+#   52126006769 (2026-12-27). No DATABASE_URL; workflow_dispatch HTTP 403 — operator: weekly-inspection-ingest
+#   state=OR (required), optional state=MN; dispatch_alerts=false.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
