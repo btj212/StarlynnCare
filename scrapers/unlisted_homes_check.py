@@ -764,14 +764,18 @@ def az_details(store: Store) -> None:
                 continue
             out: dict[str, Any] = {}
             try:
-                for tab in ("Details", "Licenses"):
-                    page.goto(
-                        "https://azcarecheck.azdhs.gov/s/facility-details"
-                        f"?facilityId={h['az_sf_account_id']}&activeTab={tab}",
-                        wait_until="networkidle", timeout=60_000,
-                    )
-                    page.wait_for_timeout(1_500)
-                    out[tab] = page.inner_text("body")[:6000]
+                page.goto(
+                    "https://azcarecheck.azdhs.gov/s/facility-details"
+                    f"?facilityId={h['az_sf_account_id']}&activeTab=Details",
+                    wait_until="networkidle", timeout=60_000,
+                )
+                try:
+                    page.wait_for_selector("text=/licen[sc]e/i >> visible=true", timeout=15_000)
+                except Exception:  # noqa: BLE001
+                    pass
+                page.wait_for_timeout(6_000)
+                body = page.inner_text("body")
+                out["text"] = body[body.find("Back to Search"):][:6000]
             except Exception as exc:  # noqa: BLE001
                 out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
             store.put(h["id"], "details", out)

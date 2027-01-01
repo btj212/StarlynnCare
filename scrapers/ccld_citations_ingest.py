@@ -2079,10 +2079,16 @@ def snapshot_update_for(
     )
 
 
+# Off for --unlisted: promoting a home also publishes it, and those wait for approval.
+PROMOTE_MEMORY_CARE = True
+
+
 def promote_memory_care(
     conn: psycopg.Connection, facility_id: str, fac_name: str
 ) -> None:
     """Mark a facility as memory-care based on §87705/87706 citation evidence."""
+    if not PROMOTE_MEMORY_CARE:
+        return
     with conn.cursor() as cur:
         cur.execute(
             """
@@ -2486,6 +2492,13 @@ def main() -> int:
         help="Only process facilities where publishable = true.",
     )
     parser.add_argument(
+        "--unlisted", action="store_true",
+        help=(
+            "Only the homes in backup.unlisted_publish_plan that wait for reports. "
+            "Loads their reports and publishes nothing."
+        ),
+    )
+    parser.add_argument(
         "--smoke", action="store_true",
         help="Process only the first 3 facilities.",
     )
@@ -2562,6 +2575,10 @@ def main() -> int:
         print("--refetch is destructive; using one worker.", flush=True)
         args.workers = 1
 
+    if args.unlisted:
+        global PROMOTE_MEMORY_CARE
+        PROMOTE_MEMORY_CARE = False
+
     load_env()
     if not facility_reports_host_allowed():
         print(
@@ -2615,6 +2632,11 @@ def main() -> int:
         params: list[Any] = []
         if args.publishable:
             query += " AND publishable = true"
+        if args.unlisted:
+            query += (
+                " AND id IN (SELECT facility_id FROM backup.unlisted_publish_plan"
+                " WHERE state_code = 'CA' AND wave = 'after reports' AND published_at IS NULL)"
+            )
         if args.license:
             query += " AND license_number = %s"
             params.append(args.license)
