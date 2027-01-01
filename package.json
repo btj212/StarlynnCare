@@ -38,6 +38,7 @@
     "test:local-report-links": "tsx scripts/test_local_report_links.ts",
     "test:offer-label": "tsx scripts/test_offer_label_test.ts",
     "test:record-brief": "tsx scripts/test_record_brief.ts",
+    "test:texas-profile": "tsx scripts/test_texas_profile.ts",
     "test:or-hold": "tsx src/lib/facility/orHold.test.ts",
     "test:loops-webhook": "tsx scripts/test_loops_webhook_signature.ts",
     "check:comparison-guards": "python3 scripts/validate/comparison_guard_check.py"

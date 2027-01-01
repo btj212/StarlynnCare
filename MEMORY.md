@@ -6,6 +6,18 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Texas is back on the public site, by the same rules as every other state
+
+**Decided:** this replaces the Dec 4 entry "Texas stays in the database and off the public site" and the Texas hold in the Dec 3 and later listing entries. `HIDDEN_STATE_CODES` is empty and stays as the switch. Texas assisted living (TYPE A, B, C) is on the license list, in Python, in the SQL rule and in TypeScript. Every Texas row is an assisted living license, so "home care" in a name does not keep a home out. `--all-states` now includes Texas. Draft migration 0108 adds Texas to the peer list in `facility_snapshot`; apply it before the Texas snapshot refresh.
+
+**Why:** Texas was hidden because we held almost no visits. HHSC sent its visit history for January 2020 to October 2026 and we hold 20,122 of those visits at 1,387 homes.
+
+**How a Texas page reads:** HHSC's file gives the rule tag and a letter, not what the inspector wrote. The page says so. The rule is named in our own words (`scrapers/data/tx_rule_tags.csv`) and labeled that way, never in quotes. J to L is "Immediate threat", the state's words (26 TAC 553.751), not "Immediate Jeopardy". A citation with no letter gets no tag. Tags before July 2023 meant other rules, so they show as a code only. A visit has no page of its own on HHSC's site, so there is no report link.
+
+**Rejected:** keeping "HHSC has not published a citation count", which is now untrue. Listing only Alzheimer-certified homes. Publishing the homes with visits and no citation, which the value rule holds in every state.
+
+**Source:** HHSC visit history and intake files, its license directory of December 2026, 26 TAC 553.5, 553.253, 553.327 and 553.751. Tests: `scripts/test_texas_profile.ts`, `scripts/test_tx_hhsc_refresh.py`.
+
 ## 2026-12-31: Colorado's combined surveys count as routine inspections
 
 **Decided:** on the inspections page, Colorado "Licensure and Licensure Complaint (Combined)" and "State Certification and State Certification Complaint (Combined)" are routine inspections. A complaint visit whose inspector comments describe only a complaint is not, whatever its type says.
