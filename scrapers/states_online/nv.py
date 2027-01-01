@@ -104,7 +104,9 @@ def next_page(source: StateSource, at: str, page: str, grid: str, number: int) -
 # ---------------------------------------------------------------- licence list
 
 _SMALL = {"and", "or", "of", "in", "the", "a", "at", "by", "for", "to", "on"}
-_CAPITALS = {"LLC", "II", "III", "IV", "VI", "VII", "VIII", "IX", "NW", "NE", "SW", "SE", "NV", "RHL", "JTM"}
+_CAPITALS = {"II", "III", "IV", "VI", "VII", "VIII", "IX", "NE", "SE"}
+# Short words with no vowel that are not initials.
+_SHORT = {"ST", "DR", "RD", "LN", "CT", "CRT", "PL", "MT", "FT", "STR", "TRL", "TR", "HWY", "BLVD", "PKWY", "BLDG", "MR", "MRS", "JR", "SR"}
 
 
 def title_case(text: str) -> str:
@@ -112,7 +114,8 @@ def title_case(text: str) -> str:
 
     def word(match: re.Match[str]) -> str:
         raw = match[0]
-        if raw.upper() in _CAPITALS:
+        initials = 1 < len(raw) < 5 and raw.upper() not in _SHORT and not re.search("[AEIOUY']", raw, re.I)
+        if raw.upper() in _CAPITALS or initials:
             return raw.upper()
         if match.start() and text[match.start() - 1].isdigit():
             return raw.lower()
@@ -267,7 +270,7 @@ _COMPLAINTS_SEEN = re.compile(
 _NO_COMPLAINTS = re.compile(r"\b(?:no|zero) complaints? (?:was |were )?investigated", re.I)
 
 # People. Inspectors write "Resident #1"; the home's plan may use real names.
-_TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.? (?:[A-Z][\w'’-]+|[A-Z]\.)(?: [A-Z][\w'’-]+)?")
+_TITLED = re.compile(r"\b(?:Mr|Mrs|Ms|Miss|Dr)\.? (?!Clean\b)(?:[A-Z][\w'’-]+|[A-Z]\.)(?: [A-Z][\w'’-]+)?")
 REMOVED = "[name removed]"
 
 
@@ -382,7 +385,10 @@ def build_visit(home_id: str, row: dict[str, str], report: dict) -> Visit:
     day = to_date(row["date"])
     event = row["event"] if row["event"] != "N/A" else None
     if report["date"] != day or report["home_id"] not in (home_id, None) or report["event"] not in (event, None):
-        raise SourceError(f"the report for inspection {row['number']} is for another visit")
+        raise SourceError(
+            f"inspection {row['number']} is listed as {day} {event}, but its report says "
+            f"{report['date']} {report['event']} for home {report['home_id']}"
+        )
     comments, kind = report["comments"], visit_type(report["comments"])
     found = [cite for cite in report["citations"] if cite.narrative]
     bare = [cite for cite in report["citations"] if not cite.narrative]
