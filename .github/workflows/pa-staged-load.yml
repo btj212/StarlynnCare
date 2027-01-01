@@ -7,7 +7,7 @@ on:
       parse: { type: boolean, default: true }
       summarize: { type: boolean, default: false }
       max_usd: { default: "30" }
-      homes: { default: "", description: "Only a fixed sample of this many homes" }
+      homes: { default: "", description: "More arguments, such as --homes 30" }
   push:
     branches: [claude/pennsylvania-all-homes]
     paths: [".github/workflows/pa-staged-load.yml"]
@@ -17,11 +17,11 @@ concurrency:
   group: pa-staged-load
 env:
   SUMMARIZE: ${{ inputs.summarize || 'true' }}
-  PARSE: ${{ inputs.parse || 'true' }}
+  PARSE: ${{ inputs.parse || 'false' }}
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 120
+    timeout-minutes: 240
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
@@ -34,4 +34,4 @@ jobs:
       - if: env.SUMMARIZE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '8' }} ${{ inputs.homes || '--homes 30' }}
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '55' }} ${{ inputs.homes }}

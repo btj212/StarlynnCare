@@ -15,6 +15,7 @@ import os
 import re
 import sys
 import threading
+import time
 import uuid
 from collections import Counter, defaultdict
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -206,15 +207,16 @@ def parse(conn) -> None:
     print(json.dumps(dict(sorted(tally.items(), key=lambda kv: -kv[1])[:30]), indent=1))
 
 
-def summary_problem(summary: str, title: str, text: str, scanned: bool = False) -> str | None:
+def summary_problem(summary: str, title: str, text: str, scanned: bool = False, rule: str = "") -> str | None:
     """Why a summary can't be used, or None. Every figure in it must be in the state's text."""
     if not summary.strip():
         return "empty"
-    source = f"{title} {text}".lower()
+    source = f"{title} {rule} {text}".lower()
     figures = set(re.findall(r"\d+(?:[.:/]\d+)*", summary))
     if scanned and figures:
         return "figure taken from a scan"
     known = set(re.findall(r"\d+(?:[.:/]\d+)*", source))
+    known |= {part for figure in known for part in figure.split("/")} | {"20" + figure[-2:] for figure in known if figure.count("/") == 2}
     missing = figures - known
     if missing:
         return f"figure not in the state's text: {sorted(missing)[0]}"
@@ -222,7 +224,7 @@ def summary_problem(summary: str, title: str, text: str, scanned: bool = False) 
     if ours and ours.group(0).lower() not in source:
         return f"word not in the state's text: {ours.group(0)}"
     for word in ("abuse", "neglect", "injur", "died", "death", "hospital", "elope", "fracture"):
-        if word in summary.lower() and word not in source:
+        if word in summary.lower() and word not in source and not (word in ("died", "death") and re.search(r"\bdie[ds]?\b|death|deceased|passed away|ceased? to breathe|expired", source)):
             return f"word not in the state's text: {word}"
     if re.search(r"\b(?:the|this) (?:text|report|inspector)\b|blacked.out|\b(?:dated|from|on|for) (?:was|were|is)\b|\broom \d", summary, re.I):
         return "broken, or talks about the text"
@@ -237,7 +239,58 @@ def summary_problem(summary: str, title: str, text: str, scanned: bool = False) 
     return None
 
 
-def summarize(conn, max_usd: float, homes: int | None) -> None:
+TEXT_FIELD = {"summary": {"type": "string"}}
+CHECK_FIELDS = {"problem": {"type": "string"}, "ok": {"type": "boolean"}}
+
+
+def request(model: str, system: str, items: list[dict[str, Any]], fields: dict[str, Any]) -> dict[str, Any]:
+    item = {"type": "object", "properties": {"id": {"type": "integer"}, **fields}, "required": ["id", *fields], "additionalProperties": False}
+    schema = {"type": "object", "properties": {"items": {"type": "array", "items": item}}, "required": ["items"], "additionalProperties": False}
+    return {
+        "model": model, "max_tokens": 16000, "system": system,
+        "messages": [{"role": "user", "content": json.dumps(items, ensure_ascii=False)}],
+        "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}},
+    }
+
+
+def entries(reply) -> dict[int, dict[str, Any]]:
+    if reply.stop_reason != "end_turn":
+        return {}
+    try:
+        found = json.loads(next(block.text for block in reversed(reply.content) if block.type == "text"))["items"]
+        return {int(entry["id"]): entry for entry in found}
+    except (ValueError, KeyError, TypeError, StopIteration):
+        return {}
+
+
+def cost(reply, model: str) -> float:
+    price = USD_PER_MILLION[model]
+    return (reply.usage.input_tokens * price[0] + reply.usage.output_tokens * price[1]) / 1_000_000
+
+
+def payload(n: int, row: dict[str, Any]) -> dict[str, Any]:
+    return {"id": n, "title": row["title"] or "", "rule": (row["rule"] or "")[:700], "text": row["state_text"][:7000], "scan": bool(row["scanned"])}
+
+
+def run_batch(client, name: str, calls: dict[str, dict[str, Any]], model: str, resume: str | None) -> tuple[dict[str, dict[int, dict[str, Any]]], float]:
+    """Send many calls at half price and wait. The printed id lets a broken run pick them up without paying twice."""
+    batch_id = resume or client.messages.batches.create(requests=[{"custom_id": key, "params": params} for key, params in calls.items()]).id
+    print(f"{name}: {len(calls)} calls in {batch_id}", flush=True)
+    while (batch := client.messages.batches.retrieve(batch_id)).processing_status != "ended":
+        print(f"{name}: {batch.request_counts.succeeded} done", flush=True)
+        time.sleep(60)
+    answers, spent, failed = {}, 0.0, 0
+    for result in client.messages.batches.results(batch_id):
+        if result.result.type != "succeeded":
+            failed += 1
+            continue
+        spent += cost(result.result.message, model) / 2
+        answers[result.custom_id] = entries(result.result.message)
+    print(f"{name}: {len(answers)} answered, {failed} failed, ${spent:.2f}", flush=True)
+    return answers, spent
+
+
+def summarize(conn, max_usd: float, homes: int | None, write_batch: str | None, check_batch: str | None) -> None:
     import anthropic
 
     client = anthropic.Anthropic(max_retries=8)
@@ -251,106 +304,90 @@ def summarize(conn, max_usd: float, homes: int | None) -> None:
         " d.title, d.rule, d.state_text, d.scanned FROM backup.pa_staged_findings_20270101b d"
         " JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id JOIN h ON h.facility_id = v.facility_id"
         " WHERE length(d.state_text) >= 15 AND NOT EXISTS (SELECT 1 FROM backup.pa_summary_cache_20270101b c"
-        "       WHERE c.text_md5 = md5(coalesce(d.title, '') || '|' || d.state_text))", (homes,)
+        "       WHERE c.text_md5 = md5(coalesce(d.title, '') || '|' || d.state_text)) ORDER BY 1, d.id", (homes,)
     ).fetchall()
-    groups = [rows[i : i + 6] for i in range(0, len(rows), 6)]
-    spent: dict[str, float] = defaultdict(float)
-    reasons: Counter[str] = Counter()
-    lock = threading.Lock()
+    conn.commit()
+    if not rows:
+        print("nothing to summarize")
+        return
+    guess = len(rows) * 0.0027
+    print(f"{len(rows)} findings, about ${guess:.0f}", flush=True)
+    if guess > max_usd:
+        raise SystemExit("FAIL: that is over the spending limit")
+    groups = [list(range(i, min(i + 6, len(rows)))) for i in range(0, len(rows), 6)]
+    answers, spent = run_batch(
+        client, "write", {f"g{g}": request(WRITER, SYSTEM, [payload(n, rows[n]) for n in group], TEXT_FIELD) for g, group in enumerate(groups)},
+        WRITER, write_batch,
+    )
+    written = {n: entry["summary"].strip() for found in answers.values() for n, entry in found.items() if 0 <= n < len(rows)}
 
-    def over() -> bool:
-        with lock:
-            return sum(spent.values()) >= max_usd
+    def own_rules(n: int, summary: str) -> str | None:
+        return summary_problem(summary, rows[n]["title"] or "", rows[n]["state_text"], rows[n]["scanned"], rows[n]["rule"] or "")
 
-    def ask(step: str, model: str, system: str, items: list[dict[str, Any]], fields: dict[str, Any]) -> dict[int, dict[str, Any]]:
-        if over():
-            return {}
-        item = {"type": "object", "properties": {"id": {"type": "integer"}, **fields}, "required": ["id", *fields], "additionalProperties": False}
-        schema = {"type": "object", "properties": {"items": {"type": "array", "items": item}}, "required": ["items"], "additionalProperties": False}
-        reply = client.messages.create(
-            model=model, max_tokens=16000, system=system, messages=[{"role": "user", "content": json.dumps(items, ensure_ascii=False)}],
-            output_config={"effort": "low", "format": {"type": "json_schema", "schema": schema}},
-        )
-        price = USD_PER_MILLION[model]
-        with lock:
-            spent[step] += (reply.usage.input_tokens * price[0] + reply.usage.output_tokens * price[1]) / 1_000_000
-            if reply.stop_reason != "end_turn":
-                reasons[f"{step}: {reply.stop_reason}"] += 1
-        if reply.stop_reason != "end_turn":
-            return {}
-        try:
-            found = json.loads(next(block.text for block in reversed(reply.content) if block.type == "text"))["items"]
-            return {int(entry["id"]): entry for entry in found}
-        except (ValueError, KeyError, TypeError, StopIteration):
-            return {}
+    wrong = {n: problem for n in range(len(rows)) if (problem := own_rules(n, written.get(n, "")))}
+    left = [n for n in range(len(rows)) if n not in wrong]
+    groups = [left[i : i + 6] for i in range(0, len(left), 6)]
+    answers, more = run_batch(
+        client, "check",
+        {f"g{g}": request(CHECKER, CHECK, [{**payload(n, rows[n]), "summary": written[n]} for n in group], CHECK_FIELDS) for g, group in enumerate(groups)},
+        CHECKER, check_batch,
+    )
+    spent += more
+    verdicts = {n: entry for found in answers.values() for n, entry in found.items()}
+    for n in left:
+        if n not in verdicts:
+            wrong[n] = "not checked"
+        elif not verdicts[n]["ok"]:
+            wrong[n] = "checker: " + (verdicts[n]["problem"] or "no reason given")
+    print(f"{len(wrong)} of {len(rows)} go to the stronger model, ${spent:.2f} so far", flush=True)
 
-    text_field = {"summary": {"type": "string"}}
-    check_fields = {"problem": {"type": "string"}, "ok": {"type": "boolean"}}
-
-    def payload(n: int, row: dict[str, Any]) -> dict[str, Any]:
-        return {"id": n, "title": row["title"] or "", "rule": (row["rule"] or "")[:700], "text": row["state_text"][:7000], "scan": bool(row["scanned"])}
-
-    def faults(rows_: list[dict[str, Any]], written: dict[int, str]) -> dict[int, str]:
-        """What is wrong with each summary: our own rules first, then the checker."""
-        found: dict[int, str] = {}
-        for n, row in enumerate(rows_):
-            problem = summary_problem(written.get(n, ""), row["title"] or "", row["state_text"], row["scanned"])
-            if problem:
-                found[n] = problem
-        left = [n for n in range(len(rows_)) if n not in found]
-        if left:
-            checked = ask("check", CHECKER, CHECK, [{**payload(n, rows_[n]), "summary": written[n]} for n in left], check_fields)
-            for n in left:
-                verdict = checked.get(n)
-                if verdict is None:
-                    found[n] = "not checked"
-                elif not verdict["ok"]:
-                    found[n] = "checker: " + (verdict["problem"] or "no reason given")
-        return found
-
-    def work(rows_: list[dict[str, Any]]) -> list[tuple[str, str | None, str | None, str | None]]:
-        answers = ask("write", WRITER, SYSTEM, [payload(n, row) for n, row in enumerate(rows_)], text_field)
-        written = {n: answers[n]["summary"].strip() for n in answers if 0 <= n < len(rows_)}
-        wrong = faults(rows_, written)
-        first = {n: f"{written.get(n, '')} [{problem}]" for n, problem in wrong.items()}
-        for n, problem in list(wrong.items()):
-            note = {**payload(0, rows_[n]), "earlier_try": written.get(n, ""), "what_was_wrong": problem}
-            again = ask("rewrite", REWRITER, SYSTEM + "\n\nAn earlier try at this item had the fault given in what_was_wrong. Write it again from the text.", [note], text_field)
-            if 0 in again:
-                written[n] = again[0]["summary"].strip()
-                left = faults([rows_[n]], {0: written[n]})
-                if left:
-                    wrong[n] = left[0]
-                else:
-                    del wrong[n]
-        if over():
-            return [(rows_[n]["key"], written[n], None, first.get(n)) for n in range(len(rows_)) if n not in wrong and written.get(n)]
-        with lock:
-            reasons["rewritten"] += len(first)
-        return [(row["key"], None if n in wrong else written[n], wrong.get(n), first.get(n)) for n, row in enumerate(rows_)]
-
-    done = held = 0
-    with ThreadPoolExecutor(max_workers=24) as pool, conn.cursor() as cur:
-        for count, future in enumerate(as_completed([pool.submit(work, group) for group in groups]), 1):
-            batch = future.result()
+    def save(batch: list[tuple[str, str | None, str | None, str | None]]) -> None:
+        with conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO backup.pa_summary_cache_20270101b (text_md5, summary, note, first_try) VALUES (%s, %s, %s, %s)"
                 " ON CONFLICT (text_md5) DO NOTHING", batch,
             )
-            conn.commit()
-            done += sum(1 for row in batch if row[1])
-            held += sum(1 for row in batch if not row[1])
-            if count % 200 == 0:
-                print(f"{count} of {len(groups)} groups, {done} kept, {held} held, ${sum(spent.values()):.2f}")
-        cur.execute(
-            "UPDATE backup.pa_staged_findings_20270101b f SET summary = s.summary, summary_note = s.note"
-            " FROM backup.pa_summary_cache_20270101b s WHERE s.text_md5 = md5(coalesce(f.title, '') || '|' || f.state_text)"
-            "  AND f.summary IS NULL AND f.summary_note IS NULL"
-        )
         conn.commit()
-    print(f"{len(rows)} findings asked, {done} summaries kept, {held} held, ${sum(spent.values()):.2f} spent")
-    print(json.dumps({"spent": {k: round(v, 2) for k, v in spent.items()}, **reasons}))
-    if over():
+
+    save([(rows[n]["key"], written[n], None, None) for n in left if n not in wrong])
+    lock = threading.Lock()
+
+    def again(n: int) -> tuple[str, str | None, str | None, str | None] | None:
+        nonlocal spent
+        if spent >= max_usd:
+            return None
+        row, fault = rows[n], wrong[n]
+        note = {**payload(0, row), "earlier_try": written.get(n, ""), "what_was_wrong": fault}
+        system = SYSTEM + "\n\nAn earlier try at this item had the fault given in what_was_wrong. Write it again from the text."
+        reply = client.messages.create(**request(REWRITER, system, [note], TEXT_FIELD))
+        summary = entries(reply).get(0, {}).get("summary", "").strip()
+        used = cost(reply, REWRITER)
+        problem = own_rules(n, summary)
+        if not problem:
+            reply = client.messages.create(**request(CHECKER, CHECK, [{**payload(0, row), "summary": summary}], CHECK_FIELDS))
+            used += cost(reply, CHECKER)
+            verdict = entries(reply).get(0)
+            if not verdict or not verdict["ok"]:
+                problem = "checker: " + (verdict["problem"] if verdict else "no answer")
+        with lock:
+            spent += used
+        return row["key"], None if problem else summary, problem, f"{written.get(n, '')} [{fault}]"
+
+    held = 0
+    with ThreadPoolExecutor(max_workers=16) as pool:
+        for future in as_completed([pool.submit(again, n) for n in sorted(wrong)]):
+            row = future.result()
+            if row:
+                save([row])
+                held += row[1] is None
+    conn.execute(
+        "UPDATE backup.pa_staged_findings_20270101b f SET summary = s.summary, summary_note = s.note"
+        " FROM backup.pa_summary_cache_20270101b s WHERE s.text_md5 = md5(coalesce(f.title, '') || '|' || f.state_text)"
+        "  AND f.summary IS NULL AND f.summary_note IS NULL"
+    )
+    conn.commit()
+    print(f"{len(rows)} findings asked, {len(wrong)} written again, {held} held, ${spent:.2f} spent")
+    if spent >= max_usd:
         raise SystemExit("FAIL: stopped at the spending limit")
 
 
@@ -360,13 +397,15 @@ def main() -> None:
     parser.add_argument("--summarize", action="store_true")
     parser.add_argument("--max-usd", type=float, default=30.0)
     parser.add_argument("--homes", type=int, help="only a fixed sample of this many homes")
+    parser.add_argument("--write-batch", help="pick up a batch of summaries already sent")
+    parser.add_argument("--check-batch", help="pick up a batch of checks already sent")
     args = parser.parse_args()
     with connect() as conn:
         if args.parse:
             parse(conn)
             conn.commit()
         if args.summarize:
-            summarize(conn, args.max_usd, args.homes)
+            summarize(conn, args.max_usd, args.homes, args.write_batch, args.check_batch)
 
 
 if __name__ == "__main__":

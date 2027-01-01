@@ -185,3 +185,11 @@ def test_a_summary_cannot_add_time_or_talk_about_the_text():
     assert summary_problem("The text does not say what was ordered for a resident.", "Abuse", text)
     assert summary_problem("A resident's contract dated was not signed.", "Contract", text)
     assert summary_problem("A resident fell and was sent out.", "Abuse", text) is None
+
+
+def test_the_rules_own_figures_may_be_used():
+    rule = "Hot water may not exceed 120\u00b0F. A photograph must be no more than 2 years old."
+    assert summary_problem("Hot water measured 130 degrees, above the 120-degree limit.", "Water", "Hot water measured 130 degrees.") is not None
+    assert summary_problem("Hot water measured 130 degrees, above the 120-degree limit.", "Water", "Hot water measured 130 degrees.", rule=rule) is None
+    assert summary_problem("Drills in 2024 used one exit.", "Drills", "Drills on 5/16/24 used one exit.") is None
+    assert summary_problem("After a resident died, no refund was paid.", "Refund", "The resident ceased to breathe. No refund was paid.") is None
