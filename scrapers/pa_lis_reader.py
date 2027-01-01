@@ -30,7 +30,7 @@ DATE = re.compile(r"(?<!\d)(\d{2})/(\d{2})/(\d{4})(?!\d)")
 ANCHOR = re.compile(r"^\W*([\dIl|]{1,3})\s*[.,]?\s*Requirements?\W*$", re.I)
 DESCRIPTION = re.compile(r"^\W*Description\s+of\s+Violation\W*$", re.I)
 PLAN = re.compile(r"^\W*Plan\s+of\s+Correction\b", re.I)
-HEADING = re.compile(r"^\W*(\d{1,3})\s*[.]?\s*([a-z]{0,2})\s*[.]?\s*(\d{0,2})\s*([ivx]{0,4})\s*(?:[-\u2013\u2014~]|\s)\s*(\D.*?)\s*$", re.I)
+HEADING = re.compile(r"^\W*(\d{1,3})\s*[.]?\s*([a-z]{0,2})\s*[.]?\s*(\d{0,2})\s*([ivx]{0,4})\s*(?:[-\u2013\u2014~]|\s)\s*(\S.*?)\s*$", re.I)
 CONTINUED = re.compile(r"\(\s*continued\s*\)", re.I)
 RULE_LINE = re.compile(r"^\W*(\d{1,3})\s*\.\s*(?:([a-z]{1,2})\s*\.)?\s", re.I)
 CHAPTER = re.compile(r"^\W*(2600|2800)\s*\.?\W*$")
@@ -155,7 +155,21 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
     scope = re.search(r"^\W*Type\s*:\s*(Full|Partial)", whole, re.I | re.M)
     license_number = LICENSE.search(whole)
 
-    anchors = [i for i, line in enumerate(lines) if ANCHOR.match(line)]
+    # A home can paste the state's form into its own answer, so a number that does
+    # not go up belongs to the finding before it.
+    anchors: list[int] = []
+    highest = 0
+    for i, line in enumerate(lines):
+        mark = ANCHOR.match(line)
+        if not mark:
+            continue
+        printed_number = int(mark.group(1)) if mark.group(1).isdigit() else highest + 1
+        if str(printed_number).replace("7", "1") == str(highest + 1):  # a scan reads 1 as 7
+            printed_number = highest + 1
+        if printed_number <= highest and printed_number < 7:
+            continue
+        anchors.append(i)
+        highest = max(highest, min(printed_number, highest + 15))
     findings: list[dict[str, Any]] = []
 
     chapters = [mark.group(1) for line in lines if (mark := CHAPTER.match(line))]
@@ -199,11 +213,9 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
             continue
         if problem:
             problems.append(f"finding {position + 1}: {problem}")
-        if len(text) < 15:
+        if at is None or (len(text) < 15 and re.search(r"\bhowever\b|\d\s*[ap]\.?m\b|\b(?:home|resident) did not\b", " ".join(rule), re.I)):
             problems.append(f"finding {position + 1}: no description")
         findings.append(item)
-    if len(chapters) > len(anchors):
-        problems.append("more rules quoted than findings read")
     clean = bool(CLEAN.search(whole))
     if not anchors and not clean:
         problems.append("no findings and no statement that there were none")
@@ -211,6 +223,8 @@ def read_visit(pages: list[str], marks: str = "") -> dict[str, Any]:
         problems.append("says no deficiencies but lists findings")
     printed = [int(mark) for i in anchors if (mark := ANCHOR.match(lines[i]).group(1)).isdigit()]
     address = ADDRESS.search(whole)
+    if len(chapters) > len(anchors) and (not printed or printed[-1] > len(anchors)):
+        problems.append("more rules quoted than findings read")
     return {
         "address": re.sub(r"\s{2,}", " ", address.group(1)) if address else None,
         "last_number": max((n for n in printed if n <= len(anchors) + 15), default=0),

@@ -122,6 +122,18 @@ def test_a_visit_in_two_letters_is_counted_once():
     assert len(merged) == 1 and len(merged[0]["findings"]) == 2 and merged[0]["other_files"] == ["a"]
 
 
+def test_a_form_pasted_into_the_homes_answer_is_not_a_finding():
+    pasted = A.replace("The home fixed it on 3/5/2026.", "We disagree.\n  1. Requirements\n  2600.\n  65.a. Staff shall have an orientation.")
+    visit = one("\f".join([front(), PAGE.format(body=pasted + B, n=2)]))
+    assert len(visit["findings"]) == 2 and not visit["problems"]
+
+
+def test_a_finding_blacked_out_whole_still_counts():
+    """The state cited the rule. Only its words are hidden."""
+    visit = one("\f".join([front(), PAGE.format(body=finding(1, "17 - Record Confidentiality", "17. Records shall be confidential.", "", "Implemented (  - 05/01/2026)"), n=2)]))
+    assert len(visit["findings"]) == 1 and visit["findings"][0]["text"] == "" and not visit["problems"]
+
+
 def test_a_list_item_is_not_taken_for_the_rule_number():
     hospice = finding(1, "29 - Hospice Care", "1. The home shall keep a hospice plan.", "No hospice plan was on file.", "Implemented (  - 05/01/2026)")
     visit = one("\f".join([front(), PAGE.format(body=hospice, n=2)]))
