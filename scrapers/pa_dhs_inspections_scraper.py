@@ -267,6 +267,8 @@ def load_target_facilities(
 
     When external_id is set, skip the serves_memory_care filter so a single facility
     can be targeted (e.g. Cumberland Crossing Manor on a custom report page).
+
+    read_through is the newest visit pa_lis_reader.py already loaded, if it loaded any.
     """
     where_extra = ""
     params: list[Any] = []
@@ -282,7 +284,10 @@ def load_target_facilities(
                name,
                city,
                license_type,
-               inspection_index_url
+               inspection_index_url,
+               (SELECT max(i.inspection_date) FROM inspections i
+                 WHERE i.facility_id = facilities.id
+                   AND i.raw_data->>'reader' = 'pa_lis_reader') AS read_through
         FROM facilities
         WHERE state_code = 'PA'
           {mc_clause}
@@ -295,6 +300,19 @@ def load_target_facilities(
         cur.execute(sql, params)
         cols = [d.name for d in cur.description]
         return [dict(zip(cols, row)) for row in cur.fetchall()]
+
+
+def unread_findings(facility: dict[str, Any], findings: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Drop reports pa_lis_reader.py has already been through.
+
+    That reader stores each visit under its own type, such as "complaint". This script
+    adds a plain "inspection" row per date, so an older date would be listed twice.
+    Later reports are new and go on to the usual steps.
+    """
+    read_through = facility.get("read_through")
+    if read_through is None:
+        return findings
+    return [f for f in findings if f["inspection_date"] > read_through]
 
 
 # Inspection upsert: dedupe by (facility_id, inspection_date, source_agency).
@@ -474,6 +492,7 @@ def main() -> None:
             print("  0 inspections found", flush=True)
             return
         print(f"  {len(findings)} PDFs found", flush=True)
+        findings = unread_findings(fac, findings)
         if args.dry_run:
             for f in findings[:3]:
                 print(
