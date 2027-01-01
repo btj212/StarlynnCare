@@ -358,7 +358,8 @@ def parse_report(body: bytes) -> dict[str, Any]:
     "federal form" is for another licence, "other layout" is anything else.
     """
     if not body.startswith(b"%PDF"):
-        raise SourceError("a report is not a PDF")
+        said = BeautifulSoup(body, "html.parser").get_text(" ", strip=True)
+        raise SourceError(f"a report is not a PDF but {len(body)} bytes saying {said[:80]!r} ... {said[-300:]!r}")
     pages = pdf_pages(body)
     if not any(len(words) > 10 for words in pages):
         return {"kind": "scan"}
