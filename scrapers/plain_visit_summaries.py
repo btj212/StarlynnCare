@@ -1075,8 +1075,8 @@ def _illinois_rule_line(item: dict) -> str:
     if parse_sections(text) == [code]:
         return text
     # A shared list ("4010-6000-6010-2") sits on each of its rows. Name only
-    # this row's section, with the tier the list gives.
-    tier = parse_type(text)
+    # this row's section, with its own level ("295.4010-2 and 295.6000-3").
+    tier = (item.get("state_severity_raw") or "").strip() or parse_type(text)
     return f"{code} {tier}" if tier else code
 
 

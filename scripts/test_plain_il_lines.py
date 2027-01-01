@@ -65,6 +65,17 @@ def test_level_from_a_heading_is_named():
     assert "(295.4060) as a Type 1 violation with a $1,000 fine" in s
 
 
+def test_two_levels_on_one_line_stay_with_their_rules():
+    # Burr Ridge Senior Living, 2025: the summary gave both rules Type 2.
+    line = "295.4010-2 and 295.6000-3"
+    s = _summary([
+        {"code": "295.4010", "description": line, "inspector_narrative": None, "state_severity_raw": "Type 2"},
+        {"code": "295.6000", "description": line, "inspector_narrative": None, "state_severity_raw": "Type 3"},
+    ], def_count=2)
+    assert "(295.4010) as a Type 2 violation" in s
+    assert "(295.6000) as a Type 3 violation" in s
+
+
 def test_the_lines_own_level_is_not_repeated():
     s = _summary([{"code": "295.4010", "description": "295.4010 T2, $500", "inspector_narrative": None,
                    "state_severity_raw": "Type 2"}])
