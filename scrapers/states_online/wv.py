@@ -3,7 +3,7 @@ import json
 AGENCY = "WV-OHFLAC"
 MIN_GAP_S = 2.5
 SEARCH = "https://ohflac.wvdhhr.org/Apps/Lookup/FacilitySearch"
-COLUMNS = ("DT_RowId", "Name")
+COLUMNS = ("DT_RowId Name LegalName Admin StateKey Status OpenedDate ClosedDate ContactInformation Street Street2 City State ZIP County PhoneNumberExport FAXNumberExport FacType SubType Abbreviation LicenseType Number EffectiveDate ExpiresDate LicensedBedCount CertifiedBedCount CurrentSSIBedCount Medicare Medicaid SSI Licensure Longitude Latitude Funding TotalBeds Code").split()
 
 
 def roster(source):
@@ -11,7 +11,7 @@ def roster(source):
         data = {"draw": "1", "start": "0", "length": "-1", "order[0][column]": "1", "order[0][dir]": "asc",
                 "search[value]": "", "search[regex]": "false", "FedCode": code, "NameFilter": "",
                 "CountyFilter": "All Counties", "LegalNameFilter": "", "StatusFilter": "active", "ContactFilter": "",
-                "WithinDistance": "Any", "ZIPFilter": "", "PaymentFilter": "medicare,medicaid,ssi,private",
+                "WithinDistance": "9999", "ZIPFilter": "", "PaymentFilter": "medicare,medicaid,ssi,private",
                 "BedsFilter": ",", "LicenseFilter": "", "ApprovedAMAPs": "0"}
         for n, name in enumerate(COLUMNS):
             data[f"columns[{n}][data]"] = name
