@@ -15,7 +15,7 @@ sys.path.insert(0, str(ROOT / "scrapers"))
 
 import new_state_records as records  # noqa: E402
 from new_state_records import Citation, Home, Visit, facility_slug, problems  # noqa: E402
-from state_source import SourceBlocked, StateSource, looks_like_challenge, parse_robots, rules_allow  # noqa: E402
+from state_source import SourceBlocked, StateSource, challenge_mark, parse_robots, rules_allow  # noqa: E402
 
 
 class Reply:
@@ -57,7 +57,9 @@ def test_a_refusal_or_bot_check_stops_the_run(monkeypatch, page):
 
 
 def test_an_outage_banner_is_not_a_bot_check():
-    assert not looks_like_challenge("<p>The licensing search is temporarily unavailable.</p>")
+    assert not challenge_mark("<p>The licensing search is temporarily unavailable.</p>")
+    ordinary = '<h1>Homes</h1><script src="/cdn-cgi/challenge-platform/h/b/scripts/jsd/main.js"></script>'
+    assert not challenge_mark(ordinary)
 
 
 def home(**changes):

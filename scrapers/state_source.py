@@ -22,14 +22,12 @@ import requests
 
 USER_AGENT = "Mozilla/5.0 (compatible; StarlynnCareBot/1.0)"
 
-# Text that only a challenge page carries. Site banners don't match these.
+# Text that only a challenge page carries. Site banners don't match these, and
+# neither does the background script Cloudflare adds to ordinary pages.
 _CHALLENGE_MARKS = (
     "cf-chl-",
-    "challenge-platform/h/",
     "<title>just a moment",
     "px-captcha",
-    "g-recaptcha-response",
-    "_incapsula_resource",
     "request unsuccessful. incapsula",
 )
 
@@ -75,9 +73,10 @@ def rules_allow(rules: list[tuple[str, bool]], url: str) -> bool:
     return allowed
 
 
-def looks_like_challenge(body: str) -> bool:
+def challenge_mark(body: str) -> str:
+    """The mark that shows this page is a bot check, or an empty string."""
     head = body[:20000].lower()
-    return any(mark in head for mark in _CHALLENGE_MARKS)
+    return next((mark for mark in _CHALLENGE_MARKS if mark in head), "")
 
 
 class StateSource:
@@ -115,7 +114,7 @@ class StateSource:
                 raise SourceBlocked(f"{origin}/robots.txt could not be read: {type(exc).__name__}") from exc
             if resp.status_code in (404, 410):
                 self._rules[origin] = []
-            elif resp.ok and not looks_like_challenge(resp.text):
+            elif resp.ok and not challenge_mark(resp.text):
                 # A site that answers every address with its own web page has no robots file.
                 is_page = resp.text.lstrip()[:200].lower().startswith(("<!doctype", "<html"))
                 self._rules[origin] = [] if is_page else parse_robots(resp.text)
@@ -157,8 +156,8 @@ class StateSource:
             kind = resp.headers.get("Content-Type", "")
             if resp.status_code in (401, 403, 429):
                 raise SourceBlocked(f"{resp.status_code} from {url}")
-            if "html" in kind and looks_like_challenge(resp.text):
-                raise SourceBlocked(f"bot check at {url}")
+            if resp.headers.get("cf-mitigated") or ("html" in kind and challenge_mark(resp.text)):
+                raise SourceBlocked(f"bot check at {url} (HTTP {resp.status_code}, {challenge_mark(resp.text) or 'header'})")
             if resp.status_code >= 500:
                 problem = f"HTTP {resp.status_code}"
                 time.sleep(5 * (attempt + 1))
