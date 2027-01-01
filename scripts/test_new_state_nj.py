@@ -291,11 +291,19 @@ def test_ids_without_digits_or_without_letters(report):
 
 
 def test_home_the_lookup_does_not_know_yet(monkeypatch):
-    """A list with no name on it and no surveys isn't a finished read."""
+    """The site has no profile yet for a few homes. Their lists aren't a finished read."""
     source = Source([], [])
-    source.lists = {name: page.replace("OAKBRIDGE TERRACE ASSISTED LIVING AT EVERGREENS", "") for name, page in source.lists.items()}
+    source.lists["fsCompDetails"] = list_page("Complaint").replace(NONE, "No information available for this facility.")
     assert not nj.read_home(source, home()).visits_complete
     assert nj.read_home(Source([], []), home()).visits_complete
+
+
+def test_continued_heading_with_nothing_under_it(report):
+    """The page repeats the last tag although its text had ended, then starts the next one."""
+    options = {"total": 2, "day": "12/10/2021", "survey": "4BTD11"}
+    after = [("A1243", "Continued From page 1"), None, ("A1249", "8:36-17.7"), None, ("", "This REQUIREMENT is not met as evidenced by:"), None, ("", "The door stuck.")]
+    found = report([sheet(CITED_1, 1, **options), sheet(after, 2, **options)], "4BTD11")
+    assert [cite.code for cite in found["citations"]] == ["A1243", "A1249"]
 
 
 # ---------------------------------------------------------------- roster

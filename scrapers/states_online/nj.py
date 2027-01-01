@@ -138,6 +138,8 @@ def roster(source: StateSource) -> list[Home]:
 
 # ---------------------------------------------------------------- survey lists
 
+NO_INFORMATION = "No information available for this facility"
+
 
 def parse_list(page: str, kind: str, home: Home) -> list[tuple[date, str]]:
     """(date, survey id) of each survey on a routine or a complaint list.
@@ -157,8 +159,8 @@ def parse_list(page: str, kind: str, home: Home) -> list[tuple[date, str]]:
         if not found or found[2] != home.external_id or not re.fullmatch(r"\d\d/\d\d/\d{4}", cells[0]):
             raise SourceError(f"survey row not understood: {cells[:2]}")
         surveys.append((datetime.strptime(cells[0], "%m/%d/%Y").date(), found[1]))
-    # The state prints this for every home it posts no survey for. It's not a clean record.
-    if not surveys and "No deficiencies cited during this period" not in text:
+    # The state prints either line for a home it posts no survey for. It's not a clean record.
+    if not surveys and "No deficiencies cited during this period" not in text and NO_INFORMATION not in text:
         raise SourceError(f"the {kind.lower()} list of {home.external_id} has no surveys and doesn't say so")
     return surveys
 
@@ -446,9 +448,10 @@ def read_sections(sheets: list[Sheet]) -> list[tuple[str, list[Line]]]:
                 # Printed "A 310" on the older form and "A0310" on the newer one and on revisit reports.
                 code = f"{code[0]}{code[1:].zfill(4)}"
                 if text.lower().startswith("continued from"):
-                    expected = code  # also printed above a tag pushed whole to a new page
+                    expected = code  # also printed with nothing under it, or above a tag pushed whole to a new page
                     continue
                 sections.append((code, []))
+                expected = None
             if not sections or (expected and sections[-1][0] != expected):
                 last = sections[-1][0] if sections else "no tag"
                 raise SourceError(f"report sheet {sheet.number} goes on under {expected} after {last}: {text[:40]!r}")
@@ -599,10 +602,10 @@ def add_corrections(visit: Visit, revisits: list[dict[str, Any]]) -> None:
 
 def read_home(source: StateSource, home: Home) -> Home:
     surveys: dict[tuple[date, str], list[str]] = {}
-    known = True
+    known = True  # the lookup has no profile yet for a few homes, and can hold only part of their record
     for kind, page in (("Routine", "fsCertDetails"), ("Complaint", "fsCompDetails")):
         text = source.text(f"{SITE}{page}.aspx?item={home.external_id}")
-        known = known and not re.search(r'id="middleContent_Label1">\s*</span>', text)
+        known = known and NO_INFORMATION not in text
         for survey in parse_list(text, kind, home):
             lists = surveys.setdefault(survey, [])
             if kind.lower() not in lists:
@@ -613,7 +616,5 @@ def read_home(source: StateSource, home: Home) -> Home:
             print(f"  left out {home.external_id} {survey}: not this home's state report")
         else:
             home.visits.append(visit)
-    # The lookup has no profile for a few newly licensed homes and heads their lists with no name.
-    # If such a home has no surveys either, the site may not hold its list yet.
-    home.visits_complete = known or bool(surveys)
+    home.visits_complete = known
     return home
