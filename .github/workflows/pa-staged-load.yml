@@ -16,6 +16,7 @@ concurrency:
   group: pa-staged-load
 env:
   SUMMARIZE: ${{ inputs.summarize || 'true' }}
+  PARSE: ${{ inputs.parse || 'true' }}
 jobs:
   load:
     runs-on: ubuntu-latest
@@ -27,7 +28,7 @@ jobs:
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q -r scrapers/requirements.txt
-      - if: inputs.parse
+      - if: env.PARSE == 'true'
         run: python3 -u scrapers/pa_unlisted_load.py --parse
       - if: env.SUMMARIZE == 'true'
         env:

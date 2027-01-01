@@ -6,6 +6,20 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Colorado's December workbook layout has its own loader
+
+**Decided:** `scrapers/co_survey_file_ingest.py` reads the layout CDPHE has sent since December 2026. It only adds visits we do not hold, never changes a stored one, and prints every row it leaves out. A visit already stored from the May file under `home|event|complaint` is the same event and is not added again.
+
+**Why:** the December files were loaded by a script that is not in the repository, and it left out 48 visits without saying so, 17 of them at 10 homes that were not published. Those 17 are loaded. The other 31, with 118 citations, belong to 25 published homes and are not loaded yet.
+
+**Also:** Excel turns an id like 2301E9 or event 81E111 into a number. Those rows are reported, never matched by guess. 36 complaint visits at unpublished homes said only "Complaint"; they now carry the state's own visit type, because five of them were relicensure surveys as well.
+
+**Undo:** `backup.co_complaint_labels_20270101` and `backup.co_unlisted_visits_20270101`. The 17 visits are the rows with `raw_data->>'draft_source' = 'CDPHE ALR Surveys and Citations 12.15.2026.xlsx'`.
+
+**Source:** CDPHE workbook of December 15, 2026, 14,880 rows, compared with the database on January 1, 2027. Test: `python3 -m pytest scripts/test_co_survey_file.py`.
+
+---
+
 ## 2026-12-31: Colorado's combined surveys count as routine inspections
 
 **Decided:** on the inspections page, Colorado "Licensure and Licensure Complaint (Combined)" and "State Certification and State Certification Complaint (Combined)" are routine inspections. A complaint visit whose inspector comments describe only a complaint is not, whatever its type says.
