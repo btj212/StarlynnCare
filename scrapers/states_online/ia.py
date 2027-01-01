@@ -322,7 +322,11 @@ def read_visit(source: StateSource, home: Home, row: dict) -> Visit:
         visit.raw["enforcement_number"] = row["fineNumber"]
     if (row["scannedCitation"] or "").strip():
         visit.raw["penalty_document"] = f"{SITE}/Home/ViewCitation?fileName={quote(row['scannedCitation'].strip())}"
-    report = parse_report(source.fetch(visit.source_url)) if file_name else {"kind": "none"}
+    try:
+        report = parse_report(source.fetch(visit.source_url)) if file_name else {"kind": "none"}
+    except SourceError as exc:
+        print(f"TRY {file_name} {exc}")
+        report = {"kind": "error"}
     visit.raw["document"] = report["kind"]
     if report["kind"] != "form":
         if listed:
