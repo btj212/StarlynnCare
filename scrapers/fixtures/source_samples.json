@@ -1,18 +1,19 @@
 {
  "NY": [
-  "https://health.data.ny.gov/api/views/vn5v-hh5r.json",
-  "https://health.data.ny.gov/api/views/2g9y-7kqm.json",
-  "https://health.data.ny.gov/resource/vn5v-hh5r.json?$select=fac_desc_short,description,count(*)&$group=fac_desc_short,description&$limit=200",
-  "https://health.data.ny.gov/resource/vn5v-hh5r.json?fac_id=14913",
-  "https://health.data.ny.gov/resource/2g9y-7kqm.json?fac_id=14913",
-  "https://health.data.ny.gov/resource/h5s5-hcxg.json?reporting_organization_id=530-F-059&$limit=2&$order=reporting_year%20DESC,reporting_quarter%20DESC",
-  "https://profiles.health.ny.gov/acf/tab_overview/1254808",
-  "https://profiles.health.ny.gov/acf/tab_overview/1254860",
-  "https://profiles.health.ny.gov/acf/service/Special+Needs+Assisted+Living+Residence+%28SNALR%29",
-  "https://profiles.health.ny.gov/acf/service/Assisted+Living+Program",
-  "https://profiles.health.ny.gov/acf/alpha/a",
-  "https://profiles.health.ny.gov/acf/services",
-  "https://profiles.health.ny.gov/acf/counties_served/county:081",
-  "https://pubgis.health.ny.gov/arcgis/rest/services/adult_care_facilities/MapServer/0/query?where=1%3D1&outFields=*&returnGeometry=false&resultRecordCount=3&f=json"
+  "https://profiles.health.ny.gov/acf/service/Adult+Home",
+  "https://profiles.health.ny.gov/acf/service/Enriched+Housing+Program",
+  "https://profiles.health.ny.gov/acf/service/Assisted+Living+Residence+%28ALR%29",
+  "https://health.data.ny.gov/resource/vn5v-hh5r.json?$where=fac_desc_short%20in%28%27AH%27,%27EHP%27%29&$limit=5000&$order=fac_id",
+  "https://health.data.ny.gov/resource/2g9y-7kqm.json?$where=fac_desc_short%20in%28%27AH%27,%27EHP%27%29&$limit=5000&$order=fac_id,attribute_value,sub_type,effective_date",
+  "https://profiles.health.ny.gov/acf/tab_overview/12576059",
+  "https://profiles.health.ny.gov/acf/tab_inspections/12576059",
+  "https://profiles.health.ny.gov/acf/tab_overview/1255267",
+  "https://profiles.health.ny.gov/acf/tab_inspections/1255267",
+  "https://profiles.health.ny.gov/acf/tab_inspections/12561026",
+  "https://profiles.health.ny.gov/acf/tab_overview/12573388",
+  "https://profiles.health.ny.gov/acf/tab_inspections/12573388",
+  "https://profiles.health.ny.gov/acf/tab_inspections/1255090",
+  "https://profiles.health.ny.gov/acf/tab_overview/9999999",
+  "https://profiles.health.ny.gov/acf/tab_inspections/9999999"
  ]
 }
