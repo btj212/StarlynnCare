@@ -344,7 +344,8 @@ class Sheet(NamedTuple):
 
 def form_page(words: list[Word]) -> Sheet | None:
     start = max((top for left, top, _, _, text in words if text == "DEFICIENCY)" and left > 330 and top < 260), default=None)
-    at = next((top for _, top, _, _, text in words if text == "sheet" and top > 400), 0)
+    # The findings can use the word "sheet" too, so look at the right of the page foot.
+    at = next((top for left, top, _, _, text in words if text == "sheet" and top > 400 and left > 450), 0)
     foot = " ".join(word[4] for word in sorted(words) if abs(word[1] - at) < 4)
     sheet = re.search(r"continuation sheet (?:Page )?(\d+) of (\d+)", foot)
     ends = [top for left, top, _, _, text in words if top > 400 and left < 60 and text in ("LABORATORY", "STATE", "Office")]
@@ -375,7 +376,8 @@ def parse_report(body: bytes, survey: str) -> dict[str, Any]:
 
     ``kind`` is "form" when every sheet of it was read. Otherwise nothing of its
     findings is kept: "not posted" is the state's own word, "scan" has no text, "partly scanned" lacks some sheets,
-    "federal form" is for another licence, "other layout" is anything else.
+    "federal form" is for another licence, and "unreadable" has no readable form in it
+    (in some files the letters are stored as the wrong characters).
     """
     if not body.startswith(b"%PDF"):
         said = BeautifulSoup(body, "html.parser").get_text(" ", strip=True)
@@ -389,7 +391,7 @@ def parse_report(body: bytes, survey: str) -> dict[str, Any]:
         return {"kind": "federal form"}
     sheets = [sheet for words in pages if (sheet := form_page(words))]
     if not sheets:
-        return {"kind": "other layout"}
+        return {"kind": "unreadable"}
     revisits = [found for words in pages if (found := parse_revisit(words))]
     # One file can hold the form twice, or a later visit's form behind it.
     copies: list[list[Sheet]] = []
