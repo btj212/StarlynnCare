@@ -359,6 +359,36 @@ def check_az(store: Store) -> None:
         browser.close()
 
 
+def az_directory(store: Store) -> None:
+    """The state's list of active homes: today's name and license for each account."""
+    import az_adhs_inspections_ingest as az
+
+    homes = store.homes()
+    store.clear("directory")
+    accounts: list[dict[str, Any]] = []
+    for kind in ("Assisted Living Home", "Assisted Living Center"):
+        found = az._aura_post(
+            "AZCCMapService", "getAccountsMapData",
+            params={
+                "program": "Health Care", "programLabel": "Health Care Facilities",
+                "facilityType": kind, "facilityStatus": "Active", "licenseStatus": "Active",
+                "searchQuery": "", "filterQueryParameters": '{"isEnforcement":false}',
+            },
+            cacheable=False,
+        )
+        accounts.extend(found if isinstance(found, list) else [])
+        time.sleep(1.0)
+    for h in homes:
+        street = squash(h["street"])[:10]
+        rows = [
+            a for a in accounts
+            if a.get("facilityId") == h["az_sf_account_id"]
+            or (street and squash((a.get("location") or {}).get("Street"))[:10] == street)
+        ]
+        store.put(h["id"], "directory", {"account": h["az_sf_account_id"], "rows": rows})
+    print(f"  directory: {len(accounts)} active accounts")
+
+
 def check_or(store: Store) -> None:
     import or_csv_export as export
     import or_inspection_narratives as text
@@ -553,10 +583,15 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--state", required=True, choices=sorted(CHECKS))
     parser.add_argument("--osm-only", action="store_true", help="only look up missing map points")
+    parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.az_directory:
+        az_directory(store)
+        print(f"stored {store.count} rows")
+        return
     if args.osm_only:
         osm_points(store)
         print(f"stored {store.count} rows")
