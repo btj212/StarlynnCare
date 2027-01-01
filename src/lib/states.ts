@@ -9,11 +9,17 @@
  * `COVERED_STATES` — everything else 404s at the /[state] level.
  */
 
+// A relative path: next.config.ts loads this file, and the "@/" alias does not work there.
+import { liveOnlineStates } from "./states/online";
+
 export interface StateInfo {
   slug: string;
   code: string;
   name: string;
 }
+
+/** States loaded from their own websites join both lists below once they are switched on. */
+const LIVE_ONLINE: ReadonlyArray<StateInfo> = liveOnlineStates().map(({ slug, code, name }) => ({ slug, code, name }));
 
 export const STATES: ReadonlyArray<StateInfo> = [
   { slug: "california", code: "CA", name: "California" },
@@ -27,6 +33,7 @@ export const STATES: ReadonlyArray<StateInfo> = [
   { slug: "arizona", code: "AZ", name: "Arizona" },
   { slug: "missouri", code: "MO", name: "Missouri" },
   { slug: "colorado", code: "CO", name: "Colorado" },
+  ...LIVE_ONLINE,
 ];
 
 /**
@@ -86,6 +93,7 @@ const COVERED_STATE_LIST: ReadonlyArray<StateInfo> = [
   { slug: "arizona", code: "AZ", name: "Arizona" },
   { slug: "missouri", code: "MO", name: "Missouri" },
   { slug: "colorado", code: "CO", name: "Colorado" },
+  ...LIVE_ONLINE,
 ];
 
 export const COVERED_STATES: ReadonlyArray<StateInfo> = COVERED_STATE_LIST.filter(

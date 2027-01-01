@@ -1,3 +1,5 @@
+import { onlineState } from "@/lib/states/online";
+
 /**
  * Returns a state-specific regulator primer paragraph used on every city hub page.
  * Keyed by two-letter state code. Falls back to a generic paragraph for unmapped states.
@@ -7,6 +9,11 @@
  */
 export function getRegulatorPrimer(stateCode: string): string {
   const code = stateCode.toUpperCase();
+  const online = onlineState(code);
+  if (online) {
+    const memoryCare = online.memoryCare ? ` ${online.memoryCare.explainer}` : "";
+    return `${online.licenseExplainer}${online.licenseExplainer.includes("cognitive impairment") ? "" : memoryCare} They are inspected by the ${online.agencyLong}. ${online.recordNote}${online.zeroNote ? ` ${online.zeroNote}` : ""} Read our <a href="/methodology">methodology</a> for what the page prints.`;
+  }
   const primers: Record<string, string> = {
     CA: `Memory care facilities in California are licensed as Residential Care Facilities for the Elderly (RCFEs) and regulated by the California Department of Social Services (CDSS), Community Care Licensing Division. Each facility must pass annual unannounced inspections; any citations or deficiencies are entered into the public CDSS record. Type-A deficiencies indicate immediate health and safety risk; Type-B indicate lesser violations. StarlynnCare reads this record directly. A profile shows the citation count and, when both numbers exist, weighted citations per bed against a similar-size peer median. Read our <a href="/methodology">methodology</a> for what the page prints.`,
     TX: `Texas assisted living facilities are regulated by the Texas Health and Human Services Commission (HHSC), Long-Term Care Regulation (LTCR). Alzheimer Certification is shown where the HHSC directory lists it. License types A, B and C say which residents a home may serve, not how it rated on inspection. Citations show the rule and HHSC&rsquo;s severity. The state&rsquo;s file does not include what the inspector wrote. Read our <a href="/methodology">methodology</a> and <a href="/data">data sources</a> for coverage rules.`,

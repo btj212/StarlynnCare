@@ -5,6 +5,8 @@
  * price/secret env vars. Unsupported states never show the paid CTA.
  */
 
+import { onlineState } from "@/lib/states/online";
+
 /** States whose official-record weekly scan is not yet dependable enough to promise updates. */
 export const PAID_WATCH_EXCLUDED_STATE_CODES = new Set(["TX", "MO", "CO"]);
 
@@ -29,6 +31,8 @@ export function isWatchStateEligible(
   stateCode: string | null | undefined,
 ): boolean {
   if (!stateCode) return false;
+  // No weekly scan runs for a state loaded from its own website.
+  if (onlineState(stateCode)) return false;
   return !PAID_WATCH_EXCLUDED_STATE_CODES.has(stateCode.toUpperCase());
 }
 

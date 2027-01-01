@@ -1,3 +1,4 @@
+import { regulatorFor } from "@/lib/states/regulators";
 import { unstable_cache } from "next/cache";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { COVERED_STATES } from "@/lib/states";
@@ -152,7 +153,7 @@ async function walkStateMemoryCareStats(
       code: state.code,
       name: state.name,
       slug: state.slug,
-      regulatorLong: OFFICES[state.code],
+      regulatorLong: OFFICES[state.code] ?? regulatorFor(state.code)?.long ?? state.name,
       published: r?.published ?? 0,
       withInspection: r?.with_inspection ?? 0,
       seriousHomes: r?.serious_homes ?? 0,

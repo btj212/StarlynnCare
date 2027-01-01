@@ -259,6 +259,7 @@ function visitPieces(visit: RecordVisit, findings: RecordFinding[], cfg: StatePr
   const label = visitKindLabel({
     is_complaint: visit.isComplaint,
     inspection_type: visit.inspectionType,
+    source_agency: `${cfg.code}-`,
     raw_data: visit.raw,
   });
   const header = `${formatLongDate(visit.inspectionDate)} — ${label}`;

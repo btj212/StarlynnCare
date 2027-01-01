@@ -26,7 +26,9 @@ import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { NO_INSPECTION_DATA_AVAILABLE, visitAbsenceLabel } from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
+import { citationWords, COUNT_NOT_STATED, onlineState, visitCountNotStated } from "@/lib/states/online";
 import { OlderVisits } from "./OlderVisits";
+import { OnlineStateNotes } from "./OnlineStateNotes";
 
 function ExpandedRow({
   insp,
@@ -101,7 +103,7 @@ function ExpandedRow({
           href={fullReportHref}
           className="mt-1 inline-flex items-center gap-1.5 rounded-full border border-clearing-rule-2 bg-clearing-card px-3.5 py-2 font-[family-name:var(--font-sans)] text-[13px] font-semibold text-teal transition-colors hover:border-teal/30"
         >
-          {cfg.recordNote ? "See the rule cited" : "Read the full report"}
+          {cfg.recordNote && cfg.deficiencyTextIsRuleOnly ? "See the rule cited" : "Read the full report"}
           <span aria-hidden>→</span>
         </a>
       )}
@@ -140,7 +142,7 @@ function InspectionItem({
   const hasCitation = cited.length > 0 || isSubGap;
 
   // Texas visits often hold several levels. The badge names the most serious one.
-  const byLevel = stateCode === "TX" ? [...cited].sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0)) : cited;
+  const byLevel = stateCode === "TX" || onlineState(stateCode) ? [...cited].sort((a, b) => (b.severity ?? 0) - (a.severity ?? 0)) : cited;
   const worstDef = byLevel.find((d) => d.class === "Type A") ?? byLevel[0] ?? null;
   const tag = worstDef ? cfg.formatSeverityTag(worstDef as unknown as Deficiency) : null;
 
@@ -149,6 +151,8 @@ function InspectionItem({
     ? orVisitStoredCountLine(insp.total_deficiency_count)
     : unfinishedInspectionSentence(stateCode, insp)
     ? NOT_FINISHED_LABEL
+    : visitCountNotStated(stateCode, insp)
+    ? COUNT_NOT_STATED
     : absence ?? "No findings";
   const verdictLabel = claimsWithheld
     ? orVisitStoredCountLine(insp.total_deficiency_count)
@@ -157,8 +161,8 @@ function InspectionItem({
     : cited.length === 0
     ? zeroLabel
     : tag
-    ? `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`
-    : `${cited.length} finding${cited.length === 1 ? "" : "s"}`;
+    ? citationWords(stateCode, `${tag.label} · ${cited.length} finding${cited.length === 1 ? "" : "s"}`)
+    : citationWords(stateCode, `${cited.length} finding${cited.length === 1 ? "" : "s"}`);
 
   const inspType = visitKindLabel(insp);
 
@@ -200,7 +204,13 @@ function InspectionItem({
             {inspType}
           </div>
           {outcome && (
-            <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.06em] text-ink-3">
+            <div
+              className={
+                onlineState(stateCode)
+                  ? "mt-1 font-[family-name:var(--font-sans)] text-[13px] leading-snug text-ink-3"
+                  : "mt-0.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.06em] text-ink-3"
+              }
+            >
               {outcome}
             </div>
           )}
@@ -464,6 +474,8 @@ export function FacilityFullInspections({
             </a>
           </div>
         )}
+
+        <OnlineStateNotes stateCode={profile.facility.state_code} checkedAt={profile.facility.state_records_checked_at} />
 
         {hiddenOlderCount > 0 && hiddenOldestYear !== null && hiddenNewestYear !== null && (
           <FullHistoryWaitlist

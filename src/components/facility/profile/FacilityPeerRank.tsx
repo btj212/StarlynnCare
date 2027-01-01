@@ -1,3 +1,4 @@
+import { onlineState } from "@/lib/states/online";
 import type { FacilityProfile, SnapshotPayload } from "@/lib/facility/loadFacilityProfile";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { metricCellDisplay, NO_PEER_COMPARISON, peerPercentileNote } from "@/lib/facility/peerScore";
@@ -205,6 +206,8 @@ export function FacilityPeerRank({ profile }: { profile: FacilityProfile }) {
   // A known empty file has no comparison. An omitted count is not that file.
   if (profile.totals.inspectionRows != null && !hasAnyInspection(profile.totals.inspectionRows)) return null;
   const { facility, snapshot, state, cfg } = profile;
+  // "Not enough homes" is wrong here: the state has the homes, and facility_snapshot has no group for them yet.
+  if (onlineState(state.code) && (snapshot?.peer_set.n ?? 0) < 10) return null;
   const metricsBlank =
     snapshot?.metrics?.severity?.value == null &&
     snapshot?.metrics?.repeats?.value == null &&

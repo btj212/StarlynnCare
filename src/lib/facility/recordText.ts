@@ -10,12 +10,15 @@ import { citationTextKind, isPdfPointer, type CitationTextKind } from "@/lib/fac
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { isCountableCitationFor } from "@/lib/facility/orHold";
 import { stateReportLink } from "@/lib/facility/stateReportLink";
+import { citationWords, onlineState, visitCountNotStated } from "@/lib/states/online";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 
 export type RecordText = {
   /** The regulators whose visits are listed: "CDSS", or "CMS and DSHS". */
   agencies: string;
   visits: number;
+  /** Visits whose state file gives no citation count. They are not clean visits. */
+  countNotStated?: number;
   /** True only when every finding is the inspector's own text. */
   full: boolean;
   /** Kinds of finding text on the page, in the order they are named. */
@@ -68,15 +71,22 @@ export function recordText(
     }
   }
   const agencies = [...new Set(inspections.map((insp) => agencyLabelForInspection(insp, cfg).short))].sort();
+  const uncounted = inspections.filter((insp) => visitCountNotStated(stateCode, insp)).length;
   const printed = kinds.has("inspector") || inspections.some((insp) => !!insp.raw_data?.narrative?.trim());
   return {
     agencies: list(agencies, "and") || cfg.agencyShort,
     visits: inspections.length,
+    ...(uncounted > 0 ? { countNotStated: uncounted } : {}),
     full: printed && !kinds.has("rule") && !kinds.has("plain-rule") && !kinds.has("summary") && !blank && pdfVisits === 0,
     kinds: KIND_ORDER.filter((kind) => kinds.has(kind)),
     pdfVisits,
     summariesLinked,
   };
+}
+
+function zeroNoteSentence(stateCode: string): string {
+  const note = onlineState(stateCode)?.zeroNote;
+  return note ? ` ${note}` : "";
 }
 
 /** The sentences under the page heading. */
@@ -102,7 +112,11 @@ export function recordIntro(text: RecordText, home: { name: string; city: string
         : "We summarized each finding from the state report.",
     );
   } else if (text.pdfVisits === 0) {
-    parts.push("None of them has a citation on file.");
+    parts.push(
+      text.countNotStated
+        ? "The state\u2019s file doesn\u2019t say whether anything was cited."
+        : `None of them has a citation on file.${zeroNoteSentence(home.stateCode)}`,
+    );
   }
   if (text.pdfVisits > 0) {
     const other = text.kinds.length > 0 ? "other " : "";
@@ -112,7 +126,7 @@ export function recordIntro(text: RecordText, home: { name: string; city: string
         : `For ${text.pdfVisits} ${other}visits we have only a link to the state\u2019s PDF.`,
     );
   }
-  return parts.join(" ");
+  return citationWords(home.stateCode, parts.join(" "));
 }
 
 const KIND_PROMISE: Record<CitationTextKind, string> = {

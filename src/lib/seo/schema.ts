@@ -1,4 +1,5 @@
 import type { Review } from "@/components/reviews/ReviewCard";
+import { onlineState, zeroNoteAside } from "@/lib/states/online";
 import type { Facility } from "@/lib/types";
 import { COVERED_STATES, stateFromCode, type StateInfo } from "@/lib/states";
 import type { Region } from "@/lib/regions";
@@ -1118,7 +1119,7 @@ function proseTag(label: string): string {
   if (label === "Immediate Jeopardy (CMS)" || label.startsWith("IJ ")) return "immediate jeopardy (CMS)";
   if (label === "IJ") return "immediate jeopardy (CMS)";
   if (label === "Immediate Jeopardy") return "immediate jeopardy (CMS)";
-  if (label === "Type A" || label === "Type 1") return label;
+  if (label === "Type A" || label === "Type 1" || /^Class [IV]+$/.test(label)) return label;
   return label.toLowerCase();
 }
 
@@ -1195,7 +1196,10 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
     const prep = precision === "month" ? "in" : "on";
     pairs.push({
       q: `When was ${name} last inspected?`,
-      a: `${name} was last inspected ${prep} ${date}. That visit is ${visit}.`,
+      a:
+        onlineState(input.stateCode)?.visitDate === "report-issued"
+          ? `The newest report on file for ${name} was issued ${prep} ${date}. It is for ${visit}. The state does not give the day of the visit.`
+          : `${name} was last inspected ${prep} ${date}. That visit is ${visit}.`,
     });
   }
 
@@ -1243,7 +1247,7 @@ export function buildFacilityFaqPairs(input: FacilityFaqInput): FacilityFaqPair[
     });
     let answer = oregonWithheld
       ? OR_COUNTS_WITHHELD_LONG
-      : `${name} has ${input.deficiencyCount} ${defWord} across ${input.inspectionCount} ${inspWord}${complaintPhrase}${window}.`;
+      : `${name} has ${input.deficiencyCount} ${defWord} across ${input.inspectionCount} ${inspWord}${complaintPhrase}${window}${input.deficiencyCount === 0 ? zeroNoteAside(input.stateCode) : ""}.`;
     if (!oregonWithheld && input.deficiencyCount > 0 && severity) answer += ` ${severity}`;
     pairs.push({
       q: `How many citations does ${name} have?`,

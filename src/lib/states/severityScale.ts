@@ -1,3 +1,4 @@
+import { onlineLevel, onlineState } from "@/lib/states/online";
 import { CMS_IJ_LABEL, cmsScopeLetter, isCmsFTag, isCmsImmediateJeopardy } from "@/lib/states/cmsImmediateJeopardy";
 
 /**
@@ -10,6 +11,7 @@ export function regulatorPublishesSeverityScale(
   scope?: "cms" | "cdphe" | null,
 ): boolean {
   if (scope === "cms" || scope === "cdphe") return true;
+  if (onlineState(stateCode)) return onlineState(stateCode)?.severity !== undefined;
   return ["CA", "IL", "OR", "CO", "MN", "UT", "WA", "MO", "TX"].includes(stateCode.toUpperCase());
 }
 
@@ -66,6 +68,7 @@ export function citationCarriesScaleValue(
   const code = stateCode.toUpperCase();
   if (scope === "cms") return letterOf(d) != null;
   if (scope === "cdphe") return /^[A-E]$/i.test((d.class ?? "").trim());
+  if (onlineState(code)) return onlineLevel(code, d) !== null;
   if (code === "CA") return d.class === "Type A" || d.class === "Type B";
   if (code === "IL") {
     return d.severity != null || /^type\s*[123]$/i.test(rawText(d));
@@ -94,6 +97,10 @@ export function topTierLabel(
   scope?: "cms" | "cdphe" | null,
 ): { label: string; tone: "danger" } | null {
   const code = stateCode.toUpperCase();
+  if (onlineState(code)) {
+    const level = onlineLevel(code, d);
+    return level?.serious ? { label: level.label, tone: "danger" } : null;
+  }
   if (code === "CA") {
     return d.class === "Type A" ? { label: "Type A", tone: "danger" } : null;
   }
@@ -157,6 +164,8 @@ export function topTierLabel(
 export function seriousTermWhenNone(stateCode: string, scope?: "cms" | "cdphe" | null): string {
   if (scope === "cms") return "CMS J, K, or L";
   if (scope === "cdphe" || stateCode.toUpperCase() === "CO") return "Level E";
+  const online = onlineState(stateCode);
+  if (online) return online.severity?.seriousTerm ?? "a serious finding";
   switch (stateCode.toUpperCase()) {
     case "CA":
       return "Type A";

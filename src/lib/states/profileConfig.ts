@@ -11,6 +11,7 @@
  */
 
 import type { Deficiency } from "@/lib/types";
+import { onlineLevel, onlineState, type OnlineState } from "@/lib/states/online";
 
 // ─────────────────────────────────────────────────────────────────
 // Types
@@ -200,7 +201,31 @@ export function getStateProfileConfig(
   if (upper === "PA" && (facilityType === "Nursing Home" || facilityType === "NH")) {
     return paNhProfileConfig;
   }
+  const online = onlineState(upper);
+  if (online) return onlineProfileConfig(online);
   return STATE_CONFIGS[upper] ?? makeNullConfig(upper);
+}
+
+/** A state loaded from its own website. Everything comes from its one file in `online/`. */
+function onlineProfileConfig(state: OnlineState): StateProfileConfig {
+  return {
+    code: state.code,
+    agencyShort: state.agencyShort,
+    agencyLong: state.agencyLong,
+    citationPrefix: "",
+    inspectionWindowMonths: 36,
+    timelineWindowMonths: 24,
+    formatSeverityTag: (d) => {
+      const level = onlineLevel(state.code, d);
+      return level ? { label: level.label, tone: level.serious ? "danger" : "info" } : null;
+    },
+    formNameForDeficiency: () => null,
+    regulatorPortalUrl: state.portalUrl,
+    rulebook: [],
+    recordNote: state.recordNote,
+    deficiencyTextIsRuleOnly: state.findingText === "rule",
+    ...(state.planOfCorrection ? { followUp: { label: "The home\u2019s plan of correction" } } : {}),
+  };
 }
 
 /** Minimal safe config for unregistered states — no rules, no chips, no form names. */

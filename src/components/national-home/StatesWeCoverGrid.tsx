@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import type { NationalStateSummary } from "@/lib/data/nationalHome";
+import { onlineState } from "@/lib/states/online";
 import { ProximityGroup, proximityItemProps } from "@/components/interaction/ProximityGroup";
 
 type Props = {
@@ -57,7 +58,7 @@ export function StatesWeCoverGrid({ states }: Props) {
               {s.stateName}
             </span>
             <span className="relative top-[1px] shrink-0 rounded-full border border-[#C6D6D0] px-2 py-[2px] font-[family-name:var(--font-sans)] text-[11px] font-semibold text-teal">
-              {STATE_REGULATORS[s.stateCode] ?? s.stateCode}
+              {STATE_REGULATORS[s.stateCode] ?? onlineState(s.stateCode)?.agencyShort ?? s.stateCode}
             </span>
           </div>
 
@@ -70,7 +71,7 @@ export function StatesWeCoverGrid({ states }: Props) {
           </div>
 
           <p className="text-[12.5px] leading-snug text-ink-4">
-            {STATE_DESCRIPTIONS[s.stateCode] ?? "Public regulator data"}
+            {STATE_DESCRIPTIONS[s.stateCode] ?? onlineState(s.stateCode)?.homeTypes ?? "Public regulator data"}
           </p>
 
           <span className="mt-auto text-[13px] font-semibold text-teal group-hover:underline">

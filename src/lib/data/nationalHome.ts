@@ -4,6 +4,7 @@ import { LruMap } from "@/lib/cache/lruMap";
 import { countSeriousDeficiencies } from "@/lib/data/seriousDeficiencyCount";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { COVERED_STATES, HIDDEN_STATE_CODES, isHiddenState, stateFromCode } from "@/lib/states";
+import { pendingOnlineStates } from "@/lib/states/online";
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { displayCityName } from "@/lib/resolveListingRegion";
 import { quoteHomesOnPage } from "@/lib/city-hub/dedupe";
@@ -95,13 +96,21 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
 
   // Facilities = publishable (the indexed set). Inspections = every parsed
   // report we hold, including unpublished homes — the card says "parsed and dated".
+  // A state that is loaded but not switched on is taken back out of every count.
   const coveredCodes = COVERED_STATES.map((s) => s.code);
-  const [facRes, inspRes, totalSevereCitations, hiddenSevere, refreshRes] = await Promise.all([
+  const pending = pendingOnlineStates();
+  const uncounted = [...HIDDEN_STATE_CODES, ...pending];
+  const [facRes, inspRes, pendingInspRes, totalSevereCitations, hiddenSevere, refreshRes] = await Promise.all([
     supabase.from("facilities").select("*", { count: "exact", head: true }).eq("publishable", true).in("state_code", coveredCodes),
     supabase.from("inspections").select("*", { count: "exact", head: true }).lte("inspection_date", todayIsoDate()),
+    supabase
+      .from("inspections")
+      .select("id, facilities!inner(state_code)", { count: "exact", head: true })
+      .lte("inspection_date", todayIsoDate())
+      .in("facilities.state_code", pending),
     countSeriousDeficiencies(supabase),
     Promise.all(
-      HIDDEN_STATE_CODES.map((code) => countSeriousDeficiencies(supabase, { stateCode: code })),
+      uncounted.map((code) => countSeriousDeficiencies(supabase, { stateCode: code })),
     ),
     supabase.from("facilities").select("updated_at").eq("publishable", true).in("state_code", coveredCodes).order("updated_at", { ascending: false }).limit(1).maybeSingle(),
   ]);
@@ -112,6 +121,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
   const countError =
     facRes.error?.message ??
     inspRes.error?.message ??
+    pendingInspRes.error?.message ??
     refreshRes.error?.message ??
     (totalSevereCitations == null || hiddenSevereTotal == null ? "count_serious_deficiencies failed" : null);
   if (countError) {
@@ -120,7 +130,7 @@ export async function loadNationalHomeData(): Promise<NationalHomeData> {
   }
 
   const totalFacilities = facRes.count ?? 0;
-  const totalInspections = inspRes.count ?? 0;
+  const totalInspections = Math.max(0, (inspRes.count ?? 0) - (pendingInspRes.count ?? 0));
   const severeCount = Math.max(0, (totalSevereCitations ?? 0) - (hiddenSevereTotal ?? 0));
   const lastUpdated = refreshRes.data?.updated_at as string | null;
   const lastRefreshed = lastUpdated ? new Date(lastUpdated).toISOString().split("T")[0] : null;

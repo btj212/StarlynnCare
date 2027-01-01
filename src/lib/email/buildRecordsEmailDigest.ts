@@ -224,6 +224,7 @@ export async function buildRecordsEmailDigest(
       ? visitKindLabel({
           is_complaint: newest.isComplaint,
           inspection_type: newest.inspectionType,
+          source_agency: `${home.state_code}-`,
           raw_data: newest.raw,
         })
       : "—",

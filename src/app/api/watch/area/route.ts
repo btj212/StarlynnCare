@@ -1,3 +1,4 @@
+import { onlineState } from "@/lib/states/online";
 import { NextRequest, NextResponse } from "next/server";
 import { recordSubmission } from "@/lib/submissions/recordSubmission";
 import { registerCustomerCommitment } from "@/lib/customers/commitments";
@@ -49,9 +50,9 @@ export async function POST(req: NextRequest) {
   if (!state) {
     return NextResponse.json({ error: "Unsupported state" }, { status: 400 });
   }
-  if (state.code === "CO") {
+  if (state.code === "CO" || onlineState(state.code)) {
     return NextResponse.json(
-      { error: "Colorado inspection alerts are not available yet." },
+      { error: `${state.name} inspection alerts are not available yet.` },
       { status: 400 },
     );
   }

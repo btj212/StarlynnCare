@@ -19,6 +19,7 @@ import { visitKindLabel } from "@/lib/facility/visitLabel";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { cmsScopeLetter, isCmsFTag } from "@/lib/states/cmsImmediateJeopardy";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
+import { onlineLevel, onlineState, visitCountNotStated, visitDateWords } from "@/lib/states/online";
 import { citationCarriesScaleValue, mnLetter } from "@/lib/states/severityScale";
 import type { Deficiency } from "@/lib/types";
 
@@ -250,6 +251,14 @@ export function findingLevel(
     return { rank: 0, label: `CMS ${letter}`, meaning: "minimal potential for harm" };
   }
   if (levelIsOurs(stateCode, def.code)) return null;
+  const online = onlineState(stateCode);
+  if (online) {
+    const level = onlineLevel(stateCode, def);
+    if (!level) return null;
+    // Four levels at most, worst first. A level with no stated meaning ranks last.
+    const at = online.severity?.levels.indexOf(level) ?? 3;
+    return { rank: Math.max(0, 3 - at) as 0 | 1 | 2 | 3, label: level.label, meaning: level.meaning };
+  }
   if (stateCode === "IL") {
     // The stored integer turns a "General Violation" into "Type 3".
     const label = (def.state_severity_raw ?? "").trim();
@@ -316,6 +325,8 @@ function clip(text: string, max: number): string {
  */
 export function findingText(
   def: Pick<DeficiencyRow, "description" | "inspector_narrative">,
+  /** Fewer words than this is a code and not a sentence. A state that gives only rule titles passes 1. */
+  minWords = 5,
 ): { text: string; ruleOnly: boolean } | null {
   const narrative = flat(def.inspector_narrative);
   const description = flat(def.description);
@@ -348,7 +359,7 @@ export function findingText(
   const empty = /^\u2026?(which |this )?(pose[sd]?)\b/i.test(text) || /\[total count\]/i.test(text);
   if (empty && description && description !== narrative) return { text: description, ruleOnly: true };
   // Illinois stores ".4010-GV-$500": a rule, a level and a fine, with no words.
-  if (empty || (text.match(/[A-Za-z]{3,}/g) ?? []).length < 5) return null;
+  if (empty || (text.match(/[A-Za-z]{3,}/g) ?? []).length < minWords) return null;
   return { text, ruleOnly: false };
 }
 
@@ -356,7 +367,7 @@ export function findingText(
 function ruleLabel(stateCode: string, code: string | null, prefix: string): string | null {
   if (!isRuleCode(code)) return null;
   const text = flat(code);
-  if (["MN", "CO", "MO"].includes(stateCode) && /^[A-Z]?\d{3,5}$/i.test(text) && !isCmsFTag(text)) return `Tag ${text}`;
+  if ((["MN", "CO", "MO"].includes(stateCode) || onlineState(stateCode)) && /^[A-Z]?\d{3,5}$/i.test(text) && !isCmsFTag(text)) return `Tag ${text}`;
   return prefixedRuleCode(prefix, text);
 }
 
@@ -410,6 +421,8 @@ function visitKey(insp: InspectionRow): string {
 function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
   const type = flat(insp.inspection_type).split(" · ")[0]?.toLowerCase() ?? "";
   if (!type) return null;
+  const online = onlineState(stateCode);
+  if (online) return online.routineVisit?.test(type) ?? null;
   if (insp.source_agency === "CMS") return type === "health" ? !insp.is_complaint : null;
   switch (stateCode) {
     case "CA":
@@ -470,6 +483,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   const { inspections, cfg, stateName, today } = input;
   const stateCode = input.stateCode.toUpperCase();
   const withheld = orHomeWithholdsCitationClaims({ state: stateCode });
+  const minWords = onlineState(stateCode)?.findingText === "rule" ? 1 : undefined;
   const visits = [...inspections].sort((a, b) => b.inspection_date.localeCompare(a.inspection_date));
   const dateOf = (insp: InspectionRow) => formatRecordDate(insp.inspection_date, insp.datePrecision);
 
@@ -502,13 +516,15 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   const unfinished = lastRoutine ? unfinishedInspectionSentence(stateCode, lastRoutine) : null;
   const caveat = (insp: InspectionRow) => (unfinished && insp.id === lastRoutine?.id ? ", not finished" : "");
   facts.push({
-    label: "Last visit",
+    label: visitDateWords(stateCode, "Last visit"),
     value: `${withKind(stateCode, last, dateOf(last))}${caveat(last)}${
       age >= STALE_MONTHS ? `, ${age} months ago` : ""
     }`,
   });
   if (lastRoutine && lastRoutine.id !== last.id) {
-    facts.push({ label: "Last routine inspection", value: `${dateOf(lastRoutine)}${caveat(lastRoutine)}` });
+    const label =
+      onlineState(stateCode)?.visitDate === "report-issued" ? "Last relicensure report issued" : "Last routine inspection";
+    facts.push({ label, value: `${dateOf(lastRoutine)}${caveat(lastRoutine)}` });
   }
 
   const complaints = visits.filter((insp) => isComplaintVisit(stateCode, insp));
@@ -600,7 +616,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
       const substantiated = c.def.code === MN_SUBSTANTIATED;
       const found = substantiated
         ? summaryOf(c.insp)
-        : findingText(c.def);
+        : findingText(c.def, minWords);
       const text = found?.text ?? null;
       const topic = topicFor(text);
       const heading = substantiated ? "Substantiated complaint" : (topic?.heading ?? null);
@@ -639,7 +655,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
   const also: RecordBrief["also"] = [];
   for (const c of candidates) {
     if (c.def.code === MN_SUBSTANTIATED) continue;
-    const heading = topicFor(findingText(c.def)?.text ?? null)?.heading;
+    const heading = topicFor(findingText(c.def, minWords)?.text ?? null)?.heading;
     if (!heading || usedHeadings.has(heading) || also.length >= MAX_ALSO) continue;
     usedHeadings.add(heading);
     also.push({ heading, date: dateOf(c.insp), visitId: c.insp.id });
@@ -720,11 +736,19 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
       ask: null,
     });
   }
-  if (!withheld && cited === 0 && pdfVisits === 0) {
+  const uncounted = visits.filter((insp) => visitCountNotStated(stateCode, insp)).length;
+  if (uncounted > 0) {
     gaps.push({
-      text: `${plural(visits.length, "visit", "visits")} in three years, no citation on file. That covers what an inspector saw on ${
-        visits.length === 1 ? "that day" : "those days"
-      }. It is not proof of good care.`,
+      text: `The state\u2019s file doesn\u2019t say what was cited on ${plural(uncounted, "visit", "visits")}. That does not mean inspectors found nothing.`,
+      ask: "Ask the home for the report of that visit.",
+    });
+  }
+  if (!withheld && cited === 0 && pdfVisits === 0 && uncounted < visits.length) {
+    const zeroNote = onlineState(stateCode)?.zeroNote;
+    gaps.push({
+      text: `${plural(visits.length - uncounted, "visit", "visits")} in three years, no citation on file. That covers what an inspector saw on ${
+        visits.length - uncounted === 1 ? "that day" : "those days"
+      }. It is not proof of good care.${zeroNote ? ` ${zeroNote}` : ""}`,
       ask: `Ask ${stateName}\u2019s inspectors or the home whether any complaint is open now.`,
     });
   }

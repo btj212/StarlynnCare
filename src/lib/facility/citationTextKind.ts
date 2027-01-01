@@ -13,6 +13,8 @@
  *   plain-rule: the rule cited, in StarlynnCare's words (Texas). HHSC's file
  *              gives a rule number and no text.
  */
+import { onlineState } from "@/lib/states/online";
+
 export type CitationTextKind = "inspector" | "rule" | "summary" | "plain-rule";
 
 const CMS_FTAG = /^F\d{3,4}$/i;
@@ -33,6 +35,8 @@ export function citationTextKind(input: {
   if (cmsTag) return "rule";
   if (state === "TX") return "plain-rule";
   if (input.ruleOnlyState) return "rule";
+  // No finding on the row: what is left is the rule, and it is not called a finding.
+  if (onlineState(state)) return "rule";
   if (state === "WA") return "summary";
   return "inspector";
 }

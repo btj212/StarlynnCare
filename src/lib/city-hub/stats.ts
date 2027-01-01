@@ -1,6 +1,7 @@
 import { todayIsoDate } from "@/lib/data/inspectionDates";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
+import { onlineState } from "@/lib/states/online";
 
 export type CitySizeSplit = {
   lte6: number;
@@ -105,6 +106,8 @@ export function stateHasSeverityInData(
 ): boolean {
   const code = stateCode.toUpperCase();
   if (code === "OR") return false;
+  const online = onlineState(code);
+  if (online) return online.severity !== undefined;
   if (deficiencies.length === 0) return code !== "OR";
   return deficiencies.some((d) => (d.class != null && d.class.trim() !== "") || d.severity != null);
 }

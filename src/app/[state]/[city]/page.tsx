@@ -1,3 +1,4 @@
+import { OnlineStateNotes } from "@/components/facility/profile/OnlineStateNotes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
@@ -32,6 +33,7 @@ import { buildCityFaqs } from "@/lib/content/cityFaqs";
 import { formatCopyDate } from "@/lib/facility/pageCopy";
 import { pluralWord, pluralize } from "@/lib/copy/pluralize";
 import { cityStatSource } from "@/lib/stateHubConfigs";
+import { onlineState } from "@/lib/states/online";
 import { REGULATOR_ABBR, clipMetaDescription } from "@/lib/seo/meta";
 import {
   INSPECTION_RECORDS_UNAVAILABLE,
@@ -382,9 +384,10 @@ export default async function RegionPage({ params }: PageProps) {
     ? recentSeriousHomes(listedHomes, allInspData, allDefs, 8, region.state.code)
     : [];
   const setting = careSettingCopy(region.state.code);
+  const online = onlineState(region.state.code);
   const localHelp = !isCounty ? localHelpFor(region.state.code, region.slug) : null;
   const cityCostEarly =
-    !isCounty && !fetchError && region.state.code !== "CO"
+    !isCounty && !fetchError && region.state.code !== "CO" && !online
       ? cityMemoryCareBand(await loadFacilityCosts(facilities.map((f) => f.id)))
       : null;
   const answer = !isCounty
@@ -598,6 +601,7 @@ export default async function RegionPage({ params }: PageProps) {
 
   // States where we have row-level deficiency data (deficiencies table populated).
   const HAS_DEFICIENCY_TABLE = new Set(["CA", "WA", "OR", "MN", "PA", "AZ", "MO", "CO", "TX"]);
+  if (online) HAS_DEFICIENCY_TABLE.add(online.code);
   const hubRank = rankHubFacilities(listedHomes);
   const toItem = (f: (typeof listedHomes)[number]) => ({
     name: f.name,
@@ -1084,7 +1088,8 @@ export default async function RegionPage({ params }: PageProps) {
                 regionName={region.name}
                 stateSlug={region.state.slug}
                 stateName={region.state.name}
-                inspectionsLast12={glance.inspectionsLast12}
+                // A state that posts reports in quarterly batches has no full last year, so no trend is drawn.
+                inspectionsLast12={online?.visitDate === "report-issued" ? 0 : glance.inspectionsLast12}
                 newestInspection={glance.newestInspection}
               />
             )}
@@ -1277,6 +1282,7 @@ export default async function RegionPage({ params }: PageProps) {
               className="text-[16px] leading-[1.7] text-ink-2 max-w-[72ch]"
               dangerouslySetInnerHTML={{ __html: regulatorPrimer }}
             />
+            <OnlineStateNotes stateCode={region.state.code} checkedAt={findingsDate} />
           </div>
         </div>
 
@@ -1289,7 +1295,12 @@ export default async function RegionPage({ params }: PageProps) {
                 title={<>What listed prices look like <em>in this city.</em></>}
               />
               <p className="text-[16px] leading-[1.7] text-ink-2 max-w-[60ch]">
-                {region.state.code === "CO" ? (
+                {online ? (
+                  <>
+                    The state does not publish what homes charge in {region.name}. Ask each home for its monthly
+                    rate and what it adds for care.
+                  </>
+                ) : region.state.code === "CO" ? (
                   <>
                     CDPHE does not publish a monthly rate for assisted living in {region.name}.
                     The price on a tour is the home&apos;s quote. A nursing home is priced under a different program.
@@ -1332,7 +1343,9 @@ export default async function RegionPage({ params }: PageProps) {
               </p>
               <DataFootnote
                 source={
-                  region.state.code === "CO"
+                  online
+                    ? `${online.agencyShort} does not publish prices`
+                    : region.state.code === "CO"
                     ? "CDPHE does not publish assisted-living rates"
                     : cityCost
                       ? "Listed prices on Caring.com and SeniorAdvisor"
@@ -1448,7 +1461,7 @@ export default async function RegionPage({ params }: PageProps) {
         <div className="-order-1">
           <GovernanceBar scope={region.state.code} />
           <SiteNav countStateCode={region.state.code} badge={region.state.name} ctaHref={`/${region.state.slug}`} ctaLabel={`Browse ${region.state.name} facilities`} stateNavHref={`/${region.state.slug}`} />
-          {region.state.code !== "CO" && (
+          {region.state.code !== "CO" && !online && (
             <AreaWatchModal areaName={region.name} areaSlug={region.slug} stateCode={region.state.code} source="city_modal" />
           )}
         </div>

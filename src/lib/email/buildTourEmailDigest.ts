@@ -1,3 +1,4 @@
+import { onlineState } from "@/lib/states/online";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { getServiceClient } from "@/lib/supabase/server";
 import { formatFacilityName } from "@/lib/facility/displayName";
@@ -54,7 +55,7 @@ export async function buildTourEmailDigest(
     return null;
   }
 
-  const stateSlug = STATE_SLUG[facility.state_code] ?? facility.state_code.toLowerCase();
+  const stateSlug = STATE_SLUG[facility.state_code] ?? onlineState(facility.state_code)?.slug ?? facility.state_code.toLowerCase();
   const facilityUrl = canonicalFor(`/${stateSlug}/${facility.city_slug}/${facility.slug}`);
   const cityState = `${facility.city ?? "—"}, ${facility.state_code}`;
   const unsubscribeUrl = canonicalFor(`/watch/unsubscribe/${unsubscribeToken}`);

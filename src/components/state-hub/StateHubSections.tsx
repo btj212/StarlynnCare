@@ -1,3 +1,5 @@
+import { onlineState } from "@/lib/states/online";
+import { OnlineStateNotes } from "@/components/facility/profile/OnlineStateNotes";
 import Link from "next/link";
 import { getSeasonAndYear } from "@/lib/data/stateHub";
 import type { StateHubData } from "@/lib/data/stateHub";
@@ -35,6 +37,7 @@ export function StateHubSections({
   const { counties, topCities, stats, sampleReviews } = data;
 
   const countyCode = stateCode;
+  const online = onlineState(stateCode);
   const cityFirst = counties.length === 0 && config.comingCounties.length === 0;
 
   return (
@@ -86,9 +89,15 @@ export function StateHubSections({
       />
 
       <StateHubMethodology
-        sectionTitle={<>Three data signals. <em>Compared to peers.</em></>}
+        sectionTitle={online ? <>What is on each page, <em>and what isn’t.</em></> : <>Three data signals. <em>Compared to peers.</em></>}
         explainerTitle="Data you can trace to a citation number."
         explainerBody={
+          online ? (
+            <div className="mb-4">
+              <p className="m-0">{online.recordNote}</p>
+              <OnlineStateNotes stateCode={online.code} checkedAt={stats.lastRefreshed} />
+            </div>
+          ) : (
           <>
             <p className="mb-4">
               Each facility shows its inspection record directly from {stateName}&rsquo;s regulator — every citation, severity level,
@@ -96,6 +105,7 @@ export function StateHubSections({
               and what stands out.
             </p>
           </>
+          )
         }
         methodologyHref="/methodology"
         steps={config.methodologySteps}

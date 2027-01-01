@@ -1,3 +1,4 @@
+import { OnlineStateNotes } from "@/components/facility/profile/OnlineStateNotes";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
@@ -254,6 +255,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
               })}
               facilityId={facility.id}
               facilityName={name}
+              stateCode={facility.state_code}
             />
           )}
           {profile.degraded ? (
@@ -343,6 +345,7 @@ export default async function FacilityInspectionsPage({ params }: PageProps) {
             rows={profile.orRegulatoryActions ?? []}
             unavailable={profile.orReportsUnavailable}
           />
+          <OnlineStateNotes stateCode={facility.state_code} checkedAt={facility.state_records_checked_at} />
           <aside className="mt-10 rounded-[18px] border border-clearing-rule-2 bg-clearing-card px-5 py-5 shadow-[var(--shadow-card)] md:px-7">
             <p className="m-0 text-[16px] leading-relaxed text-ink-2">
               {OR_PEER_COMPARISON_HIDDEN && isOregon(facility.state_code) ? (

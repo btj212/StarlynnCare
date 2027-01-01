@@ -4,6 +4,8 @@
  * These notes say so. They do not invent a statute.
  */
 
+import { ONLINE_STATES } from "@/lib/states/online";
+
 export type SeriousProfileTag = {
   tag: string;
   note: string;
@@ -57,4 +59,11 @@ export const SERIOUS_PROFILE_TAGS: Record<string, SeriousProfileTag> = {
     tag: "Level E",
     note: "On a Colorado assisted living profile, the red tag is Level E. On a Colorado nursing-home profile, the red tag is Immediate Jeopardy (CMS) for letters J, K, or L. Those are not the same scale. This count still includes severity 3 or higher.",
   },
+  ...Object.fromEntries(
+    Object.values(ONLINE_STATES).flatMap((state) =>
+      state.severity
+        ? [[state.code, { tag: state.severity.seriousTerm, note: `On a ${state.name} profile, the red tag is ${state.severity.seriousTerm}.` }]]
+        : [],
+    ),
+  ),
 };

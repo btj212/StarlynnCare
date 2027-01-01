@@ -27,6 +27,7 @@ import {
   type MemoryCareBasis,
 } from "@/lib/facility/memoryCareBasis";
 import { GATE_ENFORCED } from "@/lib/quality/gate";
+import { onlineState } from "@/lib/states/online";
 
 export type CareSettingCopy = {
   /** Short noun for the whole listed set: "licensed homes". */
@@ -50,6 +51,18 @@ export type CareSettingCopy = {
 
 export function careSettingCopy(stateCode: string): CareSettingCopy {
   const code = stateCode.toUpperCase();
+
+  const online = onlineState(code);
+  if (online) {
+    return {
+      hubNoun: "licensed homes",
+      facilityNoun: "licensed home",
+      h1Topic: "Licensed homes",
+      collectionName: (city) => `Licensed homes in ${city}`,
+      licenseExplainer: online.licenseExplainer,
+      peerSet: `${online.name} licensed homes`,
+    };
+  }
 
   if (code === "AZ") {
     return {
@@ -241,6 +254,8 @@ export function listCareChip(input: {
   if (input.tier === "credential") return DEMENTIA_CREDENTIAL_CHIP;
   const code = input.stateCode.toUpperCase();
   if (input.basis.kind === "memory-care") {
+    const online = onlineState(code);
+    if (online) return online.memoryCare?.chip ?? null;
     if (code === "WA") {
       const label = input.basis.label;
       if (/memory-care certified/i.test(label)) return "Memory Care Certified";

@@ -673,6 +673,7 @@ type LightInspection = {
   is_complaint: boolean | null;
   source_url: string | null;
   source_event_id: string | null;
+  source_agency: string | null;
   total_deficiency_count: number | null;
   outcome: string | null;
   co_event_id: string | null;
@@ -828,7 +829,7 @@ export async function readInspectionBundle(
       db
         .from("inspections")
         .select(
-          "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype, full_book_type:raw_data->>full_book_type, visit_sequence:raw_data->>visit_sequence",
+          "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, source_agency, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype, full_book_type:raw_data->>full_book_type, visit_sequence:raw_data->>visit_sequence",
         )
         .eq("facility_id", facilityId)
         .lte("inspection_date", today)
@@ -1734,6 +1735,7 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
     windowLight.map((row) => ({
       is_complaint: row.is_complaint === true,
       inspection_type: row.inspection_type,
+      source_agency: row.source_agency,
       raw_data: {
         inspection_type_raw: row.inspection_type_raw,
         survey_category: row.survey_category,

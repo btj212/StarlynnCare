@@ -1,3 +1,4 @@
+import { onlineState } from "@/lib/states/online";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { loadStateMemoryCareCounts, stateHubIsAllMemoryCare } from "@/lib/city-hub/memoryCareCounts";
@@ -175,7 +176,7 @@ export default async function StatePage({ params }: PageProps) {
               stateNavHref={`/${state.slug}`}
               hideStateLink
             />
-            {state.code !== "CO" && (
+            {state.code !== "CO" && !onlineState(state.code) && (
               <AreaWatchModal areaName={state.name} areaSlug={state.slug} stateCode={state.code} source="state_modal" delayMs={20000} />
             )}
             <main>
@@ -539,7 +540,7 @@ export default async function StatePage({ params }: PageProps) {
         <div className="-order-1">
           <GovernanceBar scope={state.code} />
           <SiteNav countStateCode={state.code} badge={state.name} ctaHref="#browse" ctaLabel={`Browse ${state.name} by city or county`} stateNavHref={`/${state.slug}`} hideStateLink />
-          {state.code !== "CO" && (
+          {state.code !== "CO" && !onlineState(state.code) && (
             <AreaWatchModal areaName={state.name} areaSlug={state.slug} stateCode={state.code} source="state_modal" delayMs={20000} />
           )}
         </div>

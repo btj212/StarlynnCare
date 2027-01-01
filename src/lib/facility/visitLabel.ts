@@ -9,6 +9,8 @@
  * not erase the complaint.
  */
 
+import { onlineStateForAgency } from "@/lib/states/online";
+
 const SPECIFIC_VISIT_LABELS: Record<string, string> = {
   facility_reported_incident: "Facility-reported incident",
   desk_audit: "Desk audit",
@@ -91,6 +93,8 @@ const SURVEY_PLUS_COMPLAINT = new Set(["survey", "health", "general inspection"]
 export type VisitKindInput = {
   is_complaint: boolean;
   inspection_type: string | null;
+  /** "NY-DOH". A state loaded from its own website names its visits in its own words. */
+  source_agency?: string | null;
   raw_data?: {
     inspection_type_raw?: string | null;
     survey_category?: string | null;
@@ -248,7 +252,22 @@ function texasLabel(input: VisitKindInput): string | null {
   return notes.length > 0 ? `${label} (${notes.join(", ")})` : label;
 }
 
+/**
+ * The state's own visit type, in plain words where its file in `states/online`
+ * gives them. It never falls through to "Annual Compliance Visit".
+ */
+function onlineVisit(input: VisitKindInput): VisitDescription | null {
+  const state = onlineStateForAgency(input.source_agency);
+  if (!state) return null;
+  const type = clean(input.inspection_type);
+  const label = state.visitTypes[type] ?? (type || "Visit, type not stated");
+  if (!input.is_complaint || label === "Complaint Investigation") return described(label, false, null);
+  return described(/complaint/i.test(label) ? label : `${label} and complaint investigation`, true, null);
+}
+
 export function describeVisit(input: VisitKindInput): VisitDescription {
+  const online = onlineVisit(input);
+  if (online) return online;
   const texas = texasLabel(input);
   if (texas) return described(texas, false, null);
   const official = officialText(input);

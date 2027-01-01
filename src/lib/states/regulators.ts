@@ -4,6 +4,8 @@
  * used in schema.ts where a config has no portal.
  */
 
+import { ONLINE_STATES } from "@/lib/states/online";
+
 export type StateRegulator = {
   short: string;
   long: string;
@@ -79,6 +81,17 @@ export const STATE_REGULATORS: Record<string, StateRegulator> = {
     portalUrl: "https://fortress.wa.gov/dshs/adsaapps/lookup/BHPubLookup.aspx",
     cite: "DSHS (Washington)",
   },
+  ...Object.fromEntries(
+    Object.values(ONLINE_STATES).map((state) => [
+      state.code,
+      {
+        short: state.agencyShort,
+        long: state.agencyLong,
+        portalUrl: state.portalUrl,
+        cite: `${state.agencyShort} (${state.name})`,
+      },
+    ]),
+  ),
 };
 
 export function regulatorFor(stateCode: string): StateRegulator | null {

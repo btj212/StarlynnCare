@@ -34,6 +34,7 @@ import { FacilityMemoryCareBasis } from "./FacilityMemoryCareBasis";
 import { basisLineVisible } from "@/lib/facility/memoryCareBasis";
 import { isNursingHome } from "@/lib/facility/productionAllowList";
 import { AzMemoryCareBadges } from "./AzMemoryCareBadges";
+import { citationWords, onlineState, visitCountNotStated, visitDateWords } from "@/lib/states/online";
 import { azMcProgram } from "@/lib/facility/azMcProgram";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import {
@@ -233,7 +234,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
           ? facility.co_care_setting === "NH"
             ? "CMS nursing home"
             : "CDPHE assisted living residence"
-          : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
+          : onlineState(facility.state_code)?.homeNoun ?? SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility";
       return `${beds} ${lic}. ${INSPECTION_RECORDS_UNAVAILABLE}`;
     }
     const licType =
@@ -241,7 +242,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
         ? facility.co_care_setting === "NH"
           ? "CMS nursing home"
           : "CDPHE assisted living residence"
-        : (SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility");
+        : onlineState(facility.state_code)?.homeNoun ?? SHORT_CATEGORY_LABEL[facility.care_category] ?? "care facility";
     if (!hasAnyInspection(totals.inspectionRows)) {
       return `${beds} ${licType}. ${NO_INSPECTION_DATA_AVAILABLE}.`;
     }
@@ -278,7 +279,9 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
   const lastInspUnfinished = lastInsp != null && unfinishedInspectionSentence(facility.state_code, lastInsp) !== null;
   const lastInspCited =
     lastVisit && lastInsp && lastVisit.date === lastInsp.inspection_date
-      ? (lastInsp.total_deficiency_count ?? 0) > 0
+      ? visitCountNotStated(facility.state_code, lastInsp)
+        ? null
+        : (lastInsp.total_deficiency_count ?? 0) > 0
       : null;
 
   return (
@@ -350,7 +353,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
             <span className="flex flex-col gap-1">
               {recentSevereFinding ? (
                 <span className="text-rust">
-                  Most recent severe finding ·{" "}
+                  {citationWords(facility.state_code, "Most recent severe finding")} ·{" "}
                   {new Date(recentSevereFinding.date + "T12:00:00").toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}
                   {severeFindingRuleCode(facility.state_code, cfg.citationPrefix, recentSevereFinding.def.code)}
                   {recentSevereFinding.tag && !orHomeWithholdsCitationClaims({ state: facility.state_code })
@@ -359,11 +362,11 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
                 </span>
               ) : lastInspFormatted ? (
                 <span className="text-white/60">
-                  Last inspection · {lastInspFormatted}
+                  {visitDateWords(facility.state_code, "Last inspection")} · {lastInspFormatted}
                   {lastVisitFindingSuffix(facility.state_code, profile.degraded, lastInspCited, lastInspUnfinished)}
                 </span>
               ) : null}
-              <span className="text-white/60">Last complaint investigation · {complaintLabel}</span>
+              <span className="text-white/60">{visitDateWords(facility.state_code, "Last complaint investigation")} · {complaintLabel}</span>
             </span>
             <span className="text-white/60">Source · {lastInsp ? agencyLabelForInspection(lastInsp, cfg).short : cfg.agencyShort}</span>
           </div>
@@ -371,7 +374,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
           <div className="hidden md:flex mt-5 justify-between border-t border-white/15 pt-3.5 font-[family-name:var(--font-mono)] text-[10.5px] tracking-[0.06em]">
             {recentSevereFinding ? (
               <span className="text-rust">
-                Most recent severe finding ·{" "}
+                {citationWords(facility.state_code, "Most recent severe finding")} ·{" "}
                 {new Date(recentSevereFinding.date + "T12:00:00").toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" })}
                 {severeFindingRuleCode(facility.state_code, cfg.citationPrefix, recentSevereFinding.def.code)}
                 {recentSevereFinding.tag && !orHomeWithholdsCitationClaims({ state: facility.state_code })
@@ -380,7 +383,7 @@ function VerdictCard({ profile }: { profile: FacilityProfile }) {
               </span>
             ) : (
               <span className="text-white/60">
-                Last inspection · {lastInspFormatted}
+                {visitDateWords(facility.state_code, "Last inspection")} · {lastInspFormatted}
                 {lastInspectionKindNote(
                   lastVisit?.kindLabel,
                   Boolean(lastVisit?.isComplaint || lastInsp?.is_complaint),
@@ -460,7 +463,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
     waFacilityType: facility.wa_facility_type,
     moLevelOfCare: facility.mo_level_of_care,
   });
-  const isMc = !nursingHome && (MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care);
+  const isMc = !nursingHome && !onlineState(facility.state_code) && (MC_CATEGORIES.includes(facility.care_category) || facility.serves_memory_care);
   const addr = formatAddr(facility);
   const website = linkableFacilityUrl(facility.website);
   const phone = parsePhone(facility.phone);
@@ -619,6 +622,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
               </p>
             ) : null}
             <InspectionSummary
+              stateCode={facility.state_code}
               lastInspected={profile.degraded ? null : lastInspectedLabel}
               inspectionCount={profile.totals.inspections}
               citationCount={profile.totals.deficiencies}
@@ -633,6 +637,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   : null
               }
               combinedNote={profile.combinedVisitNote}
+              countNotStated={profile.inspections.filter((insp) => visitCountNotStated(facility.state_code, insp)).length}
               recordsHeld={recordsHeld}
             />
             {profile.waMcSignals ? <WaMcSignalBadges signals={profile.waMcSignals} /> : null}
@@ -663,7 +668,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
             <FacilityNextSteps
               inspectionRows={profile.totals.inspectionRows}
               linksToReports={linksToFullReports(profile)}
-              reportsLabel={profile.cfg.recordNote ? "All citations" : undefined}
+              reportsLabel={profile.cfg.recordNote && profile.cfg.deficiencyTextIsRuleOnly ? "All citations" : undefined}
               inspectionsHref={`/${state.slug}/${facility.city_slug}/${facility.slug}/inspections`}
               cityHref={`/${state.slug}/${facility.city_slug}`}
               cityName={cityName}
@@ -705,6 +710,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                   mo_level_of_care: facility.mo_level_of_care,
                   mn_dementia_care_licensed: facility.mn_dementia_care_licensed,
                   az_license_level: facility.az_license_level,
+                  facility_type: facility.facility_type,
                 })}
               </span>
               {facility.state_code === "CO" && (
@@ -750,7 +756,7 @@ export function FacilityHero({ profile }: { profile: FacilityProfile }) {
                 </span>
               )}
               {(() => {
-                const status = formatLicenseStatus(facility.license_status);
+                const status = formatLicenseStatus(facility.license_status, facility.state_code);
                 if (!status) return null;
                 const tone =
                   status.tone === "danger"

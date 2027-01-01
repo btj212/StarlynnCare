@@ -64,6 +64,8 @@ export interface StateHubConfig {
    * omits the "Severe deficiencies" stat rather than showing a misleading "0".
    */
   hasSevereCitationData?: boolean;
+  /** Names the levels in the "severe" count, where the state names them. */
+  severeLabel?: string;
 }
 
 export interface FaqItem {
@@ -108,7 +110,7 @@ export function buildStateStatItems(
       ? [
           {
             n: stats.severeCitations > 0 ? stats.severeCitations.toLocaleString() : "0",
-            label: "Severe deficiencies on file in the last 24 months",
+            label: config.severeLabel ?? "Severe deficiencies on file in the last 24 months",
             src: source,
           },
         ]

@@ -1,3 +1,4 @@
+import { ONLINE_STATES } from "@/lib/states/online";
 import { canonicalCitySlug } from "@/lib/redirects/saintCityAliases";
 import { COVERED_STATES, isHiddenState, stateFromCode } from "@/lib/states";
 
@@ -25,6 +26,7 @@ const ZIP3_RANGES: Array<{ from: number; to: number; code: string }> = [
   { from: 733, to: 733, code: "TX" },
   { from: 750, to: 799, code: "TX" },
   { from: 885, to: 885, code: "TX" },
+  ...Object.values(ONLINE_STATES).flatMap((state) => state.zip3.map(([from, to]) => ({ from, to, code: state.code }))),
 ];
 
 export function zipPrefixToState(zip: string): string | null {

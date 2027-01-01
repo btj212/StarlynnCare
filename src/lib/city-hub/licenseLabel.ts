@@ -1,4 +1,5 @@
 import { isNursingHome } from "@/lib/facility/productionAllowList";
+import { onlineState, type OnlineState } from "@/lib/states/online";
 import type { CareCategory } from "@/lib/types";
 
 const CATEGORY_SHORT: Partial<Record<CareCategory, string>> = {
@@ -48,8 +49,11 @@ export function listLicenseLabel(input: {
   mn_dementia_care_licensed?: boolean | null;
   /** ADHS care level. Personal and Supervisory replace the Directed Care chip. */
   az_license_level?: string | null;
+  facility_type?: string | null;
 }): string {
   const code = input.stateCode.toUpperCase();
+  const online = onlineState(code);
+  if (online) return onlineLicenseChip(online, input.facility_type, input.license_type);
 
   if (code === "AZ") {
     const level = input.az_license_level?.trim() ?? "";
@@ -87,6 +91,23 @@ export function listLicenseLabel(input: {
   if (code === "CA" && lt === "RCF") return "RCFE";
   if (lt) return lt;
   return CATEGORY_SHORT[input.care_category] ?? "Care facility";
+}
+
+/** The chip for the type the loader stored. New York and Virginia keep other words in license_type. */
+function onlineLicenseChip(
+  state: OnlineState,
+  facilityType: string | null | undefined,
+  licenseType: string | null | undefined,
+): string {
+  const exact = state.facilityTypes[(facilityType ?? "").trim()];
+  if (exact) return exact;
+  // Longest first: "Specialty Care Assisted Living Facility" also holds "Assisted Living Facility".
+  const named = Object.keys(state.facilityTypes)
+    .sort((a, b) => b.length - a.length)
+    .find((type) => (licenseType ?? "").includes(type));
+  if (named) return state.facilityTypes[named];
+  const chips = Object.values(state.facilityTypes);
+  return chips.length === 1 ? chips[0] : "Licensed home";
 }
 
 /** Uppercase, one space, and no trailing stars. "ALF**" and "RCF*" become "ALF" and "RCF". */
@@ -200,6 +221,8 @@ export function siblingCardLicenseLabel(input: {
   ) {
     return "Nursing home";
   }
+  const online = onlineState(stateCode);
+  if (online) return onlineLicenseChip(online, input.facility_type, input.license_type);
   if (stateCode === "CO") return "Assisted living";
   if (stateCode === "CA" && caResidentialCareElderly(input.license_type)) return "RCFE";
   const stored =
@@ -225,6 +248,7 @@ export function siblingCardLicenseLabel(input: {
 
 export function listSectionDeck(stateSlug: string, size: "large" | "medium"): string {
   const slug = stateSlug.toLowerCase();
+  if (onlineState(slug)) return size === "large" ? "Licensed homes with 50 or more beds." : "Licensed homes with 7 to 49 beds.";
   if (size === "large") {
     if (slug === "washington") return "Larger assisted living communities in this city.";
     if (slug === "oregon") return "Larger Oregon licensed homes.";

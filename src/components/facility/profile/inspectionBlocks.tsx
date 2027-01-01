@@ -14,6 +14,7 @@ import {
   orTextHasRuleCode,
   orVisitStoredCountLine,
 } from "@/lib/facility/orHold";
+import { citationWords, COUNT_NOT_STATED, visitCountNotStated } from "@/lib/states/online";
 import { agencyLabelForInspection } from "@/lib/states/profileConfig";
 import { NOT_FINISHED_LABEL, unfinishedInspectionSentence } from "@/lib/facility/unfinishedInspection";
 import { visitKindLabel } from "@/lib/facility/visitLabel";
@@ -354,12 +355,14 @@ export function VisitHeading({
         {orHomeWithholdsCitationClaims({ state: stateCode })
           ? orVisitStoredCountLine(insp.total_deficiency_count)
           : findingCount > 0
-            ? `${findingCount} ${findingCount === 1 ? "finding" : "findings"}${unfinished ? " \u00b7 inspection not finished" : ""}`
+            ? `${citationWords(stateCode, `${findingCount} ${findingCount === 1 ? "finding" : "findings"}`)}${unfinished ? " \u00b7 inspection not finished" : ""}`
             : pdfOnly
               ? "Report held as a PDF only"
               : unfinished
                 ? NOT_FINISHED_LABEL
-                : visitAbsenceLabel(stateCode)}
+                : visitCountNotStated(stateCode, insp)
+                  ? COUNT_NOT_STATED
+                  : visitAbsenceLabel(stateCode)}
       </span>
     </>
   );

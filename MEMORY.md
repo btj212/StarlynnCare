@@ -2694,4 +2694,14 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** Second send-back on draft pull request 343, December 15 2026. Still no `--apply`.
 
+## 2027-01-01 : one record per state for states loaded from their own website
+
+**Decided:** `src/lib/states/online/<XX>.ts` holds everything the site says about a state loaded by `new_state_ingest.py`, and shared code reads it through `onlineState(code)`. A registered state answers 404 and is in no count until its code is in `ONLINE_STATES_LIVE`. A visit with no citation count reads "The state's file doesn't say". Florida and New York publish only the rule, so their pages say citation and not finding. New York dates are called report issued. `new_state_publish.py` lists a home only with a state visit, a full read, an open license and a complete address, and marks it with a run id so the run can be undone. Florida homes in litigation and Alabama homes not renewed for 2027 are held.
+
+**Why:** A new state used to need edits in about 20 files, and each missed one printed California's words.
+
+**Rejected:** Adding these states to `recompute_publishable.py`, which would list them on the Sunday job. Adding them to `LICENSE_TYPE_ALLOWLIST`, which has to match a database migration. Showing "not enough homes" where the database has no comparison group for the state.
+
+**Source:** New states build, January 1 2027. No database write.
+
 <!-- New session summaries go above this line -->

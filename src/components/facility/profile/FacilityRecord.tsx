@@ -24,6 +24,7 @@ import { OrRegulatoryActionsList, OrViolationsList } from "@/components/facility
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 import { listedOlderVisits } from "@/lib/facility/olderVisits";
 import { draftChartMedianLabel } from "@/lib/facility/peerCohort";
+import { citationWords, COUNT_NOT_STATED, onlineState, visitCountNotStated } from "@/lib/states/online";
 import { OlderVisits } from "./OlderVisits";
 
 // ─── Timeline rail ─────────────────────────────────────────────────────────
@@ -356,10 +357,12 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
             : defs.length === 0
               ? unfinishedInspectionSentence(profile.facility.state_code, insp)
                 ? NOT_FINISHED_LABEL
+                : visitCountNotStated(profile.facility.state_code, insp)
+                ? COUNT_NOT_STATED
                 : visitAbsenceLabel(profile.facility.state_code)
               : tag
                 ? `${tag.label} · ${defs.length}`
-                : `${defs.length} finding${defs.length === 1 ? "" : "s"}`;
+                : citationWords(profile.facility.state_code, `${defs.length} finding${defs.length === 1 ? "" : "s"}`);
 
         return (
           <a
@@ -376,7 +379,7 @@ function CompactInspectionList({ profile }: { profile: FacilityProfile }) {
                 {visitKindLabel(insp)}
               </div>
               <div className="mt-0.5 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.06em] text-ink-3">
-                {insp.is_complaint && outcome ? `${outcome}` : agencyLabelForInspection(insp, cfg).short}
+                {insp.is_complaint && outcome && !onlineState(profile.facility.state_code) ? `${outcome}` : agencyLabelForInspection(insp, cfg).short}
               </div>
             </div>
             <div

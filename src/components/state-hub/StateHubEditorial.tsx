@@ -14,6 +14,7 @@ type Props = {
 };
 
 export function StateHubEditorial({ sectionLabel, sectionTitle, cards, year, stateName }: Props) {
+  if (cards.length === 0) return null;
   return (
     <section
       id="editorial"

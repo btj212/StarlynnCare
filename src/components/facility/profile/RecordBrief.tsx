@@ -1,5 +1,6 @@
 import { CITATION_TEXT_LABEL } from "@/lib/facility/citationTextKind";
 import { contractReviewHref, contractReviewTerms } from "@/lib/facility/contractReview";
+import { citationWords } from "@/lib/states/online";
 import type { BriefFinding, RecordBrief as RecordBriefData } from "@/lib/facility/recordBrief";
 import {
   BriefFindingLink,
@@ -97,8 +98,10 @@ export function RecordBrief({
   brief,
   facilityId,
   facilityName,
+  stateCode,
 }: {
   brief: RecordBriefData;
+  stateCode?: string;
   facilityId: string;
   facilityName: string;
 }) {
@@ -131,7 +134,7 @@ export function RecordBrief({
         {findings.length > 0 ? (
           <div className="px-5 py-7 md:px-9 md:py-8">
             <p className={LABEL}>
-              {findings.length === 1 ? "The finding to read first" : "Findings to read first"}
+              {citationWords(stateCode, findings.length === 1 ? "The finding to read first" : "Findings to read first")}
             </p>
             <ol className="m-0 mt-5 list-none p-0">
               {findings.map((finding) => (
@@ -156,9 +159,9 @@ export function RecordBrief({
             {brief.findingsRule ? (
               <p className="mt-6 border-t border-clearing-rule-2 pt-4 text-[13px] leading-relaxed text-ink-3">
                 {brief.otherFindings > 0
-                  ? `${brief.otherFindings} more ${brief.otherFindings === 1 ? "finding is" : "findings are"} below. `
+                  ? citationWords(stateCode, `${brief.otherFindings} more ${brief.otherFindings === 1 ? "finding is" : "findings are"} below. `)
                   : null}
-                {brief.findingsRule}
+                {citationWords(stateCode, brief.findingsRule)}
               </p>
             ) : null}
           </div>

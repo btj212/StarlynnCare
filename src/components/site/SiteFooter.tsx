@@ -1,3 +1,4 @@
+import { liveOnlineStates } from "@/lib/states/online";
 import Link from "next/link";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { REPORT_DISCLAIMER } from "@/lib/legal/reportDisclaimer";
@@ -122,7 +123,7 @@ export async function SiteFooter() {
           <span className="flex flex-wrap gap-x-4 gap-y-1">
             <Link href="/terms" className="transition-colors hover:text-white">Terms of Use</Link>
             <Link href="/privacy" className="transition-colors hover:text-white">Privacy Policy</Link>
-            <span>{lastRefreshed ? `Listings updated ${lastRefreshed} · ` : ""}CDSS · OR DHS · WA DSHS · HHSC · MDH · DLBC · IDPH · PA DHS · ADHS · DHSS · CDPHE · CMS</span>
+            <span>{lastRefreshed ? `Listings updated ${lastRefreshed} · ` : ""}CDSS · OR DHS · WA DSHS · HHSC · MDH · DLBC · IDPH · PA DHS · ADHS · DHSS · CDPHE{liveOnlineStates().map((state) => ` · ${state.agencyShort}`).join("")} · CMS</span>
           </span>
         </div>
       </div>

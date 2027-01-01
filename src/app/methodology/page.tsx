@@ -1,3 +1,4 @@
+import { liveOnlineStates } from "@/lib/states/online";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteNav } from "@/components/site/SiteNav";
@@ -279,6 +280,13 @@ export default async function MethodologyPage() {
                     <td className="py-2.5 pr-4 align-top">Colorado Department of Public Health and Environment — assisted living residences under 6 CCR 1011-1 Chapter 7; CMS Care Compare for nursing homes</td>
                     <td className="py-2.5 align-top">CDPHE health-facilities directory; CDPHE records file; CMS Provider Information. CDPHE does not publish a facility-level memory-care roster.</td>
                   </tr>
+                  {liveOnlineStates().map((state) => (
+                    <tr key={state.code}>
+                      <td className="py-2.5 pr-4 font-medium text-ink align-top">{state.code}</td>
+                      <td className="py-2.5 pr-4 align-top">{state.agencyLong}: {state.homeTypes.toLowerCase()}</td>
+                      <td className="py-2.5 align-top">{state.recordNote}</td>
+                    </tr>
+                  ))}
                 </tbody>
               </table>
             </div>
@@ -323,6 +331,9 @@ export default async function MethodologyPage() {
               <li><span className="font-medium text-ink">Missouri</span> — {publishedCount(coverageStats, "MO")?.toLocaleString() ?? "published"} published assisted living and residential care homes, from the DHSS directory and FOIA records. An Alzheimer&rsquo;s special care disclosure is labeled when DHSS records it.</li>
               <li><span className="font-medium text-ink">Texas</span> — {publishedCount(coverageStats, "TX")?.toLocaleString() ?? "licensed"} published assisted living homes (Type A, B and C licenses). Visits come from HHSC&rsquo;s visit history file, January 2020 to October 2026. It gives the rule and the severity of each citation, not what the inspector wrote. Alzheimer certification is labeled when HHSC&rsquo;s directory lists it.</li>
               <li><span className="font-medium text-ink">Colorado</span> — {publishedCount(coverageStats, "CO")?.toLocaleString() ?? "published"} published homes. Assisted living records are CDPHE. Nursing homes are CMS. CDPHE does not publish a facility-level memory-care roster.</li>
+              {liveOnlineStates().map((state) => (
+                <li key={state.code}><span className="font-medium text-ink">{state.name}</span>: {publishedCount(coverageStats, state.code)?.toLocaleString() ?? "published"} published homes ({state.homeTypes.toLowerCase()}). {state.recordNote} {state.caveats.join(" ")}</li>
+              ))}
             </ul>
             <p>
               Listed homes are licensed facilities that pass the listing rules.

@@ -9,6 +9,10 @@
  * report itself and are left alone.
  */
 
+import { ONLINE_STATES } from "@/lib/states/online";
+
+const ONLINE = Object.values(ONLINE_STATES);
+
 /** Stored on Texas visits, which have no page of their own. A search form is not a report. */
 const HHSC_SEARCH = "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search";
 
@@ -28,12 +32,14 @@ export type StateReportLink = {
 export function stateReportLink(sourceUrl: string | null | undefined): StateReportLink | null {
   const href = sourceUrl?.trim();
   if (!href || href === HHSC_SEARCH) return null;
+  if (ONLINE.some((state) => state.searchPages?.includes(href))) return null;
   let url: URL;
   try {
     url = new URL(href);
   } catch {
     return { href, opensReport: true };
   }
+  if (ONLINE.some((state) => state.homePageHosts?.includes(url.hostname))) return { href, opensReport: false };
   const license = url.searchParams.get("facNum")?.trim();
   const isListPosition =
     url.hostname === CDSS_HOST &&

@@ -1,3 +1,4 @@
+import { liveOnlineStates } from "@/lib/states/online";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
@@ -42,6 +43,7 @@ const STATE_DESCRIPTIONS: Record<string, string> = {
   IL: "IDPH · Assisted living establishments with a dementia program",
   MO: "DHSS LTCR · Assisted living and residential care · 19 CSR 30",
   CO: "CDPHE assisted living · CMS nursing homes · Chapter 7",
+  ...Object.fromEntries(liveOnlineStates().map((state) => [state.code, `${state.agencyShort} · ${state.homeTypes}`])),
 };
 
 async function getStateCounts(): Promise<Record<string, number>> {

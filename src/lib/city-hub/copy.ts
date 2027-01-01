@@ -2,6 +2,7 @@ import { pluralize, pluralWord } from "@/lib/copy/pluralize";
 import type { Region } from "@/lib/regions";
 import { clipMetaDescription } from "@/lib/seo/meta";
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { onlineState } from "@/lib/states/online";
 import type { CityHubGlance } from "@/lib/city-hub/stats";
 import { hasReliable12MonthWindow } from "@/lib/city-hub/findings";
 import type { FaqPair } from "@/lib/content/cityFaqs";
@@ -102,6 +103,7 @@ export function cityHubLede(
       : withClause
         ? `${pluralize(listedCount, "licensed home")}, including ${memoryCareCount} with memory care on record. `
         : `${pluralize(listedCount, "licensed home")}. `;
+  if (onlineState(stateCode)) return `${count}Every citation comes from the record ${onlineState(stateCode)?.agencyShort} publishes.`;
   return `${count}Every citation comes from ${regulatorAbbr} primary data.`;
 }
 
@@ -149,6 +151,8 @@ export function cityHubMetaDescription(input: {
   let text: string;
   if (input.memoryCareCount === 0 && listedCount > 0) {
     text = `Compare ${pluralize(n, "licensed home")} in ${city} by ${regulatorAbbr} inspection record.`;
+  } else if (onlineState(code)) {
+    text = `${pluralize(n, "licensed home")} in ${city}${aside}. Compare ${regulatorAbbr} inspection records, citations and dates.`;
   } else if (code === "AZ") {
     const serious =
       homesWithSeriousLast12 != null && homesWithSeriousLast12 > 0
@@ -482,6 +486,7 @@ export function cityGlanceStats(
       delta: `${glance.withCitation} of ${glance.listedCount}`,
     });
   }
+  const topTerm = onlineState(region.state.code)?.severity?.seriousTerm;
   const showSerious =
     glance.severityMeasured &&
     hasReliable12MonthWindow(glance.inspectionsLast12) &&
@@ -489,7 +494,7 @@ export function cityGlanceStats(
   if (showSerious) {
     items.push({
       n: String(glance.seriousLast12),
-      label: `${pluralWord(glance.seriousLast12, "Serious citation", "Serious citations")} in the last 12 months`,
+      label: `${topTerm ? `${topTerm} ${pluralWord(glance.seriousLast12, "citation")}` : pluralWord(glance.seriousLast12, "Serious citation", "Serious citations")} in the last 12 months`,
       src,
       delta:
         glance.homesWithSeriousLast12 > 0

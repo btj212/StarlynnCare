@@ -1,3 +1,4 @@
+import { visitDateWords } from "@/lib/states/online";
 import Link from "next/link";
 import { tryPublicSupabaseClient } from "@/lib/supabase/server";
 import { SectionHead } from "@/components/editorial/SectionHead";
@@ -139,7 +140,7 @@ export async function FacilitySiblings({ profile }: { profile: FacilityProfile }
         <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2 md:grid-cols-4">
           {siblings.map((s, i) => {
             const inspLabel = s.last_inspection_date
-              ? `Last inspection · ${fmtDate(s.last_inspection_date)}`
+              ? visitDateWords(state.code, `Last inspection · ${fmtDate(s.last_inspection_date)}`)
               : null;
             return (
               <Link

@@ -1,5 +1,6 @@
 import { GOVERNANCE_24_WORDS } from "@/lib/seo/governance";
 import { COVERED_STATES } from "@/lib/states";
+import { onlineState } from "@/lib/states/online";
 
 const SCOPE_LABELS: Record<string, string> = {
   CA: "EST 2025 IN CA",
@@ -24,7 +25,7 @@ type GovernanceBarProps = {
  * AI crawlers and screen readers see this as a labelled landmark.
  */
 export function GovernanceBar({ scope = "CA" }: GovernanceBarProps = {}) {
-  const scopeLabel = SCOPE_LABELS[scope] ?? SCOPE_LABELS["CA"];
+  const scopeLabel = onlineState(scope) ? `EST 2027 IN ${scope}` : (SCOPE_LABELS[scope] ?? SCOPE_LABELS["CA"]);
   return (
     <section
       aria-label="Editorial independence statement"

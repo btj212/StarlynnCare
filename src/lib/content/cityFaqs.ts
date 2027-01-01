@@ -3,6 +3,7 @@ import type { Region } from "@/lib/regions";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { formatCostRange } from "@/lib/content/stateCostBands";
 import { memoryCareCountClause } from "@/lib/city-hub/copy";
+import { onlineState, type OnlineState } from "@/lib/states/online";
 
 export interface CityFaqInputs {
   totalCount: number;
@@ -268,6 +269,43 @@ function illinoisListSentence(
   return `${answer} ${count}`;
 }
 
+/** Only what the state's file supports. No price and no Medicaid claim. */
+function onlineCityFaqs(state: OnlineState, region: Region, inputs: CityFaqInputs): FaqPair[] {
+  const { totalCount, facilitiesWithDeficiency: cited } = inputs;
+  const place = region.name;
+  const pairs: FaqPair[] = [
+    {
+      q: `What kinds of licensed homes are in ${place}?`,
+      a: state.licenseExplainer,
+    },
+    {
+      q: `How many ${place} homes have a citation on file?`,
+      a:
+        cited > 0
+          ? `${cited} of the ${pluralize(totalCount, "home")} listed here (${pct(cited, totalCount)}%) ${cited === 1 ? "has" : "have"} at least one citation in the state\u2019s file.${state.zeroNote ? ` ${state.zeroNote}` : ""}`
+          : `The state\u2019s file shows no citation for the ${pluralize(totalCount, "home")} listed here.${state.zeroNote ? ` ${state.zeroNote}` : ""}`,
+    },
+    {
+      q: `What does the inspection record of a ${place} home show?`,
+      a: state.recordNote,
+    },
+    state.memoryCare
+      ? {
+          q: `Which ${place} homes are labeled for memory care?`,
+          a: `${state.memoryCare.explainer} A home gets the \u201c${state.memoryCare.chip}\u201d label only when the state\u2019s record has it.`,
+        }
+      : {
+          q: `Which ${place} homes offer memory care?`,
+          a: `${state.name}\u2019s list does not say, so no home here has a memory care label. Ask the home about its dementia training and whether it has a secured area.`,
+        },
+    {
+      q: `How much does a home in ${place} cost?`,
+      a: `The state does not publish prices. Ask each home for its monthly rate and what it adds for care.`,
+    },
+  ];
+  return pairs;
+}
+
 function citationMethodologyTail(stateCode: string): string {
   const where = stateCode === "TX" ? "the visit date and severity" : "inspection date and source link";
   return ` Specific findings appear on each profile with ${where}. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`;
@@ -323,6 +361,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
   const cityName = region.name;
   const isCounty = region.kind === "county";
   const stateCode = region.state.code;
+  const online = onlineState(stateCode);
+  if (online) return onlineCityFaqs(online, region, inputs);
 
   const s = getStateStrings(stateCode);
   const byRecord = "The list shows licensed homes with their state inspection records.";

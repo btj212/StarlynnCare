@@ -5,9 +5,12 @@ import {
   OLDER_INSPECTIONS_HELD,
   type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
+import { visitDateWords, zeroNoteAside } from "@/lib/states/online";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
 
 type Props = {
+  /** Words for the date and for a zero follow the state's own file. */
+  stateCode?: string | null;
   lastInspected: string | null;
   inspectionCount: number;
   citationCount: number;
@@ -31,6 +34,8 @@ type Props = {
    * another kind. The citation count in the sentence above stays as it is.
    */
   combinedNote?: string | null;
+  /** Visits whose citation count the state's file leaves out. The total is then not complete. */
+  countNotStated?: number;
   /**
    * Oregon, while citation claims are withheld. The sentence names the
    * inspections and the short withheld line, and no citation count.
@@ -48,6 +53,7 @@ export const inspectionSummaryClassName =
 
 /** Counts already loaded for the profile window. Nothing here is estimated. */
 export function InspectionSummary({
+  stateCode,
   lastInspected,
   inspectionCount,
   citationCount,
@@ -59,6 +65,7 @@ export function InspectionSummary({
   combinedNote = null,
   recordsHeld = null,
   citationsWithheld = false,
+  countNotStated = 0,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
   const citations = countWord(citationCount, "citation", "citations");
@@ -80,7 +87,7 @@ export function InspectionSummary({
   ) {
     return (
       <p className={inspectionSummaryClassName}>
-        {lastInspected ? `Last inspection ${lastInspected}. ` : null}
+        {lastInspected ? visitDateWords(stateCode, `Last inspection ${lastInspected}. `) : null}
         {OLDER_INSPECTIONS_HELD}
       </p>
     );
@@ -88,16 +95,19 @@ export function InspectionSummary({
   if (citationsWithheld) {
     return (
       <p className={inspectionSummaryClassName}>
-        {lastInspected ? `Last inspection ${lastInspected}. ` : null}
+        {lastInspected ? visitDateWords(stateCode, `Last inspection ${lastInspected}. `) : null}
         {`${inspections} in the last ${PROFILE_CITATION_WINDOW_YEARS} years. ${OR_COUNTS_WITHHELD_SHORT}`}
       </p>
     );
   }
   return (
     <p className={inspectionSummaryClassName}>
-      {lastInspected ? `Last inspection ${lastInspected}. ` : null}
-      {lastComplaintInvestigated ? `Last complaint investigation ${lastComplaintInvestigated}. ` : null}
-      {`${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
+      {lastInspected ? visitDateWords(stateCode, `Last inspection ${lastInspected}. `) : null}
+      {lastComplaintInvestigated ? visitDateWords(stateCode, `Last complaint investigation ${lastComplaintInvestigated}. `) : null}
+      {`${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years${citationCount === 0 ? zeroNoteAside(stateCode) : ""}.`}
+      {countNotStated > 0
+        ? ` The state\u2019s file doesn\u2019t say how many citations came from ${countWord(countNotStated, "visit", "visits")}.`
+        : null}
       {combinedNote ? ` ${combinedNote}` : null}
       {distribution ? ` ${distribution}` : null}
     </p>

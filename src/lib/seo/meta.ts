@@ -1,4 +1,5 @@
 import { careSettingCopy } from "@/lib/city-hub/careSetting";
+import { ONLINE_STATES, onlineState, visitDateWords } from "@/lib/states/online";
 import { pluralize } from "@/lib/copy/pluralize";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
@@ -89,6 +90,7 @@ export const REGULATOR_ABBR: Record<string, string> = {
   AZ: "ADHS",
   MO: "DHSS",
   CO: "CDPHE",
+  ...Object.fromEntries(Object.values(ONLINE_STATES).map((state) => [state.code, state.agencyShort])),
 };
 
 /**
@@ -118,6 +120,7 @@ const STATE_ABBR: Record<string, string> = {
   Arizona: "AZ",
   Missouri: "MO",
   Colorado: "CO",
+  ...Object.fromEntries(Object.values(ONLINE_STATES).map((state) => [state.name, state.code])),
 };
 
 const MAX_TITLE = 70;
@@ -274,6 +277,7 @@ export function buildFacilityTitle(input: {
   const reviews = reviewCount ?? 0;
   const year = lastInspectionDate?.slice(0, 4) ?? null;
   const inspected = shortMonthYear(lastInspectionDate);
+  const dated = (title: string) => visitDateWords(input.stateCode, title);
   // A zero total is not a title claim. It uses the records title.
   if (inspections > 0 && (isOregon(input.stateCode) || citationCount === 0)) {
     return clipTitle(stateRecordsTitle(name, stateName));
@@ -330,10 +334,10 @@ export function buildFacilityTitle(input: {
     inspections > 0
       ? [
           inspectionHook && citationHook && inspected
-            ? `${place} — ${citationHook}, inspected ${inspected}`
+            ? dated(`${place} — ${citationHook}, inspected ${inspected}`)
             : null,
           yearHook && citationHook ? `${place} — ${citationHook}${year ? ` (${year})` : ""}` : null,
-          inspected ? `${place} — last inspected ${inspected}` : null,
+          inspected ? dated(`${place} — last inspected ${inspected}`) : null,
           year ? `${place}: Inspection record (${year})` : `${place}: Inspection record`,
           `${placeAbbr}: Inspection record`,
         ].filter((candidate): candidate is string => candidate != null)
@@ -467,6 +471,10 @@ export function buildStateHubDescription(input: {
   if (stateCode === "PA") {
     return `Pennsylvania personal care home license search and inspection records. ${pluralize(facilityCount, "licensed home")} on file${split("personal care and assisted living")}. Official lookup is the DHS provider directory; we publish the inspection record.${independent}`;
   }
+  const online = onlineState(stateCode);
+  if (online && !online.severity) {
+    return `${pluralize(facilityCount, "licensed care home")} across ${stateName}, with the inspection record the state publishes for each one.${independent}`;
+  }
   if (input.omitSevereCount) {
     return `${pluralize(facilityCount, "licensed care home")} across ${stateName}. ${OR_COUNTS_WITHHELD_LONG}${independent}`;
   }
@@ -545,7 +553,7 @@ export function buildFacilityRecordSentence(input: {
         earliestInspectionDate: input.earliestInspectionDate,
       });
   const parts = [cite];
-  if (input.lastInspected) parts.push(`last inspected ${input.lastInspected}`);
+  if (input.lastInspected) parts.push(visitDateWords(input.stateCode, `last inspected ${input.lastInspected}`));
   if (input.licenseNumber) parts.push(`license ${input.licenseNumber}`);
   return `${parts.join(", ")}.`;
 }
@@ -653,7 +661,7 @@ export function buildFacilityDescription(f: {
           // next to "last inspected".
           earliestInspectionDate: f.earliestInspectionDate,
         });
-  const inspPart = !olderOnly && f.lastInspected ? ` · last inspected ${f.lastInspected}` : "";
+  const inspPart = !olderOnly && f.lastInspected ? visitDateWords(f.stateCode, ` · last inspected ${f.lastInspected}`) : "";
   const ctaSuffix = `View the full inspection record on StarlynnCare.`;
   const reviewCta =
     (f.reviewCount ?? 0) > 0
@@ -667,7 +675,7 @@ export function buildFacilityDescription(f: {
   });
 
   // Lead with the record, not the comparison. The peer figure stays on the page.
-  const inspected = !olderOnly && f.lastInspected ? `, last inspected ${f.lastInspected}` : "";
+  const inspected = !olderOnly && f.lastInspected ? visitDateWords(f.stateCode, `, last inspected ${f.lastInspected}`) : "";
   const agencyBit = !olderOnly && f.lastInspected ? ` (${f.agency})` : "";
   const recordLead = `${citations}${inspected}${agencyBit}.`;
   const full = `${recordLead} ${ctaSuffix}`;
@@ -747,7 +755,7 @@ export function buildFacilitySnippet(args: FacilitySnippetArgs): string {
   });
 
   const inspMo = args.lastInspected ?? shortMonthYear(lastInspectionDate);
-  const inspFrag = inspMo ? `last inspected ${inspMo}` : null;
+  const inspFrag = inspMo ? visitDateWords(stateCode, `last inspected ${inspMo}`) : null;
   if (orHomeWithholdsCitationClaims({ state: stateCode })) {
     const note = OR_COUNTS_WITHHELD_SHORT.replace(/\.$/, "");
     if (variant === "prose") {
@@ -806,7 +814,7 @@ export function buildFacilityDirectAnswer(input: {
 
   const license = input.licenseNumber ? ` License ${input.licenseNumber}.` : "";
   const beds = input.beds != null ? ` Licensed for ${input.beds} beds.` : "";
-  const inspected = input.lastInspected ? ` Last inspected ${input.lastInspected}.` : "";
+  const inspected = input.lastInspected ? visitDateWords(input.stateCode, ` Last inspected ${input.lastInspected}.`) : "";
   const citeKnown =
     input.heldCount != null ||
     input.olderCitation != null ||

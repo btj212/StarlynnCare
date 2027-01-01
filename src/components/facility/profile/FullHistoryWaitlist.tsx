@@ -1,5 +1,6 @@
 "use client";
 
+import { onlineState } from "@/lib/states/online";
 import { useState } from "react";
 import { submitWatch } from "@/lib/watch/submitWatch";
 import {
@@ -65,7 +66,7 @@ export function FullHistoryWaitlist({
             {hiddenNote.tail}
           </p>
           <p className="mt-0.5 font-[family-name:var(--font-mono)] text-[11px] text-teal tracking-wide">
-            Get the inspection record we hold since 2021{stateCode === "TX" ? ", " : " — the state's notes, "}emailed to you.
+            Get the inspection record we hold since 2021{stateCode === "TX" || onlineState(stateCode)?.findingText === "rule" ? ", " : " — the state's notes, "}emailed to you.
           </p>
         </div>
 

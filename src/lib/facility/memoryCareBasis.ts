@@ -1,5 +1,6 @@
 import type { CaMemoryCareDesignationBasis, CareCategory } from "@/lib/types";
 import { regulatorFor } from "@/lib/states/regulators";
+import { onlineState } from "@/lib/states/online";
 import { AZ_MC_LEVEL1_LABEL } from "@/lib/facility/azMcProgram";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { listLicenseLabel } from "@/lib/city-hub/licenseLabel";
@@ -304,6 +305,15 @@ export function memoryCareBasis(facility: MemoryCareBasisInput): MemoryCareBasis
       return { ...basis, label: WA_AFH_ACCEPTS_DEMENTIA_BASIS };
     }
     return { ...basis, label: WA_AFH_NO_MC_BASIS };
+  }
+
+  // The loader files this flag only when the state's own record has it. A state
+  // with no flag never gets a label, whatever the row says.
+  const online = onlineState(facility.state_code);
+  if (online) {
+    return online.memoryCare && facility.memory_care_disclosure_filed !== false && source
+      ? recorded(online.memoryCare.basis)
+      : { ...basis, label: `${online.agencyLong} does not list a memory care flag for this home.` };
   }
 
   // CDPHE licenses assisted living, but it does not publish a facility-level

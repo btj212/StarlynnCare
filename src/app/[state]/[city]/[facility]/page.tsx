@@ -214,6 +214,7 @@ export async function generateFacilityMetadata(
       mo_level_of_care: facility.mo_level_of_care,
       mn_dementia_care_licensed: facility.mn_dementia_care_licensed,
       az_license_level: facility.az_license_level,
+      facility_type: facility.facility_type,
     }),
   });
 
@@ -295,6 +296,7 @@ export async function generateFacilityMetadata(
         mo_level_of_care: facility.mo_level_of_care,
         mn_dementia_care_licensed: facility.mn_dementia_care_licensed,
         az_license_level: facility.az_license_level,
+        facility_type: facility.facility_type,
       }),
     });
     desc = clipMetaDescription(

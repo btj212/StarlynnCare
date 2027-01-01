@@ -2,7 +2,9 @@
 #
 # Started by hand, one state at a time per run; different states can run side by
 # side. Homes are always written unpublished (scrapers/new_state_records.py).
-# Only write and undo get the database secret. A push to this file runs the
+# geocode, publish and unpublish are for homes already loaded. geocode and publish
+# have a dry run, which reads the database and saves nothing.
+# Only the roster and dry-run modes run without the database secret. A push to this file runs the
 # unit tests and nothing else.
 name: New state load
 
@@ -17,13 +19,13 @@ on:
         required: true
         type: string
       mode:
-        description: "roster and dry-run save nothing"
+        description: "roster and every dry-run save nothing"
         required: true
         default: dry-run
         type: choice
-        options: [roster, dry-run, write, undo]
+        options: [roster, dry-run, write, undo, geocode-dry-run, geocode, publish-dry-run, publish, unpublish]
       args:
-        description: "Extra flags, such as: --limit 10 --random 7 --print-records"
+        description: "Extra flags, such as: --limit 10 --random 7 --print-records. undo and unpublish need --run-id"
         required: false
         type: string
 
@@ -45,7 +47,7 @@ jobs:
           python-version: "3.12"
       - run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils
-          pip install -q requests beautifulsoup4 "psycopg[binary]" openpyxl pytest
+          pip install -q requests beautifulsoup4 "psycopg[binary]" openpyxl pytest python-dotenv
       - name: Unit tests
         run: python3 -m pytest -q scripts/test_new_state_*.py
       - name: Read without saving
@@ -69,3 +71,34 @@ jobs:
         run: |
           read -r -a EXTRA <<< "$ARGS"
           python3 scrapers/new_state_ingest.py --state "$STATE" --mode "$MODE" "${EXTRA[@]}"
+      - name: Geocode
+        if: github.event_name == 'workflow_dispatch' && startsWith(inputs.mode, 'geocode')
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STATE: ${{ inputs.state }}
+          MODE: ${{ inputs.mode }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          FLAGS=()
+          if [ "$MODE" = geocode ]; then FLAGS=(--apply); fi
+          python3 scrapers/new_state_geocode.py --state "$STATE" "${FLAGS[@]}"
+      - name: Publish or unpublish
+        if: github.event_name == 'workflow_dispatch' && contains(inputs.mode, 'publish')
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          STATE: ${{ inputs.state }}
+          MODE: ${{ inputs.mode }}
+          ARGS: ${{ inputs.args }}
+          PYTHONUNBUFFERED: "1"
+        run: |
+          read -r -a EXTRA <<< "$ARGS"
+          for FLAG in "${EXTRA[@]}"; do
+            if [ "$FLAG" = --apply ] || [ "$FLAG" = --undo ]; then
+              echo "Pick the mode instead of passing $FLAG"; exit 1
+            fi
+          done
+          case "$MODE" in
+            publish) EXTRA+=(--apply) ;;
+            unpublish) EXTRA+=(--undo) ;;
+          esac
+          python3 scrapers/new_state_publish.py --state "$STATE" "${EXTRA[@]}"

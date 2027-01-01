@@ -5,6 +5,7 @@
  */
 
 import { MN_ELDER_EXCEPTION_IDS } from "@/lib/facility/mnElderExceptionIds";
+import { onlineState } from "@/lib/states/online";
 
 export type ListingHome = {
   id?: string | null;
@@ -67,6 +68,8 @@ function homeCareOut(home: ListingHome): boolean {
   const state = home.stateCode.toUpperCase();
   // Texas lists assisted living licenses only, so "home care" is just a name there.
   if (state === "TX") return false;
+  // The same is true of every state loaded from its own assisted living list.
+  if (onlineState(state)) return false;
   if (state === "AZ" && license(home) === "Assisted Living Home") return false;
   if (state === "WA" && upper(home.waFacilityType) === "AFH") return false;
   return true;
@@ -88,6 +91,8 @@ function elderLicense(home: ListingHome): boolean {
   const state = home.stateCode.toUpperCase();
   const type = license(home);
   const typeUp = type.toUpperCase();
+  const online = onlineState(state);
+  if (online) return (home.facilityType ?? "").trim() in online.facilityTypes;
   switch (state) {
     case "CA":
       return typeUp === "RESIDENTIAL CARE ELDERLY" || typeUp.startsWith("RCFE");

@@ -15,6 +15,7 @@ import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
 import { hasCaDementiaClientCode, ACCEPTS_DEMENTIA_NO_SECURED_UNIT } from "@/lib/facility/memoryCareBasis";
 import { canonicalFor } from "@/lib/seo/canonical";
 import { stateFromCode } from "@/lib/states";
+import { onlineState } from "@/lib/states/online";
 
 /** Curly apostrophe used in the approved sentences. */
 const A = "\u2019";
@@ -76,11 +77,11 @@ export function canonicalLicenseStatus(
   raw: string | null | undefined,
   state: string,
 ): CanonicalLicenseStatus {
-  // The map is national. `state` is part of the signature so a later
-  // state-specific variant can branch without a second function.
-  void state;
+  // The map is national. A state loaded from its own website keeps its own words.
   const key = raw?.trim().toUpperCase() ?? "";
   if (!key) return "OTHER";
+  const online = onlineState(state)?.licenseStatuses?.[key];
+  if (online) return online.means === "open" ? "LICENSED" : online.means === "probation" ? "PROBATION" : "OTHER";
   return LICENSE_STATUS_MAP[key] ?? "OTHER";
 }
 

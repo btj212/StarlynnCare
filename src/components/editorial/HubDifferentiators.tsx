@@ -1,3 +1,4 @@
+import { visitDateWords } from "@/lib/states/online";
 import Link from "next/link";
 import { facilityProfilePath } from "@/lib/seo/paths";
 import { isUsableInspectionDate } from "@/lib/data/inspectionDates";
@@ -230,7 +231,7 @@ export function HubDifferentiators({
           )}
 
           {last_inspection_date && formatInspectionDate(last_inspection_date) && (
-            <Row label="Last inspected (region)">
+            <Row label={visitDateWords(stateSlug, "Last inspected (region)")}>
               <span className="text-ink">
                 {formatInspectionDate(last_inspection_date)}
               </span>

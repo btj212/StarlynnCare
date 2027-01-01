@@ -1,4 +1,5 @@
 import { pluralWord } from "@/lib/copy/pluralize";
+import { onlineState } from "@/lib/states/online";
 
 /**
  * State-aware findings copy for city/county hubs.
@@ -108,6 +109,23 @@ const FALLBACK: FindingsCopy = {
 };
 
 export function findingsCopy(stateCode: string): FindingsCopy {
+  const online = onlineState(stateCode);
+  if (online) {
+    return {
+      source: online.agencyLong,
+      note: [
+        online.findingText === "rule"
+          ? "Each citation is the rule that was cited, not what the inspector found"
+          : "Citations as the state posted them",
+        online.severity ? online.severity.explainer.replace(/\.$/, "") : "The state does not rate how serious a citation is",
+        online.zeroNote?.replace(/\.$/, ""),
+      ]
+        .filter(Boolean)
+        .join(". "),
+      findingPhrase: "citation",
+      anyFindingLabel: "Homes with at least one citation in the state\u2019s file",
+    };
+  }
   return COPY[stateCode.toUpperCase()] ?? FALLBACK;
 }
 
@@ -116,6 +134,8 @@ export function stateMeasuresSeverity(stateCode: string): boolean {
   const code = stateCode.toUpperCase();
   // Oregon citations in our data have no class and no severity.
   if (code === "OR") return false;
+  const online = onlineState(code);
+  if (online) return online.severity !== undefined;
   return true;
 }
 

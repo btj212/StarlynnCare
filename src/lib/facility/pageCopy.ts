@@ -2,6 +2,7 @@ import { formatInspectionListDate } from "@/lib/format/formatRecordDate";
 import { hasAnyInspection } from "@/lib/facility/inspectionPresence";
 import { inspectionInProfileWindow } from "@/lib/facility/citationWindow";
 import { todayIsoDate } from "@/lib/data/inspectionDates";
+import { onlineState, visitDateWords, zeroNoteAside } from "@/lib/states/online";
 import {
   OR_COUNTS_WITHHELD_LONG,
   orHomeWithholdsCitationClaims,
@@ -90,7 +91,8 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
 
   const n = input.windowCount;
   const noun = n === 1 ? "citation" : "citations";
-  const windowPhrase = `${n} ${noun} in the last 3 years`;
+  const zeroNote = n === 0 ? zeroNoteAside(state) : "";
+  const windowPhrase = `${n} ${noun} in the last 3 years${zeroNote}`;
   const last = input.lastCitationDate ? formatCopyDate(input.lastCitationDate) : null;
 
   // An empty 3-year window is not "0 citations". "Last citation" names a
@@ -104,9 +106,9 @@ export function citationRecordPhrase(input: CitationRecordInput): string {
 
   if (input.heldCount === 0 && n === 0) {
     if (input.earliestInspectionDate) {
-      return `No citations in the ${input.regulatorAbbr} records we hold since ${formatCopyDate(input.earliestInspectionDate)}`;
+      return `No citations in the ${input.regulatorAbbr} records we hold since ${formatCopyDate(input.earliestInspectionDate)}${zeroNote}`;
     }
-    return `No citations in the ${input.regulatorAbbr} records we hold`;
+    return `No citations in the ${input.regulatorAbbr} records we hold${zeroNote}`;
   }
 
   if (input.olderCitation === true && last) {
@@ -144,7 +146,7 @@ export function emptyWindowSummary(
 ): string {
   if (orHomeWithholdsCitationClaims({ state: stateCode })) return OR_COUNTS_WITHHELD_LONG;
   if (lastInspected) {
-    return `No inspections in the last 3 years. Last inspected ${lastInspected}.`;
+    return visitDateWords(stateCode, `No inspections in the last 3 years. Last inspected ${lastInspected}.`);
   }
   return "No inspections in the last 3 years.";
 }
@@ -168,6 +170,8 @@ export function facilityPageNoun(input: {
   const supplied = input.licenseNoun?.trim();
   if (supplied) return supplied;
   const code = input.stateCode.toUpperCase();
+  const online = onlineState(code);
+  if (online) return online.homeNoun;
   if (input.basisRecorded) {
     if (code === "AZ") return "Directed Care licensed home";
     if (code === "WA") return "licensed home that may serve residents with dementia";
@@ -370,6 +374,8 @@ export function peerMedianLines(input: {
 /** Visit row with no loaded finding. Null when that state has not published the window. */
 export function visitAbsenceLabel(state: string | null | undefined): string | null {
   if (orHomeWithholdsCitationClaims({ state })) return null;
+  const online = onlineState(state);
+  if (online) return online.zeroNote ? "No citation shown" : "No citation on file";
   return "No findings";
 }
 
@@ -388,6 +394,7 @@ export function scopeGridAbsenceLabel(state: string | null | undefined): string 
 /** Listing card whose stored counts are zero. Null when that state has not published them. */
 export function listAbsenceLabel(state: string | null | undefined): string | null {
   if (orHomeWithholdsCitationClaims({ state })) return null;
+  if (zeroNoteAside(state)) return "No citation shown in the state\u2019s file";
   return "No citations on file (all years)";
 }
 

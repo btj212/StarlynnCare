@@ -1,3 +1,4 @@
+import { visitDateWords } from "@/lib/states/online";
 import type { FacilityProfile } from "@/lib/facility/loadFacilityProfile";
 import { formatFacilityName } from "@/lib/facility/displayName";
 import { citationRecordPhrase } from "@/lib/facility/pageCopy";
@@ -76,11 +77,11 @@ export function FacilityQuickFacts({ profile }: { profile: FacilityProfile }) {
           <QfCell label={facility.co_care_setting === "NH" ? "Certified beds" : "Licensed beds"}>
             {facility.beds ?? "—"}
           </QfCell>
-          <QfCell label="Last inspection">
+          <QfCell label={visitDateWords(facility.state_code, "Last inspection")}>
             <span className="text-[22px]">{lastInspLabel ?? "—"}</span>
             {complaintLabel ? (
               <span className="mt-1 block font-[family-name:var(--font-sans)] text-[12px] font-medium leading-snug text-ink-3">
-                Last complaint investigation {complaintLabel}
+                {visitDateWords(facility.state_code, "Last complaint investigation")} {complaintLabel}
               </span>
             ) : null}
           </QfCell>

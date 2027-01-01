@@ -4,6 +4,52 @@ This document is the canonical checklist for launching StarlynnCare in a new sta
 
 ---
 
+## States loaded from their own website
+
+Alabama, Florida, New York and Virginia are described by one record each in
+`src/lib/states/online/`. Use this path for any state loaded by
+`scrapers/new_state_ingest.py`. The checklist further down is for a state with
+its own pages and articles.
+
+### Add a state
+
+1. Copy `src/lib/states/online/VA.ts` to `<XX>.ts` and fill it in. The comments in
+   `types.ts` say what each field prints. Write only what the state's file supports.
+2. Add the code to `ONLINE_STATES` in `src/lib/states/online/index.ts`.
+3. Add the state to `RULES` in `scrapers/new_state_publish.py`: the license
+   statuses that count as open and the home types to list. Statuses are in capitals.
+4. Run `npx tsx scripts/test_online_states.tsx` and `npx next build`. The test
+   needs one ZIP code for the state in `pendingZips`.
+
+Nothing shows yet. The state's pages answer 404 and it is in no count, list or
+sitemap.
+
+### Switch a state on
+
+Everything below runs from the **New state load** workflow, one state per run.
+
+1. `geocode-dry-run`, then `geocode`. It finds missing map positions with the free
+   Census geocoder and sets each city to the one the home stands in. Do this before
+   publishing, because the city is part of the page address.
+2. `publish-dry-run`. Read the held homes and the reasons. Two licenses at one
+   address with one name are held: list them with
+   `--allow-same-place <license>,<license>` once a person has looked.
+3. `publish`. The log ends with a run id. `unpublish` with `--run-id <id>` takes
+   that run's homes down again.
+4. Add the code to `ONLINE_STATES_LIVE` in `src/lib/states/online/index.ts` and
+   merge. That one line puts the state on the site.
+
+To take a state down, remove the code from `ONLINE_STATES_LIVE`.
+
+### What these states don't have yet
+
+- A comparison with similar homes. `facility_snapshot` needs the state's license
+  types in a migration. Until then the comparison is left off the page.
+- A weekly refresh. Nothing is scheduled. To refresh by hand, run `write` again for
+  the state, then `geocode` and `publish` for homes that are new. A home already
+  listed stays listed when its license status changes, so check those by hand.
+- Paid alerts, which need a weekly refresh.
+
 ## Overview of the content system
 
 ```
