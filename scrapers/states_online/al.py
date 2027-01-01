@@ -39,23 +39,29 @@ def post(source, url, page, target, argument="", **changes):
     return source.text(url, method="POST", data=data, use_cache=False)
 
 
-def show(resp, *args, **kwargs):
-    print("PROBE http", resp.request.method, resp.url, resp.status_code, "->", resp.headers.get("Location"),
-          "set-cookie", re.sub(r"=[^;,]{6,}", "=..", resp.headers.get("Set-Cookie", "")),
-          "sent", [c.split("=")[0].strip() for c in (resp.request.headers.get("Cookie") or "").split(";")])
-
-
 def roster(source: StateSource) -> list[Home]:
     M = "ctl00$MainContent$"
+    last = {}
+
+    def show(resp, *args, **kwargs):
+        last["url"] = resp.url
+        print("PROBE http", resp.request.method, resp.url, resp.status_code, resp.headers.get("Location"),
+              resp.headers.get("Content-Type"), resp.headers.get("Content-Disposition"))
+
     source.session.hooks["response"].append(show)
     page = source.text("https://dph1.adph.state.al.us/Deficiencies/", use_cache=False)
-    dump("first", page.encode())
-    for name, url in (("slash", "https://dph1.adph.state.al.us/Deficiencies/"), ("default", DEF), ("aspx", DEF + ".aspx")):
-        try:
-            got = post(source, url, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
-        except SourceError as exc:
-            print("PROBE failed", name, exc)
-            continue
-        print("PROBE", name, got.count("Specialty Care)</td>"))
-        dump("post_" + name, got.encode())
+    at = last["url"]
+    page = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
+    dump("def_P", page.encode())
+    for row in ("Select$0", "Select$5", "Page$2"):
+        dump("def_" + row.replace("$", ""), post(source, at, page, M + "GridViewByFacility", row).encode())
+    page = source.text("https://dph1.adph.state.al.us/FacilitiesDirectory/", use_cache=False)
+    at = last["url"]
+    report = at.rsplit("/", 1)[0] + "/ReportView.aspx?Report=FacilitiesDirectory"
+    page = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
+    dump("dir_P", page.encode())
+    dump("dir_report", source.fetch(report, use_cache=False))
+    page = post(source, at, page, M + "RadioButtonListReportType$2", **{M + "RadioButtonListReportType": "Export to Excel"})
+    dump("dir_xl", page.encode())
+    dump("dir_report_xl", source.fetch(report, use_cache=False))
     return []
