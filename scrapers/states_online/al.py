@@ -481,7 +481,7 @@ SURVEY_CELLS = ("TableCellSurveyDate", "TableCellPOCCategory", "TableCellPOCSurv
 
 
 def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Visit | None:
-    """One survey, or None when its report is another facility's.
+    """One survey, or None when its report is, or may be, another facility's.
 
     ``row`` is the survey as listed: date, category, type, event id.
     """
@@ -499,6 +499,8 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
     address, report = reports[0] if reports else (DEFICIENCIES, {"kind": "none"})
     if report["kind"] == "nursing home" or report.get("home_id", home.external_id) != home.external_id:
         return None
+    if report["kind"] == "scan" and row[1].startswith("Life Safety"):
+        return None  # Often a campus nursing home's, and a scan can't show whose it is.
     raw: dict = {"category": row[1], "survey_type": row[2] or None, "listed_date": str(day), "document": report["kind"]}
     if any(re.search(r"\bPOC\b", unquote(other)) for _, other in files):
         raw["plan_of_correction_posted"] = True
@@ -555,7 +557,7 @@ def read_home(source: StateSource, home: Home) -> Home:
             survey = post_back(source, at, page, "GridViewSurveys", f"Select${number}")
             visit = read_visit(source, home, row, survey)
             if visit is None:
-                print(f"  left out {home.external_id} {row[0]}: the report is another facility's")
+                print(f"  left out {home.external_id} {row[0]}: not shown to be this home's report")
                 continue
             same = next((one for one in home.visits if one.event_id == visit.event_id), None)
             if same is None:

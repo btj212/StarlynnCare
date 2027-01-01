@@ -225,6 +225,9 @@ def test_an_unread_scan_is_a_visit_with_no_count(monkeypatch):
     source = Files(monkeypatch, {"s.pdf": [[]]})
     visit = al.read_visit(source, HOME, LISTED, survey_page(LISTED, ("s.pdf", "Deficiencies Report")))
     assert visit.citation_count is None and visit.citations == [] and visit.raw["document"] == "scan"
+    # Scanned fire safety reports are often the campus nursing home's, and nothing shows whose they are.
+    fire = [LISTED[0], "Life Safety Code Deficiencies", *LISTED[2:]]
+    assert al.read_visit(source, HOME, fire, survey_page(fire, ("s.pdf", "Deficiencies Report"))) is None
 
 
 def test_a_page_for_another_home_is_refused(monkeypatch):
