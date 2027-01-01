@@ -135,15 +135,15 @@ def census_geocode(store: Store, homes: list[dict[str, Any]], state: str) -> Non
     print(f"  geocode: {matched} of {len(todo)} matched")
 
 
-def check_mn(store: Store) -> None:
+def mn_directory(
+    store: Store,
+    sess: requests.Session,
+    homes: list[dict[str, Any]],
+    by_lic: dict[str, dict[str, Any]],
+    by_addr: dict[tuple[str, str], list[dict[str, Any]]],
+) -> None:
     from openpyxl import load_workbook
 
-    homes = store.homes()
-    by_lic = {(h["license_number"] or "").zfill(10): h for h in homes}
-    by_addr: dict[tuple[str, str], list[dict[str, Any]]] = {}
-    for h in homes:
-        by_addr.setdefault((squash(h["street"])[:10], (h["zip"] or "")[:5]), []).append(h)
-    sess = http()
     resp = sess.get(
         "https://mdhprovidercontent.web.health.state.mn.us/facilityDirectoryExtract.cfm", timeout=180
     )
@@ -168,13 +168,26 @@ def check_mn(store: Store) -> None:
             store.put(home["id"], "directory", rec, digits)
             hits += 1
     print(f"  directory: {total} rows, {hits} match {len(homes)} homes; columns {header}")
+
+
+def check_mn(store: Store) -> None:
+    homes = store.homes()
+    by_lic = {(h["license_number"] or "").zfill(10): h for h in homes}
+    by_addr: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for h in homes:
+        by_addr.setdefault((squash(h["street"])[:10], (h["zip"] or "")[:5]), []).append(h)
+    sess = http()
+    try:
+        mn_directory(store, sess, homes, by_lic, by_addr)
+    except Exception as exc:  # noqa: BLE001
+        print(f"  directory: {type(exc).__name__}: {str(exc)[:160]}")
     census_geocode(store, homes, "MN")
     import mn_mdh_inspections_scrape as findings
 
     out = findings.fetch_all_alf_findings(Path("/tmp"))
     data = json.loads(out.read_text())
     store.clear("findings")
-    sample_keys = sorted(data[0].keys()) if data else []
+    sample_keys = {k: str(v)[:80] for k, v in data[0].items()} if data else {}
     hits = 0
     for rec in data:
         flat = json.dumps({k: v for k, v in rec.items() if not isinstance(v, (list, dict))})
@@ -183,6 +196,9 @@ def check_mn(store: Store) -> None:
         for home in by_addr.get((squash(street)[:10], zip5), []):
             store.put(home["id"], "findings", rec, flat[:60])
             hits += 1
+    if data:
+        store.clear("sample")
+        store.put(None, "sample", data[:3])
     print(f"  findings: {len(data)} records, {hits} match; keys {sample_keys}")
 
 
