@@ -165,6 +165,22 @@ def test_no_names_or_contacts_are_stored() -> None:
         assert private not in stored
 
 
+@pytest.mark.parametrize(("text", "expected"), [
+    ("the Manager, First Sample.", "the Manager, [name removed]."),
+    ("First Sample, LPN will train staff.", "[name removed], LPN will train staff."),
+    ("Executive Director, Resident Care Director, LPN", "Executive Director, Resident Care Director, LPN"),
+])
+def test_names_beside_a_role(text: str, expected: str) -> None:
+    """Facilities name their managers in plans of correction. Job titles must survive."""
+    assert va._without_people(text, []) == expected
+
+
+def test_complaint_word_without_the_complaint_flag() -> None:
+    """The state's table decides. One self-reported incident carries "Complaint" in its form by mistake."""
+    visit = va.parse_inspection(inspection_page(COMPLAINT, complaint="NO", violations=CITED), home(), row(complaint="NO"))
+    assert (visit.visit_type, visit.is_complaint) == ("Inspection", False)
+
+
 def test_clean_visit_counts_zero() -> None:
     """Zero is right only when the table says "No" and the comments don't disagree."""
     clean = row(complaint="NO", violations="NO")

@@ -54,6 +54,19 @@ _CITED = re.compile(
 _CONTACT = re.compile(r"@|\(?\d{3}\)?[ -]+\d{3}-\d{4}")
 # People the texts name with a title. "Ms Contin" is a medicine.
 _PERSON = re.compile(r"\b(?:Mr|Mrs|Ms(?! Contin))\b\.? [A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?")
+# "the Manager, First Last" and "First Last, LPN". Job titles look the same, so their words are left alone.
+_NAME = r"[A-Z][a-z'’-]+ [A-Z][A-Za-z'’-]+"
+_ROLE_THEN_NAME = re.compile(
+    rf"\b(Administrator|Manager|Director|Nurse|Coordinator|Owner|Supervisor|Licensee)(, \(?)({_NAME})")
+_NAME_THEN_ROLE = re.compile(
+    rf"\b({_NAME})(?=, ?(?:RN|LPN|RMA|MSN|NP|MD|Administrator|Executive Director|Licensing Inspector)\b)")
+_JOB_WORDS = set(
+    "Activities Activity Administrator Aide And Area Assistant Assisted Assurance Business Care Certified Clinical "
+    "Community Completion Coordinator Corrected Culinary Daily Date Designee Dietary Dining Director Enrichment "
+    "Environmental Executive Facility Food General Health Housekeeping Human Kitchen Lead Licensed Life Living "
+    "Maintenance Manager Marketing Medication Memory Monthly Nurse Nurses Nursing Of Office Operations Or Personal "
+    "Plant Practical President Program Quality Regional Registered Relations Resident Residents Resources Sales "
+    "Secretary Service Services Staff Supervisor Support The Training Vice Was Weekly Wellness Will".split())
 _TYPES = "complaint|monitoring|renewal|initial|focused|follow-up|self-report"
 
 
@@ -72,6 +85,9 @@ def _without_people(text: str, names: list[str]) -> str:
     for name in names:
         text = re.sub(rf"\b{re.escape(name)}\b", "[name removed]", text, flags=re.I)
     text = _PERSON.sub("[name removed]", text)
+    for pattern, group in ((_ROLE_THEN_NAME, 3), (_NAME_THEN_ROLE, 1)):
+        text = pattern.sub(
+            lambda m, g=group: m[0] if _JOB_WORDS & set(m[g].split()) else m[0].replace(m[g], "[name removed]"), text)
     return re.sub(r"\S+@\S+\w|\(?\b\d{3}\)?[ -]+\d{3}-\d{4}\b", "[contact removed]", text)
 
 
@@ -220,7 +236,8 @@ def _visit_type(comments: str, is_complaint: bool) -> str:
     """The state's own word. Before mid 2022 the comments are free text."""
     stated = re.search(r"Type of inspection:[ \t]*([A-Za-z][A-Za-z /&,-]{2,50})", comments)
     if stated:
-        return re.sub(r" inspection$", "", stated[1].strip(" ,-/"), flags=re.I).capitalize()
+        # "Complaint Date(s) of inspection" is two form lines run together.
+        return re.sub(r" (?:inspection|date)$", "", stated[1].strip(" ,-/"), flags=re.I).capitalize()
     free = re.search(rf"\b({_TYPES})\s+(?:\w+\s+)?(?:inspection|investigation|visit|study)", comments[:600], re.I)
     if free:
         return free[1].capitalize()
@@ -229,7 +246,8 @@ def _visit_type(comments: str, is_complaint: bool) -> str:
 
 def _sentences(comments: str) -> list[str]:
     """A "." ends a sentence only before a space, so an e-mail address stays whole."""
-    return [re.sub(r"\s+", " ", s).strip() for s in re.split(r"(?<=\.)\s+|(?<!:)\n+", comments) if s.strip()]
+    joined = re.sub(r":\s*\n\s*", ": ", comments).replace("Additional Comments/Discussion:", "")
+    return [re.sub(r"\s+", " ", s).strip() for s in re.split(r"(?<=\.)\s+|\n+", joined) if s.strip()]
 
 
 def _facts(comments: str) -> dict[str, object]:
@@ -252,7 +270,7 @@ def _facts(comments: str) -> dict[str, object]:
         r"(?:in the )?(?:areas?(?:\(s\))?)?(?: of)?\b[: ]*\n*[ ]*(\S[^\n]*)", comments, re.I)
     if subject and not _CONTACT.search(subject[2]) and len(subject[2]) <= 300:
         kind = "complaint_subject" if subject[1].lower() == "complaint" else "self_report_subject"
-        facts[kind] = subject[2].strip(" :.")
+        facts[kind] = subject[2].split(". ")[0].strip(" :.")
     return facts
 
 
@@ -325,10 +343,14 @@ def parse_inspection(page: str, home: Home, row: dict[str, str]) -> Visit:
         # "No" with no comments yet, or a page that disagrees with itself, proves nothing.
         count = None
     is_complaint = row["complaint"] == "YES"
+    visit_type = _visit_type(comments, is_complaint)
+    if visit_type.startswith("Complaint") and not is_complaint:
+        # Seen on a self-reported incident. The state's table decides what was a complaint.
+        visit_type = "Inspection"
     return Visit(
         event_id=row["number"],
         visit_date=days[0],
-        visit_type=_visit_type(comments, is_complaint),
+        visit_type=visit_type,
         is_complaint=is_complaint,
         source_url=url,
         citations=citations,
