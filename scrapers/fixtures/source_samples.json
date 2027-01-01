@@ -1,11 +1,10 @@
 {
  "AL": [
   "https://dph1.adph.state.al.us/Deficiencies",
-  "https://dph1.adph.state.al.us/FacilitiesDirectory/",
-  "https://dph1.adph.state.al.us/DeficienciesReports/Assisted%20Living%20of%20Arab%20D4805%20(SOD)%206.11.25.pdf",
+  "https://dph1.adph.state.al.us/FacilitiesDirectory/"
+ ],
+ "ALWWW": [
   "https://www.alabamapublichealth.gov/providerstandards/directory.html",
-  "https://www.alabamapublichealth.gov/providerstandards/index.html",
-  "https://www.alabamapublichealth.gov/about/disclaimer.html",
-  "https://www.alabamapublichealth.gov/about/privacy.html"
+  "https://www.alabamapublichealth.gov/about/policies.html"
  ]
 }
