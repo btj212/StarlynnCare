@@ -1,0 +1,33 @@
+# Split the stored reports into visits and findings, then summarize each finding.
+# Private tables only. Nothing public.
+name: Load Pennsylvania visits privately
+on:
+  workflow_dispatch:
+    inputs:
+      summarize: { type: boolean, default: false }
+      max_usd: { default: "30" }
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths: [".github/workflows/pa-staged-load.yml"]
+permissions:
+  contents: read
+concurrency:
+  group: pa-staged-load
+env:
+  SUMMARIZE: ${{ inputs.summarize || 'false' }}
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r scrapers/requirements.txt
+      - run: python3 -u scrapers/pa_unlisted_load.py --parse
+      - if: env.SUMMARIZE == 'true'
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }}
