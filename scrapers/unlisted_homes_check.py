@@ -784,6 +784,48 @@ def az_details(store: Store) -> None:
     print(f"  details: {store.count}")
 
 
+def mn_texts(store: Store) -> None:
+    """Full text of the Minnesota reports stored with no orders at homes held for it."""
+    import subprocess
+    import tempfile
+
+    import fetch_mn_pdf_narratives as mn
+
+    rows = store.conn.execute(
+        """SELECT i.id::text, i.facility_id::text, i.source_url
+             FROM inspections i JOIN backup.unlisted_publish_plan p ON p.facility_id = i.facility_id
+             JOIN backup.unlisted_homes_check c ON c.kind = 'reread' AND c.ref = i.id::text
+            WHERE p.state_code = 'MN' AND p.published_at IS NULL AND p.batch = 1
+              AND coalesce(i.total_deficiency_count, 0) = 0
+              AND (jsonb_array_length(c.payload->'orders') > 0 OR (c.payload->>'chars')::int = 0
+                   OR (c.payload->>'no_orders') = 'false')
+            ORDER BY i.id"""
+    ).fetchall()
+    store.clear("mn_text")
+    sess = mn.make_session()
+    for insp_id, fac_id, url in rows:
+        out: dict[str, Any] = {"url": url, "method": "text"}
+        try:
+            data = mn.download_pdf(sess, url)
+            text = mn.extract_text_pdfplumber(data) if data else ""
+            if data and len(text) < 400:
+                with tempfile.TemporaryDirectory() as tmp:
+                    src, dst = Path(tmp) / "r.pdf", Path(tmp) / "o.pdf"
+                    src.write_bytes(data)
+                    subprocess.run(
+                        ["ocrmypdf", "--force-ocr", "--rotate-pages", "--quiet", "--jobs", "2", str(src), str(dst)],
+                        capture_output=True, timeout=600, check=False,
+                    )
+                    text = mn.extract_text_pdfplumber(dst.read_bytes()) if dst.exists() else ""
+                    out["method"] = "ocr"
+            out.update({"bytes": len(data or b""), "chars": len(text), "text": text[:200000]})
+        except Exception as exc:  # noqa: BLE001
+            out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        store.put(fac_id, "mn_text", out, insp_id)
+        time.sleep(0.5)
+    print(f"  texts: {len(rows)}")
+
+
 CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
 
 
@@ -834,6 +876,7 @@ def main() -> None:
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
     parser.add_argument("--mn-reports", default="", help="only reread MN reports, as shard/shards")
+    parser.add_argument("--mn-texts", action="store_true", help="only read MN reports stored with no orders")
     parser.add_argument("--az-details", action="store_true", help="only read each AZ home's state page")
     parser.add_argument("--mo-visits", action="store_true", help="only read MO visits the database lacks")
     parser.add_argument("--wa-visits", action="store_true", help="only turn staged WA reports into visit rows")
@@ -841,6 +884,9 @@ def main() -> None:
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.mn_texts:
+        mn_texts(store)
+        return
     if args.az_details:
         az_details(store)
         return
