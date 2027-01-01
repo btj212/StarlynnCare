@@ -352,6 +352,14 @@ function summaryOf(insp: InspectionRow): { text: string; ruleOnly: boolean } | n
 
 const CA_ANNUAL = /annual|required|(?:1|one)[- ]year/i;
 const CA_CASE_MANAGEMENT = /case[- ]management/i;
+/**
+ * Colorado writes one kind of visit several ways. "Licensure and Licensure Complaint (Combined)" is a relicensure
+ * survey with a complaint, and its first surveys are always typed "Initial".
+ */
+const CO_ROUTINE =
+  /re-?licensure|state licensure survey|re-certification|^licensure and licensure complaint|^state certification and state certification complaint/;
+const CO_COMPLAINT_ONLY = /complaint(?: survey| investigation)? ?,? prompted by/i;
+const CO_SAYS_ROUTINE = /re-?\s?(?:licensure|certification)/i;
 
 /** California marks a complaint report by its outcome even when the visit type is not "complaint". */
 function isComplaintVisit(stateCode: string, insp: InspectionRow): boolean {
@@ -401,8 +409,12 @@ function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
       return type === "annual";
     case "OR":
       return /re-licensure|state licensure/.test(type);
-    case "CO":
-      return !type.startsWith("revisit") && /re-?licensure|state licensure survey|re-certification/.test(type);
+    case "CO": {
+      // Some combined types cover a visit the inspector describes as a complaint and nothing else.
+      const comments = flat(insp.raw_data?.inspection_comments);
+      if (insp.is_complaint && CO_COMPLAINT_ONLY.test(comments) && !CO_SAYS_ROUTINE.test(comments)) return false;
+      return !type.startsWith("revisit") && CO_ROUTINE.test(type);
+    }
     default:
       return null;
   }

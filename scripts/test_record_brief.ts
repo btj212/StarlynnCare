@@ -271,6 +271,65 @@ assert.equal(
 );
 assert.equal(coSplit.findings[0].repeatVisits, 1);
 
+// Three Colorado homes as stored on January 1, 2027. "Licensure and Licensure Complaint (Combined)" is a relicensure
+// survey in the inspector's own words and was left out of the routine count. MLS also has the reverse: a visit typed
+// "State Licensure Survey" that the inspector describes as a complaint investigation only.
+const coVisit = (date: string, type: string, comments = "") =>
+  visit(`${date} ${type}`, date, {
+    source_agency: "CO-CDPHE",
+    inspection_type: type,
+    is_complaint: /complaint/i.test(type),
+    raw_data: { inspection_comments: comments },
+  });
+const harvard = brief(
+  "CO",
+  [
+    coVisit("2026-11-03", "Revisit: Licensure Complaint, State Licensure Survey"),
+    coVisit("2026-06-03", "Licensure Complaint, State Licensure Survey", "A relicensure survey with complaint #CO41774 was completed on 6/3/26."),
+    coVisit("2025-12-09", "Licensure Complaint", "A licensure complaint, prompted by #CO39318 and #CO40086, was completed on 12/9/2025."),
+    coVisit("2024-12-04", "Licensure and Licensure Complaint (Combined)"),
+    coVisit("2024-12-04", "Licensure and Licensure Complaint (Combined) \u00b7 230428|3XOP11|93NB", "A relicensure survey with complaints #CO33481 and #CO38339 was completed on 12/4/24."),
+  ],
+  [],
+);
+assert.equal(factValue(harvard, /Complaints/), "3 complaint visits (2 also routine inspections)");
+assert.equal(factValue(harvard, /routine/), "June 3, 2026");
+
+const mls = brief(
+  "CO",
+  [
+    coVisit("2026-08-13", "Licensure Complaint, State Licensure Survey", "A complaint investigation, prompted by #CO42758, was completed on 8/13/2026. No deficiencies were cited."),
+    coVisit("2026-08-11", "Licensure Complaint Survey", "A licensure complaint, prompted by #CO42755, was completed on 8/11/26."),
+    coVisit("2025-04-10", "State Certification and State Certification Complaint (Combined)", "A recertification survey with complaint #CO39573 was completed on 4/10/25."),
+    coVisit("2025-04-10", "Licensure and Licensure Complaint (Combined)", "A relicensure survey with complaint #CO39612 and #CO39572 was completed on 4/10/25."),
+    coVisit("2024-07-24", "CHOW and Licensure Complaint (Combined)", "A licensure complaint, prompted by #CO32055 and #CO33124, was completed on 7/24/24."),
+  ],
+  [],
+);
+assert.equal(factValue(mls, /Complaints/), "4 complaint visits (1 also a routine inspection)");
+assert.equal(factValue(mls, /routine/), "April 10, 2025");
+
+const harborCove = brief(
+  "CO",
+  [
+    coVisit("2026-03-19", "CHOW and Licensure (Re-licensure) and Licensure Complaint (Combined)", "A relicensure survey with complaint #CO39314 was completed on 3/19/26."),
+    coVisit("2024-12-10", "Licensure Complaint", "A licensure complaint, prompted by #CO38537, was completed on 12/10/24."),
+    coVisit("2024-01-23", "Licensure and Licensure Complaint (Combined)", "A relicensure survey with complaints #CO29980, #CO29982 was completed on 1/23/24."),
+  ],
+  [],
+);
+assert.equal(factValue(harborCove, /Complaints/), "3 complaint visits (2 also routine inspections)");
+
+// A certification survey alone counts too. A first survey is typed "Initial" and is not a routine one here.
+assert.equal(
+  factValue(brief("CO", [coVisit("2025-04-10", "State Certification and State Certification Complaint (Combined)")], []), /Complaints/),
+  "1 complaint visit (1 also a routine inspection)",
+);
+assert.equal(
+  factValue(brief("CO", [coVisit("2022-04-15", "Initial Licensure, Licensure Complaint Survey")], []), /Complaints/),
+  "1 complaint visit",
+);
+
 // ─── Whose words, and whose level ────────────────────────────────
 
 const kind = (stateCode: string, code: string) =>

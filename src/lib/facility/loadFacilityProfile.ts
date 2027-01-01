@@ -145,6 +145,8 @@ export type InspectionRow = {
     status?: string | null;
     /** Colorado's complaint outcome, for example "Unsubstantiated". */
     complaint_findings?: string | null;
+    /** Colorado's own opening sentence, for example "A relicensure survey with complaint #CO1 was completed". */
+    inspection_comments?: string | null;
     inspector_name?: string;
     narrative?: string;
     duration_minutes?: number;
