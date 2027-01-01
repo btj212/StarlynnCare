@@ -51,17 +51,20 @@ def roster(source: StateSource) -> list[Home]:
     source.session.hooks["response"].append(show)
     page = source.text("https://dph1.adph.state.al.us/Deficiencies/", use_cache=False)
     at = last["url"]
-    page = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
-    dump("def_P", page.encode())
-    for row in ("Select$0", "Select$5", "Page$2"):
-        dump("def_" + row.replace("$", ""), post(source, at, page, M + "GridViewByFacility", row).encode())
+    first = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
+    for row in (5, 15, 0):
+        home = post(source, at, first, M + "GridViewByFacility", f"Select${row}")
+        dump(f"home{row}", home.encode())
+        rows = home.count("GridViewSurveys&#39;,&#39;Select$")
+        for n in sorted({0, 1, rows - 1}):
+            try:
+                dump(f"home{row}_survey{n}", post(source, at, home, M + "GridViewSurveys", f"Select${n}").encode())
+            except SourceError as exc:
+                print("PROBE failed", row, n, exc)
+    second = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "D"})
+    dump("def_D", second.encode())
     page = source.text("https://dph1.adph.state.al.us/FacilitiesDirectory/", use_cache=False)
     at = last["url"]
-    report = at.rsplit("/", 1)[0] + "/ReportView.aspx?Report=FacilitiesDirectory"
-    page = post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "P"})
-    dump("dir_P", page.encode())
-    dump("dir_report", source.fetch(report, use_cache=False))
-    page = post(source, at, page, M + "RadioButtonListReportType$2", **{M + "RadioButtonListReportType": "Export to Excel"})
-    dump("dir_xl", page.encode())
-    dump("dir_report_xl", source.fetch(report, use_cache=False))
+    post(source, at, page, M + "DropDownListFacTypes", **{M + "DropDownListFacTypes": "D"})
+    dump("dir_D", source.fetch(at.rsplit("/", 1)[0] + "/ReportView?Report=FacilitiesDirectory", use_cache=False))
     return []
