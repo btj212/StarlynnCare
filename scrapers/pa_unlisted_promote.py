@@ -128,6 +128,9 @@ def main() -> None:
     with psycopg.connect(os.environ["DATABASE_URL"]) as conn, conn.cursor() as cur:
         cur.execute("SELECT problems->>0, count(*) FROM backup.pa_staged_visits_20270101b WHERE problems <> '[]'::jsonb GROUP BY 1 ORDER BY 2 DESC")
         print("held:", json.dumps(dict(cur.fetchall()), indent=1))
+        cur.execute("SELECT max(loaded_at) < now() - interval '3 days' FROM backup.pa_directory_20270101")
+        if args.apply and cur.fetchone()[0]:
+            raise SystemExit("FAIL: the state directory was read more than 3 days ago. Read it and choose the homes again first.")
         cur.execute(VISITS)
         ids = [row[0] for row in cur.fetchall()]
         cur.execute(FINDINGS, (ids,))
