@@ -232,18 +232,16 @@ def form_page(words: list[Word]) -> tuple[Layout, list[Word]] | None:
 
 
 def sheet_header(words: list[Word]) -> tuple[str, date, str, int, int]:
-    """Certificate, date of the survey, the survey's own id, and sheet n of m."""
+    """The program's id, date of the survey, the survey's own id, and sheet n of m."""
     text = " ".join(line for _, _, line in lines_of(words))
     sheet = re.search(r"If continuation sheet (?:Page )?(\d+) of (\d+)", text)
     event = re.search(r"\b(?:STATE FORM (?:\d+ )?|Event ID: )([A-Z0-9]{6}) ", text)
-    # Printed "S0259", "IAALPD259" or "IAALP414_HFD".
-    ids = [re.fullmatch(r"S(\d{4})|IAALPD?(\d{3})(?:_HFD)?", word) for x, y, word in words if 150 < x < 295 and y < 105]
-    ids = [match for match in ids if match]
+    # The certificate, "S0259", or on some forms of 2018 to 2022 another number, "IAALPD259" or "IAALP414_HFD".
+    ids = [word for x, y, word in words if 150 < x < 295 and y < 105 and re.fullmatch(r"S\d{4}|IAALPD?\d{3}(?:_HFD)?", word)]
     dates = [word for x, y, word in words if x > 440 and 60 < y < 105 and re.fullmatch(r"\d\d/\d\d/\d{4}", word)]
     if not sheet or not event or len(ids) != 1 or len(dates) != 1:
-        raise SourceError(f"the form prints {len(ids)} certificates, {len(dates)} dates, survey {event and event[1]}")
-    certificate = f"S{int(ids[0][1] or ids[0][2]):04d}"
-    return certificate, datetime.strptime(dates[0], "%m/%d/%Y").date(), event[1], int(sheet[1]), int(sheet[2])
+        raise SourceError(f"the form prints {len(ids)} ids, {len(dates)} dates, survey {event and event[1]}")
+    return ids[0], datetime.strptime(dates[0], "%m/%d/%Y").date(), event[1], int(sheet[1]), int(sheet[2])
 
 
 def outcome(comments: str) -> str | None:
@@ -265,10 +263,11 @@ def parse_report(body: bytes) -> dict:
     if not forms:
         return {"kind": "scan" if min(map(len, pages), default=0) < 20 else "letter"}
     headers = [sheet_header(words) for _, words in forms]
-    certificate, day, event, _, last = headers[0]
-    if any(header[:3] != (certificate, day, event) for header in headers):
+    program, day, event, _, last = headers[0]
+    if any(header[:3] != (program, day, event) for header in headers):
         raise SourceError("the document holds more than one survey")
-    report: dict = {"kind": "form", "certificate": certificate, "date": day, "event": event}
+    address = [word.upper() for x, y, word in forms[0][1] if x > 240 and 105 < y < 145]
+    report: dict = {"kind": "form", "program": program, "address": address, "date": day, "event": event}
     if [header[3] for header in headers] != list(range(1, last + 1)):
         return {**report, "kind": "partly scanned"}
     report["plan"] = len(pages) > len(forms)
@@ -355,9 +354,8 @@ def read_visit(source: StateSource, home: Home, row: dict) -> Visit | None:
         report = parse_report(source.fetch(visit.source_url)) if file_name else {"kind": "none"}
     except SourceError as exc:
         raise SourceError(f"{file_name}: {exc}") from exc
-    # Campuses hold two certificates, and a report can be filed under the wrong one.
-    if report.get("certificate", home.license_number) != home.license_number:
-        print(f"  left out {home.external_id} {day} {file_name}: the report is for {report['certificate']}")
+    if not is_for(report, home):
+        print(f"  left out {home.external_id} {day} {file_name}: for {report['program']} at {' '.join(report['address'])}")
         return None
     # The list has typing errors in its dates. The report carries the survey's own.
     if "date" in report and abs((report["date"] - day).days) > 45:
@@ -381,6 +379,16 @@ def read_visit(source: StateSource, home: Home, row: dict) -> Visit | None:
     elif _NONE_CITED.search(comments) and not _SOME_CITED.search(comments):
         visit.citation_count = 0
     return visit
+
+
+def is_for(report: dict, home: Home) -> bool:
+    """Whether the report is this program's. Campuses hold two certificates, and some reports are misfiled."""
+    if "program" not in report:
+        return True  # nothing could be read from it
+    if report["program"].startswith("S"):
+        return report["program"] == home.license_number
+    # The other number isn't the certificate, so go by the house number.
+    return bool(home.street) and home.street.split()[0].upper() in report["address"]
 
 
 def same_survey(first: Visit, second: Visit) -> bool:

@@ -145,7 +145,7 @@ def test_a_short_table_is_an_error():
 def test_a_cited_report_keeps_rule_and_finding_apart(monkeypatch):
     """Rule text shown as a finding would accuse a home of something nobody wrote."""
     got = report(monkeypatch, CITED, CITED_2)
-    assert (got["kind"], got["certificate"], got["date"], got["event"]) == ("form", "S0038", date(2024, 10, 23), "QKA311")
+    assert (got["kind"], got["program"], got["date"], got["event"]) == ("form", "S0038", date(2024, 10, 23), "QKA311")
     (cite,) = got["citations"]
     assert cite.code == "481-69.21(3)"
     assert cite.description == "Occupancy Agreement\n\n69.21(3) The occupancy agreement shall be reviewed and updated as necessary."
@@ -169,12 +169,10 @@ def test_the_programs_own_plan_is_not_a_sheet_of_the_form(monkeypatch):
 
 
 def test_the_warning_above_the_footer_is_not_part_of_a_finding(monkeypatch):
-    """The 2019 to 2022 version prints a line about certification under the text, and another certificate number."""
-    page = [word for word in CLEAN if word[2] != "S0038"] + words(
-        (19, 685, "If deficiencies are cited, an approved plan of correction is requisite"), (198, 88, "IAALPD038_HFD")
-    )
+    """The 2018 to 2022 version prints a line about certification under the text."""
+    page = CLEAN + words((19, 685, "If deficiencies are cited, an approved plan of correction is requisite"))
+    page = [word for word in page if word[2] != "DIVISION"]
     got = report(monkeypatch, page)
-    assert got["certificate"] == "S0038"
     assert "requisite" not in got["comments"]
 
 
@@ -236,6 +234,13 @@ def test_a_report_for_the_sister_certificate_is_left_out(monkeypatch):
     """A campus holds two certificates, and the state filed one's report under the other."""
     other = form((40, 193, "A 000 Initial Comments"), certificate="S0371")
     assert read(monkeypatch, visit_row(), reports={"ScannedReport_1789_a.pdf": [other]}).visits == []
+
+
+@pytest.mark.parametrize(("house", "visits"), [("1701", 1), ("365", 0)])
+def test_the_number_on_older_forms_is_not_the_certificate(monkeypatch, house, visits):
+    """Bickford Cottage Urbandale is S0042 but its forms say IAALPD026, and S0026 is a home in another city."""
+    page = form((40, 193, "A 000 Initial Comments"), (249, 120, f"{house} W 25TH ST"), certificate="IAALPD026")
+    assert len(read(monkeypatch, visit_row(), reports={"ScannedReport_1789_a.pdf": [page]}).visits) == visits
 
 
 def test_the_reports_date_wins_over_a_near_date_in_the_list(monkeypatch):
