@@ -1,0 +1,385 @@
+#!/usr/bin/env python3
+"""
+Refresh Texas from the two HHSC files: the active license directory and the
+assisted living visit history.
+
+Directory (public, al.xlsx). A home is matched by license number, then by the
+state's facility ID, because HHSC gives a re-licensed home a new license number
+and keeps its ID. A match is updated in place and keeps its slug. A home that
+left the directory is marked CLOSED. A new home is inserted with
+publishable = false. This script never sets publishable to true.
+
+Visit history (HHSC records response, one row per visit). It has no license
+number, so it joins on the facility ID. It gives the rule code and a
+scope/severity letter for each violation. It does not give what the inspector
+wrote, and every row loaded here leaves the text columns null.
+
+Letters (26 TAC 553.751): A-C potential for minimal harm, D-F potential for more
+than minimal harm, G-I actual harm, J-L immediate threat. Within each group the
+scope is isolated, pattern, widespread. "0" is a cited violation with no letter.
+
+Everything runs in one transaction, which first copies every Texas facility row
+to the backup schema. Without --write the same statements run and are rolled
+back, so a dry run tests the real thing. Undo is in the docstring of each step.
+
+Usage:
+  python3 scrapers/tx_hhsc_refresh.py --directory al.xlsx --closures alf_closures.xlsx
+  python3 scrapers/tx_hhsc_refresh.py --directory al.xlsx --visits visits.csv.gz --write
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import gzip
+import json
+import os
+import re
+import sys
+import uuid
+from collections import Counter
+from datetime import date, datetime, timezone
+from pathlib import Path
+from typing import Any, Iterable, Iterator
+
+SCRAPERS_DIR = Path(__file__).resolve().parent
+if str(SCRAPERS_DIR) not in sys.path:
+    sys.path.insert(0, str(SCRAPERS_DIR))
+
+from tx_alf_ingest import build_facility_row, build_header_map, cell, find_header_row, load_env, to_date  # noqa: E402
+
+SOURCE_AGENCY = "TX HHSC LTCR"
+STATUS_SOURCE = "Texas HHSC assisted living directory"
+VISIT_TYPES = {"Health": "Health Visit", "LSC": "Life Safety Code"}
+NAMESPACE = uuid.UUID("6f1d3c5e-2f0b-5b7a-9a43-7b1f8b0c9d21")
+VIOLATION = re.compile(r"(P-\d+)\s*s/s:\s*([A-L0])")
+
+# Always taken from the directory for a matched home.
+REFRESH = (
+    "license_number", "license_type", "tx_license_class", "beds", "phone",
+    "operator_name", "management_company", "license_expiration",
+    "tx_license_effective", "tx_license_expiration", "tx_license_initial",
+    "tx_state_region", "tx_hhsc_suboffice", "tx_county",
+    "tx_alzheimer_certified", "tx_alzheimer_capacity", "tx_alzheimer_cert_no",
+    "tx_alzheimer_cert_effective", "tx_alzheimer_cert_expiration",
+)
+# Follow the certificate, and only when it was gained or lost.
+CERTIFICATE = (
+    "serves_memory_care", "memory_care_designation", "care_category",
+    "memory_care_disclosure_filed", "memory_care_disclosure_source",
+)
+INSERT_COLUMNS = (
+    "state_code", "name", "license_number", "license_type", "street", "city", "zip",
+    "city_slug", "slug", "beds", "facility_type", "certification_type", "operator_name",
+    "management_company", "phone", "latitude", "longitude", "source_url",
+    "care_category", "serves_memory_care", "memory_care_designation",
+    "license_status", "license_expiration", "publishable",
+    "mc_signal_explicit_name", "mc_signal_chain_name", "mc_review_status",
+    "memory_care_disclosure_filed", "memory_care_disclosure_source",
+    "mc_signal_apfm_listed", "mc_signal_caring_listed",
+    "tx_license_class", "tx_alzheimer_certified", "tx_facility_id", "tx_alzheimer_capacity",
+    "tx_alzheimer_cert_no", "tx_alzheimer_cert_effective", "tx_alzheimer_cert_expiration",
+    "tx_license_effective", "tx_license_expiration", "tx_license_initial",
+    "tx_state_region", "tx_hhsc_suboffice", "tx_county",
+)
+
+
+def severity_and_scope(letter: str | None) -> tuple[int | None, str | None]:
+    """A-L to (1-4, isolated/pattern/widespread). "0" and anything else has neither."""
+    text = (letter or "").strip().upper()
+    if len(text) != 1 or not "A" <= text <= "L":
+        return None, None
+    n = ord(text) - ord("A")
+    return n // 3 + 1, ("isolated", "pattern", "widespread")[n % 3]
+
+
+def parse_violations(text: str | None) -> list[tuple[str, str]]:
+    return VIOLATION.findall(text or "")
+
+
+def six(raw: Any) -> str:
+    """Facility IDs and licenses are six digits with leading zeros."""
+    digits = re.sub(r"\D", "", str(raw or "").split(".")[0])
+    return digits.zfill(6) if digits else ""
+
+
+def read_directory(path: Path) -> list[dict[str, Any]]:
+    from openpyxl import load_workbook
+
+    ws = load_workbook(path, read_only=True, data_only=True).worksheets[0]
+    head, cells = find_header_row(ws)
+    idx = build_header_map(cells)
+    out = []
+    for raw in ws.iter_rows(min_row=head + 2, values_only=True):
+        if not any(raw):
+            continue
+        row = build_facility_row(raw, idx, phase1_publishable_false=True)
+        if not row:
+            continue
+        row["tx_facility_id"] = six(row["tx_facility_id"])
+        # Outside Texas means a bad pair, not a home.
+        if row["latitude"] is not None and not (25.5 < row["latitude"] < 36.7 and -106.9 < row["longitude"] < -93.3):
+            row["latitude"] = row["longitude"] = None
+        out.append(row)
+    return out
+
+
+def read_closures(path: Path) -> dict[str, date]:
+    from openpyxl import load_workbook
+
+    ws = load_workbook(path, read_only=True, data_only=True).worksheets[0]
+    rows = list(ws.iter_rows(values_only=True))
+    head = next(i for i, r in enumerate(rows[:20]) if r and "Facility ID" in r)
+    idx = build_header_map([str(c or "") for c in rows[head]])
+    out: dict[str, date] = {}
+    for raw in rows[head + 1:]:
+        when = to_date(cell(raw, idx, "Date of Closure"))
+        fid = six(cell(raw, idx, "Facility ID"))
+        if fid and when and when > out.get(fid, date.min):
+            out[fid] = when
+    return out
+
+
+def plan_directory(
+    directory: list[dict[str, Any]], stored: list[dict[str, Any]]
+) -> dict[str, list[Any]]:
+    """Pair each directory row with a stored home. No database, so it can be tested."""
+    by_license = {six(r["license_number"]): r for r in stored}
+    by_fid: dict[str, list[dict[str, Any]]] = {}
+    for r in stored:
+        by_fid.setdefault(six(r["tx_facility_id"]), []).append(r)
+    plan: dict[str, list[Any]] = {"update": [], "insert": [], "relicensed": [], "conflict": [], "gone": []}
+    used: set[str] = set()
+    for row in directory:
+        hit = by_license.get(row["license_number"])
+        same_id = by_fid.get(row["tx_facility_id"], [])
+        if hit is None and len(same_id) == 1:
+            hit = same_id[0]
+            plan["relicensed"].append((row, hit))
+        elif hit is None and same_id:
+            plan["conflict"].append((row, None))
+            continue
+        if hit is None:
+            plan["insert"].append(row)
+            continue
+        if hit["id"] in used:
+            plan["conflict"].append((row, hit))
+            continue
+        used.add(hit["id"])
+        plan["update"].append((row, hit))
+    plan["gone"] = [r for r in stored if r["id"] not in used]
+    return plan
+
+
+def changed_fields(row: dict[str, Any], hit: dict[str, Any]) -> dict[str, Any]:
+    fields = {k: row[k] for k in REFRESH if row[k] != hit[k] and not (row[k] is None and k in ("phone", "beds"))}
+    if "license_number" in fields:
+        # A new license is often a new owner and a new name. The slug stays.
+        fields["name"] = row["name"]
+    if bool(row["tx_alzheimer_certified"]) != bool(hit["tx_alzheimer_certified"]):
+        fields.update({k: row[k] for k in CERTIFICATE})
+    return fields
+
+
+def read_visits(path: Path) -> Iterator[dict[str, str]]:
+    opener = gzip.open if path.suffix == ".gz" else open
+    with opener(path, "rt", newline="", encoding="utf-8") as f:
+        yield from csv.DictReader(f)
+
+
+def visit_rows(
+    visits: Iterable[dict[str, str]],
+    homes: dict[str, str],
+    known_events: set[str],
+    other_dates: set[tuple[str, str]],
+    batch: str,
+) -> tuple[list[tuple], list[tuple], Counter]:
+    """Rows for inspections and deficiencies, plus what was left out and why."""
+    tally: Counter = Counter()
+    inspections, deficiencies = [], []
+    for v in visits:
+        home = homes.get(six(v["STATEID"]))
+        if not v["STATEID"].strip():
+            tally["no facility ID in the state's file"] += 1
+            continue
+        if home is None:
+            tally["home not in the database"] += 1
+            continue
+        event = f"tx-fvh:{v['EVENTID']}"
+        if event in known_events:
+            tally["already loaded"] += 1
+            continue
+        day = v["EXIT_DATE"][:10]
+        if (home, day) in other_dates:
+            tally["an older source already has that date"] += 1
+            continue
+        cited = parse_violations(v["StateViolations"])
+        iid = uuid.uuid5(NAMESPACE, event)
+        blank = lambda key: v.get(key) or None  # noqa: E731
+        raw = {
+            "abbrev": "ALF", "pia_source": True, "pia_batch": batch, "fvh_event_id": v["EVENTID"],
+            "tx_facility_id": six(v["STATEID"]), "visit_type": v["VisitType"],
+            "visit_sequence": blank("VisitSequence"), "full_book": blank("FullBook"),
+            "full_book_type": blank("FullBookType"), "investigation": blank("Investigation"),
+            "infection_control": blank("InfectionControl"), "survey_location": blank("SurveyLocation"),
+            "cares_region": blank("CARES Region"), "entrance_date": blank("EntranceDate"), "exit_date": day,
+            "facility_name_at_visit": blank("NAME"), "address_at_visit": blank("Address"),
+            "city_at_visit": blank("City"), "zip_at_visit": blank("Zip"),
+            "raw_state_violations": v["StateViolations"],
+        }
+        inspections.append((
+            iid, home, day, VISIT_TYPES[v["VisitType"]], v["Investigation"] == "Yes", len(cited),
+            SOURCE_AGENCY, event, json.dumps(raw),
+        ))
+        for n, (code, letter) in enumerate(cited):
+            severity, scope = severity_and_scope(letter)
+            deficiencies.append((
+                uuid.uuid5(NAMESPACE, f"{event}#{n}"), iid, code, day, severity, scope, letter,
+                None if letter == "0" else letter,
+            ))
+        tally["to load"] += 1
+    tally["citations to load"] = len(deficiencies)
+    return inspections, deficiencies, tally
+
+
+def fetch_stored(cur: Any) -> list[dict[str, Any]]:
+    cols = ["id", "name", "slug", "city_slug", "tx_facility_id", "license_status", *REFRESH]
+    cur.execute(f"SELECT id::text, {', '.join(cols[1:])} FROM facilities WHERE state_code = 'TX'")
+    return [dict(zip(cols, r)) for r in cur.fetchall()]
+
+
+def apply_directory(cur: Any, plan: dict[str, list[Any]], closures: dict[str, date], as_of: str) -> None:
+    """Undo: restore the columns from backup.<table> by id, and delete rows whose id is not in it."""
+    now = datetime.now(timezone.utc)
+    for row, hit in plan["update"]:
+        fields = changed_fields(row, hit)
+        if hit["license_status"] != "LICENSED":
+            fields["license_status"] = "LICENSED"
+        fields |= {"license_status_source": STATUS_SOURCE, "license_status_checked_at": now}
+        sets = ", ".join(f"{k} = %({k})s" for k in fields)
+        cur.execute(f"UPDATE facilities SET {sets}, updated_at = now() WHERE id = %(id)s", {**fields, "id": hit["id"]})
+    for hit in plan["gone"]:
+        when = closures.get(six(hit["tx_facility_id"]))
+        cur.execute(
+            """UPDATE facilities SET license_status = 'CLOSED', license_closed_date = %s, publishable = false,
+                 license_status_source = %s, license_status_checked_at = %s, license_status_detail = %s,
+                 updated_at = now() WHERE id = %s""",
+            (when, STATUS_SOURCE, now, f"Not in the state's list of active licenses dated {as_of}", hit["id"]),
+        )
+    cols = [*INSERT_COLUMNS, "license_status_source", "license_status_checked_at"]
+    values = ", ".join(f"%({c})s" for c in cols)
+    cur.executemany(
+        f"INSERT INTO facilities ({', '.join(cols)}) VALUES ({values})",
+        [{**r, "publishable": False, "license_status_source": STATUS_SOURCE, "license_status_checked_at": now}
+         for r in plan["insert"]],
+    )
+
+
+def apply_visits(cur: Any, inspections: list[tuple], deficiencies: list[tuple]) -> None:
+    """Undo: DELETE FROM inspections WHERE raw_data->>'pia_batch' = '<batch>'. Citations cascade."""
+    cur.executemany(
+        """INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
+             total_deficiency_count, source_agency, source_event_id, raw_data)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s::jsonb)""",
+        inspections,
+    )
+    cur.executemany(
+        """INSERT INTO deficiencies (id, inspection_id, code, cited_date, severity, scope,
+             state_severity_raw, scope_severity_code)
+           VALUES (%s, %s, %s, %s, %s, %s, %s, %s)""",
+        deficiencies,
+    )
+    cur.execute(
+        """UPDATE facilities f SET last_inspection_date = m.d
+           FROM (SELECT facility_id, max(inspection_date) d FROM inspections
+                 WHERE source_event_id LIKE 'tx-fvh:%%' GROUP BY 1) m
+           WHERE m.facility_id = f.id AND f.state_code = 'TX'
+             AND (f.last_inspection_date IS NULL OR f.last_inspection_date < m.d)"""
+    )
+
+
+FILL_LETTERS = """
+UPDATE deficiencies d
+SET severity = (ascii(d.scope_severity_code) - 65) / 3 + 1,
+    scope = (ARRAY['isolated','pattern','widespread'])[(ascii(d.scope_severity_code) - 65) %% 3 + 1]
+FROM inspections i
+WHERE i.id = d.inspection_id AND i.source_event_id LIKE 'tx-fvh:%%'
+  AND d.scope_severity_code ~ '^[A-L]$' AND d.severity IS NULL
+"""
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--directory", type=Path)
+    ap.add_argument("--closures", type=Path)
+    ap.add_argument("--visits", type=Path)
+    ap.add_argument("--fill-letters", action="store_true", help="Set severity and scope on loaded rows that lack them")
+    ap.add_argument("--existing-homes-only", action="store_true", help="Update and close, but do not add new homes")
+    ap.add_argument("--as-of", default=date.today().isoformat(), help="Date of the directory file")
+    ap.add_argument("--batch", default=f"tx_hhsc_{date.today():%Y%m%d}")
+    ap.add_argument("--write", action="store_true")
+    args = ap.parse_args()
+    if not re.fullmatch(r"[a-z0-9_]+", args.batch):
+        ap.error("--batch is lowercase letters, digits and underscores")
+
+    import psycopg
+
+    load_env()
+    dsn = os.environ.get("DATABASE_URL")
+    if not dsn:
+        sys.exit("DATABASE_URL is not set")
+    # One transaction. Any failure leaves the database as it was.
+    with psycopg.connect(dsn) as conn, conn.cursor() as cur:
+        cur.execute("SET LOCAL statement_timeout = '10min'")
+        table = f"backup.{args.batch}_facilities"
+        cur.execute(f"CREATE TABLE {table} AS SELECT * FROM facilities WHERE state_code = 'TX'")
+        print(f"Copied every Texas home to {table}")
+        if args.directory:
+            directory = read_directory(args.directory)
+            if len(directory) < 1500:
+                sys.exit(f"Only {len(directory)} homes in the directory file. Stopping.")
+            plan = plan_directory(directory, fetch_stored(cur))
+            if args.existing_homes_only:
+                plan["insert"] = []
+            closures = read_closures(args.closures) if args.closures else {}
+            print(f"Directory homes: {len(directory)}")
+            print("Plan:", {k: len(v) for k, v in plan.items()})
+            diff = Counter(k for r, h in plan["update"] for k in changed_fields(r, h))
+            print("Fields that change:", dict(diff.most_common()))
+            print("Gone with a closure date:", sum(six(h["tx_facility_id"]) in closures for h in plan["gone"]))
+            for row, hit in plan["conflict"]:
+                print("  not written, matches two homes:", row["license_number"], row["tx_facility_id"])
+            for row, hit in plan["update"]:
+                if row["tx_facility_id"] != six(hit["tx_facility_id"]):
+                    print("  same license, state ID differs, ID kept:", row["license_number"], hit["tx_facility_id"], row["tx_facility_id"])
+            if len(plan["gone"]) > 100:
+                sys.exit("More than 100 homes would close. Stopping.")
+            apply_directory(cur, plan, closures, args.as_of)
+        if args.visits:
+            cur.execute("SELECT tx_facility_id, id::text FROM facilities WHERE state_code = 'TX' AND tx_facility_id IS NOT NULL")
+            pairs = [(six(f), i) for f, i in cur.fetchall()]
+            shared = {f for f, n in Counter(f for f, _ in pairs).items() if n > 1}
+            if shared:
+                print("State IDs on two homes, visits not loaded:", sorted(shared))
+            homes = {f: i for f, i in pairs if f not in shared}
+            cur.execute("""SELECT i.facility_id::text, i.inspection_date::text, i.source_event_id, i.inspection_type
+                           FROM inspections i JOIN facilities f ON f.id = i.facility_id WHERE f.state_code = 'TX'""")
+            rows = cur.fetchall()
+            known = {e for _, _, e, _ in rows if e}
+            other = {(f, d) for f, d, e, t in rows if not (e or "").startswith("tx-fvh:") and t != "Administrative Penalty"}
+            insp, defs, tally = visit_rows(read_visits(args.visits), homes, known, other, args.batch)
+            print("Visits:", dict(tally))
+            apply_visits(cur, insp, defs)
+        if args.fill_letters:
+            cur.execute(FILL_LETTERS, ())
+            print("Citations given a severity and scope:", cur.rowcount)
+        cur.execute("""SELECT count(*), count(*) FILTER (WHERE license_status = 'LICENSED'), count(*) FILTER (WHERE publishable)
+                       FROM facilities WHERE state_code = 'TX'""")
+        print("Texas homes, licensed, publishable:", cur.fetchone())
+        if not args.write:
+            conn.rollback()
+            print("Dry run. Nothing was saved.")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
