@@ -48,10 +48,12 @@ _CLEARED = re.compile(
 _CITED = re.compile(
     r"\bdetermined\s+non-?compliance|\bviolation(?:\(s\)|s)?\s+(?:was|were)\s+(?:documented|issued|cited|found|identified)"
     r"|\bevidence\b.*\bsupport(?:ed|s)\b|\bdeemed\s+(?:to be\s+)?valid\b"
-    r"|\bareas? of non-?compliance (?:is|are) identified|violation notice (?:was )?issued(?!:\s*no)",
+    r"|\bareas? of non-?compliance (?:is|are) identified|violation notice was issued|violation notice issued:\s*yes\b",
     re.I,
 )
 _CONTACT = re.compile(r"@|\(?\d{3}\)?[ -]+\d{3}-\d{4}")
+# People the texts name with a title. "Ms Contin" is a medicine.
+_PERSON = re.compile(r"\b(?:Mr|Mrs|Ms(?! Contin))\b\.? [A-Z][\w'’-]+(?: [A-Z][\w'’-]+)?")
 _TYPES = "complaint|monitoring|renewal|initial|focused|follow-up|self-report"
 
 
@@ -65,9 +67,17 @@ def _line(node: Tag) -> str:
     return re.sub(r"\s+", " ", node.get_text(" ")).strip()
 
 
+def _without_people(text: str, names: list[str]) -> str:
+    """The inspector and administrator named on the page, people with a title, and contacts."""
+    for name in names:
+        text = re.sub(rf"\b{re.escape(name)}\b", "[name removed]", text, flags=re.I)
+    text = _PERSON.sub("[name removed]", text)
+    return re.sub(r"\S+@\S+\w|\(?\b\d{3}\)?[ -]+\d{3}-\d{4}\b", "[contact removed]", text)
+
+
 def _dates(text: str) -> list[date]:
     """Dates on site, oldest first. The state also writes "01/22, 25/2024"."""
-    parts = re.findall(r"\d{1,2}(?:/\d{1,2})?(?:/\d{4})?", text)
+    parts = re.findall(r"\d+(?:/\d+)*", text)
     found: list[date] = []
     month, waiting = "", []
     for part in parts:
@@ -195,6 +205,8 @@ def parse_facility(page: str, home: Home) -> list[dict[str, str]]:
             "dates": _line(cells[0]),
             "complaint": complaint,
             "violations": violations,
+            # Only used to take the name out of the inspection texts.
+            "administrator": _line(details["Administrator"]) if "Administrator" in details else "",
         })
     return rows
 
@@ -208,7 +220,7 @@ def _visit_type(comments: str, is_complaint: bool) -> str:
     """The state's own word. Before mid 2022 the comments are free text."""
     stated = re.search(r"Type of inspection:[ \t]*([A-Za-z][A-Za-z /&,-]{2,50})", comments)
     if stated:
-        return stated[1].strip(" ,-/").capitalize()
+        return re.sub(r" inspection$", "", stated[1].strip(" ,-/"), flags=re.I).capitalize()
     free = re.search(rf"\b({_TYPES})\s+(?:\w+\s+)?(?:inspection|investigation|visit|study)", comments[:600], re.I)
     if free:
         return free[1].capitalize()
@@ -217,13 +229,12 @@ def _visit_type(comments: str, is_complaint: bool) -> str:
 
 def _sentences(comments: str) -> list[str]:
     """A "." ends a sentence only before a space, so an e-mail address stays whole."""
-    return [re.sub(r"\s+", " ", s).strip() for s in re.split(r"(?<=\.)\s+|\n\s*\n", comments) if s.strip()]
+    return [re.sub(r"\s+", " ", s).strip() for s in re.split(r"(?<=\.)\s+|(?<!:)\n+", comments) if s.strip()]
 
 
 def _facts(comments: str) -> dict[str, object]:
     """The parts of the comments that carry facts. Form letter text and contacts are left out."""
     facts: dict[str, object] = {}
-    flat = re.sub(r"\s+", " ", comments)
     results = [
         s for s in _sentences(comments)
         if not _CONTACT.search(s) and (_CLEARED.search(s) or _CITED.search(s))
@@ -235,12 +246,13 @@ def _facts(comments: str) -> dict[str, object]:
         r"\b(\d+) residents (?:were )?in care", comments)
     if present:
         facts["residents_present"] = int(present[1])
+    # The subject is the rest of its line, or the next line when the form leaves the line empty.
     subject = re.search(
-        r"(complaint|self-report\w*(?: incident)?)s?\s+w(?:as|ere) received by[^.]{0,90}?regarding\s+(?:allegations?\s+)?"
-        r"(?:in the area\(s\) of:?|in the|of)?\s*(.+?)(?=\s+Number of |\.\s|\.$)", flat, re.I)
+        r"(complaint|self-report)[\w -]* w(?:as|ere) received by .{0,90}?regarding (?:allegations? )?"
+        r"(?:in the )?(?:areas?(?:\(s\))?)?(?: of)?\b[: ]*\n*[ ]*(\S[^\n]*)", comments, re.I)
     if subject and not _CONTACT.search(subject[2]) and len(subject[2]) <= 300:
         kind = "complaint_subject" if subject[1].lower() == "complaint" else "self_report_subject"
-        facts[kind] = subject[2].strip(" :")
+        facts[kind] = subject[2].strip(" :.")
     return facts
 
 
@@ -249,7 +261,7 @@ def _contradicts_no(comments: str) -> bool:
     return any(_CITED.search(s) and not _CLEARED.search(s) for s in _sentences(comments))
 
 
-def _citations(soup: BeautifulSoup, parts: dict[str, str], url: str) -> tuple[list[Citation], list[str]]:
+def _citations(soup: BeautifulSoup, parts: dict[str, str], names: list[str], url: str) -> tuple[list[Citation], list[str]]:
     citations, printed_codes = [], []
     for head in soup.find_all("h4"):
         printed = _line(head)
@@ -273,8 +285,9 @@ def _citations(soup: BeautifulSoup, parts: dict[str, str], url: str) -> tuple[li
             code=rule_code(printed),
             # The title of the part of the rules, only where this same page prints it.
             description=parts.get(part[0]) if part else None,
-            narrative=finding or None,
-            plan_of_correction=None if not plan or plan.lower().startswith("not available online") else plan,
+            narrative=_without_people(finding, names) or None,
+            plan_of_correction=None if not plan or plan.lower().startswith("not available online")
+            else _without_people(plan, names),
         ))
         printed_codes.append(printed)
     return citations, printed_codes
@@ -295,10 +308,14 @@ def parse_inspection(page: str, home: Home, row: dict[str, str]) -> Visit:
         raise SourceError(f"{url} does not match its row in the facility's table")
 
     sections = {_line(head): head.find_next_sibling() for head in soup.find_all("h3")}
-    comments = _text(sections["Comments"]) if sections.get("Comments") else ""
-    areas = _text(sections["Areas Reviewed"]) if sections.get("Areas Reviewed") else ""
+    # The site prints "¿" where pasted text held a bullet or a hidden character.
+    comments = _text(sections["Comments"]).replace("¿", "") if sections.get("Comments") else ""
+    areas = _text(sections["Areas Reviewed"]).replace("¿", "") if sections.get("Areas Reviewed") else ""
     parts = {m[1]: re.sub(r"\s+", " ", m[2]).strip() for m in re.finditer(r"^(\S+-\([^)]*\)) (.+)$", areas, re.M)}
-    citations, printed_codes = _citations(soup, parts, url)
+    signed = re.search(r"contact ([A-Z][\w.'’ -]+?)\)?, Licensing Inspector", comments)
+    people = [_line(details["Inspector"]).split(":")[0] if "Inspector" in details else "", row["administrator"]]
+    people = [name for name in (*people, signed[1] if signed else "") if " " in name.strip()]
+    citations, printed_codes = _citations(soup, parts, people, url)
 
     if citations:
         count: int | None = len(citations)
@@ -319,7 +336,8 @@ def parse_inspection(page: str, home: Home, row: dict[str, str]) -> Visit:
         raw={
             "dates_on_site": [day.isoformat() for day in days],
             "violations_listed": row["violations"].capitalize(),
-            **_facts(comments),
+            **{key: _without_people(value, people) if isinstance(value, str) else value
+               for key, value in _facts(comments).items()},
             **({"standards_as_printed": printed_codes} if printed_codes else {}),
         },
     )
