@@ -35,10 +35,17 @@ READY = """
 
 VISITS = f"""
     INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
-                             total_deficiency_count, source_url, source_agency, raw_data)
+                             total_deficiency_count, source_url, source_agency, narrative_summary, raw_data)
     SELECT v.id, v.facility_id, v.visit_date, 'inspection', false,
            (SELECT count(*) FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id),
            v.pdf_url, 'PA-DHS-OLTL',
+           CASE WHEN v.clean THEN 'The Pennsylvania Department of Human Services report for this visit says no deficiencies were found.'
+                ELSE (SELECT 'The Pennsylvania Department of Human Services report for this visit lists '
+                             || CASE WHEN n = 1 THEN 'one citation. ' ELSE n || ' citations. One of them: ' END || summary
+                        FROM (SELECT d.summary, d.code, d.number,
+                                     (SELECT count(*) FROM backup.pa_staged_findings_20270101 a WHERE a.visit_id = v.id) AS n
+                                FROM backup.pa_staged_findings_20270101 d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
+                       ORDER BY (code ~ ' (2600|2800)[.]42') DESC, number LIMIT 1) END,
            jsonb_build_object('reader', 'pa_lis_reader', 'reason', v.reason, 'scope', v.scope,
                               'visit_dates', v.visit_dates, 'letter', v.letter, 'other_files', v.other_files)
     {READY}
