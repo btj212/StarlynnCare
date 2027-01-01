@@ -135,14 +135,8 @@ function renderHero(state: StateInfo): string {
 const texas = renderHero({ slug: "texas", code: "TX", name: "Texas" });
 const california = renderHero({ slug: "california", code: "CA", name: "California" });
 
-for (const banned of ["no findings", "0 citations", "clean", "no citations"]) {
-  assert.equal(
-    texas.toLowerCase().includes(banned),
-    false,
-    `Texas hero rendered ${banned}`,
-  );
-}
-assert.match(texas, /HHSC has not published a citation count/);
+assert.match(texas, /· no findings/);
+assert.doesNotMatch(texas, /has not published|clean/i);
 assert.match(california, /· no findings/);
 assert.doesNotMatch(california, /HHSC has not published a citation count/);
 

@@ -62,15 +62,19 @@ export const CA_FAQS: FaqItem[] = [
 export const TX_FAQS: FaqItem[] = [
   {
     q: "Where does Texas inspection data come from?",
-    a: "Primary sources: Texas Health & Human Services Commission (HHSC) Long-Term Care Regulation (LTCR) public records and the HHSC assisted living directory where applicable. Narrative inspection findings are reproduced verbatim from regulator-facing records. Profile figures come from state inspection records. Family reviews appear on a profile when we have them.",
+    a: "From two files kept by the Texas Health and Human Services Commission (HHSC): its visit history for assisted living homes, January 2020 to October 2026, and its directory of active licenses. The visit history gives the date of each visit, the rule cited and how serious the state rated it. It does not include what the inspector wrote.",
   },
   {
     q: "How often is Texas data updated?",
-    a: "After each ingest run from HHSC-sourced records. When bulk data is delivered via Public Information Act fulfillment, we refresh the full Alzheimer-certified subset in one pass. Each facility profile shows source URLs and visit dates.",
+    a: "HHSC releases the visit history on request, so visits are added when it sends a new file. The current one runs through October 2026. License changes come from the directory, which HHSC keeps current.",
+  },
+  {
+    q: "How does Texas rate a citation?",
+    a: "With a letter from A to L. A to C is potential for minimal harm, D to F is potential for more than minimal harm, G to I is actual harm, and J to L is an immediate threat to health or safety. Within each group the letters mean isolated, a pattern, or widespread. Some citations have no letter in the state's file.",
   },
   {
     q: "What does Texas Type A / B / C mean vs California Type A / B deficiencies?",
-    a: "Texas license classes (Type A, B, C) describe facility capability under HHSC rules — not citation severity. California 'Type A' and 'Type B' deficiency labels are entirely different: they describe inspection citation severity in RCFE records. Do not conflate the two systems.",
+    a: "In Texas the type is the license. Type A homes serve residents who can evacuate on their own, and Type B homes can serve residents who need help. In California, Type A and Type B describe how serious a citation is.",
   },
   {
     q: "Can a facility correct or respond to information on its profile?",

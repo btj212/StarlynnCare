@@ -3,7 +3,6 @@ import { formatFacilityName } from "@/lib/facility/displayName";
 import { citationRecordPhrase } from "@/lib/facility/pageCopy";
 import { citationSectionText } from "@/lib/facility/recordAvailability";
 import { missingPhoneRecordLabel, parsePhone } from "@/lib/facility/phone";
-import { texasRecentResultsUnpublished } from "@/lib/facility/texasRecord";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { REGULATOR_ABBR } from "@/lib/seo/meta";
 import { regulatorLicensePageFor } from "@/lib/seo/schema";
@@ -58,12 +57,6 @@ export function FacilityQuickFacts({ profile }: { profile: FacilityProfile }) {
         earliestInspectionDate: totals.earliestInspectionDate,
         inspectionRows: totals.inspectionRows,
       })
-    : texasRecentResultsUnpublished(
-    facility.state_code,
-    totals.inspections ?? 0,
-    totals.deficiencies ?? 0,
-  )
-    ? "Not published"
     : citationRecordPhrase({
         stateCode: facility.state_code,
         regulatorAbbr: agency,

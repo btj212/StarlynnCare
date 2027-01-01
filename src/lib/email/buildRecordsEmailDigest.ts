@@ -68,6 +68,8 @@ function readRaw(value: unknown): RecordVisit["raw"] {
     inspection_type_raw: text("inspection_type_raw"),
     survey_category: text("survey_category"),
     survey_subtype: text("survey_subtype"),
+    full_book_type: text("full_book_type"),
+    visit_sequence: text("visit_sequence"),
   };
 }
 

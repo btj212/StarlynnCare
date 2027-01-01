@@ -140,6 +140,8 @@ export type InspectionRow = {
    *  state ALF data (e.g. Utah). */
   source_agency: string | null;
   raw_data: {
+    /** Which reader read the report. Pennsylvania only. */
+    reader?: string;
     outcome?: string;
     /** Minnesota's complaint outcome, for example "SUBSTANTIATED". */
     status?: string | null;
@@ -160,6 +162,9 @@ export type InspectionRow = {
     survey_category?: string | null;
     /** Illinois FOIA subtype list. A semicolon separates kinds. */
     survey_subtype?: string | null;
+    /** Texas HHSC visit history: "Renewal" or "Initial" on a full inspection, and "First" or "Follow-up". */
+    full_book_type?: string | null;
+    visit_sequence?: string | null;
   } | null;
   /** Day vs month-only. WA DSHS Forms pages often give a posted month. */
   datePrecision: DatePrecision;
@@ -674,6 +679,8 @@ type LightInspection = {
   inspection_type_raw: string | null;
   survey_category: string | null;
   survey_subtype: string | null;
+  full_book_type: string | null;
+  visit_sequence: string | null;
 };
 
 type ProfileInspectionBundle = {
@@ -821,7 +828,7 @@ export async function readInspectionBundle(
       db
         .from("inspections")
         .select(
-          "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype",
+          "id, inspection_date, inspection_type, is_complaint, source_url, source_event_id, total_deficiency_count, outcome:raw_data->>outcome, co_event_id:raw_data->>co_event_id, inspection_type_raw:raw_data->>inspection_type_raw, survey_category:raw_data->>survey_category, survey_subtype:raw_data->>survey_subtype, full_book_type:raw_data->>full_book_type, visit_sequence:raw_data->>visit_sequence",
         )
         .eq("facility_id", facilityId)
         .lte("inspection_date", today)
@@ -1675,6 +1682,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
         inspection_type_raw: row.inspection_type_raw,
         survey_category: row.survey_category,
         survey_subtype: row.survey_subtype,
+        full_book_type: row.full_book_type,
+        visit_sequence: row.visit_sequence,
       },
     };
   });
@@ -1729,6 +1738,8 @@ const loadFacilityProfileCached = cache(async function loadFacilityProfileCached
         inspection_type_raw: row.inspection_type_raw,
         survey_category: row.survey_category,
         survey_subtype: row.survey_subtype,
+        full_book_type: row.full_book_type,
+        visit_sequence: row.visit_sequence,
       },
     })),
   );

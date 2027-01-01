@@ -27,7 +27,7 @@ const dataset = buildDatasetSchema({
   methodologyUrl: "https://www.starlynncare.com/methodology",
 }) as { "@type": string; name: string; spatialCoverage: unknown[] };
 assert.equal(dataset["@type"], "Dataset");
-// Public dataset count follows COVERED_STATES. Texas is hidden, so this is 10.
+// Public dataset count follows COVERED_STATES.
 assert.match(dataset.name, new RegExp(`${COVERED_STATES.length} States`));
 assert.equal(dataset.spatialCoverage.length, COVERED_STATES.length);
 assert.equal(JSON.stringify(dataset).includes("California only"), false);

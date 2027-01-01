@@ -24,7 +24,7 @@ import {
 import { listLicenseLabel, listSectionDeck, listSectionTitle } from "@/lib/city-hub/licenseLabel";
 import { otherLicensedSectionTitle } from "@/lib/facility/peerCohort";
 import { azDirectedCareLicense } from "@/lib/facility/azDirectedCare";
-import { listAbsenceLabel, stateWithholdsWindowCitations } from "@/lib/facility/pageCopy";
+import { listAbsenceLabel } from "@/lib/facility/pageCopy";
 import {
   OR_COUNTS_WITHHELD_SHORT,
   orCitationCountsHidden,
@@ -142,13 +142,6 @@ function TrustBadge({ signal, stateSlug }: { signal: TrustSignal; stateSlug: str
     );
   if (signal.type === "clean") {
     const absence = listAbsenceLabel(stateSlug);
-    if (!absence) {
-      return (
-        <span className="text-xs text-ink-3">
-          HHSC has not published a citation count for this home.
-        </span>
-      );
-    }
     return (
       <span className="inline-flex items-center gap-1 text-xs text-ink-3">
         <span className="h-1.5 w-1.5 rounded-full bg-ink-4 shrink-0" />
@@ -561,9 +554,8 @@ export function FacilityListView({
         <div className="flex flex-wrap items-center gap-2">
           {CHIPS.filter(
             (c) =>
-              (!hideCitationChrome ||
-                (c.id !== "no_citations" && c.id !== "has_citations")) &&
-              (c.id !== "no_citations" || !stateWithholdsWindowCitations(stateSlug)),
+              !hideCitationChrome ||
+              (c.id !== "no_citations" && c.id !== "has_citations"),
           ).map((c) => (
             <button
               key={c.id}

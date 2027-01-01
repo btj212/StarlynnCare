@@ -111,10 +111,10 @@ const STATES: Array<{ name: string; hub: string; tag: string; body: ReactNode }>
   {
     name: "Texas",
     hub: "/texas",
-    tag: "HHSC finding",
+    tag: "Immediate threat or Actual harm",
     body: (
       <>
-        On a Texas assisted living profile, the red tag is the HHSC finding as written. Immediate Jeopardy is a CMS nursing-home term.
+        On a Texas assisted living profile, the red tag is Immediate threat (letters J to L) or Actual harm (G to I). HHSC gives the letter. Immediate Jeopardy is a CMS nursing-home term.
       </>
     ),
   },

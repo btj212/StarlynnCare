@@ -335,7 +335,7 @@ export async function TexasDesignationBody() {
       <h2 className="mt-12 font-[family-name:var(--font-display)] text-2xl text-navy">How to check one home</h2>
       <p className={`mt-4 ${prose}`}>
         Search the home on the{" "}
-        <RuleLink href="https://apps.hhs.texas.gov/LTCSearch/">HHSC long-term care search</RuleLink> and look for the posted certificate. This directory&apos;s page for the home says when HHSC lists a certification, including the certificate number when we have one.
+        <RuleLink href="https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search">HHSC long-term care search</RuleLink> and look for the posted certificate. This directory&apos;s page for the home says when HHSC lists a certification, including the certificate number when we have one.
       </p>
       <p className={`mt-4 ${prose}`}>
         {isHiddenState("TX") ? (

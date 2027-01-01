@@ -6,7 +6,6 @@ import {
   type InspectionRecordsHeld,
 } from "@/lib/facility/pageCopy";
 import { INSPECTION_RECORDS_UNAVAILABLE } from "@/lib/facility/recordAvailability";
-import { TEXAS_RECENT_RESULTS } from "@/lib/facility/texasRecord";
 
 type Props = {
   lastInspected: string | null;
@@ -18,22 +17,15 @@ type Props = {
   lastComplaintInvestigated?: string | null;
   /** California only. Type A and Type B counts from the same window as the headline. */
   distribution?: string | null;
-  /** Texas, when the window has no published results. */
-  texasRecordUrl?: string | null;
   /** No inspection row exists. The summary is the empty-file sentence only. */
   noInspectionData?: boolean;
   /** The citation file failed to load. Not an empty file and not a zero. */
   recordsUnavailable?: boolean;
   /**
-   * Non-Texas. "none" is no inspection rows. "older" is visits, all of them
-   * outside the 3-year window. Texas leaves this unset.
+   * "none" is no inspection rows. "older" is visits, all of them outside the
+   * 3-year window.
    */
   recordsHeld?: InspectionRecordsHeld | null;
-  /**
-   * Texas, when visits are on file and a citation count was not published.
-   * The summary names that gap instead of a zero.
-   */
-  zeroCitationNote?: string | null;
   /**
    * Visits in the same window whose official type names a complaint and
    * another kind. The citation count in the sentence above stays as it is.
@@ -62,23 +54,18 @@ export function InspectionSummary({
   complaintCount = 0,
   lastComplaintInvestigated,
   distribution,
-  texasRecordUrl,
   noInspectionData = false,
   recordsUnavailable = false,
-  zeroCitationNote = null,
   combinedNote = null,
   recordsHeld = null,
   citationsWithheld = false,
 }: Props) {
   const inspections = countWord(inspectionCount, "inspection", "inspections");
   const citations = countWord(citationCount, "citation", "citations");
-  const unpublishedTexas = texasRecordUrl !== undefined && inspectionCount < 1 && citationCount < 1;
   const counts =
-    zeroCitationNote && citationCount < 1
-      ? `${inspections} in the last ${PROFILE_CITATION_WINDOW_YEARS} years. ${zeroCitationNote}`
-      : complaintCount > 0
-        ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
-        : `${inspections} and ${citations}`;
+    complaintCount > 0
+      ? `${inspections}, ${countWord(complaintCount, "complaint investigation", "complaint investigations")}, and ${citations}`
+      : `${inspections} and ${citations}`;
   if (recordsUnavailable) {
     return <p className={inspectionSummaryClassName}>{INSPECTION_RECORDS_UNAVAILABLE}</p>;
   }
@@ -87,7 +74,6 @@ export function InspectionSummary({
   }
   // Every visit we hold is older than the window: not a clean 3 years.
   if (
-    !unpublishedTexas &&
     recordsHeld === "older" &&
     inspectionCount < 1 &&
     complaintCount < 1
@@ -111,23 +97,8 @@ export function InspectionSummary({
     <p className={inspectionSummaryClassName}>
       {lastInspected ? `Last inspection ${lastInspected}. ` : null}
       {lastComplaintInvestigated ? `Last complaint investigation ${lastComplaintInvestigated}. ` : null}
-      {unpublishedTexas ? (
-        <>
-          {TEXAS_RECENT_RESULTS}{" "}
-          {texasRecordUrl ? (
-            <a href={texasRecordUrl} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2">
-              Texas HHS record
-            </a>
-          ) : null}
-        </>
-      ) : (
-        <>
-          {zeroCitationNote && citationCount < 1
-            ? counts
-            : `${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
-          {combinedNote ? ` ${combinedNote}` : null}
-        </>
-      )}
+      {`${counts} in the last ${PROFILE_CITATION_WINDOW_YEARS} years.`}
+      {combinedNote ? ` ${combinedNote}` : null}
       {distribution ? ` ${distribution}` : null}
     </p>
   );

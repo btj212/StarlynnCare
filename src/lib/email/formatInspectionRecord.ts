@@ -53,6 +53,8 @@ export type RecordVisit = {
     inspection_type_raw?: string | null;
     survey_category?: string | null;
     survey_subtype?: string | null;
+    full_book_type?: string | null;
+    visit_sequence?: string | null;
   } | null;
 };
 
@@ -232,7 +234,7 @@ function formatFinding(finding: RecordFinding, cfg: StateProfileConfig): string 
     });
     const label = CITATION_TEXT_LABEL[kind];
     lines.push(regCode ? `${label} · ${regCode}:` : `${label}:`);
-    lines.push(kind === "summary" ? quote : `"${quote}"`);
+    lines.push(kind === "summary" || kind === "plain-rule" ? quote : `"${quote}"`);
     const note = CITATION_TEXT_NOTE[kind];
     if (note) lines.push(note);
   }

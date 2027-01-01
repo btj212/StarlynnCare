@@ -64,7 +64,7 @@ export const STATE_REGULATORS: Record<string, StateRegulator> = {
   TX: {
     short: "HHSC",
     long: "Texas Health & Human Services Commission · Long-Term Care Regulation",
-    portalUrl: "https://apps.hhs.texas.gov/LTCSearch/",
+    portalUrl: "https://tulip.hhs.texas.gov/TULIP/s/ltc-provider-search",
     cite: "HHSC (Texas)",
   },
   UT: {

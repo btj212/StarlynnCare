@@ -100,9 +100,9 @@ const STATE_SECTIONS: Array<{
     name: "Texas",
     hubSlug: "texas",
     regulator: "HHSC Long-Term Care Regulation (LTCR)",
-    licenseType: "Alzheimer Certified Assisted Living Facility",
+    licenseType: "Assisted living facility with HHSC Alzheimer certification",
     inspectionSummary:
-      "Texas HHSC licenses Alzheimer-certified ALFs and publishes inspection findings through the Long-Term Care Regulation (LTCR) portal. We index findings for Alzheimer-certified facilities where published. Note: Texas ALF license types (A/B/C) denote capacity class, not deficiency severity — this differs from California's Type A/B deficiency classification.",
+      "Texas HHSC licenses assisted living homes and certifies some of them for Alzheimer's care. Our records come from HHSC's visit history file, which gives the rule and the severity of each citation but not what the inspector wrote. Texas license types A, B and C say which residents a home may serve. They are not California's Type A and Type B citations.",
     licenseExplainerHref: "/texas/type-a-b-c-licensing",
     licenseExplainerLabel: "Texas ALF license types explained",
   },

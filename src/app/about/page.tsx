@@ -104,7 +104,7 @@ export default function AboutPage() {
                 them into facility profiles. For California, that means pulling directly from CDSS Community
                 Care Licensing — license numbers, facility characteristics, deficiency narratives, and complaint
                 outcomes, matched to facilities by their official CDSS license identifier. Texas records come
-                from HHSC&rsquo;s Long-Term Care licensing system. Oregon runs through DHS, Washington through
+                from HHSC&rsquo;s visit history file and license directory. Oregon runs through DHS, Washington through
                 DSHS, Minnesota through MDH. Each regulator uses different severity classifications and different
                 inspection frequencies; the profiles explain those differences in plain language so a family
                 comparing a California RCFE to a Texas ALF doesn&rsquo;t mistake the terminology for the quality

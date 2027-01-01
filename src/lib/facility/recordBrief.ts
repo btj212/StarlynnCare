@@ -225,6 +225,15 @@ const CO_MEANING: Record<string, string> = {
   E: "immediate jeopardy",
 };
 
+/** 26 TAC §553.751: three scopes, and four severities in steps of three letters. */
+const TX_SCOPE = ["isolated", "a pattern", "widespread"];
+const TX_MEANING = [
+  "potential for minimal harm",
+  "potential for more than minimal harm",
+  "actual harm",
+  "immediate threat to health or safety",
+];
+
 /** Null when the regulator gave no level, or when the stored one is ours. */
 export function findingLevel(
   stateCode: string,
@@ -274,6 +283,15 @@ export function findingLevel(
   if (stateCode === "CO") {
     const level = (def.class ?? "").trim().toUpperCase();
     return { rank: "CDE".includes(level) ? (level === "E" ? 3 : 2) : level === "B" ? 1 : 0, label: tag.label, meaning: CO_MEANING[level] ?? null };
+  }
+  if (stateCode === "TX" && letter) {
+    const at = letter.charCodeAt(0) - 65;
+    const level = Math.floor(at / 3);
+    return {
+      rank: level as 0 | 1 | 2 | 3,
+      label: `Severity ${letter}`,
+      meaning: `${TX_SCOPE[at % 3]}, ${TX_MEANING[level]}`,
+    };
   }
   return { rank, label: tag.label, meaning: null };
 }
@@ -407,6 +425,9 @@ function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
       return type === "routine" || type === "licensure";
     case "UT":
       return type === "annual";
+    case "TX":
+      // A full inspection is for a license. Life Safety Code visits check the building.
+      return type === "health visit" && !!insp.raw_data?.full_book_type;
     case "OR":
       return /re-licensure|state licensure/.test(type);
     case "CO": {
@@ -415,6 +436,10 @@ function isRoutine(stateCode: string, insp: InspectionRow): boolean | null {
       if (insp.is_complaint && CO_COMPLAINT_ONLY.test(comments) && !CO_SAYS_ROUTINE.test(comments)) return false;
       return !type.startsWith("revisit") && CO_ROUTINE.test(type);
     }
+    case "PA":
+      // Only reports read in full give the state's reason for the visit.
+      if (insp.raw_data?.reader !== "pa_lis_reader") return null;
+      return type === "inspection" || type.includes("license renewal");
     default:
       return null;
   }
@@ -504,11 +529,12 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
     const investigated =
       REPORT_PER_COMPLAINT.has(stateCode)
         ? `${outcomes.length} investigated`
-        : `${plural(outcomes.length, "complaint visit", "complaint visits")}${
+        : `${plural(outcomes.length, stateCode === "TX" ? "visit" : "complaint visit", stateCode === "TX" ? "visits" : "complaint visits")}${
             alsoRoutine > 0 ? ` (${alsoRoutine} also ${alsoRoutine === 1 ? "a routine inspection" : "routine inspections"})` : ""
           }`;
     facts.push({
-      label: "Complaints, 3 years",
+      // HHSC's file marks an investigation, not whether it began as a complaint or the home's own report.
+      label: stateCode === "TX" ? "Complaint or incident investigations, 3 years" : "Complaints, 3 years",
       value:
         unknown === outcomes.length
           ? investigated
@@ -679,14 +705,16 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
       links: pdfLinks,
     });
   }
-  const ruleOnly = findings.filter((f) => f.textKind === "rule" || f.text === null).length;
+  const ruleOnly = findings.filter((f) => f.textKind === "rule" || f.textKind === "plain-rule" || f.text === null).length;
   if (ruleOnly > 0 && ruleOnly === findings.length) {
     gaps.push({
       text: "The file gives the rule that was cited, not what happened.",
       ask: `Ask the home for the full report of the ${findings[0]?.date} visit.`,
     });
   }
-  if (stateCode === "PA" || visits.every((insp) => insp.source_agency === "CMS" && !insp.inspection_type)) {
+  // Pennsylvania visits loaded from the full report carry the state's reason for the visit. Older ones do not.
+  const reasonsUnknown = stateCode === "PA" && !visits.every((insp) => insp.raw_data?.reader === "pa_lis_reader");
+  if (reasonsUnknown || visits.every((insp) => insp.source_agency === "CMS" && !insp.inspection_type)) {
     gaps.push({
       text: "This file does not mark which visits began with a complaint.",
       ask: null,

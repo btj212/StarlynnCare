@@ -217,7 +217,6 @@ export function eligibleUnderNewGate(
   home: Omit<GateHome, "beds"> & { id?: string },
   allowlist?: Record<string, readonly string[]>,
 ): boolean {
-  if (home.stateCode.toUpperCase() === "TX") return home.publishable;
   if (holdClosedSuccessor(home.licenseStatus, home.licenseStatusDetail)) return home.publishable;
   const licensed = home.licenseStatus === "LICENSED" || home.licenseStatus === "ON PROBATION";
   const reviewOk = home.mcReviewStatus !== "reviewed_reject";
@@ -256,10 +255,9 @@ export function valueRulePasses(input: {
 
 /**
  * Draft membership. Homes published today stay. Everyone else uses the
- * production list and the value rule. Texas unpublished homes stay out.
+ * production list and the value rule.
  */
 export function inDraftCohort(home: GateHome): boolean {
-  if (home.stateCode.toUpperCase() === "TX") return home.publishable;
   if (home.publishable) return true;
   return eligibleUnderNewGate(home);
 }

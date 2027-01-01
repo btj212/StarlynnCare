@@ -6,6 +6,54 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
+
+**Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.
+
+**Earlier owners:** the state lists a building's old reports under its new license. A visit whose report carries another license number belongs to whoever ran the home then, so it is left off. It is not shown under the current owner's name.
+
+**Held homes:** license gone or under appeal, programs for mental health, brain injury or disability, homes where most residents are under 60, and homes with no citation in three years. Reasons are in `backup.pa_publish_20270101b`.
+
+**Summaries:** written by one model, checked by a second, and rewritten or held when they disagree. Where the state's copy is too blacked out, the page says so.
+
+**Undo:** delete the inspections with `raw_data->>'reader' = 'pa_lis_reader'` and restore `before` and `publishable_before` from that table.
+
+**Also:** a license number that ends in 1, 2 or 3 is a provisional license. Pages do not show that yet. The weekly Pennsylvania job still uses the older reader.
+
+**Source:** the state's reports and directory, January 1, 2027. Tests: `python3 -m pytest scripts/test_pa_lis_reader.py scripts/test_pa_unlisted_choose.py`.
+
+---
+
+## 2027-01-01: Texas is back on the public site, by the same rules as every other state
+
+**Decided:** this replaces the Dec 4 entry "Texas stays in the database and off the public site" and the Texas hold in the Dec 3 and later listing entries. `HIDDEN_STATE_CODES` is empty and stays as the switch. Texas assisted living (TYPE A, B, C) is on the license list, in Python, in the SQL rule and in TypeScript. Every Texas row is an assisted living license, so "home care" in a name does not keep a home out. `--all-states` now includes Texas. Draft migration 0108 adds Texas to the peer list in `facility_snapshot`; apply it before the Texas snapshot refresh.
+
+**Why:** Texas was hidden because we held almost no visits. HHSC sent its visit history for January 2020 to October 2026 and we hold 20,141 of those visits at 1,387 homes.
+
+**How a Texas page reads:** HHSC's file gives the rule tag and a letter, not what the inspector wrote. The page says so. The rule is named in our own words (`scrapers/data/tx_rule_tags.csv`) and labeled that way, never in quotes. J to L is "Immediate threat", the state's words (26 TAC 553.751), not "Immediate Jeopardy". A citation with no letter gets no tag. Tags before July 2023 meant other rules, so they show as a code only. So do two later kinds: staff-record tags P-1918 to P-1957 from December 31, 2024, when HHSC renumbered them, and follow-ups to a visit before 2023, which keep the old numbers. A visit has no page of its own on HHSC's site, so there is no report link.
+
+**Older rows:** 347 rows from two earlier loaders are moved to `backup` tables at go-live (`--retire-older-sources`). They were penalty orders that repeat a visit's violations, and visit headers with no result, which printed as "No findings".
+
+**One change to the value rule:** a Texas visit the state's file marks "(none)" counts as a record, next to report text and a deficiency row. Texas visits carry no report text, so without it every home with no citation is held back and every Texas city reads "100% have a citation".
+
+**Rejected:** keeping "HHSC has not published a citation count", which is now untrue. Listing only Alzheimer-certified homes. Holding homes the state visited and did not cite.
+
+**Source:** HHSC visit history and intake files, its license directory of December 2026, 26 TAC 553.5, 553.253, 553.327 and 553.751. Tests: `scripts/test_texas_profile.ts`, `scripts/test_tx_hhsc_refresh.py`.
+
+## 2027-01-01: Colorado's December workbook layout has its own loader
+
+**Decided:** `scrapers/co_survey_file_ingest.py` reads the layout CDPHE has sent since December 2026. It only adds visits we do not hold, never changes a stored one, and prints every row it leaves out. A visit already stored from the May file under `home|event|complaint` is the same event and is not added again.
+
+**Why:** the December files were loaded by a script that is not in the repository, and it left out 48 visits without saying so, 17 of them at 10 homes that were not published. Those 17 are loaded. The other 31, with 118 citations, belong to 25 published homes and are not loaded yet.
+
+**Also:** Excel turns an id like 2301E9 or event 81E111 into a number. Those rows are reported, never matched by guess. 36 complaint visits at unpublished homes said only "Complaint"; they now carry the state's own visit type, because five of them were relicensure surveys as well.
+
+**Undo:** `backup.co_complaint_labels_20270101` and `backup.co_unlisted_visits_20270101`. The 17 visits are the rows with `raw_data->>'draft_source' = 'CDPHE ALR Surveys and Citations 12.15.2026.xlsx'`.
+
+**Source:** CDPHE workbook of December 15, 2026, 14,880 rows, compared with the database on January 1, 2027. Test: `python3 -m pytest scripts/test_co_survey_file.py`.
+
+---
+
 ## 2026-12-31: Colorado's combined surveys count as routine inspections
 
 **Decided:** on the inspections page, Colorado "Licensure and Licensure Complaint (Combined)" and "State Certification and State Certification Complaint (Combined)" are routine inspections. A complaint visit whose inspector comments describe only a complaint is not, whatever its type says.
