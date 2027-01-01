@@ -124,6 +124,15 @@ def test_a_clean_life_safety_survey_filed_as_a_rule_is_not_a_citation():
     assert (visit.citations, visit.citation_count) == ([], 0)
 
 
+def test_a_summary_typed_under_a_rule_is_not_a_citation():
+    visit = only_visit(window(2, ": ANNUAL SURVEY", "Annual survey.", "Annual Environmental<br/>May 27, 2025<br/>Census: 38"
+                              "<br/>Deficiencies cited: N/A.<br/>Sprinkler Type: 13"))
+    assert (visit.citations, visit.citation_count) == ([], 0)
+    visit = only_visit(window(2, ": State Administrative Procedures", "Rule.", "Investigation of Complaint #39787<br/>"
+                              "The complaint was substantiated, and a deficiency was cited."))
+    assert (visit.citations, visit.citation_count) == ([], None)  # cited, the state says, but not what
+
+
 def test_the_outcome_of_a_complaint_is_kept_in_the_states_words():
     """Unsubstantiated and cited are not opposites: an unrelated deficiency can be found."""
     visit = only_visit(
@@ -143,6 +152,11 @@ def test_a_listed_citation_outweighs_a_summary_that_says_none():
         window(2, ": Physical Facilities.", CEILING_RULE, CEILING_FINDING),
     )
     assert visit.citation_count == 1 and visit.raw["summary_conflict"]
+
+
+def test_an_empty_rule_does_not_outweigh_a_summary_that_says_none():
+    visit = only_visit(comment("No citations."), window(2, ": Assessments and Plans of Care", BROKEN_RULE, ""))
+    assert (visit.citations, visit.citation_count) == ([], 0)
 
 
 def test_a_follow_up_is_not_a_second_complaint_and_corrected_rules_are_not_cited_again():

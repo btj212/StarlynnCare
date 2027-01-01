@@ -42,7 +42,7 @@ TYPES = {"W7": "Assisted Living Residence", "W3": "Residential Care Community"}
 
 # Some licensees are people. Only a name that reads as an organization is kept.
 _ORGANIZATION = re.compile(r"\b(?:L\.?\s?L?\.?\s?C|INC|INCORPORATED|CORP|CORPORATION|L\.?P|LTD|COMPANY)\b", re.I)
-_CAPITALS = {"LLC", "LC", "RAL", "II", "III", "DBA"}
+_CAPITALS = {"LLC", "ALF", "LC", "RAL", "II", "III", "DBA"}
 _SMALL = {"and", "of", "at", "the", "with", "from"}
 
 
@@ -94,7 +94,8 @@ def parse_search(body: str, code: str) -> list[Home]:
     for row in rows:
         if row["Status"] != "Active" or not (row["FedCode"] or "").startswith(code):
             raise SourceError(f"the search sent {row['Name']} with status {row['Status']} and type {row['FedCode']}")
-        owner = re.split(r"\s+(?:DBA|TRADENAME)\b", row["LegalName"] or "", flags=re.I)[0].strip(" ,")
+        owner = re.sub(r"\bL L C\b", "LLC", row["LegalName"] or "")
+        owner = display_name(re.split(r"\s+(?:DBA|TRADENAME)\b", owner, flags=re.I)[0].strip(" ,").replace(" ,", ","))
         kind = row["LicenseType"]
         expires = datetime.strptime(row["ExpiresDate"], "%Y/%m/%d").date() if row["ExpiresDate"] else None
         if "provisional" in (kind or "").lower():
@@ -115,7 +116,7 @@ def parse_search(body: str, code: str) -> list[Home]:
             license_type=kind,
             license_status=status,
             license_expiration=expires,
-            operator_name=_title(owner) if _ORGANIZATION.search(owner) else None,
+            operator_name=owner if _ORGANIZATION.search(owner) else None,
             facility_type=TYPES[code],
             source_url=f"{DETAILS}{row['DT_RowId']}",
         ))
@@ -150,7 +151,9 @@ _NOT_A_NAME = re.compile(
     r"|program|operations|business|office|plan|correction|date|completion|fire|safety|emergency|job|description"
     r"|title|training|social|worker|square|life|lifestyle|enrichment|engagement|sales|marketing|move|approved"
     r"|assistive|interim|acting|new|former|current|personnel|hospice|home|physician|primary|findings?|orders?"
-    r"|appointments?|visits?|first|aid)\b",
+    r"|appointments?|visits?|first|aid|supervisor|kitchen|dining|food|protection|infection|control|agency|aide"
+    r"|specialist|leader|lead|team|policy|policies|manual|form|contract|agreement|department|unit|coordinator"
+    r"|practitioner|provider|corporate|quality|assurance|compliance|surveyor|administrative|relations|aides?|due)\b",
     re.I,
 )
 REMOVED = "[name removed]"
@@ -177,7 +180,11 @@ _CLASS = re.compile(r"\((Class I{1,3})\)")
 _COMPLAINT = re.compile(r"complaints? *#? *(\d{4,6})", re.I)
 _CENSUS = re.compile(r"^(?:\d+\. *)?(?:facility )?census\b\W*(.+)$", re.I | re.M)
 _CITED = re.compile(r"\b(?:deficienc\w+|citations?) (?:was|were|is|are)? ?(?:re-?)?cited\b", re.I)
-_MEETS = re.compile(r"\bfacility substantially meets the state requirements", re.I)
+_MEETS = re.compile(
+    r"\bfacility (?:substantially meets the state requirements|was found to be in substantial compliance)", re.I
+)
+# A survey's summary that was typed under a rule instead of under "Initial Comments".
+_SUMMARY = re.compile(r"\b(?:deficienc\w+ (?:(?:was|were) )?cited|no deficiencies)\b", re.I)
 _NONE_CITED = re.compile(
     r"\bno (?:\w+ )?(?:deficienc|citation)"
     r"|\btags?(?: cited)?: *(?:none|n/?a)\b"
@@ -193,6 +200,13 @@ _CUT_TITLES = {
     "Accident, Illness, and Major Incident Proced": "Accident, Illness, and Major Incident Procedures",
     "Fire Safety, Disaster and Emergency Prepared": "Fire Safety, Disaster and Emergency Preparedness",
 }
+
+
+def is_remark(finding: str) -> bool:
+    """A statement that the home complies, or a survey summary, that the state lists as if it were a deficiency."""
+    if re.search(r"\bfail|\bbased on .*\bnot\b", finding, re.I):
+        return False
+    return bool(_MEETS.search(finding) or (len(finding) < 300 and _SUMMARY.search(finding)))
 
 
 def rule_title(text: str) -> str:
@@ -268,8 +282,8 @@ def parse_panel(panel: Tag, source_url: str) -> tuple[Visit, list[Listed]]:
         if title.lower().startswith("initial comment"):
             comments.append(texts[1])
             continue
-        if _MEETS.search(texts[1]) and not re.search(r"\bfail", texts[1], re.I):
-            comments.append(texts[1])  # A clean life safety survey, filed by the state as a listed rule.
+        if is_remark(texts[1]):
+            comments.append(texts[1])
             continue
         if follow_up and not texts[1]:
             listed.append((title, None, None))  # Listed again with nothing found.
@@ -286,9 +300,12 @@ def parse_panel(panel: Tag, source_url: str) -> tuple[Visit, list[Listed]]:
             severity_raw=classes.pop() if len(classes) == 1 else None,
             plan_of_correction=(without_people(texts[2]) or None) if len(texts) > 2 else None,
         ), None))
+    remarks = "\n".join(comments)
+    if not follow_up and none_cited(remarks, follow_up):
+        # A rule listed with nothing under it doesn't outweigh "No citations".
+        listed = [item for item in listed if item[1] and item[1].narrative]
     citations = [cite for _, cite, _ in listed if cite]
     all_corrected = bool(listed) and all(corrected for _, _, corrected in listed)
-    remarks = "\n".join(comments)
     raw: dict[str, object] = {"follow_up": follow_up, "life_safety": "life safety" in kind.lower()}
     if numbers := list(dict.fromkeys(_COMPLAINT.findall(remarks))):
         raw["complaint_numbers"] = numbers
