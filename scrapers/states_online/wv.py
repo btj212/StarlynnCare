@@ -1,0 +1,29 @@
+"""probe"""
+import json
+AGENCY = "WV-OHFLAC"
+MIN_GAP_S = 2.5
+SEARCH = "https://ohflac.wvdhhr.org/Apps/Lookup/FacilitySearch"
+COLUMNS = ("DT_RowId", "Name")
+
+
+def roster(source):
+    for code in ("W7*", "W8*", "W2*", "W3*"):
+        data = {"draw": "1", "start": "0", "length": "-1", "order[0][column]": "1", "order[0][dir]": "asc",
+                "search[value]": "", "search[regex]": "false", "FedCode": code, "NameFilter": "",
+                "CountyFilter": "All Counties", "LegalNameFilter": "", "StatusFilter": "active", "ContactFilter": "",
+                "WithinDistance": "Any", "ZIPFilter": "", "PaymentFilter": "medicare,medicaid,ssi,private",
+                "BedsFilter": ",", "LicenseFilter": "", "ApprovedAMAPs": "0"}
+        for n, name in enumerate(COLUMNS):
+            data[f"columns[{n}][data]"] = name
+            data[f"columns[{n}][name]"] = ""
+            data[f"columns[{n}][searchable]"] = "true"
+            data[f"columns[{n}][orderable]"] = "true"
+            data[f"columns[{n}][search][value]"] = ""
+            data[f"columns[{n}][search][regex]"] = "false"
+        try:
+            text = source.text(SEARCH, method="POST", data=data, use_cache=False)
+        except Exception as exc:
+            print("PROBE", code, exc)
+            continue
+        print("PROBE", code, len(text), text[:3000])
+    return []
