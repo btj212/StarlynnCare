@@ -1,7 +1,18 @@
-{"NJ": [
-"https://www.nj.gov/nj/legal.shtml",
-"https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=4BTD11.pdf&facid=NJ03A005",
-"https://healthapps.nj.gov/facilities/fssurvey.aspx?survey-id=LXG911.pdf&facid=NJ03A005",
-"https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=60417",
-"https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=60417"
-]}
+{
+  "NJ": [
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=0L9278",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=0L9278",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ1A000",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ1A000",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ303333",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ303333",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJD35018",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJD35018",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ50A8312",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ50A8312",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ5C000",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ5C000",
+    "https://healthapps.nj.gov/facilities/fsCertDetails.aspx?item=NJ80A112",
+    "https://healthapps.nj.gov/facilities/fsCompDetails.aspx?item=NJ80A112"
+  ]
+}
