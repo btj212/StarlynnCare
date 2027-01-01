@@ -148,8 +148,7 @@ def parse_list(page: str, kind: str, home: Home) -> list[tuple[date, str]]:
     soup = BeautifulSoup(page, "html.parser")
     content = soup.select_one("#main_table")
     text = content.get_text(" ", strip=True) if content else ""
-    name = soup.select_one("#middleContent_Label1")
-    if not text.startswith(f"{kind} Inspection Details for") or name is None or not name.get_text(strip=True):
+    if not text.startswith(f"{kind} Inspection Details for"):
         raise SourceError(f"the {kind.lower()} list of {home.external_id} is another page")
     surveys = []
     for link in content.select("a[href*='survey-id=']"):
@@ -460,18 +459,18 @@ def read_sections(sheets: list[Sheet]) -> list[tuple[str, list[Line]]]:
 def read_events(words: list[Word]) -> list[str]:
     """The survey id is at the foot of each sheet."""
     foot = [word[4] for word in words if word[1] > 400 and word[0] > 170 and word[3] - word[1] < 10]
-    return [text for text in foot if re.fullmatch(r"(?=.*\d)(?=.*[A-Z])[A-Z0-9]{6,10}", text)]
+    return [text for text in foot if re.fullmatch(r"[A-Z0-9]{6,10}", text)]
 
 
 def parse_header(sheet: Sheet) -> dict[str, Any]:
     head = [word for word in sheet.words if 60 < word[1] < sheet.start - 60]
     days = [word[4] for word in head if word[0] > 455 and _DAY.fullmatch(word[4])]
     return {
-        # Printed "03A005", or in lower case on some.
+        # Printed "03A005", or in lower case on some. A few have no digit ("ZRXUPT").
         "home_ids": [
             word[4].upper()
             for word in head
-            if 110 < word[0] < 310 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4], re.I)
+            if 110 < word[0] < 290 and 75 < word[1] < 106 and re.fullmatch(r"[A-Z0-9]{5,10}", word[4], re.I)
         ],
         "date": as_date(days[0]) if days else None,
         "mark": next((word[4] for word in head if word[0] > 480 and word[4] in ("C", "R", "R-C")), None),
@@ -595,8 +594,10 @@ def add_corrections(visit: Visit, revisits: list[dict[str, Any]]) -> None:
 
 def read_home(source: StateSource, home: Home) -> Home:
     surveys: dict[tuple[date, str], list[str]] = {}
+    known = True
     for kind, page in (("Routine", "fsCertDetails"), ("Complaint", "fsCompDetails")):
         text = source.text(f"{SITE}{page}.aspx?item={home.external_id}")
+        known = known and not re.search(r'id="middleContent_Label1">\s*</span>', text)
         for survey in parse_list(text, kind, home):
             lists = surveys.setdefault(survey, [])
             if kind.lower() not in lists:
@@ -607,5 +608,7 @@ def read_home(source: StateSource, home: Home) -> Home:
             print(f"  left out {home.external_id} {survey}: not this home's state report")
         else:
             home.visits.append(visit)
-    home.visits_complete = True
+    # The lookup has no profile for a few newly licensed homes and heads their lists with no name.
+    # If such a home has no surveys either, the site may not hold its list yet.
+    home.visits_complete = known or bool(surveys)
     return home

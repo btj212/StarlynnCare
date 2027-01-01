@@ -284,6 +284,20 @@ def test_survey_type_in_the_states_words():
     assert nj.survey_type("The facility is in compliance") is None
 
 
+def test_ids_without_digits_or_without_letters(report):
+    """"ZRXUPT" is a licence number and "038711" a survey id."""
+    found = report([sheet(COMPLIANT, licence="ZRXUPT", survey="038711")], "038711")
+    assert nj.same_home(found["home_ids"], home("ZRXUPT", "ZRXUPT"))
+
+
+def test_home_the_lookup_does_not_know_yet(monkeypatch):
+    """A list with no name on it and no surveys isn't a finished read."""
+    source = Source([], [])
+    source.lists = {name: page.replace("OAKBRIDGE TERRACE ASSISTED LIVING AT EVERGREENS", "") for name, page in source.lists.items()}
+    assert not nj.read_home(source, home()).visits_complete
+    assert nj.read_home(Source([], []), home()).visits_complete
+
+
 # ---------------------------------------------------------------- roster
 
 
