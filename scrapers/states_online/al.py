@@ -300,6 +300,10 @@ _NAMED_ROLE = re.compile(
     r"\b([A-Z][A-Za-z'’-]+ (?:[A-Z]\.? )?[A-Z][A-Za-z'’-]+)"
     r"(?=,? (?i:the |facility )*(?i:administrator|RN|LPN|CRNP|MD|registered nurse)\b)"
 )
+_NAMED_TITLE = re.compile(
+    r"\b([A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][a-z'’-]+)"
+    r"(?=, (?i:the )?(?:[A-Z][\w/&]+ ){0,3}(?i:director|manager|coordinator|supervisor|owner|nurse|cook|aide|technician)\b)"
+)
 _ROLE_NAMED = re.compile(r"(?i:\badministrator)(?i:/owner)?, ([A-Z][a-z'’-]+ (?:[A-Z]\.? )?[A-Z][a-z'’-]+)\b")
 # Words that show a capitalised pair is a job title and not a name.
 _ROLE_WORD = re.compile(
@@ -307,7 +311,7 @@ _ROLE_WORD = re.compile(
     r"|governing|authority|assistant|corporate|acting|interim|new|current|former|licensed|registered|practical|residents?"
     r"|identifier|services|executive|supervisor|owner|staff|designee|assisted|living|department|health"
     r"|medication|technician|med|tech|activities|dietary|maintenance|human|resources|office|charge|wellness|home|hospice"
-    r"|clinical|program|regional|vice|president|physician|employee|memory|community|addition|interview|weekend|shift|agency)\b",
+    r"|clinical|program|regional|vice|president|physician|employee|dining|food|service|safety|operations|sales|marketing|business|engagement|life|enrichment|memory|community|addition|interview|weekend|shift|agency)\b",
     re.I,
 )
 # A surveyor's signature under the last finding: "JANE DOE, REGISTERED NURSE".
@@ -318,7 +322,7 @@ REMOVED = "[name removed]"
 def without_people(text: str) -> str:
     """Take out the names of staff, residents and doctors."""
     names = {match[1] for match in _TITLED.finditer(text)}
-    for pattern in (_NAMED_ROLE, _ROLE_NAMED):
+    for pattern in (_NAMED_ROLE, _NAMED_TITLE, _ROLE_NAMED):
         names |= {match[1] for match in pattern.finditer(text) if not _ROLE_WORD.search(match[1])}
     text = _TITLED.sub(REMOVED, text)
     for name in sorted(names, key=len, reverse=True):
@@ -416,9 +420,9 @@ def parse_report(body: bytes) -> dict:
             return {"kind": "other layout"}
         if number == 1:
             header = [word for word in words if word[1] < header_end]
-            # Printed "P0203", "P-5903" or "D 4802".
+            # Printed "P0203", "P-5903" or "D 4802". A nursing home's starts with N.
             middle = " ".join(text for _, _, text in lines_of([word for word in header if 130 < word[0] < 300]))
-            found = re.search(r"\b([DP])[ -]?(\d{4})\b", middle)
+            found = re.search(r"\b([A-Z])[ -]?(\d{4})\b", middle)
             if not found:
                 raise SourceError("report prints no facility id")
             report["home_id"] = found[1] + found[2]
@@ -486,7 +490,6 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
         raise SourceError(f"survey page shows {shown}, not {row[:4]}")
     day = datetime.strptime(row[0], "%m/%d/%Y").date()
     files = survey_files(page)
-    print("FILES", home.external_id, row, files)
     reports = [(address, parse_report(source.fetch(address))) for kind, address in files if kind == "Deficiencies Report"]
     if len(reports) > 1:
         # The state files a neighbour's report here too. Keep this home's own.
@@ -528,6 +531,19 @@ def read_visit(source: StateSource, home: Home, row: list[str], page: str) -> Vi
     return visit
 
 
+def better_copy(first: Visit, second: Visit) -> Visit:
+    """One survey can be listed twice: as a scan and as a form, or again after a revision."""
+    for rank in (
+        lambda visit: visit.raw["document"] == "form",
+        lambda visit: bool(re.search(r"revised|amended", visit.source_url, re.I)),
+    ):
+        if rank(first) != rank(second):
+            return first if rank(first) else second
+    if first.citations != second.citations:
+        raise SourceError(f"survey {first.event_id} is listed twice with different findings")
+    return first
+
+
 def read_home(source: StateSource, home: Home) -> Home:
     home.visits_complete = True
     opened = open_home(source, home)
@@ -544,7 +560,6 @@ def read_home(source: StateSource, home: Home) -> Home:
             same = next((one for one in home.visits if one.event_id == visit.event_id), None)
             if same is None:
                 home.visits.append(visit)
-            elif same.citations != visit.citations:
-                print("TWICE", same.source_url, visit.source_url, same.raw, visit.raw)
-                raise SourceError(f"survey {visit.event_id} is listed twice with different findings")
+            else:
+                home.visits[home.visits.index(same)] = better_copy(same, visit)
     return home

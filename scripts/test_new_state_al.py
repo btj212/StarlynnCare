@@ -93,6 +93,9 @@ def test_people_are_not_named(monkeypatch):
     assert al.without_people("The administrator/owner, Ann Example, agreed. Ann Example left.") == (
         "The administrator/owner, [name removed], agreed. [name removed] left."
     )
+    assert al.without_people("The surveyor told Sam Example, Dining Services Director.") == (
+        "The surveyor told [name removed], Dining Services Director."
+    )
     assert al.without_people("EI#3, Wellness Director, Registered Nurse, and RI#2 agreed.").endswith("RI#2 agreed.")
     comments = "No deficiencies were cited.\n\nPat Example was the administrator.\n\nDeborah Example, RN"
     assert al.clean_comments(comments) == "No deficiencies were cited."
@@ -207,6 +210,15 @@ def test_another_facilitys_report_is_left_out(monkeypatch):
     assert al.read_visit(source, HOME, LISTED, survey_page(LISTED, ("n.pdf", report_))) is None
     both = al.read_visit(source, HOME, LISTED, survey_page(LISTED, ("n.pdf", report_), ("own.pdf", report_)))
     assert both.citation_count == 2
+
+
+def test_a_revised_report_replaces_the_scan_it_was_listed_with(monkeypatch):
+    """The state lists one 2023 survey twice: the scan, and the revised report."""
+    source = Files(monkeypatch, {"a.pdf": [[]], "Revised.pdf": [CITED, CITED_NEXT]})
+    scan, revised = (
+        al.read_visit(source, HOME, LISTED, survey_page(LISTED, (name, "Deficiencies Report"))) for name in ("a.pdf", "Revised.pdf")
+    )
+    assert al.better_copy(scan, revised) is revised and al.better_copy(revised, scan) is revised
 
 
 def test_an_unread_scan_is_a_visit_with_no_count(monkeypatch):
