@@ -8,9 +8,10 @@ on:
       step:
         description: "What to run"
         type: choice
-        options: [promote-dry-run, promote-apply, parse, fix, summarize]
+        options: [promote-dry-run, promote-apply, parse, fix, summarize, pictures]
         default: promote-dry-run
       max_usd: { default: "30", description: "Most to spend on summaries" }
+      pages: { default: "", description: "Report pages to picture, as file:1,2 file:3" }
 permissions:
   contents: read
 concurrency:
@@ -22,6 +23,7 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
       MAX_USD: ${{ inputs.max_usd }}
+      PAGES: ${{ inputs.pages }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -37,3 +39,7 @@ jobs:
         run: python3 -u scrapers/pa_unlisted_promote.py
       - if: inputs.step == 'promote-apply'
         run: python3 -u scrapers/pa_unlisted_promote.py --apply
+      - if: inputs.step == 'pictures'
+        run: |
+          sudo apt-get install -qq -y poppler-utils > /dev/null
+          python3 -u scrapers/pa_page_images.py $PAGES
