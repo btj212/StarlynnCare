@@ -2694,4 +2694,12 @@ probation and licensed). Per-home FacilityDetail as the sweep (one call per home
 
 **Source:** Second send-back on draft pull request 343, December 15 2026. Still no `--apply`.
 
+## 2027-01-01: The rest of Texas is listed, with homes set aside by reason
+
+**Decided:** The added Texas homes were loaded from a private table, not a public file, and listed after an independent check. A Texas home stays unlisted when it is brain injury or behavioral rehabilitation, serves adults with disabilities, does not clearly serve elders, has a passed license date, or is a four-bed home under a private person's own name. The reason is in `mc_review_notes`, and `mc_review_status = 'reviewed_reject'` keeps the publish rule from listing it. A visit badge names the visit's most serious finding.
+
+**Rejected:** Putting the state's visit file in this public repository. Naming the first finding stored for a visit.
+
+**Source:** Blake, 2027-01-01; `scripts/test_texas_profile.ts`.
+
 <!-- New session summaries go above this line -->

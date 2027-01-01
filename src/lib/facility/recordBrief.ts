@@ -673,7 +673,7 @@ export function buildRecordBrief(input: RecordBriefInput): RecordBrief {
         ask: "Ask whether the state came back to finish, and what it still has to check.",
       });
     }
-  } else if (["CA", "AZ", "MN", "WA", "OR", "MO"].includes(stateCode) && routineKnown.some((k) => k === false)) {
+  } else if (["CA", "AZ", "MN", "WA", "OR", "MO", "TX"].includes(stateCode) && routineKnown.some((k) => k === false)) {
     gaps.push({
       text: "No routine inspection from the last three years is on file. The visits below are complaints and other checks.",
       ask: "Ask for the date of the last full inspection.",
