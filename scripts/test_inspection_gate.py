@@ -270,6 +270,22 @@ class IllinoisTagTests(unittest.TestCase):
         for key, expected in cases.items():
             self.assertEqual(self._levels(key), expected, key)
 
+    def test_a_level_after_the_rules_needs_one_unbroken_list(self) -> None:
+        # Constructed cells, not from the FOIA file.
+        def levels(cell: str) -> list[str | None]:
+            return [c["state_severity_raw"] for c in parse_citations(cell.replace(" / ", "_x000D_\n"), "v")]
+
+        self.assertEqual(levels("295.4010 / 295.6000 / gv"), ["General Violation"] * 2)
+        self.assertEqual(levels("295.4010 / SEE EMAIL / 295.6000 / gv"), [None, None])
+        self.assertEqual(levels("295.4010 T1 / 295.6000 / gv"), ["Type 1", None])
+        self.assertEqual(levels("Type 1 / 295.9040 - SOD Removed / Type 2"), [None])
+
+    def test_a_bare_rule_counts_with_every_spelling_of_a_level(self) -> None:
+        # Constructed cells. Without "295." a rule counts only beside a level.
+        for cell in ("6000T-2-$500", "6000 Typ2", "6000-T2V-$500", "6000 Ty2"):
+            found = [(c["code"], c["state_severity_raw"]) for c in parse_citations(cell, "v")]
+            self.assertEqual(found, [("295.6000", "Type 2")], cell)
+
     def test_an_unclear_level_stays_empty(self) -> None:
         """A level on a named home's page has to be one the state wrote."""
         t1, gv = "Type 1", "General Violation"

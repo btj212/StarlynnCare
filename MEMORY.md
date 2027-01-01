@@ -22,7 +22,7 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 **Known gaps:** `il_foia_recount.py` still compares counts and codes, not levels. Four visits that read "CA changed to T1" are stored at the earlier level (00130873, 00130912, 00171733, 00172707).
 
-**Source:** IDPH FOIA visit log, 1,532 visits read again on January 1, 2027. No stored count or rule changed. Tests: `scripts/test_inspection_gate.py`, `scripts/test_plain_il_lines.py`, `scripts/test_severity_labels.ts`.
+**Source:** IDPH FOIA visit log, 1,532 visits read again on January 1, 2027. No stored count or rule changed. Read again, one visit would gain two citations (00120291, "3000-general viol"); it still shows as unclear. Tests: `scripts/test_inspection_gate.py`, `scripts/test_plain_il_lines.py`, `scripts/test_severity_labels.ts`.
 
 ---
 

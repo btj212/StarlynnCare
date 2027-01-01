@@ -81,9 +81,9 @@ _LEVEL_RE = re.compile(rf"(?<![A-Za-z])({_LEVEL})", re.IGNORECASE)
 # rule is its type, as in the undotted lists that _DASH_LIST_RE reads.
 _DASH_TYPE_RE = re.compile(r"^[\s.\d-]*-\s*([123])(?=\s*(?:$|,|and\b))", re.IGNORECASE)
 # A bare section number counts on a line that marks it as a violation,
-# including a tier glued to the number ("4010gv").
+# including a level glued to the number ("4010gv", "6000T-2").
 _VIOLATION_MARK_RE = re.compile(
-    rf"\b({_TIER}|V|Violations?)\b|(?<=\d)(?:GV|T[123])\b",
+    rf"\b(V|Violations?)\b|(?<![A-Za-z])(?:{_LEVEL})",
     re.IGNORECASE,
 )
 _SEVERITY_BEFORE_RE = re.compile(
@@ -307,6 +307,8 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
     parsed: list[dict[str, Any]] = []
     seen: set[str] = set()
     heading: str | None = None
+    # True while every cited rule so far is one unbroken list under no heading.
+    one_list = True
     for line in _split_citation_lines(raw):
         if _REMOVED_SOD_RE.search(line):
             continue
@@ -315,6 +317,8 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
         if sections and technical:
             sections = sections[:1]
         level = _heading_level(line)
+        if heading or technical or (parsed and not sections and not level):
+            one_list = False
         if level or technical or not (sections or _RULE_LIKE_RE.search(line)):
             heading = level
         for index, (code, start, end) in enumerate(sections):
@@ -326,8 +330,8 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
             parsed.append(
                 _citation_from_segment(code, line[prev_end:start], line[end:next_start], line, heading)
             )
-    # "4010-6000-6010 / gv": the cell's only level, after its rules.
-    if heading and parsed and all(c["severity"] is None for c in parsed) and not sections:
+    # "4010-6000-6010 / gv": the cell's only level, right after its one list.
+    if heading and one_list and parsed and not sections and all(c["severity"] is None for c in parsed):
         severity, severity_raw = _SEVERITY_MAP[heading]
         for citation in parsed:
             citation.update(severity=severity, state_severity_raw=severity_raw)
