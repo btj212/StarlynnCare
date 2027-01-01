@@ -1,0 +1,44 @@
+# Save a few pages from a state's public licensing site, so its loader can be
+# written and tested against real pages. No database access and no secrets.
+name: New state source sample
+
+on:
+  push:
+    branches: ["claude/new-state-*"]
+    paths: ["scrapers/fixtures/source_samples.json"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  states:
+    runs-on: ubuntu-latest
+    outputs:
+      list: ${{ steps.list.outputs.list }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: list
+        run: echo "list=$(jq -c keys scrapers/fixtures/source_samples.json)" >> "$GITHUB_OUTPUT"
+
+  sample:
+    needs: states
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        state: ${{ fromJSON(needs.states.outputs.list) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -q requests
+      - run: python3 scrapers/source_sample.py --state "${{ matrix.state }}" --out samples
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: samples-${{ matrix.state }}
+          path: samples
+          retention-days: 5
