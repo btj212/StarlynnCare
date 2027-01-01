@@ -110,6 +110,7 @@ def test_a_summary_cannot_add_a_figure_or_a_charge():
     assert summary_problem("Two doors were locked at 9:30 a.m.", "Egress", text) is None
     assert "figure" in summary_problem("Two doors were locked at 9:45 a.m.", "Egress", text)
     assert "abuse" in summary_problem("Locked doors amounted to abuse.", "Egress", text)
+    assert summary_problem("Two doors were locked at 9:30 a.m.", "Egress", text, scanned=True) == "figure taken from a scan"
     assert summary_problem("She was locked in.", "Egress", text) == "guessed a pronoun"
 
 

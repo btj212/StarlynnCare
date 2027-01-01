@@ -39,6 +39,8 @@ Rules:
 - One or two sentences per item, 45 words at most. State what the inspector found, in the past tense.
 - Use only what the text says. Never guess a blacked out name, date, medicine or number. Leave it out.
 - Copy every number, time and measurement exactly as written, or leave it out.
+- When an item has "scan": true, use no figures at all, in digits or words. The scan can misread them.
+- If the text describes suicide or self-harm, say only that a resident harmed or tried to harm themselves. Leave out how.
 - Do not soften or sharpen. Do not add causes, harm, intent, opinions, praise or advice.
 - Do not say "redacted", "the report" or "the inspector". Do not mention the plan of correction, or that it is a repeat violation.
 - Call people "a resident" and "a staff member". Use "they", never "he" or "she", unless the text does.
@@ -159,12 +161,14 @@ def parse(conn) -> None:
     print(json.dumps(dict(sorted(tally.items(), key=lambda kv: -kv[1])[:30]), indent=1))
 
 
-def summary_problem(summary: str, title: str, text: str) -> str | None:
+def summary_problem(summary: str, title: str, text: str, scanned: bool = False) -> str | None:
     """Why a summary can't be used, or None. Every figure in it must be in the state's text."""
     if not summary.strip():
         return "empty"
     source = f"{title} {text}".lower()
     figures = set(re.findall(r"\d+(?:[.:/]\d+)*", summary))
+    if scanned and figures:
+        return "figure taken from a scan"
     known = set(re.findall(r"\d+(?:[.:/]\d+)*", source))
     missing = figures - known
     if missing:
@@ -189,7 +193,7 @@ def summarize(conn, max_usd: float, limit: int | None) -> None:
     client = anthropic.Anthropic(max_retries=6)
     rows = conn.execute(
         "SELECT DISTINCT ON (md5(coalesce(title, '') || '|' || state_text)) md5(coalesce(title, '') || '|' || state_text) AS key,"
-        " title, state_text FROM backup.pa_staged_findings_20270101"
+        " title, state_text, scanned FROM backup.pa_staged_findings_20270101"
         " WHERE summary IS NULL AND summary_note IS NULL AND length(state_text) >= 15"
     ).fetchall()
     if limit:
@@ -202,7 +206,7 @@ def summarize(conn, max_usd: float, limit: int | None) -> None:
         with lock:
             if spent[0] >= max_usd:
                 return {}
-        payload = [{"id": n, "title": row["title"] or "", "text": row["state_text"][:6000]} for n, row in enumerate(items)]
+        payload = [{"id": n, "title": row["title"] or "", "text": row["state_text"][:6000], "scan": bool(row["scanned"])} for n, row in enumerate(items)]
         reply = client.messages.create(
             model=MODEL, max_tokens=2500, system=SYSTEM, messages=[{"role": "user", "content": json.dumps(payload, ensure_ascii=False)}]
         )
@@ -220,10 +224,10 @@ def summarize(conn, max_usd: float, limit: int | None) -> None:
         results = {n: answers.get(n, "") for n in range(len(items))}
         out = []
         for n, row in enumerate(items):
-            problem = summary_problem(results[n], row["title"] or "", row["state_text"])
+            problem = summary_problem(results[n], row["title"] or "", row["state_text"], row["scanned"])
             if problem:
                 again = ask([row]).get(0, "")
-                second = summary_problem(again, row["title"] or "", row["state_text"])
+                second = summary_problem(again, row["title"] or "", row["state_text"], row["scanned"])
                 if not second:
                     results[n], problem = again, None
             out.append((row["key"], None if problem else results[n], problem))
