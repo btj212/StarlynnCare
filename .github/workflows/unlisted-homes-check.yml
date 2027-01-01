@@ -25,14 +25,26 @@ jobs:
       max-parallel: 12
       matrix:
         include:
-          - state: MO
-            args: --mo-visits 0/4
-          - state: MO
-            args: --mo-visits 1/4
-          - state: MO
-            args: --mo-visits 2/4
-          - state: MO
-            args: --mo-visits 3/4
+          - state: WA
+            args: --wa-statements 0/10
+          - state: WA
+            args: --wa-statements 1/10
+          - state: WA
+            args: --wa-statements 2/10
+          - state: WA
+            args: --wa-statements 3/10
+          - state: WA
+            args: --wa-statements 4/10
+          - state: WA
+            args: --wa-statements 5/10
+          - state: WA
+            args: --wa-statements 6/10
+          - state: WA
+            args: --wa-statements 7/10
+          - state: WA
+            args: --wa-statements 8/10
+          - state: WA
+            args: --wa-statements 9/10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

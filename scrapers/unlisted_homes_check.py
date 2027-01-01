@@ -679,6 +679,107 @@ def wa_visits(store: Store, shard: int, shards: int) -> None:
     print(f"  visits: {len(rows)} reports, {calls} extra model calls")
 
 
+def wa_statements(store: Store, shard: int, shards: int) -> None:
+    """Split each Washington report into the statements it holds, still in staging. No model.
+
+    A follow-up letter often carries two statements: the full inspection, and an
+    earlier follow-up that found one item uncorrected. Each statement page prints
+    its own determination number and completion date, so citations go to the visit
+    that wrote them. The finding is the state's own sentence, cut before the detail.
+    """
+    import re
+    import subprocess
+    import tempfile
+
+    import pdfplumber
+    import wa_report_parse as parse
+
+    sess = http()
+    rows = store.conn.execute(
+        """SELECT DISTINCT ON (c.ref) c.facility_id::text, c.ref, c.payload->>'method'
+           FROM backup.unlisted_homes_check c
+           WHERE c.state_code = 'WA' AND c.kind = 'wa_visit' AND abs(hashtext(c.ref)) %% %s = %s
+             AND NOT coalesce((c.payload->>'clean')::boolean, false)
+             AND NOT EXISTS (SELECT 1 FROM backup.unlisted_homes_check d
+                             WHERE d.kind = 'wa_statements' AND d.ref = c.ref AND NOT d.payload ? 'error')
+           ORDER BY c.ref, c.checked_at DESC""",
+        (shards, shard),
+    ).fetchall()
+    head_rx = re.compile(r"Compl?[a-z]*ance\s*Determination\s*#?\s*[:;]?\s*(\d{4,6})", re.I)
+    date_rx = re.compile(r"(\d{2}/\d{2}/\d{4})")
+    for fac_id, url, method in rows:
+        out: dict[str, Any] = {}
+        try:
+            resp = sess.get(url, timeout=60)
+            resp.raise_for_status()
+            with tempfile.TemporaryDirectory() as tmp:
+                src = Path(tmp) / "r.pdf"
+                src.write_bytes(resp.content)
+                if method == "ocr":
+                    dst = Path(tmp) / "o.pdf"
+                    subprocess.run(
+                        ["ocrmypdf", "--force-ocr", "--rotate-pages", "--quiet", "--jobs", "2", str(src), str(dst)],
+                        capture_output=True, timeout=400, check=False,
+                    )
+                    src = dst if dst.exists() else src
+                with pdfplumber.open(str(src)) as doc:
+                    pages = [page.extract_text() or "" for page in doc.pages]
+            groups: dict[str, dict[str, Any]] = {}
+            current = None
+            letters: list[str] = []
+            for text in pages:
+                lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+                # The rotated locator stamp reads as a run of one-word lines at the foot of the page.
+                cut = len(lines)
+                while cut and " " not in lines[cut - 1] and len(lines[cut - 1]) <= 14:
+                    cut -= 1
+                if len(lines) - cut >= 5:
+                    lines = lines[:cut]
+                top = " ".join(lines[:12])
+                is_statement = re.search(r"Statement of Def", top, re.I) is not None
+                hit = head_rx.search(top)
+                if is_statement and hit:
+                    current = hit.group(1)
+                    after = top[hit.end():hit.end() + 320]
+                    day = date_rx.search(after)
+                    slot = groups.setdefault(current, {"dates": [], "pages": []})
+                    if day:
+                        slot["dates"].append(day.group(1))
+                elif re.search(r"Dear Administrator", " ".join(lines), re.I):
+                    letters.append("\n".join(lines))
+                    current = None
+                    continue
+                if current:
+                    body = [ln for ln in lines if not re.match(
+                        r"(Statement of Def|Plan of Corr|Page\s*\d+\s*of|\S{0,12}\s*\d\d:\d\d:\d\d\s+State)", ln, re.I)]
+                    groups[current]["pages"].append("\n".join(body))
+            done = []
+            for number, slot in groups.items():
+                text = "\n".join(slot["pages"])
+                flat = re.sub(r"\s+", " ", text)
+                cites = []
+                for code, title, finding in parse._cited_heading_blocks(text, parse._LOOSE_HEADER):
+                    words = re.sub(r"\s+", " ", finding)
+                    start = re.search(r"Based (?:on|upon)", words)
+                    words = words[start.start():] if start else words
+                    words = re.split(r"Findings? includ|This is an? (?:uncorrected|recurring|repeat)", words)[0].strip()
+                    cites.append([code, title[:160], words[:1200]])
+                day = max(set(slot["dates"]), key=slot["dates"].count) if slot["dates"] else None
+                kind = re.search(r"on-?site\s+([a-z ,-]{4,60}?)\s+on", flat, re.I)
+                living = re.search(r"(\d+) of (\d+)\s*current residents", flat, re.I)
+                done.append({
+                    "determination": number, "completed": day, "pages": len(slot["pages"]), "chars": len(text),
+                    "visit": kind.group(1) if kind else None, "residents": living.group(2) if living else None,
+                    "uncorrected": len(re.findall(r"uncorrected deficienc", flat, re.I)), "cites": cites,
+                })
+            out = {"statements": done, "letter": (letters[0] if letters else "")[:5000]}
+        except Exception as exc:  # noqa: BLE001
+            out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+        store.put(fac_id, "wa_statements", out, url)
+        time.sleep(0.7)
+    print(f"  statements: {len(rows)} reports")
+
+
 def scan_text(pdf: Path) -> str:
     import subprocess
 
@@ -946,6 +1047,7 @@ def main() -> None:
     parser.add_argument("--az-details", action="store_true", help="only read each AZ home's state page")
     parser.add_argument("--mo-visits", default="", help="only read MO visits the database lacks, as shard/shards")
     parser.add_argument("--wa-visits", default="", help="only turn staged WA reports into visit rows, as shard/shards")
+    parser.add_argument("--wa-statements", default="", help="only split WA reports by statement, as shard/shards")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
@@ -958,6 +1060,9 @@ def main() -> None:
         return
     if args.mo_visits:
         mo_visits(store, *(int(n) for n in args.mo_visits.split("/")))
+        return
+    if args.wa_statements:
+        wa_statements(store, *(int(n) for n in args.wa_statements.split("/")))
         return
     if args.wa_visits:
         wa_visits(store, *(int(n) for n in args.wa_visits.split("/")))
