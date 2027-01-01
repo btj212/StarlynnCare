@@ -32,4 +32,4 @@ jobs:
       - if: env.SUMMARIZE == 'true'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }} --limit 240
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '30' }}

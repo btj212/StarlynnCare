@@ -41,6 +41,8 @@ Rules:
 - Copy every number, time and measurement exactly as written, or leave it out.
 - When an item has "scan": true, use no figures at all, in digits or words. The scan can misread them.
 - If the text describes suicide or self-harm, say only that a resident harmed or tried to harm themselves. Leave out how.
+- If the text says someone did something to a resident, say what was done. Write "reportedly" when the text calls it a report or an allegation.
+- Short forms: DME is the documentation of medical evaluation (a form, not equipment). RASP is the assessment and support plan. MAR is the medication administration record. SDCU is the secured dementia care unit. ADL is activities of daily living. PRN is as needed. POA is power of attorney. LIS is the licensing inspection summary. Write them out.
 - Do not soften or sharpen. Do not add causes, harm, intent, opinions, praise or advice.
 - Do not say "redacted", "the report" or "the inspector". Do not mention the plan of correction, or that it is a repeat violation.
 - Call people "a resident" and "a staff member". Use "they", never "he" or "she", unless the text does.
