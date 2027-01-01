@@ -205,7 +205,7 @@ def surveys_in(statement: str) -> list[dict]:
         if not kind:
             continue
         cited = [tag_code(digits) for digits in re.findall(r"S ?(\d{3,4})\b", part)]
-        if re.search(r"\bnot in compliance\b", part):
+        if re.search(r"\bnot in compliance\b", part, re.I):
             result = "not in compliance"
         else:
             # A scan can lose the "not", so only the state's full phrase counts, and only with no rule named.
@@ -474,12 +474,14 @@ def read_home(source: StateSource, home: Home) -> Home:
         surveys[day] = same_survey(surveys[day], found) if day in surveys else found
         places += [(day, report["form"] == "digital", header["place"]) for header in report.get("headers", []) if header["place"]]
     home.visits = [make_visit(one, report) for _, (one, report, _) in sorted(surveys.items(), reverse=True)]
-    # A read scan can misread an address ("225W4TH ST"), so it takes two pages that agree and no run-together words.
+    # A read scan runs words together ("130 6TH ST" as "1306TH ST") on every page, so it takes two
+    # pages that agree, a house number that stands alone, and no digits and letters joined.
     repeated = Counter(place for _, _, place in places)
     sound = [
         (day, digital, repeated[place], place)
         for day, digital, place in places
-        if digital or (repeated[place] > 1 and not re.search(r"\d(?!(?:ST|ND|RD|TH)\b)[A-Z]|[A-Z]\d", place[0]))
+        if digital
+        or (repeated[place] > 1 and re.match(r"\d+ ", place[0]) and not re.search(r"\d(?!(?:ST|ND|RD|TH)\b)[A-Z]|[A-Z]\d", place[0]))
     ]
     if sound:
         *_, (street, city, home.zip) = max(sound)

@@ -299,9 +299,11 @@ def test_a_former_name_is_the_same_home():
     assert not sd.other_home(home, "03282024_winner_-elder-inn_c")
 
 
-def test_a_read_scans_run_together_address_is_not_shown(monkeypatch):
+@pytest.mark.parametrize("read", ["1717E MELGAARD", "1306TH"])
+def test_a_read_scans_run_together_address_is_not_shown(monkeypatch, read):
+    """130 6TH ST came out as 1306TH ST on every page of one report."""
     name = "10-24-24_aberdeen_angelhaus_r.pdf"
-    joined = [(left, top, {"1717": "1717E"}.get(text, text)) for left, top, text in CITED if (text, top) != ("E", 124.0)]
+    joined = [(left, top, {"1717": read}.get(text, text)) for left, top, text in CITED if (text, top) != ("E", 124.0)]
     home = load(monkeypatch, {name: (READ_SCAN, [joined, joined])}, survey=[("2024/10/24", name)])
     assert home.street is None
 
