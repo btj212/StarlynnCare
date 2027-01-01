@@ -26,7 +26,7 @@ from new_state_records import Citation, Home, Visit
 from state_source import SourceError, StateSource
 
 AGENCY = "VA-VDSS"
-MIN_GAP_S = 2.5
+MIN_GAP_S = 3.5  # the state is still recovering from an outage, so read it gently
 
 SEARCH = "https://www.dss.virginia.gov/licensed-care/search-licensing-programs/assisted-living-facility-search/"
 ROSTER = f"{SEARCH}?endpoint=alf&facilityName=&location=&zipCode=&page=1&perPage=0"
