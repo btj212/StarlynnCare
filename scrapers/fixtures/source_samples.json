@@ -1,12 +1,7 @@
 {
  "WI": [
-  "https://www.forwardhealth.wi.gov/WIPortal/subsystem/public/DQAProviderSearch.aspx",
-  "https://www.dhs.wisconsin.gov/guide/cbrfdirexcel.xlsx",
-  "https://www.dhs.wisconsin.gov/guide/rcacdirexcel.xlsx",
-  "https://www.dhs.wisconsin.gov/guide/bal-monthly-additions.xlsx",
-  "https://www.dhs.wisconsin.gov/guide/provider-search.htm",
-  "https://www.dhs.wisconsin.gov/guide/survey-info.htm",
-  "https://www.forwardhealth.wi.gov/kw/dqa/DXT711SODS.PDF",
-  "https://www.forwardhealth.wi.gov/kw/dqa/KFI311SODS.PDF"
+  "https://www.wisconsin.gov/Pages/Policies.aspx",
+  "https://dhs.wisconsin.gov/disclaimer.htm",
+  "https://www.dhs.wisconsin.gov/privacy.htm"
  ]
 }
