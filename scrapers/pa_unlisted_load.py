@@ -331,7 +331,7 @@ def summarize(conn, max_usd: float, homes: int | None, write_batch: str | None, 
     conn.commit()
     # Only homes that are ready. A sample takes the same homes each time.
     rows = conn.execute(
-        "WITH h AS (SELECT facility_id FROM backup.pa_publish_20270101 WHERE hold IS NULL OR hold LIKE 'no citation%%'"
+        "WITH h AS (SELECT facility_id FROM backup.pa_publish_20270101b WHERE hold IS NULL OR hold LIKE 'no citation%%'"
         "            ORDER BY md5(facility_id::text || 'ny2027') LIMIT %s)"
         " SELECT DISTINCT ON (md5(coalesce(d.title, '') || '|' || d.state_text)) md5(coalesce(d.title, '') || '|' || d.state_text) AS key,"
         " d.title, d.rule, d.state_text, d.scanned FROM backup.pa_staged_findings_20270101b d"

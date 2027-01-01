@@ -4,10 +4,6 @@ name: Pennsylvania homes without a record
 
 on:
   workflow_dispatch:
-  push:
-    branches: [claude/pennsylvania-all-homes]
-    paths:
-      - ".github/workflows/pa-unlisted-homes.yml"
 
 permissions:
   contents: read

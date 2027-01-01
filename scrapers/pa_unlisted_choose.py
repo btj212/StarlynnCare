@@ -18,7 +18,7 @@ import re
 from collections import Counter, defaultdict
 from statistics import median
 
-TABLE = "backup.pa_publish_20270101"
+TABLE = "backup.pa_publish_20270101b"
 PROGRAM = re.compile(
     r"\bremed\b|action recovery|recovery center|neurorehab|neurorestorative|neuro trans|mentor abi|success rehab"
     r"|beechwood center|mental h|behavioral|developmental serv|counseling|keystone service|elwyn|merakey|devereux"
@@ -80,7 +80,8 @@ def main() -> None:
         cur.execute("""
             SELECT DISTINCT facility_id FROM backup.pa_staged_findings_20270101b d
               JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id
-             WHERE v.problems = '[]'::jsonb AND v.visit_date > current_date - interval '36 months'""")
+             WHERE v.problems = '[]'::jsonb AND v.id NOT IN (SELECT id FROM backup.pa_visit_license_20270101 WHERE left(external_id, 5) <> ALL (lic))
+               AND v.visit_date > current_date - interval '36 months'""")
         cited = {row["facility_id"] for row in cur.fetchall()}
         cur.execute(f"""
             CREATE TABLE IF NOT EXISTS {TABLE} (
@@ -93,7 +94,7 @@ def main() -> None:
             own = shares[home["external_id"]]
             hold = hold_reason(home, directory.get(home["external_id"]), own)
             if hold is None and home["id"] not in cited:
-                hold = "no citation in the last three years"
+                hold = "no citation under this license in the last three years"
             kinds[hold or "ready"] += 1
             rooms[hold or "ready"] += home["beds"] or 0
             before = {key: home[key] for key in ("name", "beds", "license_subtype", "license_expiration", "phone", "has_inspection_text")}

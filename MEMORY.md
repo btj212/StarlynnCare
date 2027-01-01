@@ -6,6 +6,24 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
+
+**Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.
+
+**Earlier owners:** the state lists a building's old reports under its new license. A visit whose report carries another license number belongs to whoever ran the home then, so it is left off. It is not shown under the current owner's name.
+
+**Held homes:** license gone or under appeal, programs for mental health, brain injury or disability, homes where most residents are under 60, and homes with no citation in three years. Reasons are in `backup.pa_publish_20270101b`.
+
+**Summaries:** written by one model, checked by a second, and rewritten or held when they disagree. Where the state's copy is too blacked out, the page says so.
+
+**Undo:** delete the inspections with `raw_data->>'reader' = 'pa_lis_reader'` and restore `before` and `publishable_before` from that table.
+
+**Also:** a license number that ends in 1, 2 or 3 is a provisional license. Pages do not show that yet. The weekly Pennsylvania job still uses the older reader.
+
+**Source:** the state's reports and directory, January 1, 2027. Tests: `python3 -m pytest scripts/test_pa_lis_reader.py scripts/test_pa_unlisted_choose.py`.
+
+---
+
 ## 2027-01-01: Colorado's December workbook layout has its own loader
 
 **Decided:** `scrapers/co_survey_file_ingest.py` reads the layout CDPHE has sent since December 2026. It only adds visits we do not hold, never changes a stored one, and prints every row it leaves out. A visit already stored from the May file under `home|event|complaint` is the same event and is not added again.

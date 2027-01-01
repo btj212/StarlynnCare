@@ -1,41 +1,39 @@
-# Split the stored reports into visits and findings, then summarize each finding.
-# Private tables only. Nothing public.
-name: Load Pennsylvania visits privately
+# Pennsylvania homes without a record: split the stored reports into visits and
+# findings, summarize them, and copy the checked ones to the live tables.
+# Everything but "apply" stays in private tables.
+name: Load Pennsylvania visits
 on:
   workflow_dispatch:
     inputs:
-      parse: { type: boolean, default: true }
-      fix: { type: boolean, default: false }
-      summarize: { type: boolean, default: false }
-      max_usd: { default: "30" }
-      homes: { default: "", description: "More arguments, such as --homes 30" }
-  push:
-    branches: [claude/pennsylvania-all-homes]
-    paths: [".github/workflows/pa-staged-load.yml"]
+      step:
+        description: "What to run"
+        type: choice
+        options: [promote-dry-run, promote-apply, parse, fix, summarize]
+        default: promote-dry-run
+      max_usd: { default: "30", description: "Most to spend on summaries" }
 permissions:
   contents: read
 concurrency:
   group: pa-staged-load
-env:
-  SUMMARIZE: ${{ inputs.summarize || 'false' }}
-  FIX: ${{ inputs.fix || 'true' }}
-  PARSE: ${{ inputs.parse || 'false' }}
 jobs:
   load:
     runs-on: ubuntu-latest
     timeout-minutes: 240
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      MAX_USD: ${{ inputs.max_usd }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with: { python-version: "3.12" }
       - run: pip install -q -r scrapers/requirements.txt
-      - if: env.PARSE == 'true'
-        run: python3 -u scrapers/pa_unlisted_load.py --parse
-      - if: env.FIX == 'true'
-        run: python3 -u scrapers/pa_unlisted_load.py --fix
-      - if: env.SUMMARIZE == 'true'
+      - if: inputs.step == 'parse' || inputs.step == 'fix'
+        run: python3 -u scrapers/pa_unlisted_load.py --${{ inputs.step }}
+      - if: inputs.step == 'summarize'
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
-        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd ${{ inputs.max_usd || '55' }} ${{ inputs.homes }}
+        run: python3 -u scrapers/pa_unlisted_load.py --summarize --max-usd "$MAX_USD"
+      - if: inputs.step == 'promote-dry-run'
+        run: python3 -u scrapers/pa_unlisted_promote.py
+      - if: inputs.step == 'promote-apply'
+        run: python3 -u scrapers/pa_unlisted_promote.py --apply

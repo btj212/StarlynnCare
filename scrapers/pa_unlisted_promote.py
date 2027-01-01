@@ -1,11 +1,14 @@
 #!/usr/bin/env python3
 """Copy checked Pennsylvania visits from the private tables into the live ones.
 
-Dry run by default. --apply copies the records. The weekly job publishes a home
-once it holds a recent visit, so apply only when these homes may go public.
+Dry run by default. --apply copies the records and publishes the homes.
+To undo: delete the inspections whose raw_data reader is pa_lis_reader, then put
+back `before` and `publishable_before` from backup.pa_publish_20270101b.
 
 Held back: a home that pa_unlisted_choose.py holds, a visit whose report we could
-not read in full, and every visit of a home that already has a record here.
+not read in full, and every visit of a home that already has a record here. A visit
+made under an earlier license is left out too. The state lists those with the home,
+but they are the record of whoever ran it before.
 
     python3 scrapers/pa_unlisted_promote.py
     python3 scrapers/pa_unlisted_promote.py --apply
@@ -26,13 +29,23 @@ if str(SCRAPERS_DIR) not in sys.path:
 READY = """
     FROM backup.pa_staged_visits_20270101b v
     JOIN facilities f ON f.id = v.facility_id
-    JOIN backup.pa_publish_20270101 p ON p.facility_id = v.facility_id AND p.hold IS NULL
+    JOIN backup.pa_publish_20270101b p ON p.facility_id = v.facility_id AND p.hold IS NULL
    WHERE v.problems = '[]'::jsonb
+     AND v.id NOT IN (SELECT id FROM backup.pa_visit_license_20270101 WHERE left(external_id, 5) <> ALL (lic))
      AND f.state_code = 'PA' AND f.license_status = 'LICENSED'
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.facility_id = v.facility_id
                       AND i.raw_data->>'reader' IS DISTINCT FROM 'pa_lis_reader')
      AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.id = v.id)
 """
+
+# A few summaries were written by hand, and the second reading fixed some titles and marks.
+FOUND = """(
+    SELECT d.id, d.visit_id, d.number, d.code, d.is_repeat, d.scanned, coalesce(x.title, d.title) AS title,
+           CASE WHEN x.finding_id IS NULL THEN d.status ELSE x.status END AS status,
+           CASE WHEN x.finding_id IS NULL THEN d.plan ELSE x.plan END AS plan, coalesce(h.summary, d.summary) AS summary
+      FROM backup.pa_staged_findings_20270101b d
+      LEFT JOIN backup.pa_finding_fixes_20270101 x ON x.finding_id = d.id
+      LEFT JOIN backup.pa_hand_summaries_20270101 h ON h.text_md5 = md5(coalesce(d.title, '') || '|' || d.state_text))"""
 
 # The state gives one or more reasons for each visit. A scan can read "Incident" as "/ncident".
 REASON = "replace(coalesce(v.reason, ''), '/n', 'In')"
@@ -53,15 +66,16 @@ VISITS = f"""
     INSERT INTO inspections (id, facility_id, inspection_date, inspection_type, is_complaint,
                              total_deficiency_count, source_url, source_agency, narrative_summary, raw_data)
     SELECT v.id, v.facility_id, v.visit_date, {KIND}, {REASON} LIKE '%%Complaint%%',
-           (SELECT count(*) FROM backup.pa_staged_findings_20270101b d WHERE d.visit_id = v.id),
+           (SELECT count(*) FROM {FOUND} d WHERE d.visit_id = v.id),
            v.pdf_url, 'PA-DHS-OLTL',
            CASE WHEN v.clean THEN 'The Pennsylvania Department of Human Services report for this visit says no deficiencies were found.'
                 ELSE (SELECT 'The Pennsylvania Department of Human Services report for this visit lists '
                              || CASE WHEN n = 1 THEN 'one citation. ' ELSE n || ' citations. One of them: ' END || summary
                         FROM (SELECT d.summary, d.code, d.number,
-                                     (SELECT count(*) FROM backup.pa_staged_findings_20270101b a WHERE a.visit_id = v.id) AS n
-                                FROM backup.pa_staged_findings_20270101b d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
-                       ORDER BY (code ~ ' (2600|2800)[.]42') DESC, number LIMIT 1) END,
+                                     (SELECT count(*) FROM {FOUND} a WHERE a.visit_id = v.id) AS n
+                                FROM {FOUND} d WHERE d.visit_id = v.id AND d.summary IS NOT NULL) s
+                       ORDER BY (code ~ ' (2600|2800)[.]42') DESC, number LIMIT 1) END
+           || CASE WHEN v.letter ? 'provisional license' THEN ' In the letter sent with this report, the state issued the home a provisional license.' ELSE '' END,
            jsonb_build_object('reader', 'pa_lis_reader', 'reason', {REASON}, 'scope', v.scope,
                               'visit_dates', v.visit_dates, 'letter', v.letter, 'other_files', v.other_files)
     {READY}
@@ -69,7 +83,7 @@ VISITS = f"""
 """
 
 # Where the state blacked out too much to summarize, say so and name the rule.
-FINDINGS = """
+FINDINGS = f"""
     INSERT INTO deficiencies (id, inspection_id, code, description, inspector_narrative, plan_of_correction,
                               severity, immediate_jeopardy, is_repeat, status, cited_date, state_severity_raw)
     SELECT d.id, d.visit_id, d.code, t.text, t.text,
@@ -77,7 +91,7 @@ FINDINGS = """
            1, false, d.is_repeat,
            CASE d.status WHEN 'implemented' THEN 'corrected' WHEN 'not implemented' THEN 'open' END,
            v.visit_date, 'Citation'
-      FROM backup.pa_staged_findings_20270101b d
+      FROM {FOUND} d
       JOIN backup.pa_staged_visits_20270101b v ON v.id = d.visit_id
      CROSS JOIN LATERAL (SELECT coalesce(d.summary, 'Cited under the rule on ' || lower(coalesce(d.title, 'this subject'))
                                 || '. The state''s public copy is too blacked out to say more.') AS text) t
@@ -85,13 +99,15 @@ FINDINGS = """
 """
 
 # The homes were last read from the directory in May. Use today's name, size and license date.
-HOMES = """
+HOMES = r"""
     UPDATE facilities f
-       SET name = d.home->>'name', beds = (d.home->>'beds')::int, license_subtype = d.home->>'license_subtype',
+       SET name = regexp_replace(regexp_replace(d.home->>'name', '\mLlc\M', 'LLC', 'g'), '\mIi\M', 'II', 'g'),
+           publishable = true, has_inspection_text = true, beds = (d.home->>'beds')::int, license_subtype = d.home->>'license_subtype',
            license_expiration = (d.home->>'license_expiration')::date, phone = coalesce(d.home->>'phone', f.phone),
            license_status_checked_at = d.loaded_at, updated_at = now()
-      FROM backup.pa_directory_20270101 d, backup.pa_publish_20270101 p
+      FROM backup.pa_directory_20270101 d, backup.pa_publish_20270101b p
      WHERE p.facility_id = f.id AND p.hold IS NULL AND f.state_code = 'PA' AND d.external_id = f.external_id
+       AND EXISTS (SELECT 1 FROM inspections i WHERE i.facility_id = f.id AND i.raw_data->>'reader' = 'pa_lis_reader')
 """
 
 INVENTORY = """
