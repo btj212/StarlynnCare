@@ -1,4 +1,4 @@
-# Temporary. Loads visits for the added Texas homes from a private table. Lists nothing.
+# Temporary. Lists the added Texas homes that pass the rule, and fills their snapshots.
 name: Texas load job
 on:
   push:
@@ -20,9 +20,4 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r scrapers/requirements.txt openpyxl
-      - run: python3 tools/unpack_tx.py /tmp/v.csv
-      - name: Rehearse, then load
-        run: |
-          python3 scrapers/tx_hhsc_refresh.py --visits /tmp/v.csv --batch tx_hhsc_b2_try | tee /tmp/try.txt
-          grep -qF "Visits: {'to load': 11921, 'citations to load': 9049}" /tmp/try.txt
-          python3 scrapers/tx_hhsc_refresh.py --visits /tmp/v.csv --batch tx_hhsc_b2 --write
+      - run: python3 scrapers/recompute_publishable.py --state TX --dry-run
