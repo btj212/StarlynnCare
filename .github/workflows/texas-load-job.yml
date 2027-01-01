@@ -1,4 +1,4 @@
-# Temporary. Lists the added Texas homes that pass the rule, and fills their snapshots.
+# Temporary. Reads live Texas pages and compares them with the database. Writes nothing.
 name: Texas load job
 on:
   push:
@@ -20,13 +20,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r scrapers/requirements.txt openpyxl
-      - name: List exactly the homes counted in the rehearsal
-        run: |
-          python3 scrapers/recompute_publishable.py --state TX --dry-run | tee /tmp/r.txt
-          grep -q "Summary TX: publishable_to_true=541 publishable_to_false=0 mc_rows=0" /tmp/r.txt
-          python3 scrapers/recompute_publishable.py --state TX
-      - name: Fill the profile snapshots
+      - name: Compare live pages with the database
         env:
-          REVALIDATE_SECRET: ${{ secrets.REVALIDATE_SECRET }}
-          REQUIRE_REVALIDATE: "1"
-        run: python3 scrapers/refresh_snapshot_cache.py --state TX
+          FIREWALL_CI_TOKEN: ${{ secrets.FIREWALL_CI_TOKEN }}
+        run: python3 tools/check_live_tx.py

@@ -1,0 +1,45 @@
+"""Read the live page of every listed Texas home and compare it with the database."""
+import os, re, sys
+from concurrent.futures import ThreadPoolExecutor
+import psycopg2
+sys.path.insert(0, "scripts/validate")
+from comparison_guard_check import fetch, fetch_with_retry, visible_text
+B = "https://www.starlynncare.com"
+for p in ("/", "/texas", "/texas/new-braunfels", "/texas/el-paso"):
+    s, h = fetch(B + p)
+    t = visible_text(h)
+    print("PAGE", p, s, re.findall(r"<title>(.*?)</title>", h)[:1], re.findall(r"[\d,]+ (?:licensed )?(?:facilities|homes)", t)[:4])
+c = psycopg2.connect(os.environ["DATABASE_URL"]).cursor()
+c.execute("""select f.city_slug,f.slug,f.license_number,f.beds,f.last_inspection_date,
+ count(distinct i.id) filter (where i.inspection_date>=current_date-interval '36 months'),
+ count(d.id) filter (where i.inspection_date>=current_date-interval '36 months'), bool_or(i.raw_data->>'pia_batch'='tx_hhsc_b2')
+ from facilities f left join inspections i on i.facility_id=f.id left join deficiencies d on d.inspection_id=i.id
+ where f.state_code='TX' and f.publishable group by f.id order by 8 desc, md5(f.id::text)""")
+rows = c.fetchall(); n2 = sum(1 for r in rows if r[7]); rows = rows[:n2 + 150]
+print("added homes", n2, "reading", len(rows))
+def one(r):
+    city, slug, lic, beds, last, v, cit, b2 = r
+    s, h = fetch_with_retry(f"{B}/texas/{city}/{slug}")
+    if s != 200: return slug, [f"status {s}"], ""
+    t = visible_text(h); bad = []
+    if lic not in t: bad.append("license")
+    if beds and not re.search(rf"Licensed beds\s+{beds}\b", t): bad.append("beds")
+    d = f"{last:%B} {last.day}, {last.year}"
+    if d not in t and f"{last:%b} {last.day}, {last.year}" not in t: bad.append("last visit")
+    a = re.search(r"Inspections,? (?:in the )?last 3 years\s+([\d,]+)", t, re.I); b = re.search(r"Citations,? (?:in the )?last 3 years\s+([\d,]+)", t, re.I)
+    if not a: bad.append("no visit label")
+    elif int(a[1].replace(",", "")) != v: bad.append(f"visits {a[1]}/{v}")
+    if not b: bad.append("no citation label")
+    elif int(b[1].replace(",", "")) != cit: bad.append(f"citations {b[1]}/{cit}")
+    if "Not enough homes in this care setting" in t: bad.append("no comparison")
+    return slug, bad, t
+from collections import Counter
+k = Counter(); shown = 0
+with ThreadPoolExecutor(4) as ex:
+    for i, (slug, bad, t) in enumerate(ex.map(one, rows)):
+        if i == 0: j = t.find("Licensed beds"); print("SAMPLE", slug, t[max(0, j - 700): j + 1500])
+        for b in bad: k[re.sub(r"[\d/,]+", "#", b)] += 1
+        k["ok" if not bad else "differs"] += 1
+        if bad and shown < 40: shown += 1; print("DIFF", slug, bad)
+        if i % 100 == 99: print(i + 1, dict(k), flush=True)
+print("TOTAL", dict(k))
