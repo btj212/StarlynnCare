@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-01: unlisted California and Minnesota homes listed
+
+**Decided:** 277 licensed homes that had state records and no page were set publishable: 168 in California and 109 in Minnesota (16 or more beds in Minnesota). Blake approved both states on the condition that the homes and their inspections were checked and the earlier rejections understood.
+
+**Why they were hidden:** the memory care review rejected homes with no memory care program (the site now lists general elder care), or the row had no map point or phone. 49 had no usable rejection reason; 46 of them passed four checks against the state record (licensed, residents at the latest visit, current name, serves elders) and 3 stay hidden.
+
+**Undo:** `backup.facilities_before_listing` holds every row as it was. `backup.unlisted_publish_plan` holds the decision and reason for each home, listed or not.
+
+---
+
 ## 2026-12-31: Colorado's combined surveys count as routine inspections
 
 **Decided:** on the inspections page, Colorado "Licensure and Licensure Complaint (Combined)" and "State Certification and State Certification Complaint (Combined)" are routine inspections. A complaint visit whose inspector comments describe only a complaint is not, whatever its type says.
