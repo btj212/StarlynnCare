@@ -573,7 +573,7 @@ const txSummary = renderToStaticMarkup(
     lastInspected: null,
     inspectionCount: 0,
     citationCount: 0,
-    texasRecordUrl: "https://apps.hhs.texas.gov/LTCSearch/",
+    noInspectionData: true,
   }),
 );
 const txCopy = [
@@ -585,7 +585,8 @@ const txCopy = [
   txLd.description,
   txSummary,
 ].join("\n");
-assert.match(txCopy, /has not published recent inspection results/);
+assert.match(txCopy, /No HHSC inspection is in the records we hold/);
+assert.doesNotMatch(txCopy, /has not published/);
 assert.match(txCopy, /apps\.hhs\.texas\.gov\/LTCSearch/);
 assert.doesNotMatch(txCopy, /0 citations/);
 assert.doesNotMatch(txCopy, /clean record/i);
@@ -703,7 +704,7 @@ assert.equal(regulatorPublishesSeverityScale("PA", "cms"), true);
 assert.equal(regulatorPublishesSeverityScale("AZ"), false);
 assert.equal(regulatorPublishesSeverityScale("MN"), true);
 assert.equal(regulatorPublishesSeverityScale("MO"), true);
-assert.equal(regulatorPublishesSeverityScale("TX"), false);
+assert.equal(regulatorPublishesSeverityScale("TX"), true);
 assert.equal(regulatorPublishesSeverityScale("UT"), true);
 
 const orUnmeasured = buildFacilityFaqPairs({

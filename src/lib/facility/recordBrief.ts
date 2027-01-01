@@ -288,7 +288,7 @@ export function findingLevel(
     const at = letter.charCodeAt(0) - 65;
     const level = Math.floor(at / 3);
     return {
-      rank: level as BriefLevel["rank"],
+      rank: level as 0 | 1 | 2 | 3,
       label: `Severity ${letter}`,
       meaning: `${TX_SCOPE[at % 3]}, ${TX_MEANING[level]}`,
     };

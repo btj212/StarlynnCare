@@ -81,12 +81,12 @@ def test_closed_successor_keeps_the_current_flag() -> None:
     ) is False
 
 
-def test_texas_keeps_today_and_blocks_newly_eligible() -> None:
-    """109 unpublished Texas homes must not go live from this gate."""
-    assert _gate(state_code="TX", publishable=False) is False
-    assert _gate(state_code="TX", publishable=True, license_status="CLOSED", fresh=False) is True
-    source = (ROOT / "scrapers" / "recompute_publishable.py").read_text()
-    assert "WHEN state_code = 'TX' THEN publishable" in source
+def test_texas_follows_the_same_rule_as_other_states() -> None:
+    home = {"state_code": "TX", "license_type": "TYPE B", "name": "Sunrise Home Care", "publishable": False}
+    assert _gate(**home) is True
+    assert _gate(**{**home, "passes_value": False}) is False
+    assert _gate(**{**home, "publishable": True, "license_status": "CLOSED"}) is False
+    assert _gate(**{**home, "license_type": "NURSING"}) is False
 
 
 def test_filled_allow_list_keeps_elder_care_and_nursing() -> None:

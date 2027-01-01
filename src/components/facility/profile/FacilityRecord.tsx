@@ -30,12 +30,10 @@ import { OlderVisits } from "./OlderVisits";
 
 function TimelineRail({
   timeline,
-  windowMonths,
   draftLegend,
   citationAbsence,
 }: {
   timeline: TimelinePoint[];
-  windowMonths: number;
   /** Null when this state has not published a citation count for the window. */
   citationAbsence: string | null;
   /**
@@ -446,7 +444,6 @@ export function FacilityRecord({ profile }: { profile: FacilityProfile }) {
           <div className="border border-paper-rule bg-paper-2 p-8">
             <TimelineRail
               timeline={timeline}
-              windowMonths={cfg.timelineWindowMonths}
               citationAbsence={timelineAbsenceLabel(profile.facility.state_code)}
               draftLegend={
                 profile.draftCohorts

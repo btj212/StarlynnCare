@@ -3,7 +3,7 @@
  *
  * Live: at least MIN_LIVE_FACILITY_THRESHOLD publishable homes.
  * Pilot: at least one publishable home, but below that threshold
- * (Colorado 71 as of 2026-11). Texas is omitted while it is hidden.
+ * (Colorado 71 as of 2026-11).
  *
  * Homepage hero, homepage FAQ, JSON-LD, and the states grid all
  * read from classifyCoverage() so those surfaces cannot drift.

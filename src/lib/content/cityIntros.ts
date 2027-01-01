@@ -136,7 +136,7 @@ const INTROS: Record<string, string> = {
   "TX:san-antonio":
     "San Antonio blends major medical infrastructure with a large military-adjacent family population. HHSC LTCR inspection records for each facility are the primary public quality signal — read scope and severity of cited deficiencies alongside certification status.",
   "TX:dallas":
-    "Dallas families typically anchor searches in specific corridors — Uptown, North Dallas, or the Plano-Frisco axis. HHSC license type (A, B, or C) and Alzheimer Certification status are listed on each profile; deficiency records reflect the full LTCR inspection history.",
+    "Dallas families typically anchor searches in specific corridors — Uptown, North Dallas, or the Plano-Frisco axis. HHSC license type (A, B, or C) and Alzheimer Certification status are listed on each profile; the visit list starts in January 2020.",
   "TX:austin":
     "Austin's growth has brought a wide range of ALF memory care options at varying price points. Read HHSC inspection frequency and deficiency scope on each profile.",
   "TX:fort-worth":
@@ -146,7 +146,7 @@ const INTROS: Record<string, string> = {
   "TX:spring":
     "Spring is a north Houston suburb with a growing senior housing market. HHSC inspection and complaint records for each facility reflect the same public LTCR dataset — compare operators by deficiency frequency and scope before touring.",
   "TX:conroe":
-    "Conroe serves Montgomery County families north of Houston. HHSC licensing records are publicly searchable by facility name at hhs.texas.gov — StarlynnCare surfaces the key findings on each profile.",
+    "Conroe serves Montgomery County families north of Houston. HHSC lists each home by name in its long-term care search, and each profile here shows the visits in its visit history file.",
   "TX:mckinney":
     "McKinney's rapid growth has added new ALF memory care construction alongside established operators. For newer facilities, compare their first inspection outcomes with recent surveys — the regulatory record tells a different story than marketing materials.",
   "TX:arlington-tx":
@@ -164,7 +164,7 @@ const INTROS: Record<string, string> = {
   "TX:frisco":
     "Frisco is one of Texas's fastest-growing cities with newer ALF construction. Newer facilities may have fewer inspection cycles — read available records carefully and ask operators about deficiency remediation history during tours.",
   "TX:sugar-land":
-    "Sugar Land is a southwest Houston suburb with strong family demographics and mid-to-upper market pricing. HHSC scope and severity categories in deficiency reports map to the seriousness of each finding — read the narrative, not just the count.",
+    "Sugar Land is a southwest Houston suburb with strong family demographics and mid-to-upper market pricing. HHSC scope and severity categories in deficiency reports map to the seriousness of each finding — read the severity, not just the count.",
   "TX:round-rock":
     "Round Rock serves north Austin families with a growing memory care market. HHSC license class (A, B, or C) determines what level of care a facility can legally provide — pair this with inspection history when evaluating fit.",
   "TX:georgetown":

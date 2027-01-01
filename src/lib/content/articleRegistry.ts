@@ -146,7 +146,7 @@ export const ARTICLE_REGISTRY: RegistryArticle[] = [
   {
     slug: "/texas/type-a-b-c-licensing",
     title: "Type A, B, and C assisted living in Texas",
-    desc: "HHSC license classes describe facility capability — not deficiency severity. How to read both on a StarlynnCare profile.",
+    desc: "The license type says which residents a home may serve. It is not a severity rating.",
     states: ["TX"],
     tags: ["licensing", "inspection"],
     live: true,

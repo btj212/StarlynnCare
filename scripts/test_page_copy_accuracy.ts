@@ -25,7 +25,6 @@ import {
   weightedCitationsPerBedPhrase,
 } from "../src/lib/facility/pageCopy";
 import { freshenTourQuestions } from "../src/lib/facility/tourQuestions";
-import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord";
 import {
   buildFacilityDescription,
   buildFacilityDirectAnswer,
@@ -449,7 +448,7 @@ const mnAnswer = buildFacilityDirectAnswer({
 assert.match(mnAnswer ?? "", /state-licensed assisted living home/);
 assert.doesNotMatch(mnAnswer ?? "", /licensed memory care home/);
 
-/** Texas empty window. The published file has no recent result. */
+/** Texas follows the same wording as every other state. */
 const txSnippet = buildFacilitySnippet({
   facilityName: "Sample Home",
   stateName: "Texas",
@@ -510,9 +509,7 @@ const txVisits = buildFacilityRecordSentence({
 const txCopy = [txSnippet, txSentence, txDescription, txVisits, txFaq.map((pair) => pair.a).join("\n")].join(
   "\n",
 );
-assert.match(txCopy, new RegExp(TEXAS_RECENT_RESULTS.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-assert.match(txCopy, /has not published a citation count/);
-assert.doesNotMatch(txCopy, /0 citations/);
+assert.doesNotMatch(txCopy, /has not published/);
 assert.doesNotMatch(txCopy, /clean record/i);
 assert.equal(facilityPageNoun({ stateCode: "TX", basisRecorded: false }), "state-licensed assisted living facility");
 
@@ -643,20 +640,16 @@ assert.equal(emptyFileCited, "No citations in the ADHS records we hold since Jan
 
 /**
  * The peer band used to say every home with no visit in the last 3 years was
- * "still being indexed." That was false for Texas (HHS has not published a
- * recent result), for a home whose visits are only older than that window,
+ * "still being indexed." That was false for a home whose visits are only older than that window,
  * and for a home with no inspection rows. The "at least 10 homes" line stays
  * only when the window has inspections and the peer set is under 10.
  */
-const TX_PEER =
-  "Texas HHS has not published recent inspection results for this home, so we can't compare it with peers.";
 const OLDER_PEER =
   "The inspection visits we hold for this home are older than the last 3 years, so we can't compare it with peers on that window.";
 const NONE_PEER =
   "We don't hold any inspection records for this home, so we can't compare it with peers.";
 const FEW_PEER =
   "Not enough homes in this care setting for a comparison. The inspection record below is the record.";
-const NEUTRAL_PEER_HEADING = "No recent published results to compare.";
 const OLDER_PEER_HEADING = "No inspections in the last 3 years to compare.";
 const FEW_PEER_HEADING = "A comparison needs at least 10 homes.";
 const STALE_PEER =
@@ -694,18 +687,6 @@ function peerMarkup(input: {
     }),
   );
 }
-
-const txPeer = visiblePeer(peerMarkup({
-  stateCode: "TX",
-  stateName: "Texas",
-  hasInspections: false,
-  peerN: 1,
-  hiddenOlder: 2,
-}));
-assert.match(txPeer, new RegExp(TX_PEER.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-assert.match(txPeer, new RegExp(NEUTRAL_PEER_HEADING.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")));
-assert.doesNotMatch(txPeer, /at least 10 homes/);
-assert.doesNotMatch(txPeer, /older than the last 3 years/);
 
 const olderPeer = visiblePeer(peerMarkup({
   stateCode: "MN",
@@ -763,7 +744,7 @@ assert.doesNotMatch(stalePeer, /Compared to/);
 assert.doesNotMatch(stalePeer, /Not enough homes/);
 assert.doesNotMatch(stalePeer, /at least 10 homes/);
 
-for (const html of [txPeer, olderPeer, nonePeer, fewPeer, stalePeer]) {
+for (const html of [olderPeer, nonePeer, fewPeer, stalePeer]) {
   assert.equal(html.includes("NaN"), false);
   assert.doesNotMatch(html, /0 citations|clean record|top-rated|does not offer memory care/i);
 }
@@ -774,7 +755,7 @@ const peerSource = readFileSync(
 );
 assert.equal(peerSource.includes("still being indexed"), false);
 assert.equal(peerSource.includes("not yet available"), false);
-for (const sentence of [TX_PEER, OLDER_PEER, NONE_PEER, FEW_PEER, NEUTRAL_PEER_HEADING, OLDER_PEER_HEADING, STALE_PEER]) {
+for (const sentence of [OLDER_PEER, NONE_PEER, FEW_PEER, OLDER_PEER_HEADING, STALE_PEER]) {
   assert.equal(peerSource.includes(sentence), true, sentence);
 }
 
@@ -800,7 +781,6 @@ const rendered = [
   engelCited,
   mercysCited,
   emptyFileCited,
-  txPeer,
   olderPeer,
   nonePeer,
   fewPeer,

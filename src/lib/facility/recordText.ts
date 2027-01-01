@@ -26,7 +26,7 @@ export type RecordText = {
   summariesLinked: boolean;
 };
 
-const KIND_ORDER: CitationTextKind[] = ["inspector", "rule", "summary"];
+const KIND_ORDER: CitationTextKind[] = ["inspector", "rule", "plain-rule", "summary"];
 
 const KIND_WORDS: Record<CitationTextKind, string> = {
   inspector: "the inspector\u2019s own words",

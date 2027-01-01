@@ -318,13 +318,19 @@ assert.equal(
   inDraftCohort({ ...unpublished, stateCode: "CO", licenseType: "ALR/BISL", name: "Plain Home" }),
   false,
 );
-assert.equal(inDraftCohort({ ...unpublished, stateCode: "TX", licenseType: "TYPE B", name: "Texas Home" }), false);
+assert.equal(inDraftCohort({ ...unpublished, stateCode: "TX", licenseType: "TYPE B", name: "Texas Home" }), true);
 assert.equal(
   inDraftCohort({ ...unpublished, stateCode: "TX", publishable: true, licenseType: "TYPE B", name: "Texas Published" }),
   true,
 );
-assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable: false }), false);
-assert.equal(eligibleUnderNewGate({ ...unpublished, stateCode: "TX", publishable: true }), true);
+assert.equal(
+  eligibleUnderNewGate({ ...unpublished, stateCode: "TX", licenseType: "TYPE B", name: "Texas Home", passesValue: false }),
+  false,
+);
+assert.equal(
+  eligibleUnderNewGate({ ...unpublished, stateCode: "TX", licenseType: "TYPE B", name: "Texas Home", passesValue: true }),
+  true,
+);
 
 const standInHomes: GateHome[] = [
   home({ id: "alf", servesMemoryCare: false, stateCode: "OR", licenseType: "ALF", name: "Elder ALF", passesValue: true }),
