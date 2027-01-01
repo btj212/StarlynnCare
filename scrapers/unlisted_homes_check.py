@@ -441,6 +441,30 @@ def check_or(store: Store) -> None:
     print(f"  detail: {len(rows)} visits read")
 
 
+def or_events(store: Store) -> None:
+    """Citation text for listed visits that carry no event id in our rows."""
+    import or_inspection_narratives as text
+
+    store.clear("event")
+    rows = store.conn.execute(
+        """SELECT c.facility_id::text, c.payload->>'Event ID', c.payload->>'Date'
+             FROM backup.unlisted_homes_check c JOIN facilities f ON f.id = c.facility_id
+            WHERE c.state_code = 'OR' AND c.kind = 'inspection_list'
+              AND to_date(c.payload->>'Date', 'MM/DD/YYYY') >= CURRENT_DATE - INTERVAL '36 months'
+              AND NOT EXISTS (SELECT 1 FROM inspections i WHERE i.facility_id = f.id
+                              AND i.complaint_id = c.payload->>'Event ID')"""
+    ).fetchall()
+    sess = http()
+    for fac_id, event_id, when in rows:
+        page_html = text.fetch_detail_html(sess, str(event_id))
+        store.put(fac_id, "event", {
+            "event_id": event_id, "date": when,
+            "citations": text.parse_citations(page_html) if page_html else None,
+        }, str(event_id))
+        time.sleep(1.5)
+    print(f"  event: {len(rows)} visits read")
+
+
 def check_wa(store: Store) -> None:
     from wa_forms_links import parse_forms_links
     from wa_geo_directory_ingest import GEO_FEATURE_URL
@@ -584,10 +608,15 @@ def main() -> None:
     parser.add_argument("--state", required=True, choices=sorted(CHECKS))
     parser.add_argument("--osm-only", action="store_true", help="only look up missing map points")
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
+    parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.or_events:
+        or_events(store)
+        print(f"stored {store.count} rows")
+        return
     if args.az_directory:
         az_directory(store)
         print(f"stored {store.count} rows")
