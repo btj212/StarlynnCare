@@ -267,6 +267,10 @@ def load_target_facilities(
 
     When external_id is set, skip the serves_memory_care filter so a single facility
     can be targeted (e.g. Cumberland Crossing Manor on a custom report page).
+
+    Homes whose visits came from pa_lis_reader.py are left alone. This script adds a
+    plain "inspection" row for every date the state lists, and those homes already
+    hold each visit under its own type, so the visits would be listed twice.
     """
     where_extra = ""
     params: list[Any] = []
@@ -275,6 +279,9 @@ def load_target_facilities(
         params.append(external_id)
 
     mc_clause = "" if external_id else "AND serves_memory_care = true"
+    read_clause = """AND NOT EXISTS (
+              SELECT 1 FROM inspections i
+               WHERE i.facility_id = facilities.id AND i.raw_data->>'reader' = 'pa_lis_reader')"""
 
     sql = f"""
         SELECT id::text AS id,
@@ -286,6 +293,7 @@ def load_target_facilities(
         FROM facilities
         WHERE state_code = 'PA'
           {mc_clause}
+          {read_clause}
           AND license_status = 'LICENSED'
           AND external_id IS NOT NULL
           {where_extra}
