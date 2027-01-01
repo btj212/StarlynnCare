@@ -290,6 +290,9 @@ def read_sections(pages: list[list[Word]]) -> list[dict]:
                 starts.append((top, {"tag": text, "text": [], "plan": []}))
             elif starts:
                 starts[-1][1]["tag"] += " " + text
+            elif sections and re.fullmatch(r"SS= ?[A-L]", text):
+                # The tag is the last line of one page and its level the first line of the next.
+                sections[-1]["tag"] += " " + text
             else:
                 raise SourceError(f"report page {number} has a tag column that starts with {text[:20]!r}")
         open_section = sections[-1] if sections else None
@@ -306,21 +309,18 @@ def read_sections(pages: list[list[Word]]) -> list[dict]:
     return sections
 
 
-def parse_citation(tag: re.Match[str], text: str, plan: str) -> Citation:
+def parse_citation(tag: re.Match[str], text: str) -> Citation:
     found = _COMMENTS.search(text)
     rule = text[: found.start()] if found else text
     narrative = without_people(text[found.end():]) if found else ""
     level = _LEVEL.search(narrative)
-    code = tag[1]
-    plan = re.sub(rf"^(?:Tag )?(?:Y ?)?{code[-4:]}:?\s+", "", plan, flags=re.I)
     return Citation(
-        code=code,
+        code=tag[1],
         description=rule.strip() or None,
         narrative=narrative.strip() or None,
         # The inspector's own words first: on a few forms the letter says another level.
         severity_raw=level[0].strip(" ;,.") if level else f"SS= {tag[3]}" if tag[3] else None,
         severity=int(level[1]) if level else LEVELS[tag[3]] if tag[3] else None,
-        plan_of_correction=without_people(plan).strip() or None,
         is_repeat=bool(_REPEAT.search(narrative)),
     )
 
@@ -341,30 +341,34 @@ def parse_report(body: bytes) -> dict:
         "comments": "",
         "citations": [],
         "says_none": False,
+        "plans": 0,
     }
     opening = []
     for section in read_sections(pages):
         tag = _TAG.match(re.sub(r"^RFG (?=\d)", "RFG ", section["tag"]))
         if not tag:
             raise SourceError(f"tag not understood: {section['tag'][:40]!r}")
-        text, plan = paragraphs(section["text"]), paragraphs(section["plan"])
+        text = paragraphs(section["text"])
         if int(tag[1][-4:]) <= 1:
             opening.append(text)
             report["says_none"] = report["says_none"] or "No Defici" in tag[2]
         else:
-            report["citations"].append(parse_citation(tag, text, plan))
+            report["citations"].append(parse_citation(tag, text))
+            # The home writes its plan and often names its staff, so only its presence is kept.
+            report["plans"] += bool(section["plan"])
     # The newer form puts a page of standing text before the inspector's comments.
     comments = "\n\n".join(opening)
     found = _COMMENTS.search(comments)
     report["says_none"] = report["says_none"] or bool(found and _NONE_CITED.search(comments[: found.start()]))
-    report["comments"] = without_people(comments[found.end():] if found else comments)
+    comments = comments[found.end():] if found else re.sub(r"^Initial Comments ?-?\s*", "", comments)
+    report["comments"] = without_people(comments)
     return report
 
 
 def visit_type(comments: str) -> str:
     """What the state says the visit was: "generated as a result of <this> conducted on"."""
     found = _RESULT_OF.search(" ".join(comments.split()))
-    words = found[1].strip(" ,.") if found else ""
+    words = re.sub(r",? complete$", "", found[1].strip(" ,.")) if found else ""
     return words[:1].upper() + words[1:] if words else "Inspection"
 
 
@@ -397,7 +401,9 @@ def build_visit(home_id: str, row: dict[str, str], report: dict) -> Visit:
         citations, count = found, None
     else:
         citations, count = report["citations"], len(report["citations"])
-    if not report["citations"]:
+    if report["plans"]:
+        raw["plan_of_correction_on_form"] = True
+    if not citations:
         none_cited = report["says_none"] or (_NONE_CITED.search(comments) and not _SOME_CITED.search(comments))
         count = 0 if none_cited else None
     said = outcome(comments)
