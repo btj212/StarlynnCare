@@ -1,0 +1,28 @@
+# Twenty reports, to write the report reader against. Removed before the pull request.
+name: Pennsylvania report samples
+on:
+  push:
+    branches: [claude/pennsylvania-all-homes]
+    paths: [".github/workflows/pa-report-samples.yml"]
+permissions:
+  contents: read
+jobs:
+  samples:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq poppler-utils tesseract-ocr
+          pip install -q -r scrapers/requirements.txt
+          python3 - <<'PY'
+          import json
+          names = "20251030_13280 20240606_14795 20240409_21496 20240306_22718 20260527_45644 20240509_22716 20260818_21629 20241126_33663 20260908_44882 20250207_23052 20241105_34291 20260414_14230 20260304_23139 20260410_22636 20240103_14851 20250324_14492 20250731_33725 20260709_12987 20241210_45077 20241126_22720".split()
+          base = "https://www.humanservices.dhs.pa.gov/HUMAN_SERVICE_PROVIDER_DIRECTORY/Home/GetAzureFile?directory=inspectionsummary&filename="
+          json.dump([{"external_id": n, "reports": [{"date": f"{n[:4]}-{n[4:6]}-{n[6:8]}", "url": base + n + ".pdf"}]} for n in names], open("index.json", "w"))
+          PY
+          python3 -u scrapers/pa_unlisted_collect.py --out out --reports --index-file index.json --keep-pdf
+      - uses: actions/upload-artifact@v4
+        with: { name: samples, path: out, retention-days: 7 }
