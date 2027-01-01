@@ -1,8 +1,9 @@
 /**
  * Why this scan exists:
- * Texas inspection data is too thin to publish. While "TX" is in
- * HIDDEN_STATE_CODES, Texas URLs must 404, stay out of the sitemap, and
- * not be linked from the pages families still see. Other states stay listed.
+ * A state in HIDDEN_STATE_CODES must 404, stay out of the sitemap, and lose
+ * its links. Texas was that state from Dec 4 2026 until its visit file was
+ * loaded. The list is empty now, so Texas must be linked everywhere the other
+ * states are, and the switch must still be wired in.
  *
  * Run: npx tsx scripts/test_hidden_states.ts
  */
@@ -27,7 +28,7 @@ import {
 const TEXAS_PROFILE =
   "/texas/san-antonio/alzheimer-s-care-and-research-center-foundation-148715";
 
-const HIDDEN_PATHS = [
+const TEXAS_PATHS = [
   "/texas",
   "/texas/guides",
   "/texas/facilities",
@@ -46,26 +47,27 @@ const HIDDEN_PATHS = [
 
 const PUBLIC_PATHS = ["/", "/california", "/washington", "/arizona", "/api/facilities/california"];
 
-assert.deepEqual([...HIDDEN_STATE_CODES], ["TX"]);
-assert.equal(isHiddenState("texas"), true);
-assert.equal(isHiddenState("tx"), true);
-assert.equal(isHiddenState("TX"), true);
+assert.deepEqual([...HIDDEN_STATE_CODES], []);
+assert.equal(isHiddenState("texas"), false);
+assert.equal(isHiddenState("TX"), false);
 assert.equal(isHiddenState("california"), false);
 assert.equal(isHiddenState("CA"), false);
 
 const coveredCodes = COVERED_STATES.map((state) => state.code);
-assert.equal(coveredCodes.includes("TX"), false);
+assert.equal(coveredCodes.includes("TX"), true);
 assert.equal(coveredCodes.includes("CA"), true);
 assert.equal(coveredCodes.includes("WA"), true);
 assert.equal(coveredCodes.includes("AZ"), true);
 
-for (const path of HIDDEN_PATHS) {
-  assert.equal(isHiddenPublicPath(path), true, path);
-}
-
-for (const path of PUBLIC_PATHS) {
+for (const path of [...TEXAS_PATHS, ...PUBLIC_PATHS]) {
   assert.equal(isHiddenPublicPath(path), false, path);
 }
+
+// The switch still hides a state's pages, API and sitemap when one is listed.
+(HIDDEN_STATE_CODES as string[]).push("TX");
+for (const path of TEXAS_PATHS) assert.equal(isHiddenPublicPath(path), true, path);
+for (const path of PUBLIC_PATHS) assert.equal(isHiddenPublicPath(path), false, path);
+(HIDDEN_STATE_CODES as string[]).pop();
 
 const stateLayout = readFileSync(new URL("../src/app/[state]/layout.tsx", import.meta.url), "utf8");
 assert.match(stateLayout, /isHiddenState\(state\)/);
@@ -75,18 +77,19 @@ assert.match(texasLayout, /isHiddenState\("TX"\)/);
 assert.match(texasLayout, /notFound\(\)/);
 
 const sitemap = collectStaticSitemapEntries().map((entry) => entry.loc);
-const texasSitemap = sitemap.filter((loc) => /\/texas(?:\/|$)/.test(loc) || /\/tx(?:\/|$)/.test(loc));
-assert.deepEqual(texasSitemap, []);
+assert.ok(sitemap.some((loc) => loc.endsWith("/texas")));
+assert.ok(sitemap.some((loc) => loc.endsWith("/texas/type-a-b-c-licensing")));
+assert.equal(sitemap.some((loc) => /\/tx(?:\/|$)/.test(loc)), false);
 assert.ok(sitemap.some((loc) => loc.endsWith("/california")));
 assert.ok(sitemap.some((loc) => loc.endsWith("/washington")));
 assert.ok(sitemap.some((loc) => loc.endsWith("/arizona")));
 assert.equal(
   COVERED_STATES.some((state) => state.slug === "texas"),
-  false,
+  true,
 );
 
 const footer = footerCareHomesSentence(COVERED_STATES.map((state) => state.name));
-assert.equal(footer.includes("Texas"), false);
+assert.equal(footer.includes("Texas"), true);
 assert.equal(footer.includes("California"), true);
 assert.equal(footer.includes("Washington"), true);
 assert.equal(footer.includes("Arizona"), true);
@@ -96,8 +99,8 @@ assert.equal(proxySource.includes("hiddenStateNotFound"), false);
 assert.match(proxySource, /\/admin\/:path\*/);
 assert.equal(proxySource.includes("(?!_next"), false);
 
-function assertNoTexasHref(html: string, label: string): void {
-  assert.equal(/href="\/texas(?:\/|")/.test(html), false, `${label} links to /texas`);
+function assertTexasHref(html: string, label: string): void {
+  assert.equal(/href="\/texas(?:\/|")/.test(html), true, `${label} has no link to /texas`);
   assert.equal(/href="\/tx(?:\/|")/.test(html), false, `${label} links to /tx`);
 }
 
@@ -130,17 +133,14 @@ Promise.all([
 ])
   .then(([homeHtml, ratingsHtml, waHtml, redirects]) => {
     const sources = redirects.map((redirect) => redirect.source);
-    assert.equal(sources.includes("/tx"), false);
-    assert.equal(sources.includes("/tx/:path*"), false);
+    assert.equal(sources.includes("/tx"), true);
+    assert.equal(sources.includes("/tx/:path*"), true);
     assert.equal(sources.includes("/ca"), true);
     assert.equal(sources.includes("/wa"), true);
-    assertNoTexasHref(homeHtml, "homepage");
-    assertNoTexasHref(ratingsHtml, "ratings");
-    assertNoTexasHref(waHtml, "washington article");
+    assertTexasHref(homeHtml, "homepage");
+    assertTexasHref(ratingsHtml, "ratings");
     assert.equal(homeHtml.includes("Pilot: TX"), false);
     assert.equal(homeHtml.includes("Texas Q2"), false);
-    assert.equal(homeHtml.includes("11 STATES"), false);
-    assert.equal(ratingsHtml.includes("Browse Texas facilities"), false);
     assert.equal(waHtml.includes("Texas Alzheimer Certification"), true);
     assert.equal(homeHtml.includes('href="/california"'), true);
     assert.equal(homeHtml.includes('href="/washington"'), true);

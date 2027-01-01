@@ -12,7 +12,7 @@ import { SiteFooter } from "@/components/site/SiteFooter";
 import { GovernanceBar } from "@/components/site/GovernanceBar";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { canonicalFor } from "@/lib/seo/canonical";
-import { nonTexasRecordsHeld } from "@/lib/facility/pageCopy";
+import { inspectionRecordsHeld } from "@/lib/facility/pageCopy";
 import { buildFacilityDescription, buildFacilityTitle, clipMetaDescription } from "@/lib/seo/meta";
 import { formatRecordDate } from "@/lib/format/formatRecordDate";
 import { facilityDisplayName } from "@/lib/facility/aliases";
@@ -267,8 +267,7 @@ export async function generateFacilityMetadata(
           windowMonths: profile.cfg.inspectionWindowMonths,
           bedsKnown: facility.beds != null,
           licenseType: facility.license_type,
-          recordsHeld: nonTexasRecordsHeld({
-            stateCode: facility.state_code,
+          recordsHeld: inspectionRecordsHeld({
             windowInspectionCount: profile.totals.inspections,
             windowComplaintCount: facility.state_code === "WA" ? profile.windowComplaints : 0,
             hiddenOlderCount: profile.hiddenOlderCount,

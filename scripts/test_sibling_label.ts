@@ -124,7 +124,7 @@ const waBh = siblingCardLicenseLabel({
   facility_type: "alf",
   wa_facility_type: "ALF",
 });
-assert.equal(typeB, "Licensed home");
+assert.equal(typeB, "Assisted living");
 assert.equal(waBh, "Assisted living");
 assert.notEqual(typeB, "TYPE B");
 assert.notEqual(waBh, "BH");
@@ -214,7 +214,7 @@ const published: Array<[string, Parameters<typeof siblingCardLicenseLabel>[0]]> 
   ["Nursing home", { stateCode: "PA", facility_type: "Nursing Home", wa_facility_type: "NH" }],
   ["Assisted living - special care", { stateCode: "PA", care_category: "alf_memory_care", license_type: "ASSISTED LIVING - SPECIAL CARE" }],
   ["Assisted living", { stateCode: "PA", license_type: "ASSISTED LIVING" }],
-  ["Licensed home", { stateCode: "TX", care_category: "alf_memory_care", license_type: "TYPE B", facility_type: "alf" }],
+  ["Assisted living", { stateCode: "TX", care_category: "alf_memory_care", license_type: "TYPE B", facility_type: "alf" }],
   ["Assisted Living Facility - Type II", { stateCode: "UT", care_category: "unknown", license_type: "Assisted Living Facility - Type II" }],
   ["Assisted Living Facility - Type I", { stateCode: "UT", license_type: "Assisted Living Facility - Type I" }],
   ["Nursing home", { stateCode: "UT", license_type: "Nursing Care Facility" }],

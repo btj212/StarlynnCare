@@ -152,7 +152,7 @@ export function DeficiencyBlock({
               <div className="mb-2 font-[family-name:var(--font-mono)] text-[10px] uppercase tracking-[0.12em] text-rust">
                 {CITATION_TEXT_LABEL[kind]}{regCode ? ` · ${regCode}` : ""}
               </div>
-              {kind === "summary" ? (
+              {kind === "summary" || kind === "plain-rule" ? (
                 <p className="font-[family-name:var(--font-display)] text-[18px] leading-[1.4] text-ink">
                   {narrative}
                 </p>

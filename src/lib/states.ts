@@ -17,7 +17,6 @@ export interface StateInfo {
 
 export const STATES: ReadonlyArray<StateInfo> = [
   { slug: "california", code: "CA", name: "California" },
-  /** Scaffolded for ingest + routing — hubs ship when publishable TX rows exist. */
   { slug: "texas", code: "TX", name: "Texas" },
   { slug: "oregon", code: "OR", name: "Oregon" },
   { slug: "minnesota", code: "MN", name: "Minnesota" },
@@ -31,11 +30,11 @@ export const STATES: ReadonlyArray<StateInfo> = [
 ];
 
 /**
- * States kept off the public site.
- * To publish Texas again, remove "TX" from this list. That one edit
- * restores the Texas pages, the footer, the sitemap, and the state lists.
+ * States kept off the public site. Add a code to take a state's pages, footer
+ * entry, sitemap and lists down in one edit. Texas was here from Dec 4 2026
+ * until its state inspection file was loaded.
  */
-export const HIDDEN_STATE_CODES = ["TX"] as const;
+export const HIDDEN_STATE_CODES: readonly string[] = [];
 
 /** True for "texas", "tx", or "TX". */
 export function isHiddenState(slugOrCode: string): boolean {

@@ -90,7 +90,6 @@ def test_arizona_licensed_fresh_home_is_eligible_without_memory_care() -> None:
 
 
 def test_other_states_publish_a_licensed_fresh_home_without_memory_care() -> None:
-    # Texas is held: unpublished Texas homes stay unpublished.
     # Illinois is not on the approved list, so a new Illinois home stays off.
     types = {
         "CA": "RESIDENTIAL CARE ELDERLY",

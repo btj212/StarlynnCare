@@ -90,7 +90,7 @@ function getStateStrings(stateCode: string): StateStrings {
           ? `Memory care across ${city} typically runs ${formatCostRange("TX", "county")} for a Texas-licensed Assisted Living Facility (Type A or B) holding HHSC Alzheimer's Disease and Related Disorders certification. Rates vary by metro, room type, and care level.`
           : `Memory care in ${city} typically runs ${formatCostRange("TX", "city")} for a Texas Type B ALF with HHSC Alzheimer's certification, depending on room type and care level. Full monthly bills nearly always exceed the advertised base rate.`,
       licenseQ: `What makes a facility "memory care" in Texas?`,
-      licenseA: `Texas licenses memory care communities as Assisted Living Facilities (ALFs) under Texas Health & Safety Code ch. 247, regulated by HHSC Long-Term Care Regulation (LTCR). Most Texas memory care lives in <strong>Type B ALFs</strong> (for residents who cannot evacuate without assistance) carrying the optional <strong>Alzheimer's Disease and Related Disorders certification</strong> — a separate HHSC designation requiring dementia-specific staff training, secured environments where clinically indicated, and individualized programming. Type C is reserved for adult foster homes (≤4 residents). License type and Alzheimer's certification status appear on every StarlynnCare profile and are sourced from the HHSC public licensing portal.`,
+      licenseA: `Texas licenses memory care communities as Assisted Living Facilities (ALFs) under Texas Health & Safety Code ch. 247, regulated by HHSC Long-Term Care Regulation (LTCR). Most Texas memory care lives in <strong>Type B ALFs</strong> (for residents who cannot evacuate without assistance) carrying the optional <strong>Alzheimer's Disease and Related Disorders certification</strong> — a separate HHSC designation requiring dementia-specific staff training, secured environments where clinically indicated, and individualized programming. Type C is reserved for adult foster homes (≤4 residents). License type and Alzheimer's certification status appear on every StarlynnCare profile and come from the HHSC directory.`,
       facilityVsNursingQ: `What's the difference between an ALF and a nursing facility in Texas?`,
       facilityVsNursingA: `Texas ALFs provide non-medical residential care — room, board, ADL assistance, medication administration by trained staff. Nursing facilities (NFs, also called nursing homes or skilled nursing facilities) provide licensed nursing care 24/7 for residents needing IV therapy, complex wound care, or continuous medical management. If your family member needs ongoing skilled medical care, a Texas NF or SNF may be more appropriate than a memory-care ALF.`,
       deficiencyLabel: "HHSC inspection or complaint finding",
@@ -268,8 +268,9 @@ function illinoisListSentence(
   return `${answer} ${count}`;
 }
 
-function citationMethodologyTail(): string {
-  return ` Specific findings appear on each profile with inspection date and source link. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`;
+function citationMethodologyTail(stateCode: string): string {
+  const where = stateCode === "TX" ? "the visit date and severity" : "inspection date and source link";
+  return ` Specific findings appear on each profile with ${where}. StarlynnCare sources all deficiency data directly from state regulator records. See the <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">methodology</a> for how deficiency classes are mapped across states.`;
 }
 
 /**
@@ -286,7 +287,7 @@ function coloradoCitationFaqAnswer(
   unclassifiedCitations: number | undefined,
 ): string {
   const singular = indexedNoun.replace(/homes$/, "home");
-  const tail = citationMethodologyTail();
+  const tail = citationMethodologyTail("CO");
   const anySentence =
     facilitiesWithDeficiency > 0
       ? `Of the ${pluralize(totalCount, singular, indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${pct(facilitiesWithDeficiency, totalCount)}%) ${facilitiesWithDeficiency === 1 ? "has" : "have"} at least one citation on file in the indexed inspection record.`
@@ -370,8 +371,8 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
                 inputs.unclassifiedCitations,
               )
             : facilitiesWithDeficiency > 0
-              ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record.${citationMethodologyTail()}`
-              : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}.${citationMethodologyTail()}`,
+              ? `Of the ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} listed in ${cityName}, ${facilitiesWithDeficiency} (${severePct}%) carry a documented ${s.deficiencyLabel} in the indexed inspection record.${citationMethodologyTail(stateCode)}`
+              : `StarlynnCare lists ${pluralize(totalCount, s.indexedNoun.replace(/homes$/, "home"), s.indexedNoun)} in ${cityName}.${citationMethodologyTail(stateCode)}`,
     },
     {
       q: `How does StarlynnCare compare memory care facilities in ${cityName}?`,
@@ -380,7 +381,7 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
           ? `Assisted living residences are compared with other Colorado assisted living residences. A nursing home is compared only with other Colorado nursing homes, and only when at least 10 homes share that care setting. Level A–E is the CDPHE scale. CMS letters A–L are the nursing-home scale. A home with too few peers shows its inspection record and no combined score. Methodology: <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`
           : stateCode === "CA"
             ? `StarlynnCare does not publish letter grades. Each profile shows the CDSS inspection record: Type-A and Type-B class, repeat citations, and inspection dates. A short history is labeled limited history. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`
-            : `StarlynnCare does not publish letter grades. Each profile shows the state's inspection record — ${s.deficiencyLabel} — with dates and source links. A short history is labeled limited history. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`,
+            : `StarlynnCare does not publish letter grades. Each profile shows the state's inspection record — ${s.deficiencyLabel} — with dates${stateCode === "TX" ? "" : " and source links"}. A short history is labeled limited history. Full methodology is at <a href="${canonicalFor("/methodology")}" class="text-teal underline underline-offset-4">starlynncare.com/methodology</a>.`,
     },
     {
       q: `What should I look for on a memory care tour in ${cityName}?`,
@@ -391,11 +392,11 @@ export function buildCityFaqs(region: Region, inputs: CityFaqInputs): FaqPair[] 
       a:
         stateCode === "CO"
           ? `Assisted living profiles link to CDPHE Find and Compare Facilities. The citation text comes from records files CDPHE provides. Nursing-home profiles link to Medicare Care Compare. Each profile's inspection record names which regulator wrote the finding.`
+          : stateCode === "TX"
+          ? `Each profile lists the visits in the Texas Health and Human Services Commission's visit history file, with the date, the rule cited and its severity. The file does not include what the inspector wrote. Ask the home or HHSC for the inspection report. You can also access the <a href="${canonicalFor("/api/facilities/" + region.state.slug)}" class="text-teal underline underline-offset-4">underlying raw data</a> (open dataset).`
           : `Every facility profile on StarlynnCare links to its state inspection records — the same documents regulators use to evaluate compliance. ${
               stateCode === "CA"
                 ? "California reports come from the CDSS Community Care Licensing portal."
-                : stateCode === "TX"
-                  ? "Texas reports come from HHSC Long-Term Care Regulation."
                   : stateCode === "OR"
                     ? "Oregon reports come from DHS Long-Term Care Licensing (ltclicensing.oregon.gov)."
                     : stateCode === "MN"

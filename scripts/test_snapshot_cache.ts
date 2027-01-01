@@ -33,7 +33,6 @@ import {
   profileSkipsStoredPage,
   unavailableCityHubTitle,
 } from "../src/lib/facility/recordAvailability";
-import { TEXAS_RECENT_RESULTS } from "../src/lib/facility/texasRecord";
 import { todayIsoDate } from "../src/lib/data/inspectionDates";
 import {
   cityHubDegraded,
@@ -499,7 +498,7 @@ async function read<T>(args: {
     earliestInspectionDate: null,
     inspectionRows: 2,
   });
-  assert.equal(wouldHaveBeenTexas, TEXAS_RECENT_RESULTS);
+  assert.notEqual(wouldHaveBeenTexas, INSPECTION_RECORDS_UNAVAILABLE);
 
   for (const { read, fixture } of cases) {
     resetDbCooldownForTests();

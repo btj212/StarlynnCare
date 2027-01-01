@@ -26,12 +26,13 @@ export type RecordText = {
   summariesLinked: boolean;
 };
 
-const KIND_ORDER: CitationTextKind[] = ["inspector", "rule", "summary"];
+const KIND_ORDER: CitationTextKind[] = ["inspector", "rule", "plain-rule", "summary"];
 
 const KIND_WORDS: Record<CitationTextKind, string> = {
   inspector: "the inspector\u2019s own words",
   rule: "the rule that was cited",
   summary: "our summary of the state report",
+  "plain-rule": "the rule that was cited, in our words",
 };
 
 function list(items: string[], word: "and" | "or"): string {
@@ -71,7 +72,7 @@ export function recordText(
   return {
     agencies: list(agencies, "and") || cfg.agencyShort,
     visits: inspections.length,
-    full: printed && !kinds.has("rule") && !kinds.has("summary") && !blank && pdfVisits === 0,
+    full: printed && !kinds.has("rule") && !kinds.has("plain-rule") && !kinds.has("summary") && !blank && pdfVisits === 0,
     kinds: KIND_ORDER.filter((kind) => kinds.has(kind)),
     pdfVisits,
     summariesLinked,
@@ -92,6 +93,8 @@ export function recordIntro(text: RecordText, home: { name: string; city: string
     parts.push("The findings are in the inspector\u2019s own words.");
   } else if (only === "rule") {
     parts.push("Each finding shows the rule that was cited, not what the inspector saw.");
+  } else if (only === "plain-rule") {
+    parts.push("Each finding names the rule that was cited and how serious the state rated it, not what the inspector saw.");
   } else if (only === "summary") {
     parts.push(
       text.summariesLinked
@@ -116,6 +119,7 @@ const KIND_PROMISE: Record<CitationTextKind, string> = {
   inspector: "in the inspector's words",
   rule: "with the rule cited",
   summary: "summarized by StarlynnCare",
+  "plain-rule": "with the rule cited, in plain words",
 };
 
 /** How a search result may describe the findings. Empty when the page prints none. */

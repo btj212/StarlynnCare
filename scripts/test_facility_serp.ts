@@ -10,7 +10,6 @@ import type { FacilityProfile } from "../src/lib/facility/loadFacilityProfile.ts
 import {
   listAbsenceLabel,
   scopeGridAbsenceLabel,
-  stateWithholdsWindowCitations,
   timelineAbsenceLabel,
   visitAbsenceLabel,
 } from "../src/lib/facility/pageCopy.ts";
@@ -481,7 +480,7 @@ const txZero = buildFacilityTitle({
   citationsByInspection: [],
   citationsByYear: {},
 });
-assert.equal(txZero, "Sample Home, Houston — last inspected Mar 2025");
+assert.equal(txZero, "Sample Home, TX | State inspection records");
 assert.doesNotMatch(txZero, /0 citations|no citations|clean record/i);
 
 const caZero = buildFacilityTitle({
@@ -723,13 +722,11 @@ assert.equal(
   null,
 );
 
-assert.equal(stateWithholdsWindowCitations("TX"), true);
-assert.equal(stateWithholdsWindowCitations("texas"), true);
-assert.equal(stateWithholdsWindowCitations("CA"), false);
-assert.equal(visitAbsenceLabel("TX"), null);
-assert.equal(timelineAbsenceLabel("TX"), null);
-assert.equal(scopeGridAbsenceLabel("TX"), null);
-assert.equal(listAbsenceLabel("texas"), null);
+// Texas reads like the other states now that its visit file is loaded.
+assert.equal(visitAbsenceLabel("TX"), visitAbsenceLabel("CA"));
+assert.equal(timelineAbsenceLabel("TX"), timelineAbsenceLabel("CA"));
+assert.equal(scopeGridAbsenceLabel("TX"), scopeGridAbsenceLabel("CA"));
+assert.equal(listAbsenceLabel("texas"), listAbsenceLabel("california"));
 assert.equal(visitAbsenceLabel("CA"), "No findings");
 
 const txAnswer = buildFacilityDirectAnswer({
@@ -745,8 +742,7 @@ const txAnswer = buildFacilityDirectAnswer({
   beds: 20,
 });
 assert.ok(txAnswer);
-assert.match(txAnswer, /has not published a citation count/);
-assert.doesNotMatch(txAnswer, /no citations|0 citations|clean record/i);
+assert.doesNotMatch(txAnswer, /has not published|clean record/i);
 
 function recordFixture(stateCode: string, slug: string): FacilityProfile {
   return {
@@ -799,10 +795,9 @@ function recordFixture(stateCode: string, slug: string): FacilityProfile {
 const txRecordHtml = renderToStaticMarkup(
   createElement(FacilityRecord, { profile: recordFixture("TX", "texas") }),
 );
-assert.match(txRecordHtml, /has not published a citation count/);
-assert.doesNotMatch(txRecordHtml, /No findings/);
-assert.doesNotMatch(txRecordHtml, /No citation activity/);
-assert.doesNotMatch(txRecordHtml, /no citations|0 citations|clean record/i);
+assert.match(txRecordHtml, /No findings/);
+assert.match(txRecordHtml, /No citation activity in this window/);
+assert.doesNotMatch(txRecordHtml, /has not published|clean record/i);
 assert.doesNotMatch(txRecordHtml, /text-grade-a/);
 
 const caRecordHtml = renderToStaticMarkup(
@@ -827,8 +822,8 @@ const txCard = {
   care_category: "alf_general",
 } as ShortlistItem;
 const txBadge = renderToStaticMarkup(createElement(TrustBadge, { item: txCard }));
-assert.match(txBadge, /has not published a citation count/);
-assert.doesNotMatch(txBadge, /No citations on file|no citations|0 citations|clean record/i);
+assert.match(txBadge, /No citations on file \(all years\)/);
+assert.doesNotMatch(txBadge, /has not published|clean record/i);
 assert.doesNotMatch(txBadge, /4a7a50/);
 
 const caBadge = renderToStaticMarkup(
