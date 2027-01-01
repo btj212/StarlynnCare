@@ -1,4 +1,4 @@
-# Temporary. Runs one Texas step from this branch. Nothing here changes what is public.
+# Temporary. Rehearses one step and rolls it back.
 name: Texas load job
 on:
   push:
@@ -11,14 +11,23 @@ concurrency:
 jobs:
   load:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "psycopg[binary]" python-dotenv openpyxl
-      - name: Correct the rule text, unpublished
-        env:
-          DATABASE_URL: ${{ secrets.DATABASE_URL }}
-        run: python3 scrapers/tx_hhsc_refresh.py --fill --write
+      - run: pip install -q -r scrapers/requirements.txt openpyxl
+      - name: Move the older rows to backup
+        run: python3 scrapers/tx_hhsc_refresh.py --retire-older-sources --batch tx_hhsc_rehearse
+      - name: Check that the peer function installs, then roll back
+        run: |
+          python3 - <<'PY'
+          import os, psycopg
+          with psycopg.connect(os.environ["DATABASE_URL"]) as c:
+              c.execute(open("supabase/migrations/0108_facility_snapshot_texas_peers.sql").read())
+              c.rollback()
+          PY
+      - run: python3 scrapers/recompute_publishable.py --state TX --dry-run

@@ -408,6 +408,8 @@ def new_home_rule_sql() -> str:
       OR (state_code = 'WA' AND (btrim(license_type) IN ('BH','ALF','BH/ALF') OR upper(btrim(coalesce(wa_facility_type,''))) IN ('ALF','BH','AFH')))
       OR (state_code = 'AZ' AND (upper(btrim(license_type)) IN ('ALC','ALH') OR btrim(license_type) IN ('Assisted Living Center','Assisted Living Home')))
     )"""
+    # HHSC's file writes "(none)" for a visit with no violation. That is the
+    # state's own record, and Texas visits carry no report text to stand in for it.
     return f"""AND (
       publishable = true
       OR (
@@ -433,6 +435,7 @@ def new_home_rule_sql() -> str:
             AND (
               inspection_has_real_narrative(i.id)
               OR EXISTS (SELECT 1 FROM deficiencies d WHERE d.inspection_id = i.id)
+              OR (state_code = 'TX' AND i.raw_data->>'raw_state_violations' = '(none)')
             )
         )
         AND nullif(btrim(coalesce(phone_override, phone, '')), '') IS NOT NULL
