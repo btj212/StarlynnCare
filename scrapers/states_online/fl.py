@@ -53,8 +53,18 @@ _ORGANIZATION = re.compile(
     r"ASSISTED LIVING|ALF|HEALTHCARE|HOUSING)\b",
     re.I,
 )
-_KEEP_UPPER = {"ALF", "ALFS", "ACLF", "II", "III", "IV", "VI", "VII", "VIII", "IX", "USA", "NE", "SE", "AL"}
-_KEEP_SHORT = {"ST", "DR", "MT", "FT", "MR", "MRS", "MS", "JR", "SR", "LTD", "CT", "RD", "LN", "PL", "PKWY", "BLVD", "HWY"}
+_CAPITALS = {"ALF", "ACLF", "II", "III", "IV", "VI", "VII", "VIII", "USA", "NE", "SE"}
+# Short words with no vowel that are not initials.
+_WORDS = {
+    "ST", "DR", "MT", "FT", "PT", "MR", "MRS", "JR", "SR", "LTD", "CT", "RD", "LN", "PL", "TRL", "TR", "TER", "BLVD",
+    "PKWY", "HWY", "PLZ", "BLDG", "STR", "MGR", "MGT", "MNR",
+}
+# One city must not become two because a form was filled in short.
+_CITY_WORDS = {
+    "BCH": "BEACH", "GDNS": "GARDENS", "PK": "PARK", "FT": "FORT", "PT": "PORT", "PRT": "PORT", "PLM": "PALM",
+    "RCH": "RANCH", "RCHY": "RICHEY", "N": "NORTH", "IS": "ISLAND", "ST": "SAINT", "ST.": "SAINT",
+    "HALLANDLE": "HALLANDALE",
+}
 _SMALL = {"and", "or", "of", "in", "the", "a", "at", "by", "for", "to"}
 
 
@@ -66,9 +76,9 @@ def _title(text: str) -> str:
         upper = raw.upper()
         if match.start() and text[match.start() - 1].isdigit():
             return raw.lower()
-        if upper in _KEEP_UPPER or (len(raw) in (2, 3, 4) and upper not in _KEEP_SHORT and not re.search("[AEIOUY']", upper)):
+        if upper in _CAPITALS or (1 < len(raw) < 5 and upper not in _WORDS and not re.search("[AEIOUY']", upper)):
             return upper
-        if match.start() and raw.lower() in _SMALL:
+        if raw.lower() in _SMALL and text[:match.start()].endswith((" ", "-", "/")) and not text[:match.start()].endswith(", "):
             return raw.lower()
         if re.match("[OD]'[A-Z]{3}", upper):
             return upper[:3] + raw[3:].lower()
@@ -76,6 +86,10 @@ def _title(text: str) -> str:
 
     text = " ".join(text.split())
     return re.sub(r"[A-Za-z][A-Za-z']*", word, text)
+
+
+def _city(text: str) -> str:
+    return _title(" ".join(_CITY_WORDS.get(word, word) for word in text.upper().split()))
 
 
 def _date(text: str) -> date:
@@ -131,7 +145,7 @@ def listed_home(row: dict[str, str], positions: dict[str, tuple[float, float]]) 
     return Home(
         external_id=file_number,
         name=_title(name),
-        city=_title(row["Street City"]),
+        city=_city(row["Street City"]),
         source_url=inspections_url(file_number, name),
         facility_type=FACILITY_TYPE,
         license_status=STATUS.get(status, status),
@@ -149,7 +163,19 @@ def listed_home(row: dict[str, str], positions: dict[str, tuple[float, float]]) 
     )
 
 
+def document_rows(source: StateSource, file_number: str) -> None:
+    page, address = _open(source, f"{INSPECTIONS}/doc_results.aspx?file_number={file_number}&client_code=11&lic_id="
+                                  "&provider_name=&provider_type=Assisted+Living+Facility")
+    form = {field["name"]: field.get("value", "") for field in page.select("form input[type=hidden]")}
+    form |= {"__EVENTTARGET": "lbtSpreadsheet", "__EVENTARGUMENT": ""}
+    body = source.text(address, method="POST", data=form, use_cache=False)
+    for line in BeautifulSoup(body, "html.parser").find_all("tr"):
+        print("DOC", file_number, json.dumps([cell.get_text(strip=True) for cell in line.find_all("td")]))
+
+
 def roster(source: StateSource) -> list[Home]:
+    for file_number in ("11932659", "11910496", "11970708", "11969306", "11967444", "11910731", "11969341", "11968438"):
+        document_rows(source, file_number)
     rows = [row for row in parse_list(source.fetch(LIST_FILE)) if row["Facility Type"] == FACILITY_TYPE]
     positions = parse_positions(source.text(LIST_PAGE))
     homes = [listed_home(row, positions) for row in rows]
