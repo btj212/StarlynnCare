@@ -50,7 +50,8 @@ ROUTINE = """<div class='acf_inspection'><h3>Report Issued: September 9, 2024<br
 NO_ORDERS = "<p>There have been no enforcement actions against the Operator of this facility during this reporting period.</p>"
 ORDERS = """<table class='table-striped compare-table enforcement'><thead><tr><th>Date</th><th>Details</th></tr></thead>
 <tr><td>November 12, 2025</td><td><ul><li>Stipulation &amp; Order #: <a href="https://files.example/1254808_ACF-25-072_acf.pdf?X-Amz-Expires=900" data-pdf="1254808_ACF-25-072_acf.pdf">ACF-25-072</a></li>
-<!-- <li>Fine: $</li> --></ul></td></tr></table>"""
+<!-- <li>Fine: $</li> --></ul></td></tr>
+<tr><td>September 14, 2022</td><td><ul><li>Stipulation &amp; Order #: ACF-22-050</li><!-- <li>Fine: $</li> --></ul></td></tr></table>"""
 
 
 NONE_CITED = "The Operator of this facility received no citations from any inspection from July 1, 2022 through June 30, 2026."
@@ -125,6 +126,12 @@ def test_rule_text_is_never_shown_as_what_the_inspector_found(home):
     assert all(c.narrative is None and c.severity is None for c in cited.citations)
 
 
+def test_a_placeholder_is_not_shown_as_a_rule_number(home):
+    """The state prints one violation's rule as "DO NOT USE". The violation still counts."""
+    ny.read_inspections(inspections(CITED.replace("487.11 (a)", "DO NOT USE"), CLEAN, says=summary(2, 2, 1)), home)
+    assert [c.code for c in home.visits[0].citations] == ["487.7 (f) (5)", "Rule number not given"]
+
+
 def test_clean_complaint_visit_is_zero_because_the_state_says_so(home):
     ny.read_inspections(inspections(CLEAN, says=NONE_CITED), home)
     visit = home.visits[0]
@@ -184,7 +191,10 @@ def test_another_homes_page_is_refused(home):
 def test_orders_keep_date_and_number_but_not_the_expiring_link(home):
     read = ny.read_home(Pages(inspections(CLEAN, CITED, says=summary(2, 2, 1), orders=ORDERS)), home)
     newest, older = read.visits
-    assert newest.raw["home_enforcement_orders"] == [{"date": "2025-11-12", "order_number": "ACF-25-072"}]
+    assert newest.raw["home_enforcement_orders"] == [
+        {"date": "2025-11-12", "order_number": "ACF-25-072"},
+        {"date": "2022-09-14", "order_number": "ACF-22-050"},  # older orders have no file
+    ]
     assert "home_enforcement_orders" not in older.raw
     assert "amz" not in str(read.to_dict()).lower()
     assert len(read.visits) == 2  # an order is not an inspection

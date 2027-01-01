@@ -130,7 +130,10 @@ def _citation(row: Tag) -> Citation:
     rule, section = row.find_all("td")
     tip = rule.select_one("[data-cfr]")
     parts = [_words(section).rstrip("."), _words(tip.get("data-title")) if tip else ""]
-    return Citation(code=_words(rule), description=": ".join(part for part in parts if part) or None)
+    code = _words(rule)
+    if not re.search(r"\d", code):  # one citation is printed as "DO NOT USE", with its rule text intact
+        code = "Rule number not given"
+    return Citation(code=code, description=": ".join(part for part in parts if part) or None)
 
 
 def _visit(box: Tag, home: Home, same_day: Counter[date]) -> Visit:
@@ -196,8 +199,11 @@ def read_orders(body: str) -> list[dict[str, str]]:
     for row in box.select("table.enforcement tr") if box else []:
         cells = row.find_all("td", recursive=False)
         if len(cells) == 2:
-            number = cells[1].select_one("a[data-pdf]")
-            orders.append({"date": str(_day(_words(cells[0]))), "order_number": _words(number)})
+            # Older orders have a number and no file link.
+            number = re.search(r"Stipulation & Order #: (\S+)", _words(cells[1]))
+            if not number:
+                raise SourceError("an order has no number")
+            orders.append({"date": str(_day(_words(cells[0]))), "order_number": number[1]})
     if not orders and "no enforcement actions" not in _words(box):
         raise SourceError("the enforcement part is not one we know")
     return orders
