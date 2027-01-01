@@ -676,6 +676,80 @@ def wa_visits(store: Store) -> None:
     print(f"  visits: {len(rows)} reports, {calls} extra model calls")
 
 
+def mo_visits(store: Store) -> None:
+    """Read the Missouri visits the database lacks, still in staging.
+
+    For each home found on the state portal: every visit since July 2023 with no
+    row for that date, its detail page as text, and its deficiency document by OCR.
+    """
+    import tempfile
+
+    from playwright.sync_api import sync_playwright
+
+    import mo_sod_ingest as portal
+
+    homes = {str(h["id"]): h for h in store.homes()}
+    listed = store.conn.execute(
+        """SELECT facility_id::text, payload FROM backup.unlisted_homes_check
+           WHERE state_code = 'MO' AND kind = 'portal' AND (payload->>'found')::boolean"""
+    ).fetchall()
+    store.clear("mo_visit")
+    with sync_playwright() as pw, tempfile.TemporaryDirectory() as tmp:
+        browser = pw.chromium.launch(headless=True)
+        page = browser.new_context(user_agent=UA, accept_downloads=True).new_page()
+        for fac_id, payload in listed:
+            home = homes.get(fac_id)
+            if home is None:
+                continue
+            have = {
+                str(r[0])
+                for r in store.conn.execute(
+                    "SELECT inspection_date::date FROM inspections WHERE facility_id = %s::uuid", (fac_id,)
+                ).fetchall()
+            }
+            city, row = (home["city"] or "").upper(), payload["row"]
+
+            def reopen() -> bool:
+                if not portal._search_city(page, city):
+                    return False
+                same = [g for g in portal._grid_rows(page) if g["name"] == row["name"] and g["level"] == row["level"]]
+                if not same:
+                    return False
+                portal._open_facility(page, str(same[0]["idx"]))
+                return True
+
+            for n, visit in enumerate(payload["inspections"]):
+                iso = portal._to_iso(visit["date"])
+                if iso is None or iso < "2023-07-01" or iso in have:
+                    continue
+                out: dict[str, Any] = {"date": iso, "type": visit["type"], "has_poc": visit["has_poc"]}
+                try:
+                    if not reopen():
+                        raise RuntimeError("home not listed on a second look")
+                    body = page.locator("#ContentPlaceHolder1_gvInspections tr").filter(has_text=visit["date"])
+                    nth = sum(1 for v in payload["inspections"][:n] if v["date"] == visit["date"])
+                    line = body.nth(nth)
+                    if visit["has_poc"]:
+                        with page.expect_download(timeout=30_000) as got:
+                            line.locator("a", has_text="POC").first.click()
+                        pdf = Path(tmp) / f"{fac_id}-{n}.pdf"
+                        got.value.save_as(str(pdf))
+                        text = portal._ocr_pdf(pdf)
+                        out["text"], out["tags"] = text, portal._parse_tags(text)
+                        out["provider_ids"] = sorted({m.group(1) for rx in portal._PROVIDER_DATE_RES for m in rx.finditer(text)})
+                    with page.expect_navigation(timeout=30_000):
+                        line.locator("a", has_text=visit["date"]).first.click()
+                    hit = portal._INSID_RE.search(page.url)
+                    out["insid"] = hit.group(1) if hit else None
+                    out["detail"] = page.inner_text("body")[:12000]
+                except Exception as exc:  # noqa: BLE001
+                    out["error"] = f"{type(exc).__name__}: {str(exc)[:200]}"
+                store.put(fac_id, "mo_visit", out, f"{iso}-{n}")
+                time.sleep(1.0)
+        browser.close()
+    print(f"  missing visits read: {store.count}")
+
+
 CHECKS = {"MN": check_mn, "CA": check_ca, "MO": check_mo, "AZ": check_az, "OR": check_or, "WA": check_wa}
 
 
@@ -726,11 +800,15 @@ def main() -> None:
     parser.add_argument("--az-directory", action="store_true", help="only read the AZ active list")
     parser.add_argument("--or-events", action="store_true", help="only read OR visit text")
     parser.add_argument("--mn-reports", default="", help="only reread MN reports, as shard/shards")
+    parser.add_argument("--mo-visits", action="store_true", help="only read MO visits the database lacks")
     parser.add_argument("--wa-visits", action="store_true", help="only turn staged WA reports into visit rows")
     parser.add_argument("--read-reports", type=int, default=0, help="WA only: most PDFs to read")
     args = parser.parse_args()
     store = Store(args.state)
     print(f"{args.state} {datetime.now(timezone.utc):%Y-%m-%d %H:%M} UTC, {len(store.homes())} homes")
+    if args.mo_visits:
+        mo_visits(store)
+        return
     if args.wa_visits:
         wa_visits(store)
         return
