@@ -231,6 +231,77 @@ class IllinoisTagTests(unittest.TestCase):
         self.assertEqual(hashed["295.1100"]["state_severity_raw"], "Type 2")
         self.assertEqual(hashed["295.4010"]["state_severity_raw"], "Type 1")
 
+    def _levels(self, key: str) -> dict[str, str | None]:
+        tags = json.loads(_text("il_tags_real.json"))
+        return {c["code"].removeprefix("295."): c["state_severity_raw"] for c in parse_citations(tags[key], "v")}
+
+    def test_a_level_on_its_own_line_covers_the_rules_under_it(self) -> None:
+        """IDPH writes "Type 1 Violations:" once and lists the rules below it.
+        Read line by line, a Type 1 citation showed on the home's page with no
+        level (Summit of Uptown, 2025-10-16)."""
+        t1, t2, t3, gv = "Type 1", "Type 2", "Type 3", "General Violation"
+        cases = {
+            "heading_after_coi": {"2000": t1, "4060": t1},
+            "heading_two_levels": {"4010": t1, "6000": t1, "2050": t3},
+            "heading_general_word": {"4060": t1, "4020": t1, "9005": gv},
+            "heading_with_first_rule": {"2000": t1, "4060": t1, "9040": t1, "9000": t2, "1100": t3},
+            # A technical infraction has no level. A rule's own level wins.
+            "heading_technical_then_levels": {"4000": None, "4020": t1, "4060": gv, "6000": gv, "6010": t1},
+            "heading_all_t2": {"4060": t2, "4010": t2, "6000": t2, "6010": t2},
+            "heading_mistyped_rule": {"4060": t2},
+            "level_after_the_list": {"4010": gv, "6000": gv, "6010": gv},
+        }
+        for key, expected in cases.items():
+            self.assertEqual(self._levels(key), expected, key)
+
+    def test_every_spelling_of_a_level_beside_a_rule_is_read(self) -> None:
+        t1, t2, t3, gv = "Type 1", "Type 2", "Type 3", "General Violation"
+        cases = {
+            "inline_spellings_1": {"2040": t1, "3000": t1, "4010": gv, "6010": t3, "9000": t1},
+            "inline_t1v": {"2040": t1, "3000": t1, "4000": t3, "4010": t3, "4060": gv, "8000": gv},
+            "inline_t1_repeat": {"2050": t1, "4010": t1, "4060": t1},
+            "inline_underscore": {"3000": t1, "4010": t1, "6000": t1, "6010": t1, "9000": t1},
+            "inline_t_dash_2": {"6000": t2},
+            "inline_ty2": {"6000": t2},
+            "inline_general": {"4060": gv, "6000": gv, "6010": gv},
+            "dash_type_dotted": {"4010": t1, "6000": t2},
+            "dash_type_dotted_list": {"6000": t2, "8000": t3},
+        }
+        for key, expected in cases.items():
+            self.assertEqual(self._levels(key), expected, key)
+
+    def test_a_level_after_the_rules_needs_one_unbroken_list(self) -> None:
+        # Constructed cells, not from the FOIA file.
+        def levels(cell: str) -> list[str | None]:
+            return [c["state_severity_raw"] for c in parse_citations(cell.replace(" / ", "_x000D_\n"), "v")]
+
+        self.assertEqual(levels("295.4010 / 295.6000 / gv"), ["General Violation"] * 2)
+        self.assertEqual(levels("295.4010 / SEE EMAIL / 295.6000 / gv"), [None, None])
+        self.assertEqual(levels("295.4010 T1 / 295.6000 / gv"), ["Type 1", None])
+        self.assertEqual(levels("Type 1 / 295.9040 - SOD Removed / Type 2"), [None])
+
+    def test_a_bare_rule_counts_with_every_spelling_of_a_level(self) -> None:
+        # Constructed cells. Without "295." a rule counts only beside a level.
+        for cell in ("6000T-2-$500", "6000 Typ2", "6000-T2V-$500", "6000 Ty2"):
+            found = [(c["code"], c["state_severity_raw"]) for c in parse_citations(cell, "v")]
+            self.assertEqual(found, [("295.6000", "Type 2")], cell)
+
+    def test_an_unclear_level_stays_empty(self) -> None:
+        """A level on a named home's page has to be one the state wrote."""
+        t1, gv = "Type 1", "General Violation"
+        cases = {
+            # "Level Two" is not a term in the rule, and it ends the Type 1 list.
+            "heading_level_two": {"4000": t1, "2000": t1, "6000": t1, "400": t1, "6010": None, "4050": None},
+            "level_1_wording": {"4010": t1, "4060": None, "6000": None},
+            "heading_sod_removed": {"6000": t1, "6010": t1, "9040": None},
+            # A level beside the rule stays when the note follows it.
+            "sod_removed_own_level": {"4010": t1, "6000": t1, "6010": t1},
+            "general_then_ca_review": {"6000": t1, "6010": None},
+            "plain_violation": {"4000": None, "4020": gv, "6000": gv},
+        }
+        for key, expected in cases.items():
+            self.assertEqual(self._levels(key), expected, key)
+
     def test_a_withdrawn_citation_is_left_out_but_a_dropped_fine_is_not(self) -> None:
         # Constructed cells, not from the FOIA file.
         withdrawn = "Violation 295.6000 $2000.00 - Removed per PSA review_x000D_\nViolation 295.4010 $500.00"

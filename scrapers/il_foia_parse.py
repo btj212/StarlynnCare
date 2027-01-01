@@ -70,20 +70,51 @@ _SECTION_RE = re.compile(
     re.IGNORECASE,
 )
 _TIER = r"T\s?[123]|TI|GV|Type\s*#?\s*(?:[123]|One|Two|Three)"
-_SEVERITY_TOKEN_RE = re.compile(rf"\b({_TIER})\b", re.IGNORECASE)
+# The same levels as IDPH also types them next to a rule: "T1V", "T1REPEAT",
+# "T1_$2000", "6000T-2", "Ty2", "Typ1", "General Violation", "General, $500".
+_LEVEL = (
+    r"T\s?-?\s?[123](?=V\b|REPEAT|_|\b)|TI\b|GV\b"
+    r"|Ty(?:pe?)?\s*#?\s*(?:[123]|One|Two|Three)\b|General\b(?:\s+Violations?\b)?"
+)
+_LEVEL_RE = re.compile(rf"(?<![A-Za-z])({_LEVEL})", re.IGNORECASE)
+# ".4010-2", ".8000-.9005-3", "295.4010-2 and 295.6000-3": the digit after the
+# rule is its type, as in the undotted lists that _DASH_LIST_RE reads.
+_DASH_TYPE_RE = re.compile(r"^[\s.\d-]*-\s*([123])(?=\s*(?:$|,|and\b))", re.IGNORECASE)
 # A bare section number counts on a line that marks it as a violation,
-# including a tier glued to the number ("4010gv").
+# including a level glued to the number ("4010gv", "6000T-2").
 _VIOLATION_MARK_RE = re.compile(
-    rf"\b({_TIER}|V|Violations?)\b|(?<=\d)(?:GV|T[123])\b",
+    rf"\b(V|Violations?)\b|(?<![A-Za-z])(?:{_LEVEL})",
     re.IGNORECASE,
 )
 _SEVERITY_BEFORE_RE = re.compile(
-    rf"\b({_TIER})\b(?:\s+violations?)?[\s:,-]*$",
+    rf"(?<![A-Za-z])({_LEVEL})(?:\s+violations?)?[\s:,-]*$",
     re.IGNORECASE,
 )
 _CHANGED_TO_RE = re.compile(
     rf"(?:changed|change)\s+(?:to\s+)?({_TIER})\b",
     re.IGNORECASE,
+)
+# A level on a line of its own covers the rules listed under it, until another
+# level, a line with no rule, or a technical infraction: "Type 1 Violations:",
+# "VIOLATION Type 2", "General", "All T2", "General Violations cited at:".
+_HEADING_RE = re.compile(
+    rf"^(?:(?:COI|FRI|All|Violations?)\s+)?({_LEVEL})(?:\s+Violations?)?(?:\s+cited\s+at)?"
+    r"\s*:?\s*(?:-\s*\$[\d,.]+)?\s*$",
+    re.IGNORECASE,
+)
+# The first rule can share the heading's line: "Type One:  295.2000 $1000.00".
+_HEADING_WITH_RULE_RE = re.compile(
+    r"^((?:Type\s*#?\s*(?:[123]|One|Two|Three)|General)\b)(?:\s+Violations?)?\s*:",
+    re.IGNORECASE,
+)
+# A mistyped rule ("Section 294.4010") is not counted, but it does not end the
+# heading above it.
+_RULE_LIKE_RE = re.compile(r"\b\d{3}\s*\.\s*\d{3,4}\b")
+# Notes that leave the level open: "295.9040 $1000.00 - SOD Removed" takes no
+# level from its heading, and "General $5000.00 - CA review Ty1" gets none.
+_SOD_REMOVED_RE = re.compile(r"\bSOD\s+removed\b", re.IGNORECASE)
+_GENERAL_THEN_CHANGED_RE = re.compile(
+    r"\bGeneral\b.*\bCA\b.*\b(?:Ty\w*\s*[123]|Violation)\b", re.IGNORECASE
 )
 # A line that is only section numbers: "6000-2", "4010-4060-6000-6010-2",
 # "3000-6010", "2050 4010 5000 7000", "2000, 4010, 7000".
@@ -148,15 +179,18 @@ def parse_date(value: Any) -> date | None:
 
 
 def _severity_key(token: str) -> str | None:
-    t = re.sub(r"[\s#]+", "", token or "").upper()
-    if t in {"T1", "TI", "TYPE1", "TYPEONE"}:
+    t = re.sub(r"[\s#-]+", "", token or "").upper()
+    if t == "TI":
         return "T1"
-    if t in {"T2", "TYPE2", "TYPETWO"}:
-        return "T2"
-    if t in {"T3", "TYPE3", "TYPETHREE"}:
-        return "T3"
-    if t == "GV":
+    if t == "GV" or t.startswith("GENERAL"):
         return "GV"
+    t = re.sub(r"^TY(?:PE?)?", "T", t)
+    if t in {"T1", "TONE"}:
+        return "T1"
+    if t in {"T2", "TTWO"}:
+        return "T2"
+    if t in {"T3", "TTHREE"}:
+        return "T3"
     return None
 
 
@@ -209,7 +243,14 @@ def _sections_in_line(line: str) -> list[tuple[str, int, int]]:
     return found
 
 
-def _citation_from_segment(code: str, before: str, after: str, line: str) -> dict[str, Any]:
+def _heading_level(line: str) -> str | None:
+    match = _HEADING_RE.match(line) or _HEADING_WITH_RULE_RE.match(line)
+    return _severity_key(match.group(1)) if match else None
+
+
+def _citation_from_segment(
+    code: str, before: str, after: str, line: str, heading: str | None = None
+) -> dict[str, Any]:
     severity_token = None
     dash = _DASH_LIST_RE.match(line)
     if dash and dash.group("tier"):
@@ -222,14 +263,22 @@ def _citation_from_segment(code: str, before: str, after: str, line: str) -> dic
         if prior:
             severity_token = _severity_key(prior.group(1))
     if severity_token is None:
-        later = _SEVERITY_TOKEN_RE.search(after)
+        later = _DASH_TYPE_RE.match(after)
+        if later:
+            severity_token = f"T{later.group(1)}"
+    if severity_token is None:
+        later = _LEVEL_RE.search(after)
         if later:
             severity_token = _severity_key(later.group(1))
     if severity_token is None:
-        tokens = {_severity_key(m.group(1)) for m in _SEVERITY_TOKEN_RE.finditer(line)}
+        tokens = {_severity_key(m.group(1)) for m in _LEVEL_RE.finditer(line)}
         tokens.discard(None)
         if len(tokens) == 1:
             severity_token = tokens.pop()
+    if severity_token is None and not _SOD_REMOVED_RE.search(line):
+        severity_token = heading
+    if _GENERAL_THEN_CHANGED_RE.search(line):
+        severity_token = None
     severity, severity_raw = _SEVERITY_MAP.get(severity_token or "", (None, None))
     fine = None
     fine_match = _FINE_ANY_RE.search(after) or _FINE_ANY_RE.search(before)
@@ -257,12 +306,21 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
     del visit_id  # codes are the rule sections themselves
     parsed: list[dict[str, Any]] = []
     seen: set[str] = set()
+    heading: str | None = None
+    # True while every cited rule so far is one unbroken list under no heading.
+    one_list = True
     for line in _split_citation_lines(raw):
         if _REMOVED_SOD_RE.search(line):
             continue
         sections = _sections_in_line(line)
-        if sections and _TECHNICAL_INFRACTION_RE.search(line):
+        technical = bool(_TECHNICAL_INFRACTION_RE.search(line))
+        if sections and technical:
             sections = sections[:1]
+        level = _heading_level(line)
+        if heading or technical or (parsed and not sections and not level):
+            one_list = False
+        if level or technical or not (sections or _RULE_LIKE_RE.search(line)):
+            heading = level
         for index, (code, start, end) in enumerate(sections):
             prev_end = sections[index - 1][2] if index else 0
             next_start = sections[index + 1][1] if index + 1 < len(sections) else len(line)
@@ -270,8 +328,13 @@ def parse_citations(raw: str, visit_id: str) -> list[dict[str, Any]]:
                 continue
             seen.add(code)
             parsed.append(
-                _citation_from_segment(code, line[prev_end:start], line[end:next_start], line)
+                _citation_from_segment(code, line[prev_end:start], line[end:next_start], line, heading)
             )
+    # "4010-6000-6010 / gv": the cell's only level, right after its one list.
+    if heading and one_list and parsed and not sections and all(c["severity"] is None for c in parsed):
+        severity, severity_raw = _SEVERITY_MAP[heading]
+        for citation in parsed:
+            citation.update(severity=severity, state_severity_raw=severity_raw)
     return parsed
 
 

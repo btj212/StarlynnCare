@@ -16,6 +16,9 @@ import type { Deficiency } from "@/lib/types";
  * No federal F-tags exist for IL ALE/SHE inspections.
  */
 function ilFormatSeverityTag(d: Deficiency): { label: string; tone: SeverityTone } | null {
+  // A General Violation is stored with severity 1, the same as Type 3, so read its name first.
+  if (/^(general violation|gv)$/i.test((d.state_severity_raw ?? "").trim())) return { label: "GV", tone: "info" };
+
   // Integer severity set by il_foia_visits_ingest.py and il_pdf_parse.py
   if (d.severity !== undefined && d.severity !== null) {
     if (d.severity >= 3 || d.immediate_jeopardy) return { label: "Type 1", tone: "danger" };
@@ -31,7 +34,6 @@ function ilFormatSeverityTag(d: Deficiency): { label: string; tone: SeverityTone
   if (lower === "type 1" || lower === "t1") return { label: "Type 1", tone: "danger" };
   if (lower === "type 2" || lower === "t2") return { label: "Type 2", tone: "warn" };
   if (lower === "type 3" || lower === "t3") return { label: "Type 3", tone: "info" };
-  if (lower === "general violation" || lower === "gv") return { label: "GV", tone: "info" };
   return { label: raw, tone: "mute" };
 }
 
