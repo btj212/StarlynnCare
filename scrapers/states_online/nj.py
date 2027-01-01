@@ -140,15 +140,17 @@ def roster(source: StateSource) -> list[Home]:
 
 
 def parse_list(page: str, kind: str, home: Home) -> list[tuple[date, str]]:
-    """(date, survey id) of each survey on a routine or a complaint list."""
+    """(date, survey id) of each survey on a routine or a complaint list.
+
+    The heading isn't compared with the home's name: after a home is renamed the
+    site keeps the old name for a while. Every row's link carries the facility id.
+    """
     soup = BeautifulSoup(page, "html.parser")
     content = soup.select_one("#main_table")
     text = content.get_text(" ", strip=True) if content else ""
     name = soup.select_one("#middleContent_Label1")
-    if not text.startswith(f"{kind} Inspection Details for") or name is None:
+    if not text.startswith(f"{kind} Inspection Details for") or name is None or not name.get_text(strip=True):
         raise SourceError(f"the {kind.lower()} list of {home.external_id} is another page")
-    if display_name(name.get_text(" ", strip=True)) != home.name:
-        raise SourceError(f"the {kind.lower()} list is headed {name.get_text(strip=True)!r}")
     surveys = []
     for link in content.select("a[href*='survey-id=']"):
         found = re.search(r"survey-id=([A-Za-z0-9]+)\.pdf&(?:amp;)?facid=(\w+)", link["href"])
@@ -265,7 +267,7 @@ def tidy(text: str) -> str:
 
 # Left edge of the findings on the form. Indented lines start further in.
 TEXT_LEFT = 68.0
-_OWN_LINE = re.compile(r"^(?:TYPE OF SURVEY|COMPLAINT ?(?:#|NO|NUM)|CENSUS|SAMPLE(?: SIZE)?\b|SURVEY DATE|DATES? OF SURVEY)", re.I)
+_OWN_LINE = re.compile(r"^(?:TYPE OF SURVEY|SURVEY TYPE|C ?#|COMPLAINT ?(?:#|NO|NUM)|CENSUS|SAMPLE(?: SIZE)?\b|SURVEY DATE|DATES? OF SURVEY)", re.I)
 
 
 def paragraphs(lines: list[Line]) -> str:
@@ -318,7 +320,7 @@ def without_people(text: str) -> str:
 
 _TAG = re.compile(r"^([A-Z]) ?(\d{3,4})\b ?(.*)$")
 _NOT_MET = re.compile(r"This (?:licensure )?(?:requirement|rule|regulation|standard|statute) is not met as evidenced\s+by:?", re.I)
-_TYPE = re.compile(r"^TYPE OF SURVEY\s*:?\s*(.+)$", re.I | re.M)
+_TYPE = re.compile(r"^(?:TYPE OF SURVEY|SURVEY TYPE)\s*:?\s*(.+)$", re.I | re.M)
 _DAY = re.compile(r"\d{1,2}/\d{1,2}/\d{4}")
 
 
@@ -459,7 +461,12 @@ def parse_header(sheet: Sheet) -> dict[str, Any]:
     head = [word for word in sheet.words if 60 < word[1] < sheet.start - 60]
     days = [word[4] for word in head if word[0] > 455 and _DAY.fullmatch(word[4])]
     return {
-        "home_ids": [word[4] for word in head if 110 < word[0] < 310 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4])],
+        # Printed "03A005", or in lower case on some.
+        "home_ids": [
+            word[4].upper()
+            for word in head
+            if 110 < word[0] < 310 and re.fullmatch(r"(?=.*\d)[A-Z0-9]{5,10}", word[4], re.I)
+        ],
         "date": as_date(days[0]) if days else None,
         "mark": next((word[4] for word in head if word[0] > 480 and word[4] in ("C", "R", "R-C")), None),
     }
@@ -536,6 +543,8 @@ def read_visit(source: StateSource, home: Home, day: date, survey: str, lists: l
         raw["sheets_with_text"] = report["sheets"]
     if "home_ids" not in report:
         return visit
+    if not report["home_ids"]:
+        raise SourceError(f"report {survey} prints no facility number")
     if not same_home(report["home_ids"], home):
         print(f"  {home.external_id} {survey}: the report is for {report['home_ids']}")
         return None
