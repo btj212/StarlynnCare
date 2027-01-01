@@ -129,7 +129,7 @@ def read_overview(body: str, home: Home) -> dict[str, int]:
 def _citation(row: Tag) -> Citation:
     rule, section = row.find_all("td")
     tip = rule.select_one("[data-cfr]")
-    parts = [_words(section), _words(tip.get("data-title")) if tip else ""]
+    parts = [_words(section).rstrip("."), _words(tip.get("data-title")) if tip else ""]
     return Citation(code=_words(rule), description=": ".join(part for part in parts if part) or None)
 
 
@@ -169,14 +169,20 @@ def read_inspections(body: str, home: Home) -> None:
     if box is None or orders_box is None:
         raise SourceError("the inspections page has no citations or enforcement part")
     period = re.search(r"Citations from (\w+ \d+, \d{4}) through (\w+ \d+, \d{4})", _words(box))
-    total = re.search(r"A total of (\d+) violations? resulted from (\d+) inspections?", _words(box))
-    if not period or not total:
-        raise SourceError(f"citations summary is not one we know: {_words(box)[:160]!r}")
+    if not period:
+        raise SourceError("the citations part gives no period")
     same_day: Counter[date] = Counter()
     home.visits = [_visit(item, home, same_day) for item in box.select(".acf_inspection")]
-    read = (sum(visit.citation_count or 0 for visit in home.visits), len(home.visits))
-    if read != (int(total[1]), int(total[2])):
-        raise SourceError(f"read {read} violations and inspections, the state says {total[1]} and {total[2]}")
+    clean = sum(not visit.citation_count for visit in home.visits)
+    # The summary's violation total is not used: for one home it is double the sum of
+    # its reports. Each report's own count was checked against its rows above.
+    stated = re.search(r"resulted from (\d+) inspections? .*including (\d+) inspections? resulting in no", _words(box))
+    if stated:
+        if (len(home.visits), clean) != (int(stated[1]), int(stated[2])):
+            raise SourceError(f"read {len(home.visits)} reports, {clean} clean; the state says {stated[1]} and {stated[2]}")
+    # The state then lists clean reports, or lists none at all.
+    elif "received no citations from any inspection" not in _words(box) or clean != len(home.visits):
+        raise SourceError(f"citations summary is not one we know: {_words(box)[:160]!r}")
     covered = {"from": str(_day(period[1])), "through": str(_day(period[2]))}
     for visit in home.visits:
         visit.raw["period_covered"] = covered
@@ -197,7 +203,17 @@ def read_orders(body: str) -> list[dict[str, str]]:
     return orders
 
 
+def full_name(body: str) -> str:
+    title = BeautifulSoup(body, "html.parser").title
+    found = re.fullmatch(r"NYS Health Profile: (.+)", _words(title))
+    if not found:
+        raise SourceError("no name on the home's page")
+    return found[1]
+
+
 def read_home(source: StateSource, home: Home) -> Home:
+    if home.name.endswith("..."):  # the list cuts long names short
+        home.name = full_name(source.text(home.source_url))
     beds = read_overview(source.text(f"{BASE}/tab_overview/{home.external_id}"), home)
     body = source.text(f"{BASE}/tab_inspections/{home.external_id}")
     read_inspections(body, home)
@@ -207,4 +223,6 @@ def read_home(source: StateSource, home: Home) -> Home:
         newest = max(home.visits, key=lambda visit: visit.visit_date)
         newest.raw["home_certified_beds"] = beds
         newest.raw["home_enforcement_orders"] = orders
+    elif orders:
+        print(f"NY {home.external_id} {home.name}: no reports listed, so its orders are not stored: {orders}")
     return home
