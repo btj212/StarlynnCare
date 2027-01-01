@@ -119,7 +119,7 @@ def roster_home(row: dict[str, Any]) -> Home:
         beds=int(row["Lic_Beds_Slots"] or 0) or None,
         facility_type=kind,
         license_type=kind,
-        license_number=str(row["LIC#"]).strip(),
+        license_number=str(row["LIC#"]).strip().upper(),
         # The workbook holds licensed facilities only and has no status column.
         license_status="LICENSED",
         license_expiration=expires.date() if isinstance(expires, datetime) else None,
@@ -185,7 +185,7 @@ def pdf_pages(body: bytes) -> list[list[Word]]:
 
 
 # "NJ Exec Order 26.4b1", "NJ Ex Order 26. 4B1" and the same cut short to fit its gap.
-_LABEL_WORD = re.compile(r"^(?:NJ|ex|exe|exec|or|ord|orde|order|26\.?|2|(?:26\.?)?[\[(]?4[\])]?[\[(]?b?[\])]?[\[(]?1?[\])]?)$", re.I)
+_LABEL_WORD = re.compile(r"^(?:NJ|§|ex|exe|exec|or|ord|orde|order|26\.?|2|(?:26\.?)?[\[(]?4[\])]?[\[(]?b?[\])]?[\[(]?1?[\])]?)$", re.I)
 
 
 def split_labels(words: list[Word]) -> tuple[list[Word], list[Word]]:
@@ -256,7 +256,11 @@ def lines_of(words: list[Word]) -> list[Line]:
 _LIST_MARK = re.compile(r"^(?:[-*•]|\(?\w{1,3}[.)])$")
 
 
-_LABEL_TEXT = re.compile(r"\bNJ ex(?:ec)?\b(?: ord(?:er)?\b)?(?: 26\.? ?[(]?4[)]?[(]?b?[)]?[(]?1?[)]?)?", re.I)
+_LABEL_TEXT = re.compile(
+    r"\b(?:NJ ex(?:ec)?\b(?: ord(?:er)?\b)?|ex(?:ec)? order\b)(?: 26\.?)?(?: ?§)?(?: ?[(]?4[)]?[(]?b[)]?[(]?1?[)]?)?"
+    rf"|(?<={re.escape(WITHHELD)}) §",
+    re.I,
+)
 
 
 def tidy(text: str) -> str:
@@ -501,10 +505,13 @@ def stated_count(comments: str) -> int | None:
 
 
 def survey_type(comments: str) -> str | None:
-    """The type the surveyor wrote, without the number of units."""
+    """The type the surveyor wrote, without unit counts and complaint numbers."""
     found = _TYPE.search(comments)
     if found:
-        return re.sub(r"\s+of (?:an? )?\d.*$", "", found[1]).strip(" .")[:120] or None
+        kind = re.split(r"\s+(?:of (?:an? )?\d|for the|(?:was )?conducted|The facility|#|[A-Z]{2} ?\d{5})|\.\s", found[1])[0].strip(" .,;:#")
+        if kind.upper().startswith("FIC"):
+            return "Focused Infection Control"
+        return (kind.capitalize() if kind.isupper() else kind)[:120] or None
     if re.search(r"COVID-19 Focused Infection Control Survey", comments, re.I):
         return "COVID-19 Focused Infection Control Survey"
     return None
