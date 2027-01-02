@@ -201,6 +201,7 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIn("lifted effective 2026-11-05 (letter dated 2026-11-17)", result.banner_text)
         self.assertNotIn("3 civil fines", result.banner_text)
         self.assertNotIn("5 civil fines", result.banner_text)
+        self.assertNotIn("a civil fine", result.banner_text)
         self.assertNotRegex(result.banner_text, r"\d+ civil fines")
         self.assertIn("imposed civil fines on 2025-11-14 and 2026-10-27", result.banner_text)
         self.assertNotIn(", and ", result.banner_text)

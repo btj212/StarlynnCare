@@ -15,8 +15,8 @@ This is a read-only comparison. Nothing was written to Supabase.
 ## Counts
 
 - Homes compared: 1330
-- Banner text changes, stored to branch: 213
-- Of those, branch banner differs from main on the same letters: 166
+- Banner text changes, stored to branch: 304
+- Of those, branch banner differs from main on the same letters: 259
 - Tier changes, stored to branch: 32
 - Of those, branch tier differs from main on the same letters: 1
 - Approved rows that the write path would reset to pending: 1
@@ -90,9 +90,31 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-05-06.
-- after sentence: Washington DSHS imposed a civil fine on 2025-05-06.
+- after sentence: Washington DSHS imposed civil fines on 2025-05-06.
 - before: Washington DSHS imposed 3 civil fines on 2025-05-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2596/enforcement%20letters/2025/Aegis%20Living%20Kirkland%202596%20CF%20CD%2058362%204%2024%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-05-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2596/enforcement%20letters/2025/Aegis%20Living%20Kirkland%202596%20CF%20CD%2058362%204%2024%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-05-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2596/enforcement%20letters/2025/Aegis%20Living%20Kirkland%202596%20CF%20CD%2058362%204%2024%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 1577 WEATHERLY INN
+
+- facility_id: `03bd1248-53ff-44ef-a1f8-9f1fb2f3352b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-08-07.
+- after sentence: Washington DSHS imposed civil fines on 2025-08-07.
+- before: Washington DSHS imposed a civil fine on 2025-08-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1577/enforcement%20letters/2025/WEATHERLY%20INN%201577%20CF%20CD%2063144%207%2025%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-08-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1577/enforcement%20letters/2025/WEATHERLY%20INN%201577%20CF%20CD%2063144%207%2025%2025.pdf). As of 2026-12-06.
+
+### 2730 Trustwell Living at Ridgeview Place
+
+- facility_id: `041afafa-3bc3-4032-aa3c-4bc52edf1872`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-02.
+- before: Washington DSHS imposed a civil fine on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2730/enforcement%20letters/2026/Trustwell%20Living%20at%20Ridgeview%20Place%202730%20CF%20CD%2077395%205%2019%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2730/enforcement%20letters/2026/Trustwell%20Living%20at%20Ridgeview%20Place%202730%20CF%20CD%2077395%205%2019%2026.pdf). As of 2026-11-29.
 
 ### 2511 Callaway Gardens Alzheimers Special Care Center
 
@@ -112,9 +134,42 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 4 civil fines on 2026-06-10.
-- after sentence: Washington DSHS imposed a civil fine on 2026-06-10.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-10.
 - before: Washington DSHS imposed 4 civil fines on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756307/enforcement%20letters/2026/Munoz%20Bothell%20Adult%20Family%20Home%202%20756307%20CF%20CD%2078004%205%2029%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756307/enforcement%20letters/2026/Munoz%20Bothell%20Adult%20Family%20Home%202%20756307%20CF%20CD%2078004%205%2029%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756307/enforcement%20letters/2026/Munoz%20Bothell%20Adult%20Family%20Home%202%20756307%20CF%20CD%2078004%205%2029%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2654 Cogir at The Narrows
+
+- facility_id: `079c4752-547d-4f56-ab66-8667eac7f332`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-07-25.
+- after sentence: Washington DSHS imposed civil fines on 2024-07-25.
+- before: Washington DSHS imposed a civil fine on 2024-07-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2654/enforcement%20letters/2024/Cogir%20at%20The%20Narrows%202654%20CF%20CD%2043866%20-%2007%2016%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-07-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2654/enforcement%20letters/2024/Cogir%20at%20The%20Narrows%202654%20CF%20CD%2043866%20-%2007%2016%202024.pdf). As of 2026-11-22.
+
+### 2728 Trustwell Living at Sinclair Place
+
+- facility_id: `07b8ba96-0953-4b88-80cc-aca255cace11`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-21.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-21.
+- before: Washington DSHS imposed a civil fine on 2025-03-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2728/enforcement%20letters/2025/Trustwell%20Living%20at%20Sinclair%20Place%202728%20CF%20CD%2055901%203%2011%2025.pdf). As of 2026-12-13.
+- after: Washington DSHS imposed civil fines on 2025-03-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2728/enforcement%20letters/2025/Trustwell%20Living%20at%20Sinclair%20Place%202728%20CF%20CD%2055901%203%2011%2025.pdf). As of 2026-12-13.
+
+### 2624 Cogir of Edmonds
+
+- facility_id: `080179e4-4343-4a1b-81b2-0ebd1812923b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-10-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-03.
+- before: Washington DSHS imposed a civil fine on 2025-10-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2624/enforcement%20letters/2025/Cogir%20of%20Edmonds%202624%20CF%20CD%2064637%209%2024%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-10-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2624/enforcement%20letters/2025/Cogir%20of%20Edmonds%202624%20CF%20CD%2064637%209%2024%2025.pdf). As of 2026-11-22.
 
 ### 183 PARK SHORE
 
@@ -126,6 +181,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: (no banner)
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2023-12-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/183/investigations/2023/R%20PARK%20SHORE%20Complaint%2010-19-2023%20-%20LL.pdf). As of 2026-11-29.
 - after: (no banner)
+
+### 755689 Arc Health Services
+
+- facility_id: `089e5e6d-ea55-4ab5-af3a-145eea10266d`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-02-25.
+- after sentence: Washington DSHS imposed civil fines on 2025-02-25.
+- before: Washington DSHS imposed a civil fine on 2025-02-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755689/enforcement%20letters/2025/Kingoina%20Arc%20Health%20Services%20755689%20CF%20CD%2054716%202%2011%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-02-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755689/enforcement%20letters/2025/Kingoina%20Arc%20Health%20Services%20755689%20CF%20CD%2054716%202%2011%2025.pdf). As of 2026-11-22.
 
 ### 2328 Mountain Glen Retirement Community
 
@@ -189,20 +255,31 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-04-23.
-- after sentence: Washington DSHS imposed a civil fine on 2025-04-23.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-23.
 - before: Washington DSHS imposed 2 civil fines on 2025-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2454/enforcement%20letters/2025/Aegis%20Living%20of%20West%20Seattle%202454%20CF%20CD%2057679%204%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2454/enforcement%20letters/2025/Aegis%20Living%20of%20West%20Seattle%202454%20CF%20CD%2057679%204%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2454/enforcement%20letters/2025/Aegis%20Living%20of%20West%20Seattle%202454%20CF%20CD%2057679%204%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2643 Ashley Pointe Senior Living
+
+- facility_id: `0e6242bd-a00d-4bee-9384-3cd213cb91b1`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-07-18.
+- after sentence: Washington DSHS imposed civil fines on 2025-07-18.
+- before: Washington DSHS imposed a civil fine on 2025-07-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2643/enforcement%20letters/2025/Ashley%20Pointe%20Senior%20Living%202643%20CF%20CD%2060627%207%208%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-07-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2643/enforcement%20letters/2025/Ashley%20Pointe%20Senior%20Living%202643%20CF%20CD%2060627%207%208%2025.pdf). As of 2026-12-06.
 
 ### 1966 Maple Ridge Assisted Living Community
 
 - facility_id: `0ea81c11-a5ab-43be-844e-cb24b8ef8c7a`
 - tier stored 3, main 3, branch 3
 - review_status: None
-- cause: branch matches main; stored text differs from current letters
+- cause: branch differs from main
 - before sentence: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-09-01.
-- after sentence: Washington DSHS imposed a civil fine on 2026-12-28.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-28.
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-09-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1966/inspections/2025/R%20Maple%20Ridge%20Assisted%20Living%20Community%2062875%2066188%20-%20SW.pdf). As of 2026-12-06.
-- after: Washington DSHS imposed a civil fine on 2026-12-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1966/enforcement%20letters/2026/Maple%20Ridge%20Assisted%20Living%20Community%201966%20CF%20CD%2088220%2012%2017%2026.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2026-12-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1966/enforcement%20letters/2026/Maple%20Ridge%20Assisted%20Living%20Community%201966%20CF%20CD%2088220%2012%2017%2026.pdf). As of 2026-12-06.
 
 ### 752286 AMG HOME HEALTH CARE AFH LLC
 
@@ -225,6 +302,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2026-01-26 and 2026-02-26.
 - before: Washington DSHS imposed 4 civil fines on 2026-01-26, 2026-02-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2034/enforcement%20letters/2026/MIRABELLA%202034%20CF%20CD%2070854%201%2013%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2034/enforcement%20letters/2026/MIRABELLA%202034%20CF%20CD%2072948%202%2023%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2026-01-26 and 2026-02-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2034/enforcement%20letters/2026/MIRABELLA%202034%20CF%20CD%2070854%201%2013%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2034/enforcement%20letters/2026/MIRABELLA%202034%20CF%20CD%2072948%202%2023%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2010 HERITAGE HOUSE MORTON
+
+- facility_id: `16a03751-dd78-460e-87c3-9475f0cf23dd`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-12-03.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-03.
+- before: Washington DSHS imposed a civil fine on 2026-12-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2010/enforcement%20letters/2026/HERITAGE%20HOUSE%20MORTON%202010%20CF%20CD%2086698%2011%2023%2026.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2026-12-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2010/enforcement%20letters/2026/HERITAGE%20HOUSE%20MORTON%202010%20CF%20CD%2086698%2011%2023%2026.pdf). As of 2026-12-27.
 
 ### 2483 The Rivers at Puyallup, Independent Living & Assisted Living
 
@@ -258,6 +346,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: (no banner)
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-07-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1702/inspections/2025/R%20Brookdale%20Puyallup%20South%2060521%2063298%20-%20AC.pdf). As of 2026-11-22.
 - after: (no banner)
+
+### 2598 Merrill Gardens at Renton Centre
+
+- facility_id: `1b2a3411-9246-4bad-96e6-e71c31c01783`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-03-27.
+- after sentence: Washington DSHS imposed civil fines on 2026-03-27.
+- before: Washington DSHS imposed a civil fine on 2026-03-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2598/enforcement%20letters/2026/Merrill%20Gardens%20at%20Renton%20Centre%202598%20CF%20CD%2074507%203%2019%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-03-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2598/enforcement%20letters/2026/Merrill%20Gardens%20at%20Renton%20Centre%202598%20CF%20CD%2074507%203%2019%2026.pdf). As of 2026-11-29.
+
+### 2245 PETERS CREEK RETIREMENT COMMUNITY
+
+- facility_id: `1e148ed0-2d93-49b2-996a-3dbb376d1b80`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-08-27.
+- after sentence: Washington DSHS imposed civil fines on 2025-08-27.
+- before: Washington DSHS imposed a civil fine on 2025-08-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2245/enforcement%20letters/2025/PETERS%20CREEK%20RETIREMENT%20COMMUNITY%202245%20CF%20CD%2064161%208%2015%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-08-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2245/enforcement%20letters/2025/PETERS%20CREEK%20RETIREMENT%20COMMUNITY%202245%20CF%20CD%2064161%208%2015%2025.pdf). As of 2026-11-22.
 
 ### 783 CHEHALIS WEST RETIREMENT CENTER INC
 
@@ -314,6 +424,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2026-09-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755429/investigations/2026/R%20Ashford%20at%20Firdale%20Village%2080622%2084338-ew.pdf). As of 2026-11-22.
 - after: (no banner)
 
+### 1513 GUARDIAN ANGEL HOMES (THE COTTAGE)
+
+- facility_id: `23298db7-1a56-4ec9-9dbe-5ee5c4f27c04`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-01-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-01-02.
+- before: Washington DSHS imposed a civil fine on 2026-01-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1513/enforcement%20letters/2026/GUARDIAN%20ANGEL%20HOMES%20THE%20COTTAGE%201513%20CF%20CD%2070155%2012%2018%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-01-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1513/enforcement%20letters/2026/GUARDIAN%20ANGEL%20HOMES%20THE%20COTTAGE%201513%20CF%20CD%2070155%2012%2018%2025.pdf). As of 2026-11-22.
+
 ### 758002 BETTER ALTERNATIVE ADULT FAMILY HOME
 
 - facility_id: `2363416a-7b56-44ab-85eb-408eb9026ccc`
@@ -321,9 +442,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-03-11.
-- after sentence: Washington DSHS imposed a civil fine on 2026-03-11.
+- after sentence: Washington DSHS imposed civil fines on 2026-03-11.
 - before: Washington DSHS imposed 2 civil fines on 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758002/enforcement%20letters/2026/Mureithi%20BETTER%20ALTERNATIVE%20ADULT%20FAMILY%20HOME%20758002%20CF%20CD%2073325%203%204%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758002/enforcement%20letters/2026/Mureithi%20BETTER%20ALTERNATIVE%20ADULT%20FAMILY%20HOME%20758002%20CF%20CD%2073325%203%204%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758002/enforcement%20letters/2026/Mureithi%20BETTER%20ALTERNATIVE%20ADULT%20FAMILY%20HOME%20758002%20CF%20CD%2073325%203%204%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2680 Avista Senior Living Sumner
+
+- facility_id: `23676734-20f6-4ab6-ac97-69db7cbdf4f4`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-02-04.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-04.
+- before: Washington DSHS imposed a civil fine on 2026-02-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2680/enforcement%20letters/2026/Avista%20Senior%20Living%20Sumner%202680%20CF%20CD%2071584%201%2029%2026.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2026-02-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2680/enforcement%20letters/2026/Avista%20Senior%20Living%20Sumner%202680%20CF%20CD%2071584%201%2029%2026.pdf). As of 2026-12-27.
 
 ### 2552 6th Avenue Senior Living LLC
 
@@ -391,6 +523,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2024-11-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753659/inspections/2024/R%20Angel%20Haven%20III%2047656%2050431%20-%20AC.pdf). As of 2026-11-22.
 - after: (no banner)
 
+### 2617 Aegis Living Greenwood
+
+- facility_id: `2ba5299a-db86-49b9-ab23-f5578fee3269`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-09-25.
+- after sentence: Washington DSHS imposed civil fines on 2025-09-25.
+- before: Washington DSHS imposed a civil fine on 2025-09-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2617/enforcement%20letters/2025/Aegis%20Living%20Greenwood%202617%20CF%20CD%2065445%209%2015%2025.pdf). As of 2026-12-20.
+- after: Washington DSHS imposed civil fines on 2025-09-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2617/enforcement%20letters/2025/Aegis%20Living%20Greenwood%202617%20CF%20CD%2065445%209%2015%2025.pdf). As of 2026-12-20.
+
 ### 2443 The Cottages at Lacey
 
 - facility_id: `2d76b64b-59a6-4ca3-8843-b203a60e84f7`
@@ -401,6 +544,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS placed conditions on the license on 2025-11-05 and lifted effective 2026-01-26 (letter dated 2026-02-02). Washington DSHS placed conditions on the license on 2026-09-03 and lifted effective 2026-10-16 (letter dated 2026-10-23). Washington DSHS imposed civil fines on 2024-01-30, 2024-04-12, 2024-10-28, 2024-12-27, 2025-03-13, 2025-09-05 and 2026-09-03.
 - before: Washington DSHS placed conditions on the license on 2025-11-05 and lifted them on 2026-02-02, placed conditions on the license on 2026-09-03 and lifted them on 2026-10-23, and imposed 18 civil fines on 2024-01-30, 2024-04-12, 2024-10-28, 2024-12-27, 2025-03-13, 2025-09-05, 2026-09-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20Cond%20CD%2063541%2010%2027%2025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Lift%20Cond%20CD%2072029%201%2026%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Cond%20and%20CF%20CD%2081591%208%2020%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Lift%20Cond%20CD%2081591%2010%2016%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20%28CF%29%20CD%2033402%20-%201%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20%28CF%29%20CD%2038592%20-%2004%2005%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2047738%20-%2010%2014%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2051532%20-%2012%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2055599%202%2028%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2063859%208%2022%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS placed conditions on the license on 2025-11-05 and lifted effective 2026-01-26 (letter dated 2026-02-02). Washington DSHS placed conditions on the license on 2026-09-03 and lifted effective 2026-10-16 (letter dated 2026-10-23). Washington DSHS imposed civil fines on 2024-01-30, 2024-04-12, 2024-10-28, 2024-12-27, 2025-03-13, 2025-09-05 and 2026-09-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20Cond%20CD%2063541%2010%2027%2025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Lift%20Cond%20CD%2072029%201%2026%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Cond%20and%20CF%20CD%2081591%208%2020%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2026/The%20Cottages%20at%20Lacey%202443%20Lift%20Cond%20CD%2081591%2010%2016%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20%28CF%29%20CD%2033402%20-%201%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20%28CF%29%20CD%2038592%20-%2004%2005%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2047738%20-%2010%2014%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2024/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2051532%20-%2012%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2055599%202%2028%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2443/enforcement%20letters/2025/The%20Cottages%20at%20Lacey%202443%20CF%20CD%2063859%208%2022%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2018 REGENCY NEWCASTLE
+
+- facility_id: `2dd49936-271d-4390-ad55-1b8625ce18e1`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-06-27.
+- after sentence: Washington DSHS imposed civil fines on 2024-06-27.
+- before: Washington DSHS imposed a civil fine on 2024-06-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2018/enforcement%20letters/2024/Regency%20Newcastle%202018%20%28CF%29%20CD%2042934%20-%2006%2020%202024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-06-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2018/enforcement%20letters/2024/Regency%20Newcastle%202018%20%28CF%29%20CD%2042934%20-%2006%2020%202024.pdf). As of 2026-12-06.
 
 ### 2652 Sherwood Assisted Living
 
@@ -457,6 +611,50 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 4 civil fines on 2025-02-04, 2025-12-31, 2026-07-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2025/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2053494%20-%201%2023%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2025/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2069883%2012%2022%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2026/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2080183%207%2010%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-02-04, 2025-12-31 and 2026-07-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2025/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2053494%20-%201%2023%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2025/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2069883%2012%2022%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2655/enforcement%20letters/2026/Maple%20Glen%20Assisted%20Living%202655%20CF%20CD%2080183%207%2010%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 1189 Touchmark at Fairway Village
+
+- facility_id: `32d65d27-5bf1-4a9e-a821-4ea62ef61cd5`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-09-03.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-03.
+- before: Washington DSHS imposed a civil fine on 2026-09-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1189/enforcement%20letters/2026/Touchmark%20at%20Fairway%20Village%201189%20CF%20CD%2077544%208%2026%2026.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2026-09-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1189/enforcement%20letters/2026/Touchmark%20at%20Fairway%20Village%201189%20CF%20CD%2077544%208%2026%2026.pdf). As of 2026-12-27.
+
+### 2325 Brookdale Torbett
+
+- facility_id: `3495b5c3-53a0-4284-aad6-9dde911044f7`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-03.
+- before: Washington DSHS imposed a civil fine on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2325/enforcement%20letters/2025/Brookdale%20Torbett%202325%20CF%20CD%2054310%20-%202%2019%2025.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2325/enforcement%20letters/2025/Brookdale%20Torbett%202325%20CF%20CD%2054310%20-%202%2019%2025.pdf). As of 2026-12-27.
+
+### 2543 Sunrise of Issaquah
+
+- facility_id: `35a45c6a-a57e-4bff-8156-4890949a4ddc`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-02.
+- before: Washington DSHS imposed a civil fine on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2543/enforcement%20letters/2026/Sunrise%20of%20Issaquah%202543%20CF%20CD%2077329%205%2019%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2543/enforcement%20letters/2026/Sunrise%20of%20Issaquah%202543%20CF%20CD%2077329%205%2019%2026.pdf). As of 2026-11-22.
+
+### 2554 Village Concepts of Fairwood
+
+- facility_id: `3694bede-e740-4616-a279-68dbdc3fb42b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-03-07.
+- after sentence: Washington DSHS imposed civil fines on 2024-03-07.
+- before: Washington DSHS imposed a civil fine on 2024-03-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2554/enforcement%20letters/2024/Village%20Concepts%20of%20Fairwood%202554%20%28CF%29%20CD%2037189%20-%202%2026%202024.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2024-03-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2554/enforcement%20letters/2024/Village%20Concepts%20of%20Fairwood%202554%20%28CF%29%20CD%2037189%20-%202%2026%202024.pdf). As of 2026-11-29.
+
 ### 2389 Laurel Cove Community
 
 - facility_id: `37a95b59-dd82-4fc9-98b1-66b122745c9c`
@@ -486,9 +684,31 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2024-06-04.
-- after sentence: Washington DSHS imposed a civil fine on 2024-06-04.
+- after sentence: Washington DSHS imposed civil fines on 2024-06-04.
 - before: Washington DSHS imposed 3 civil fines on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/enforcement%20letters/2024/Mbye%20-%20Arjannah%20Adult%20Family%20Home%20756145%20%28CF%29%20CD%2040797%20-%2005%2022%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/enforcement%20letters/2024/Mbye%20-%20Arjannah%20Adult%20Family%20Home%20756145%20%28CF%29%20CD%2040797%20-%2005%2022%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/enforcement%20letters/2024/Mbye%20-%20Arjannah%20Adult%20Family%20Home%20756145%20%28CF%29%20CD%2040797%20-%2005%2022%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 757337 BEST CHOICE HOME CARE III
+
+- facility_id: `3913cdac-752b-4803-9556-6c7ed7419718`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-05.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-05.
+- before: Washington DSHS imposed a civil fine on 2025-03-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757337/enforcement%20letters/2025/KAMUNYU%20BEST%20CHOICE%20HOME%20CARE%20III%20757337%20CF%20CD%2054690%202%2024%2025.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2025-03-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757337/enforcement%20letters/2025/KAMUNYU%20BEST%20CHOICE%20HOME%20CARE%20III%20757337%20CF%20CD%2054690%202%2024%2025.pdf). As of 2026-11-29.
+
+### 753734 Berachah C AFH LLC
+
+- facility_id: `396c8864-6589-4017-852a-5b7de8fd0cc7`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-05-17.
+- after sentence: Washington DSHS imposed civil fines on 2024-05-17.
+- before: Washington DSHS imposed a civil fine on 2024-05-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753734/enforcement%20letters/2024/Mbugua%20-%20Berachah%20C%20AFH%20LLC%20753734%20%28CF%29%20CD%2041125%20-%2005%2014%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-05-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753734/enforcement%20letters/2024/Mbugua%20-%20Berachah%20C%20AFH%20LLC%20753734%20%28CF%29%20CD%2041125%20-%2005%2014%202024.pdf). As of 2026-11-22.
 
 ### 2551 Overlake Terrace
 
@@ -497,9 +717,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2026-09-17.
-- after sentence: Washington DSHS imposed a civil fine on 2026-09-17.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-17.
 - before: Washington DSHS imposed 3 civil fines on 2026-09-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2551/enforcement%20letters/2026/Overlake%20Terrace%202551%20CF%20CD%2083215%209%203%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-09-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2551/enforcement%20letters/2026/Overlake%20Terrace%202551%20CF%20CD%2083215%209%203%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-09-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2551/enforcement%20letters/2026/Overlake%20Terrace%202551%20CF%20CD%2083215%209%203%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 567800 BETHEL HOME 1
 
@@ -512,6 +732,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2023-12-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/567800/inspections/2023/R%20BETHEL%20HOME%201%20Inspection%2009-01-2023%20-%20EL.pdf). As of 2026-11-22.
 - after: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2024-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/567800/investigations/2024/R%20BETHEL%20HOME%201%2045967%2049322%20-%20SW.pdf). As of 2026-11-22.
 
+### 198 Providence Mount St. Vincent
+
+- facility_id: `3c21aa30-5761-451f-a628-34375e61962f`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-10-01.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-01.
+- before: Washington DSHS imposed a civil fine on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/198/enforcement%20letters/2025/Providence%20Mount%20St.%20Vincent%20198%20CF%20CD%2065314%209%2023%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/198/enforcement%20letters/2025/Providence%20Mount%20St.%20Vincent%20198%20CF%20CD%2065314%209%2023%2025.pdf). As of 2026-12-06.
+
 ### 2137 SPIRITWOOD AT PINE LAKE
 
 - facility_id: `3cdabb8c-4615-4fa6-8ea4-3e198ca6b7a1`
@@ -519,9 +750,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-06-24.
-- after sentence: Washington DSHS imposed a civil fine on 2025-06-24.
+- after sentence: Washington DSHS imposed civil fines on 2025-06-24.
 - before: Washington DSHS imposed 3 civil fines on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2137/enforcement%20letters/2025/SPIRITWOOD%20AT%20PINE%20LAKE%202137%20CF%20CD%2060801%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2137/enforcement%20letters/2025/SPIRITWOOD%20AT%20PINE%20LAKE%202137%20CF%20CD%2060801%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2137/enforcement%20letters/2025/SPIRITWOOD%20AT%20PINE%20LAKE%202137%20CF%20CD%2060801%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2408 Port Townsend Senior Living
 
@@ -541,9 +772,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-11-13.
-- after sentence: Washington DSHS imposed a civil fine on 2025-11-13.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-13.
 - before: Washington DSHS imposed 2 civil fines on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/404803/enforcement%20letters/2025/Teslo%20AVONDALE%20COUNTRY%20ESTATE%20404803%20CF%20CD%2068303%2011%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/404803/enforcement%20letters/2025/Teslo%20AVONDALE%20COUNTRY%20ESTATE%20404803%20CF%20CD%2068303%2011%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/404803/enforcement%20letters/2025/Teslo%20AVONDALE%20COUNTRY%20ESTATE%20404803%20CF%20CD%2068303%2011%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2238 Prestige Senior Living Monticello Park
 
@@ -567,6 +798,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2023-12-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2462/investigations/2023/R%20Avamere%20at%20Englewood%20Heights%20Memory%20Care%20Complaint%2010-19-2023%20-%20EL.pdf). As of 2026-11-22.
 - after: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2026-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2462/investigations/2026/R%20Avamere%20at%20Englewood%20Heights%20Memory%20Care%2072591%2076929-ew.pdf). As of 2026-11-22.
 
+### 1700 Brookdale Alderwood
+
+- facility_id: `4152c3df-a234-4523-9800-448837bb81f5`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-11-18.
+- after sentence: Washington DSHS imposed civil fines on 2024-11-18.
+- before: Washington DSHS imposed a civil fine on 2024-11-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1700/enforcement%20letters/2024/Brookdale%20Alderwood%201700%20CF%20CD%2048911%20-%2011%2012%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-11-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1700/enforcement%20letters/2024/Brookdale%20Alderwood%201700%20CF%20CD%2048911%20-%2011%2012%202024.pdf). As of 2026-11-22.
+
 ### 2494 Olympics West Senior Living
 
 - facility_id: `41695b46-c63b-4a9a-9612-73822782a76d`
@@ -577,6 +819,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2024-05-02, 2025-11-20 and 2025-12-11.
 - before: Washington DSHS imposed 5 civil fines on 2024-05-02, 2025-11-20, 2025-12-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2024/Olympics%20West%20Senior%20Living%202494%20%28CF%29%20CD%2039899%20-%2004%2022%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2025/Olympics%20West%20Senior%20Living%202494%20CF%20CD%2068356%2011%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2025/Olympics%20West%20Senior%20Living%202494%20CF%20CD%2069428%2012%204%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-05-02, 2025-11-20 and 2025-12-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2024/Olympics%20West%20Senior%20Living%202494%20%28CF%29%20CD%2039899%20-%2004%2022%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2025/Olympics%20West%20Senior%20Living%202494%20CF%20CD%2068356%2011%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2494/enforcement%20letters/2025/Olympics%20West%20Senior%20Living%202494%20CF%20CD%2069428%2012%204%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 1921 EVERETT PLAZA
+
+- facility_id: `41ffdccc-5067-4eca-b4be-cad30fb12699`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-04-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-03.
+- before: Washington DSHS imposed a civil fine on 2025-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1921/enforcement%20letters/2025/EVERETT%20PLAZA%201921%20CF%20CD%2056143%203%2024%2025.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2025-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1921/enforcement%20letters/2025/EVERETT%20PLAZA%201921%20CF%20CD%2056143%203%2024%2025.pdf). As of 2026-12-27.
 
 ### 2464 Sunrise of Redmond
 
@@ -600,6 +853,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 3 civil fines on 2024-11-04, 2026-05-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2175/enforcement%20letters/2024/Allegiance%20Supported%20Living%202175%20CF%20CD%2049061%20-%2010%2022%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2175/enforcement%20letters/2026/Allegiance%20Supported%20Living%202175%20CF%20CD%2076338%205%2013%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-11-04 and 2026-05-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2175/enforcement%20letters/2024/Allegiance%20Supported%20Living%202175%20CF%20CD%2049061%20-%2010%2022%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2175/enforcement%20letters/2026/Allegiance%20Supported%20Living%202175%20CF%20CD%2076338%205%2013%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2586 Aegis Living Kirkland Waterfront
+
+- facility_id: `43e3978c-8a90-4705-8a0b-2a17077860b8`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-02-19.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-19.
+- before: Washington DSHS imposed a civil fine on 2026-02-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2586/enforcement%20letters/2026/Aegis%20Living%20Kirkland%20Waterfront%202586%20CF%20CD%2072593%202%2011%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-02-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2586/enforcement%20letters/2026/Aegis%20Living%20Kirkland%20Waterfront%202586%20CF%20CD%2072593%202%2011%2026.pdf). As of 2026-11-22.
+
+### 2681 6 Stars Healthcare LLC
+
+- facility_id: `44230130-23c2-4755-b7b1-8718f052fae9`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-02-25.
+- after sentence: Washington DSHS imposed civil fines on 2025-02-25.
+- before: Washington DSHS imposed a civil fine on 2025-02-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2681/enforcement%20letters/2025/6%20Stars%20Healthcare%20LLC%202681%20CF%20CD%2054645%20-%202%2011%202025.pdf). As of 2026-12-13.
+- after: Washington DSHS imposed civil fines on 2025-02-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2681/enforcement%20letters/2025/6%20Stars%20Healthcare%20LLC%202681%20CF%20CD%2054645%20-%202%2011%202025.pdf). As of 2026-12-13.
+
 ### 2229 CHATEAU PACIFIC RETIREMENT COMMUNITY
 
 - facility_id: `460a85bd-244c-4062-ba94-69229801b1c1`
@@ -618,9 +893,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-04-14.
-- after sentence: Washington DSHS imposed a civil fine on 2025-04-14.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-14.
 - before: Washington DSHS imposed 3 civil fines on 2025-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2067/enforcement%20letters/2025/CHRISTOPHER%20HOUSE%202067%20CF%20CD%2056502%204%202%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2067/enforcement%20letters/2025/CHRISTOPHER%20HOUSE%202067%20CF%20CD%2056502%204%202%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2067/enforcement%20letters/2025/CHRISTOPHER%20HOUSE%202067%20CF%20CD%2056502%204%202%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 958 Covenant Living West
 
@@ -629,9 +904,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2024-08-21.
-- after sentence: Washington DSHS imposed a civil fine on 2024-08-21.
+- after sentence: Washington DSHS imposed civil fines on 2024-08-21.
 - before: Washington DSHS imposed 3 civil fines on 2024-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/958/enforcement%20letters/2024/Covenant%20Living%20West%20958%20CF%20CD%2044945%20-%2008%2007%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/958/enforcement%20letters/2024/Covenant%20Living%20West%20958%20CF%20CD%2044945%20-%2008%2007%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/958/enforcement%20letters/2024/Covenant%20Living%20West%20958%20CF%20CD%2044945%20-%2008%2007%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2689 Aegis Living Ballard
+
+- facility_id: `477bb909-ad1f-49c1-a799-5842b86b3819`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-10-16.
+- after sentence: Washington DSHS imposed civil fines on 2026-10-16.
+- before: Washington DSHS imposed a civil fine on 2026-10-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2689/enforcement%20letters/2026/Aegis%20Living%20Ballard%202689%20CF%20CD%2083894%2010%206%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-10-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2689/enforcement%20letters/2026/Aegis%20Living%20Ballard%202689%20CF%20CD%2083894%2010%206%2026.pdf). As of 2026-11-22.
 
 ### 2321 Bonaventure of Salmon Creek
 
@@ -662,9 +948,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2024-04-26.
-- after sentence: Washington DSHS imposed a civil fine on 2024-04-26.
+- after sentence: Washington DSHS imposed civil fines on 2024-04-26.
 - before: Washington DSHS imposed 2 civil fines on 2024-04-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2436/enforcement%20letters/2024/Madison%20House%202436%20%28CF%29%20CD%2039742%20-%2004%2018%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-04-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2436/enforcement%20letters/2024/Madison%20House%202436%20%28CF%29%20CD%2039742%20-%2004%2018%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-04-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2436/enforcement%20letters/2024/Madison%20House%202436%20%28CF%29%20CD%2039742%20-%2004%2018%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2319 Brookdale West Seattle
+
+- facility_id: `49b1b328-8fe4-4586-9245-0a66525a2cb5`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-10-01.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-01.
+- before: Washington DSHS imposed a civil fine on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2319/enforcement%20letters/2025/Brookdale%20West%20Seattle%202319%20CF%20CD%2065573%209%2025%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2319/enforcement%20letters/2025/Brookdale%20West%20Seattle%202319%20CF%20CD%2065573%209%2025%2025.pdf). As of 2026-12-06.
 
 ### 754532 Arcadia46 LLC
 
@@ -754,6 +1051,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 2 civil fines on 2024-04-05, 2024-06-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2160/enforcement%20letters/2024/Spring%20Ridge%20Retirement%2C%20LLC%202160%20%28CF%29%20CD%2035085%20-%2004%2004%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2160/enforcement%20letters/2024/Spring%20Ridge%20Retirement%2C%20LLC%202160%20%28CF%29%20CD%2039424%20-%2006%2012%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-04-05 and 2024-06-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2160/enforcement%20letters/2024/Spring%20Ridge%20Retirement%2C%20LLC%202160%20%28CF%29%20CD%2035085%20-%2004%2004%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2160/enforcement%20letters/2024/Spring%20Ridge%20Retirement%2C%20LLC%202160%20%28CF%29%20CD%2039424%20-%2006%2012%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2143 San Juan Villa
+
+- facility_id: `51a0561a-153d-42ce-a793-91e71eb1b935`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-02-05.
+- after sentence: Washington DSHS imposed civil fines on 2025-02-05.
+- before: Washington DSHS imposed a civil fine on 2025-02-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2143/enforcement%20letters/2025/San%20Juan%20Villa%202143%20CF%20CD%2053546%20-%201%2024%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-02-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2143/enforcement%20letters/2025/San%20Juan%20Villa%202143%20CF%20CD%2053546%20-%201%2024%2025.pdf). As of 2026-11-22.
+
+### 2548 Jefferson House Memory Care Community
+
+- facility_id: `53828d88-f94e-447a-8402-5bf9d09e497c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-04-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-04-02.
+- before: Washington DSHS imposed a civil fine on 2026-04-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2548/enforcement%20letters/2026/Jefferson%20House%20Memory%20Care%20Community%202548%20CF%20CD%2074388%203%2026%2026.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2026-04-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2548/enforcement%20letters/2026/Jefferson%20House%20Memory%20Care%20Community%202548%20CF%20CD%2074388%203%2026%2026.pdf). As of 2026-12-06.
+
 ### 755227 Bluebird AFH
 
 - facility_id: `555dd605-5376-4bf8-875d-a99f59f3d34d`
@@ -775,6 +1094,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2025-08-06 and 2025-11-19.
 - before: Washington DSHS imposed 7 civil fines on 2025-08-06, 2025-11-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2638/enforcement%20letters/2025/Parkside%20Retirement%20Community%202638%20CF%20CD%2063062%207%2024%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2638/enforcement%20letters/2025/Parkside%20Retirement%20Community%202638%20Amended%20CF%20CD%2063062%207%2024%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-08-06 and 2025-11-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2638/enforcement%20letters/2025/Parkside%20Retirement%20Community%202638%20CF%20CD%2063062%207%2024%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2638/enforcement%20letters/2025/Parkside%20Retirement%20Community%202638%20Amended%20CF%20CD%2063062%207%2024%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2521 Murano Senior Living
+
+- facility_id: `57c2f537-b8b5-4977-bfdc-c28f5b3f6d5a`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-12-10.
+- after sentence: Washington DSHS imposed civil fines on 2024-12-10.
+- before: Washington DSHS imposed a civil fine on 2024-12-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2521/enforcement%20letters/2024/Murano%20Senior%20Living%202521%20CF%20CD%2050886%20-%2012%2002%202024.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2024-12-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2521/enforcement%20letters/2024/Murano%20Senior%20Living%202521%20CF%20CD%2050886%20-%2012%2002%202024.pdf). As of 2026-11-29.
 
 ### 2334 COVENTRY HOUSE
 
@@ -805,9 +1135,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS placed conditions on the license on 2024-12-06 and lifted them on 2025-02-10, and imposed 1 civil fine on 2025-11-25.
-- after sentence: Washington DSHS placed conditions on the license on 2024-12-06 and lifted effective 2025-02-05 (letter dated 2025-02-10). Washington DSHS imposed a civil fine on 2025-11-25.
+- after sentence: Washington DSHS placed conditions on the license on 2024-12-06 and lifted effective 2025-02-05 (letter dated 2025-02-10). Washington DSHS imposed civil fines on 2025-11-25.
 - before: Washington DSHS placed conditions on the license on 2024-12-06 and lifted them on 2025-02-10, and imposed 1 civil fine on 2025-11-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2024/Ceesay%20-%20Banna%20Homes%20755471%20Cond%20CD%2047657%20-%2012%2004%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20Lift%20Cond%20CD%2047657%202%2005%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20CF%20CD%2068486%2011%2019%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS placed conditions on the license on 2024-12-06 and lifted effective 2025-02-05 (letter dated 2025-02-10). Washington DSHS imposed a civil fine on 2025-11-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2024/Ceesay%20-%20Banna%20Homes%20755471%20Cond%20CD%2047657%20-%2012%2004%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20Lift%20Cond%20CD%2047657%202%2005%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20CF%20CD%2068486%2011%2019%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS placed conditions on the license on 2024-12-06 and lifted effective 2025-02-05 (letter dated 2025-02-10). Washington DSHS imposed civil fines on 2025-11-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2024/Ceesay%20-%20Banna%20Homes%20755471%20Cond%20CD%2047657%20-%2012%2004%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20Lift%20Cond%20CD%2047657%202%2005%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755471/enforcement%20letters/2025/Ceesay%20Banna%20Homes%20755471%20CF%20CD%2068486%2011%2019%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1698 Brookdale Nine Mile
 
@@ -827,9 +1157,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-06-23.
-- after sentence: Washington DSHS imposed a civil fine on 2026-06-23.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-23.
 - before: Washington DSHS imposed 2 civil fines on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/enforcement%20letters/2026/Hamisi%20Bothell%20Adult%20Family%20Home%204%20756206%20CF%20CD%2078866%206%2016%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/enforcement%20letters/2026/Hamisi%20Bothell%20Adult%20Family%20Home%204%20756206%20CF%20CD%2078866%206%2016%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/enforcement%20letters/2026/Hamisi%20Bothell%20Adult%20Family%20Home%204%20756206%20CF%20CD%2078866%206%2016%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 756517 American Heroes Adult Family Home LLC
+
+- facility_id: `5bcf8728-6982-43d3-90e6-7ff744109157`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-09-08.
+- after sentence: Washington DSHS imposed civil fines on 2025-09-08.
+- before: Washington DSHS imposed a civil fine on 2025-09-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756517/enforcement%20letters/2025/MICHENGI%20American%20Heroes%20Adult%20Family%20Home%20LLC%20756517%20CF%20CD%2064111%208%2028%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-09-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756517/enforcement%20letters/2025/MICHENGI%20American%20Heroes%20Adult%20Family%20Home%20LLC%20756517%20CF%20CD%2064111%208%2028%2025.pdf). As of 2026-11-22.
 
 ### 2556 Sycamore Glen at Quail Hollow
 
@@ -841,6 +1182,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS issued a Stop Placement order on 2026-10-23. Washington DSHS placed conditions on the license on 2026-10-23.
 - before: Washington DSHS issued a Stop Placement order on 2026-10-23, and placed conditions on the license on 2026-10-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2556/enforcement%20letters/2026/Sycamore%20Glen%20at%20Quail%20Hollow%202556%20Cont%20SP%20and%20Cond%20CD%2081737%2010%209%2026.pdf). As of 2026-12-20. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS issued a Stop Placement order on 2026-10-23. Washington DSHS placed conditions on the license on 2026-10-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2556/enforcement%20letters/2026/Sycamore%20Glen%20at%20Quail%20Hollow%202556%20Cont%20SP%20and%20Cond%20CD%2081737%2010%209%2026.pdf). As of 2026-12-20. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2366 Brookdale Courtyard Puyallup
+
+- facility_id: `5e00b9cf-a84f-4603-aa95-8e6817628816`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-05.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-05.
+- before: Washington DSHS imposed a civil fine on 2025-03-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2366/enforcement%20letters/2025/Brookdale%20Courtyard%20Puyallup%202366%20CF%20CD%2052275%20-%202%2020%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-03-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2366/enforcement%20letters/2025/Brookdale%20Courtyard%20Puyallup%202366%20CF%20CD%2052275%20-%202%2020%2025.pdf). As of 2026-12-06.
 
 ### 755245 Beacons of Hope Adult Family Home One LLC
 
@@ -860,9 +1212,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-05-05.
-- after sentence: Washington DSHS imposed a civil fine on 2026-05-05.
+- after sentence: Washington DSHS imposed civil fines on 2026-05-05.
 - before: Washington DSHS imposed 2 civil fines on 2026-05-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755723/enforcement%20letters/2026/Macandog%20Assurecare%20Adult%20Home%20755723%20CF%20CD%2076322%204%2024%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-05-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755723/enforcement%20letters/2026/Macandog%20Assurecare%20Adult%20Home%20755723%20CF%20CD%2076322%204%2024%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-05-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755723/enforcement%20letters/2026/Macandog%20Assurecare%20Adult%20Home%20755723%20CF%20CD%2076322%204%2024%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1186 NIKKEI MANOR
 
@@ -886,6 +1238,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS issued a Stop Placement order on 2025-01-16 and lifted it on 2025-03-05, and imposed 12 civil fines on 2025-01-16, 2025-03-05, 2025-05-05, 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20Cont%20SP%20and%20CF%20CD%2051633%20-%2001%2002%202025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20Lift%20SP%20CD%2054906%20-%203%204%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20CF%20CD%2054906%20-%202%2021%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20CF%20CD%2057934%204%2022%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2026/Victoria%20Place%202185%20CF%20CD%2085186%2010%2014%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS issued a Stop Placement order on 2025-01-16 and lifted effective 2025-03-04 (letter dated 2025-03-05). Washington DSHS imposed civil fines on 2025-01-16, 2025-03-05, 2025-05-05 and 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20Cont%20SP%20and%20CF%20CD%2051633%20-%2001%2002%202025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20Lift%20SP%20CD%2054906%20-%203%204%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20CF%20CD%2054906%20-%202%2021%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2025/Victoria%20Place%202185%20CF%20CD%2057934%204%2022%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2185/enforcement%20letters/2026/Victoria%20Place%202185%20CF%20CD%2085186%2010%2014%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2555 Bonaventure of Puyallup
+
+- facility_id: `60c1fe25-86d4-4fff-b1e4-32b11ae56128`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-04-03.
+- after sentence: Washington DSHS imposed civil fines on 2024-04-03.
+- before: Washington DSHS imposed a civil fine on 2024-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2555/enforcement%20letters/2024/Bonaventure%20of%20Puyallup%202555%20%28CF%29%20CD%2034799%20-%2003%2028%2024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2555/enforcement%20letters/2024/Bonaventure%20of%20Puyallup%202555%20%28CF%29%20CD%2034799%20-%2003%2028%2024.pdf). As of 2026-12-06.
+
 ### 2682 Avista Senior Living Yakima
 
 - facility_id: `6321f6d5-8fdd-45a1-a4a6-a5c749f7413f`
@@ -896,6 +1259,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2025-07-21 and 2026-10-01.
 - before: Washington DSHS imposed 2 civil fines on 2025-07-21, 2026-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2682/enforcement%20letters/2025/Avista%20Senior%20Living%20Yakima%202682%20CF%20CD%2060203%207%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2682/enforcement%20letters/2026/Avista%20Senior%20Living%20Yakima%202682%20CF%20CD%2082848%209%2022%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-07-21 and 2026-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2682/enforcement%20letters/2025/Avista%20Senior%20Living%20Yakima%202682%20CF%20CD%2060203%207%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2682/enforcement%20letters/2026/Avista%20Senior%20Living%20Yakima%202682%20CF%20CD%2082848%209%2022%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 128 THE KENNEY
+
+- facility_id: `63d78e90-c160-4817-a08d-ff3037dc9859`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-01-16.
+- after sentence: Washington DSHS imposed civil fines on 2024-01-16.
+- before: Washington DSHS imposed a civil fine on 2024-01-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/128/enforcement%20letters/2024/The%20Kenney%20128%20%28CF%29%20CD%2033255%20-%201%2005%202024.pdf). As of 2026-12-20.
+- after: Washington DSHS imposed civil fines on 2024-01-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/128/enforcement%20letters/2024/The%20Kenney%20128%20%28CF%29%20CD%2033255%20-%201%2005%202024.pdf). As of 2026-12-20.
 
 ### 2750 Magnolia Assisted Living
 
@@ -992,9 +1366,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-11-24.
-- after sentence: Washington DSHS imposed a civil fine on 2025-11-24.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-24.
 - before: Washington DSHS imposed 3 civil fines on 2025-11-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2712/enforcement%20letters/2025/Colonial%20Vista%20Senior%20Living%202712%20CF%20CD%2065207%2011%2013%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-11-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2712/enforcement%20letters/2025/Colonial%20Vista%20Senior%20Living%202712%20CF%20CD%2065207%2011%2013%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-11-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2712/enforcement%20letters/2025/Colonial%20Vista%20Senior%20Living%202712%20CF%20CD%2065207%2011%2013%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2375 ISLAND HOUSE
 
@@ -1040,6 +1414,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-02-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2246/investigations/2025/R%20The%20Cottage%2037830%2054106-ew.pdf). As of 2026-12-06.
 - after: (no banner)
 
+### 2207 Milford House
+
+- facility_id: `6e7b86fc-de0c-4260-9a24-7c450735d7ce`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-12-23.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-23.
+- before: Washington DSHS imposed a civil fine on 2026-12-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2207/enforcement%20letters/2026/Milford%20House%202207%20CF%20CD%2087751%2012%2011%2026.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2026-12-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2207/enforcement%20letters/2026/Milford%20House%202207%20CF%20CD%2087751%2012%2011%2026.pdf). As of 2026-12-27.
+
 ### 2148 Beehive Retirement and Assisted Living Community
 
 - facility_id: `6eb4a9a9-8120-4b9c-8503-3c54ccdd5817`
@@ -1084,6 +1469,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 5 civil fines on 2026-07-06, 2026-10-23, 2026-12-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2077884%206%2025%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2084935%2010%2012%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2087153%2012%2010%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2026-07-06, 2026-10-23 and 2026-12-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2077884%206%2025%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2084935%2010%2012%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/950/enforcement%20letters/2026/SUNSHINE%20TERRACE%20950%20CF%20CD%2087153%2012%2010%2026.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2128 FAIRFIELD CARE
+
+- facility_id: `70b5010b-26cb-44b2-8214-0897bc8ee147`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-02-24.
+- after sentence: Washington DSHS imposed civil fines on 2025-02-24.
+- before: Washington DSHS imposed a civil fine on 2025-02-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2128/enforcement%20letters/2025/FAIRFIELD%20CARE%202128%20CF%20CD%2054650%20-%202%2011%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-02-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2128/enforcement%20letters/2025/FAIRFIELD%20CARE%202128%20CF%20CD%2054650%20-%202%2011%2025.pdf). As of 2026-12-06.
+
+### 757936 Angelic St George L.L.C
+
+- facility_id: `713e2d80-d402-4db4-874f-3b842c4c6b28`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-12-07.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-07.
+- before: Washington DSHS imposed a civil fine on 2026-12-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757936/enforcement%20letters/2026/Njunge%20Angelic%20St%20George%20L.L.C%20757936%20CF%20CD%2087180%2012%202%2026.pdf). As of 2026-12-13.
+- after: Washington DSHS imposed civil fines on 2026-12-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757936/enforcement%20letters/2026/Njunge%20Angelic%20St%20George%20L.L.C%20757936%20CF%20CD%2087180%2012%202%2026.pdf). As of 2026-12-13.
+
 ### 2631 Community Pride Ritzville LLC
 
 - facility_id: `718a467f-4000-4707-9cce-ea56819e1045`
@@ -1113,9 +1520,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-08-21.
-- after sentence: Washington DSHS imposed a civil fine on 2025-08-21.
+- after sentence: Washington DSHS imposed civil fines on 2025-08-21.
 - before: Washington DSHS imposed 3 civil fines on 2025-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1631/enforcement%20letters/2025/Garden%20Terrace%20Healthcare%20Center%20of%20Federal%20Way%201631%20CF%20CD%2063431%208%208%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1631/enforcement%20letters/2025/Garden%20Terrace%20Healthcare%20Center%20of%20Federal%20Way%201631%20CF%20CD%2063431%208%208%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1631/enforcement%20letters/2025/Garden%20Terrace%20Healthcare%20Center%20of%20Federal%20Way%201631%20CF%20CD%2063431%208%208%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1793 SILVER CREEK RETIREMENT & ASSISTED LIVING COMMUNITY
 
@@ -1128,6 +1535,39 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 7 civil fines on 2024-12-10, 2025-06-02, 2025-09-19, 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2024/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2044997%20-%2011%2025%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2025/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2053674%205%2029%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2025/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2064557%209%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2026/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2073799%203%204%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-12-10, 2025-06-02, 2025-09-19 and 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2024/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2044997%20-%2011%2025%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2025/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2053674%205%2029%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2025/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2064557%209%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1793/enforcement%20letters/2026/SILVER%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201793%20CF%20CD%2073799%203%204%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2612 Everett Heritage Court
+
+- facility_id: `783825de-2b7a-4c4e-b389-3bfe1876fa9f`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-01-24.
+- after sentence: Washington DSHS imposed civil fines on 2025-01-24.
+- before: Washington DSHS imposed a civil fine on 2025-01-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2612/enforcement%20letters/2025/Everett%20Heritage%20Court%202612%20CF%20CD%2052848%20-%201%2030%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-01-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2612/enforcement%20letters/2025/Everett%20Heritage%20Court%202612%20CF%20CD%2052848%20-%201%2030%2025.pdf). As of 2026-12-06.
+
+### 2514 Summer Wood Alzheimer's Special Care Center
+
+- facility_id: `786f08ff-3450-4b8b-9283-f409cd53398e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-04.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-04.
+- before: Washington DSHS imposed a civil fine on 2025-11-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2514/enforcement%20letters/2025/Summer%20Wood%20Alzheimers%20Special%20Care%20Center%202514%20CF%20CD%2067616%2010%2023%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-11-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2514/enforcement%20letters/2025/Summer%20Wood%20Alzheimers%20Special%20Care%20Center%202514%20CF%20CD%2067616%2010%2023%2025.pdf). As of 2026-11-22.
+
+### 755464 Belmont Place AFH LLC
+
+- facility_id: `7a1450cf-c274-41b7-adfa-d0187c377be7`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-01.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-01.
+- before: Washington DSHS imposed a civil fine on 2026-06-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755464/enforcement%20letters/2026/Maingi%20Belmont%20Place%20AFH%20LLC%20755464%20CF%20CD%2076430%205%2019%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-06-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755464/enforcement%20letters/2026/Maingi%20Belmont%20Place%20AFH%20LLC%20755464%20CF%20CD%2076430%205%2019%2026.pdf). As of 2026-11-22.
+
 ### 2703 The Park at Belle Harbour
 
 - facility_id: `7a7a9b0a-f47c-4003-93dd-792c6a30984f`
@@ -1135,9 +1575,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-06-03.
-- after sentence: Washington DSHS imposed a civil fine on 2025-06-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-06-03.
 - before: Washington DSHS imposed 3 civil fines on 2025-06-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2703/enforcement%20letters/2025/The%20Park%20at%20Belle%20Harbour%202703%20CF%20CD%2059932%205%2023%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-06-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2703/enforcement%20letters/2025/The%20Park%20at%20Belle%20Harbour%202703%20CF%20CD%2059932%205%2023%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-06-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2703/enforcement%20letters/2025/The%20Park%20at%20Belle%20Harbour%202703%20CF%20CD%2059932%205%2023%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2677 Avista Senior Living Ferndale
 
@@ -1168,9 +1608,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2024-05-21.
-- after sentence: Washington DSHS imposed a civil fine on 2024-05-21.
+- after sentence: Washington DSHS imposed civil fines on 2024-05-21.
 - before: Washington DSHS imposed 2 civil fines on 2024-05-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2406/enforcement%20letters/2024/Merrill%20Gardens%20at%20Burien%202406%20%28CF%29%20CD%2041389%20-%2005%2016%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-05-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2406/enforcement%20letters/2024/Merrill%20Gardens%20at%20Burien%202406%20%28CF%29%20CD%2041389%20-%2005%2016%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-05-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2406/enforcement%20letters/2024/Merrill%20Gardens%20at%20Burien%202406%20%28CF%29%20CD%2041389%20-%2005%2016%202024.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2594 The Cottages of Covington
+
+- facility_id: `7ca49fb1-273d-40d1-9030-6c7891eb43da`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-01-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-01-02.
+- before: Washington DSHS imposed a civil fine on 2026-01-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2594/enforcement%20letters/2026/The%20Cottages%20of%20Covington%202594%20CF%20CD%2069840%2012%2018%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-01-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2594/enforcement%20letters/2026/The%20Cottages%20of%20Covington%202594%20CF%20CD%2069840%2012%2018%2025.pdf). As of 2026-11-22.
 
 ### 2524 Brookdale Hearthstone Moses Lake
 
@@ -1190,9 +1641,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-02-20.
-- after sentence: Washington DSHS imposed a civil fine on 2026-02-20.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-20.
 - before: Washington DSHS imposed 2 civil fines on 2026-02-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754835/enforcement%20letters/2026/Ofosu%20Beyond%20Care%20Plus%20AFH%20LLC%20754835%20CF%20CD%2072711%202%2012%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-02-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754835/enforcement%20letters/2026/Ofosu%20Beyond%20Care%20Plus%20AFH%20LLC%20754835%20CF%20CD%2072711%202%2012%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-02-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754835/enforcement%20letters/2026/Ofosu%20Beyond%20Care%20Plus%20AFH%20LLC%20754835%20CF%20CD%2072711%202%2012%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1995 NORTH CREEK RETIREMENT & ASSISTED LIVING COMMUNITY
 
@@ -1205,6 +1656,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS revoked the license on 2026-11-05, and issued a Stop Placement order on 2026-11-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1995/enforcement%20letters/2026/NORTH%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201995%20Rev%20of%20MCC%20and%20SP%20of%20MC%20CD%2085163%2010%2027%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS revoked the license on 2026-11-05. Washington DSHS issued a Stop Placement order on 2026-11-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1995/enforcement%20letters/2026/NORTH%20CREEK%20RETIREMENT%20%20ASSISTED%20LIVING%20COMMUNITY%201995%20Rev%20of%20MCC%20and%20SP%20of%20MC%20CD%2085163%2010%2027%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 804 PONDEROSA RETIREMENT CENTER
+
+- facility_id: `817fa20b-fd7a-4c75-b76e-69243166a12e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-12-08.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-08.
+- before: Washington DSHS imposed a civil fine on 2026-12-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/804/enforcement%20letters/2026/PONDEROSA%20RETIREMENT%20CENTER%20804%20CF%20CD%2085217%2011%2023%2026.pdf). As of 2026-12-20.
+- after: Washington DSHS imposed civil fines on 2026-12-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/804/enforcement%20letters/2026/PONDEROSA%20RETIREMENT%20CENTER%20804%20CF%20CD%2085217%2011%2023%2026.pdf). As of 2026-12-20.
+
 ### 754275 Aysha's Loving Care AFH
 
 - facility_id: `81ef68c3-01d0-48e2-aaf8-6facb4981faa`
@@ -1216,6 +1678,50 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS revoked the license on 2026-10-19, and issued a Stop Placement order on 2026-10-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754275/enforcement%20letters/2026/Ahmedein%20Ayshas%20Loving%20Care%20AFH%20754275%20Rev%20SP%20CD%2084337%2010%205%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: (no banner)
 
+### 2254 La Conner Retirement Inn
+
+- facility_id: `825ed802-6fa0-470a-a948-47a2ca9ca983`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-03-13.
+- after sentence: Washington DSHS imposed civil fines on 2024-03-13.
+- before: Washington DSHS imposed a civil fine on 2024-03-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2254/enforcement%20letters/2024/La%20Conner%20Retirement%20Inn%202254%20%28CF%29%20CD%2036936%20-%2002%2029%202024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-03-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2254/enforcement%20letters/2024/La%20Conner%20Retirement%20Inn%202254%20%28CF%29%20CD%2036936%20-%2002%2029%202024.pdf). As of 2026-12-06.
+
+### 751913 ANGELINA CARE HOME INC
+
+- facility_id: `82a0feff-a42f-460c-ab89-c7f3a66b4ff9`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-01-05.
+- after sentence: Washington DSHS imposed civil fines on 2026-01-05.
+- before: Washington DSHS imposed a civil fine on 2026-01-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751913/enforcement%20letters/2026/Restauro%20ANGELINA%20CARE%20HOME%20INC%20751913%20CF%20CD%2070657%2012%2029%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-01-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751913/enforcement%20letters/2026/Restauro%20ANGELINA%20CARE%20HOME%20INC%20751913%20CF%20CD%2070657%2012%2029%2025.pdf). As of 2026-11-22.
+
+### 2583 Fieldstone Memory Care of Silverdale
+
+- facility_id: `845569de-e095-4da1-b426-d92a935d95a0`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-09-26.
+- after sentence: Washington DSHS imposed civil fines on 2025-09-26.
+- before: Washington DSHS imposed a civil fine on 2025-09-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2583/enforcement%20letters/2025/Fieldstone%20Memory%20Care%20of%20Silverdale%202583%20CF%20CD%2065497%209%2016%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-09-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2583/enforcement%20letters/2025/Fieldstone%20Memory%20Care%20of%20Silverdale%202583%20CF%20CD%2065497%209%2016%2025.pdf). As of 2026-11-22.
+
+### 1328 DUNGENESS COURTE MEMORY CARE
+
+- facility_id: `84d8821e-2e13-4f30-bf29-8768152f4709`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-02-13.
+- after sentence: Washington DSHS imposed civil fines on 2024-02-13.
+- before: Washington DSHS imposed a civil fine on 2024-02-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1328/enforcement%20letters/2024/Dungeness%20Courte%20Alzheimers%20Community%201328%20%28CF%29%20CD%2036315%20-%201%2031%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-02-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1328/enforcement%20letters/2024/Dungeness%20Courte%20Alzheimers%20Community%201328%20%28CF%29%20CD%2036315%20-%201%2031%202024.pdf). As of 2026-11-22.
+
 ### 753023 Best Comfort Adult Family Home LLC
 
 - facility_id: `8705b913-865c-4744-bdf2-6854bbb8c3ad`
@@ -1226,6 +1732,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: (no banner)
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753023/investigations/2025/R%20Best%20Comfort%20Adult%20Family%20Home%20LLC%2055461%2059464%20-%20SW.pdf). As of 2026-11-22.
 - after: (no banner)
+
+### 1346 BETHANY AT SILVER CREST
+
+- facility_id: `89776e04-be6e-44f7-9571-19b83c0671b2`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-02-27.
+- after sentence: Washington DSHS imposed civil fines on 2025-02-27.
+- before: Washington DSHS imposed a civil fine on 2025-02-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1346/enforcement%20letters/2025/BETHANY%20AT%20SILVER%20CREST%201346%20CF%20CD%2055023%202%2019%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-02-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1346/enforcement%20letters/2025/BETHANY%20AT%20SILVER%20CREST%201346%20CF%20CD%2055023%202%2019%2025.pdf). As of 2026-12-06.
+
+### 2734 NorthCare Kennewick
+
+- facility_id: `89a4ec30-a1e4-450f-b366-51ec25f95ee8`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-01-21.
+- after sentence: Washington DSHS imposed civil fines on 2026-01-21.
+- before: Washington DSHS imposed a civil fine on 2026-01-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2734/enforcement%20letters/2026/NorthCare%20Kennewick%202734%20CF%20CD%2071379%201%2012%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-01-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2734/enforcement%20letters/2026/NorthCare%20Kennewick%202734%20CF%20CD%2071379%201%2012%2026.pdf). As of 2026-11-29.
 
 ### 754168 Blessed Trinity Home Inc
 
@@ -1359,6 +1887,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 8 civil fines on 2024-05-01, 2024-05-01, 2025-03-21, 2025-05-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2024/Summer%20Hill%20Assisted%20Living%202676%20%28CF%20-%20Amended%20Typing%20Error%29%20CD%2039542%20-%2004%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2024/Summer%20Hill%20Assisted%20Living%202676%20%28CF%29%20CD%2039542%20-%2004%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2025/Summer%20Hill%20Assisted%20Living%202676%20CF%20CD%2056010%20-%203%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2025/Summer%20Hill%20Assisted%20Living%202676%20CF%20CD%2058987%205%202%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-05-01, 2024-05-01, 2025-03-21 and 2025-05-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2024/Summer%20Hill%20Assisted%20Living%202676%20%28CF%20-%20Amended%20Typing%20Error%29%20CD%2039542%20-%2004%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2024/Summer%20Hill%20Assisted%20Living%202676%20%28CF%29%20CD%2039542%20-%2004%2018%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2025/Summer%20Hill%20Assisted%20Living%202676%20CF%20CD%2056010%20-%203%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2676/enforcement%20letters/2025/Summer%20Hill%20Assisted%20Living%202676%20CF%20CD%2058987%205%202%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2700 Quail Park of Lynnwood
+
+- facility_id: `91f61bfe-a834-4b3f-98aa-2c2020ed164c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-10-01.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-01.
+- before: Washington DSHS imposed a civil fine on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2700/enforcement%20letters/2025/Quail%20Park%20of%20Lynnwood%202700%20CF%20CD%2065224%209%2022%2025.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2700/enforcement%20letters/2025/Quail%20Park%20of%20Lynnwood%202700%20CF%20CD%2065224%209%2022%2025.pdf). As of 2026-12-27.
+
 ### 2432 High Point Village
 
 - facility_id: `9354d666-408b-4d45-bbd4-7824cdc655de`
@@ -1366,9 +1905,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-05-12.
-- after sentence: Washington DSHS imposed a civil fine on 2025-05-12.
+- after sentence: Washington DSHS imposed civil fines on 2025-05-12.
 - before: Washington DSHS imposed 3 civil fines on 2025-05-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2432/enforcement%20letters/2025/High%20Point%20Village%202432%20CF%20CD%2058673%205%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-05-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2432/enforcement%20letters/2025/High%20Point%20Village%202432%20CF%20CD%2058673%205%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-05-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2432/enforcement%20letters/2025/High%20Point%20Village%202432%20CF%20CD%2058673%205%205%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 1712 OLYMPIC PLACE RETIREMENT AND ASSISTED LIVING COMMUNITY
+
+- facility_id: `936caac9-4bd9-4eb8-a338-7f00607efa64`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-20.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-20.
+- before: Washington DSHS imposed a civil fine on 2025-11-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1712/enforcement%20letters/2025/OLYMPIC%20PLACE%20RETIREMENT%20AND%20ASSISTED%20LIVING%20COMMUNITY%201712%20CF%20CD%2068404%2011%2013%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-11-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1712/enforcement%20letters/2025/OLYMPIC%20PLACE%20RETIREMENT%20AND%20ASSISTED%20LIVING%20COMMUNITY%201712%20CF%20CD%2068404%2011%2013%2025.pdf). As of 2026-12-06.
 
 ### 864 FRED LIND MANOR
 
@@ -1388,9 +1938,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-03-17.
-- after sentence: Washington DSHS imposed a civil fine on 2026-03-17.
+- after sentence: Washington DSHS imposed civil fines on 2026-03-17.
 - before: Washington DSHS imposed 2 civil fines on 2026-03-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/enforcement%20letters/2026/Nderitu%20Angels%20Landing%201%20754022%20CF%20CD%2073770%203%209%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-03-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/enforcement%20letters/2026/Nderitu%20Angels%20Landing%201%20754022%20CF%20CD%2073770%203%209%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-03-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/enforcement%20letters/2026/Nderitu%20Angels%20Landing%201%20754022%20CF%20CD%2073770%203%209%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 621201 APPLE CREEK
+
+- facility_id: `955f6f0d-308e-4fcb-ab7c-863508fa8d45`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-10-01.
+- after sentence: Washington DSHS imposed civil fines on 2026-10-01.
+- before: Washington DSHS imposed a civil fine on 2026-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621201/enforcement%20letters/2026/Miller%20APPLE%20CREEK%20621201%20CF%20CD%2083749%209%2023%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621201/enforcement%20letters/2026/Miller%20APPLE%20CREEK%20621201%20CF%20CD%2083749%209%2023%2026.pdf). As of 2026-11-22.
 
 ### 752760 BETHANY ADULT FAMILY HOME LLC
 
@@ -1399,9 +1960,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-10-17.
-- after sentence: Washington DSHS imposed a civil fine on 2025-10-17.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-17.
 - before: Washington DSHS imposed 2 civil fines on 2025-10-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752760/enforcement%20letters/2025/Puloka%20BETHANY%20ADULT%20FAMILY%20HOME%20LLC%20752760%20CF%20CD%2066579%2010%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-10-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752760/enforcement%20letters/2025/Puloka%20BETHANY%20ADULT%20FAMILY%20HOME%20LLC%20752760%20CF%20CD%2066579%2010%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-10-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752760/enforcement%20letters/2025/Puloka%20BETHANY%20ADULT%20FAMILY%20HOME%20LLC%20752760%20CF%20CD%2066579%2010%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 756639 Angle Care Kenmore AFH LLC
+
+- facility_id: `996c77de-a990-4944-b1dd-2c89eb1fc1fb`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-08-28.
+- after sentence: Washington DSHS imposed civil fines on 2026-08-28.
+- before: Washington DSHS imposed a civil fine on 2026-08-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756639/enforcement%20letters/2026/Ghebreyouhannas%20Angle%20Care%20Kenmore%20AFH%20LLC%20756639%20CF%20CD%2082612%20%208%2021%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-08-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756639/enforcement%20letters/2026/Ghebreyouhannas%20Angle%20Care%20Kenmore%20AFH%20LLC%20756639%20CF%20CD%2082612%20%208%2021%2026.pdf). As of 2026-11-22.
 
 ### 2661 Peoples Senior Living LLC
 
@@ -1454,9 +2026,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted it on 2026-10-14, placed conditions on the license on 2026-08-20 and lifted them on 2026-10-14, and imposed 2 civil fines on 2026-08-20.
-- after sentence: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS placed conditions on the license on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS imposed a civil fine on 2026-08-20.
+- after sentence: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS placed conditions on the license on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS imposed civil fines on 2026-08-20.
 - before: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted it on 2026-10-14, placed conditions on the license on 2026-08-20 and lifted them on 2026-10-14, and imposed 2 civil fines on 2026-08-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Cont%20SP%20and%20Cond%20w%20CF%20CD%2080374%208%207%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Lift%20Cont%20SP%20and%20Lift%20Cond%20CD%2084592%2010%205%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS placed conditions on the license on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS imposed a civil fine on 2026-08-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Cont%20SP%20and%20Cond%20w%20CF%20CD%2080374%208%207%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Lift%20Cont%20SP%20and%20Lift%20Cond%20CD%2084592%2010%205%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS issued a Stop Placement order on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS placed conditions on the license on 2026-08-20 and lifted effective 2026-10-05 (letter dated 2026-10-14). Washington DSHS imposed civil fines on 2026-08-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Cont%20SP%20and%20Cond%20w%20CF%20CD%2080374%208%207%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753541/enforcement%20letters/2026/Del%20Rosario%20Beatrice%20Adult%20Family%20Homes%20Inc%20753541%20Lift%20Cont%20SP%20and%20Lift%20Cond%20CD%2084592%2010%205%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2274 Brookdale Montclair Poulsbo
 
@@ -1487,9 +2059,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2026-05-28.
-- after sentence: Washington DSHS imposed a civil fine on 2026-05-28.
+- after sentence: Washington DSHS imposed civil fines on 2026-05-28.
 - before: Washington DSHS imposed 3 civil fines on 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/enforcement%20letters/2026/Black%20Blacks%20AFH%20227401%20CF%20CD%2077077%205%2019%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/enforcement%20letters/2026/Black%20Blacks%20AFH%20227401%20CF%20CD%2077077%205%2019%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/enforcement%20letters/2026/Black%20Blacks%20AFH%20227401%20CF%20CD%2077077%205%2019%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2056 THE CANNON HOUSE
 
@@ -1524,6 +2096,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 5 civil fines on 2024-01-26, 2024-04-16, 2024-06-24, 2025-08-13, 2025-10-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2035031%20-%201%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2038738%20-%2004%2003%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2042144%20-%2006%2012%2024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2025/Harbour%20Pointe%20Retirement%20%20Assisted%20Living%20Center%202362%20CF%20CD%2063368%207%2031%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2025/Harbour%20Pointe%20Retirement%20%20Assisted%20Living%20Center%202362%20CF%20CD%2066079%209%2025%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-01-26, 2024-04-16, 2024-06-24, 2025-08-13 and 2025-10-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2035031%20-%201%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2038738%20-%2004%2003%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2024/Harbour%20Pointe%20Retirement%20%26%20Assisted%20Living%20Center%202362%20%28CF%29%20CD%2042144%20-%2006%2012%2024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2025/Harbour%20Pointe%20Retirement%20%20Assisted%20Living%20Center%202362%20CF%20CD%2063368%207%2031%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2362/enforcement%20letters/2025/Harbour%20Pointe%20Retirement%20%20Assisted%20Living%20Center%202362%20CF%20CD%2066079%209%2025%2025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 1695 Brookdale Yakima
+
+- facility_id: `a564d661-8df8-4733-8c3c-df0800d03fdf`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-11-14.
+- after sentence: Washington DSHS imposed civil fines on 2024-11-14.
+- before: Washington DSHS imposed a civil fine on 2024-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1695/enforcement%20letters/2024/Brookdale%20Yakima%201695%20CF%2048895%20-%2010%2031%202024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1695/enforcement%20letters/2024/Brookdale%20Yakima%201695%20CF%2048895%20-%2010%2031%202024.pdf). As of 2026-12-06.
+
+### 753579 Annas Homes Inc
+
+- facility_id: `a5bcb802-51b3-42d7-802d-b5f73864b8a5`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-02-13.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-13.
+- before: Washington DSHS imposed a civil fine on 2026-02-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753579/enforcement%20letters/2026/Gonzalez%20Annas%20Homes%20Inc%20753579%20CF%20CD%2071546%202%209%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-02-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753579/enforcement%20letters/2026/Gonzalez%20Annas%20Homes%20Inc%20753579%20CF%20CD%2071546%202%209%2026.pdf). As of 2026-11-22.
+
 ### 2669 Fields Senior Living at Spokane Valley
 
 - facility_id: `a80c3718-7bf6-484f-9043-1ffa5de3d7c5`
@@ -1531,9 +2125,42 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2026-12-04.
-- after sentence: Washington DSHS imposed a civil fine on 2026-12-04.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-04.
 - before: Washington DSHS imposed 3 civil fines on 2026-12-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2669/enforcement%20letters/2026/Fields%20Senior%20Living%20at%20Spokane%20Valley%202669%20CF%20CD%2086907%2011%2020%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-12-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2669/enforcement%20letters/2026/Fields%20Senior%20Living%20at%20Spokane%20Valley%202669%20CF%20CD%2086907%2011%2020%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-12-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2669/enforcement%20letters/2026/Fields%20Senior%20Living%20at%20Spokane%20Valley%202669%20CF%20CD%2086907%2011%2020%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2015 BONAVENTURE OF THE TRI-CITIES
+
+- facility_id: `a851ca18-586f-43e1-93d4-02f3d93febde`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-04-16.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-16.
+- before: Washington DSHS imposed a civil fine on 2025-04-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2015/enforcement%20letters/2025/BONAVENTURE%20OF%20THE%20TRI-CITIES%202015%20CF%20CD%2055536%204%203%2025.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2025-04-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2015/enforcement%20letters/2025/BONAVENTURE%20OF%20THE%20TRI-CITIES%202015%20CF%20CD%2055536%204%203%2025.pdf). As of 2026-12-27.
+
+### 754652 Asis
+
+- facility_id: `a95ef051-467c-4bda-b53c-28c2d2bea380`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-09-23.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-23.
+- before: Washington DSHS imposed a civil fine on 2026-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754652/enforcement%20letters/2026/Kendagor%20Asis%20754652%20CF%20CD%2075093%209%2010%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754652/enforcement%20letters/2026/Kendagor%20Asis%20754652%20CF%20CD%2075093%209%2010%2026.pdf). As of 2026-11-22.
+
+### 2209 AEGIS OF MARYMOOR
+
+- facility_id: `a9db9bbf-0d0f-47cb-af43-09c7db6d9566`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-01-11.
+- after sentence: Washington DSHS imposed civil fines on 2024-01-11.
+- before: Washington DSHS imposed a civil fine on 2024-01-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2209/enforcement%20letters/2024/Aegis%20of%20Marymoor%202209%20%28CF%29%201%2002%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-01-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2209/enforcement%20letters/2024/Aegis%20of%20Marymoor%202209%20%28CF%29%201%2002%202024.pdf). As of 2026-11-22.
 
 ### 2451 Columbia Place
 
@@ -1553,9 +2180,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 4 civil fines on 2025-06-24.
-- after sentence: Washington DSHS imposed a civil fine on 2025-06-24.
+- after sentence: Washington DSHS imposed civil fines on 2025-06-24.
 - before: Washington DSHS imposed 4 civil fines on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/enforcement%20letters/2025/An%20Bedington%20Adult%20Family%20Home%20Care%20756169%20CF%20CD%2059688%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/enforcement%20letters/2025/An%20Bedington%20Adult%20Family%20Home%20Care%20756169%20CF%20CD%2059688%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/enforcement%20letters/2025/An%20Bedington%20Adult%20Family%20Home%20Care%20756169%20CF%20CD%2059688%206%2010%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2670 Weatherly Inn - Renton LLC
+
+- facility_id: `ab90efe6-0587-48df-bd71-9bec1f11f735`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-12.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-12.
+- before: Washington DSHS imposed a civil fine on 2025-11-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2670/enforcement%20letters/2025/Weatherly%20Inn%20-%20Renton%20LLC%202670%20CF%20CD%2068010%2010%2031%2025.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2025-11-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2670/enforcement%20letters/2025/Weatherly%20Inn%20-%20Renton%20LLC%202670%20CF%20CD%2068010%2010%2031%2025.pdf). As of 2026-12-27.
 
 ### 2452 Rose Pointe Assisted Living
 
@@ -1567,6 +2205,39 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2024-08-09, 2025-12-24, 2026-07-24 and 2026-08-05.
 - before: Washington DSHS imposed 8 civil fines on 2024-08-09, 2025-12-24, 2026-07-24, 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2024/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2045082%20-%2008%2001%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2025/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2069505%2012%2010%2025%20mh.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2026/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2078484%207%2014%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2026/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2080261%207%2027%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-08-09, 2025-12-24, 2026-07-24 and 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2024/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2045082%20-%2008%2001%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2025/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2069505%2012%2010%2025%20mh.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2026/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2078484%207%2014%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2452/enforcement%20letters/2026/Rose%20Pointe%20Assisted%20Living%202452%20CF%20CD%2080261%207%2027%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2567 Aegis Living Bellevue Overlake
+
+- facility_id: `ac4e53f1-2202-4106-9cf4-8844e75f333a`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-08-13.
+- after sentence: Washington DSHS imposed civil fines on 2024-08-13.
+- before: Washington DSHS imposed a civil fine on 2024-08-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2567/enforcement%20letters/2024/Aegis%20Living%20Bellevue%20Overlake%202567%20CF%20CD%2045144%20-%2008%2005%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-08-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2567/enforcement%20letters/2024/Aegis%20Living%20Bellevue%20Overlake%202567%20CF%20CD%2045144%20-%2008%2005%202024.pdf). As of 2026-11-22.
+
+### 754935 Bountiful Grace AFH LLC
+
+- facility_id: `ac7fd7e1-71c9-4cc2-b8fa-ecc67590a07b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-04-16.
+- after sentence: Washington DSHS imposed civil fines on 2026-04-16.
+- before: Washington DSHS imposed a civil fine on 2026-04-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754935/enforcement%20letters/2026/KAGIA%20Bountiful%20Grace%20AFH%20LLC%20754935%20CF%20CD%2075372%204%207%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-04-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754935/enforcement%20letters/2026/KAGIA%20Bountiful%20Grace%20AFH%20LLC%20754935%20CF%20CD%2075372%204%207%2026.pdf). As of 2026-11-22.
+
+### 2637 Vista Manor
+
+- facility_id: `acc8665e-173a-45dc-9a1a-1105572c7d04`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-02.
+- before: Washington DSHS imposed a civil fine on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2637/enforcement%20letters/2026/Vista%20Manor%202637%20CF%20CD%2077600%205%2019%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-06-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2637/enforcement%20letters/2026/Vista%20Manor%202637%20CF%20CD%2077600%205%2019%2026.pdf). As of 2026-11-29.
 
 ### 2732 Trustwell Living at Evergreen Place
 
@@ -1586,9 +2257,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-08-05.
-- after sentence: Washington DSHS imposed a civil fine on 2026-08-05.
+- after sentence: Washington DSHS imposed civil fines on 2026-08-05.
 - before: Washington DSHS imposed 2 civil fines on 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758587/enforcement%20letters/2026/Mwanzia%20AZOE%20ADULT%20FAMILY%20HOME%20758587%20CF%20CD%2080248%207%2023%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758587/enforcement%20letters/2026/Mwanzia%20AZOE%20ADULT%20FAMILY%20HOME%20758587%20CF%20CD%2080248%207%2023%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758587/enforcement%20letters/2026/Mwanzia%20AZOE%20ADULT%20FAMILY%20HOME%20758587%20CF%20CD%2080248%207%2023%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2705 East Wenatchee Senior Living
 
@@ -1597,9 +2268,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-09-28.
-- after sentence: Washington DSHS imposed a civil fine on 2026-09-28.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-28.
 - before: Washington DSHS imposed 2 civil fines on 2026-09-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2705/enforcement%20letters/2026/East%20Wenatchee%20Senior%20Living%202705%20CF%20CD%2076471%209%2015%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-09-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2705/enforcement%20letters/2026/East%20Wenatchee%20Senior%20Living%202705%20CF%20CD%2076471%209%2015%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-09-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2705/enforcement%20letters/2026/East%20Wenatchee%20Senior%20Living%202705%20CF%20CD%2076471%209%2015%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 753367 Bridges AFH 2
 
@@ -1641,9 +2312,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2026-04-22.
-- after sentence: Washington DSHS imposed a civil fine on 2026-04-22.
+- after sentence: Washington DSHS imposed civil fines on 2026-04-22.
 - before: Washington DSHS imposed 3 civil fines on 2026-04-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2761/enforcement%20letters/2026/The%20Village%20Senior%20Living%202761%20CF%20CD%2075541%204%2010%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-04-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2761/enforcement%20letters/2026/The%20Village%20Senior%20Living%202761%20CF%20CD%2075541%204%2010%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-04-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2761/enforcement%20letters/2026/The%20Village%20Senior%20Living%202761%20CF%20CD%2075541%204%2010%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 756400 Beacons of Hope Adult Family Home LLC
 
@@ -1655,6 +2326,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS revoked the license on 2026-09-15. Washington DSHS issued a Stop Placement order on 2026-09-15. Washington DSHS mailed that notice again on 2026-10-22.
 - before: Washington DSHS revoked the license on 2026-09-15, issued a Stop Placement order on 2026-05-29, and mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Cont%20SP%20CD%2074545%205%2018%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS revoked the license on 2026-09-15. Washington DSHS issued a Stop Placement order on 2026-09-15. Washington DSHS mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 1268 HAWTHORNE COURT
+
+- facility_id: `b5e20bfa-0ac3-48aa-b3e4-2de0a55a448e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-07-09.
+- after sentence: Washington DSHS imposed civil fines on 2025-07-09.
+- before: Washington DSHS imposed a civil fine on 2025-07-09. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1268/enforcement%20letters/2025/HAWTHORNE%20COURT%201268%20CF%20CD%2060274%206%2025%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-07-09. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1268/enforcement%20letters/2025/HAWTHORNE%20COURT%201268%20CF%20CD%2060274%206%2025%2025.pdf). As of 2026-12-06.
 
 ### 2701 Riverview Manor
 
@@ -1722,6 +2404,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS placed conditions on the license on 2024-03-07 and lifted them on 2024-10-02, issued a Stop Placement order on 2025-07-30 and lifted it on 2025-10-31, and imposed 13 civil fines on 2023-12-21, 2024-03-07, 2024-07-29, 2024-12-19, 2025-02-04, 2025-04-18, 2025-09-18, 2026-06-16, 2026-08-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20%28CF%20and%20Cond%29%20CD%2037096%20-%202%2026%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20Lift%20Cond%20CD%2037096%20-%2004%2016%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20SP%20CD%2061634%207%2017%202025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20Lift%20SP%20CD%2068005%2010%2029%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2023/Renton%20Assisted%20Living%202614%20%28CF%29%2012%2008%202023.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20CF%20CD%2044033%20-%2007%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20CF%20CD%2051312%20-%2012%2006%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20CD%2053502%20-%201%2023%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20CD%2057078%204%209%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20and%20Cont%20SP%20CD%2065090%209%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2026/Renton%20Assisted%20Living%202614%20CF%20CD%2077542%206%204%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2026/Renton%20Assisted%20Living%202614%20CF%20CD%2081109%207%2028%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS placed conditions on the license on 2024-03-07 and lifted effective 2024-04-16 (letter dated 2024-10-02). Washington DSHS issued a Stop Placement order on 2025-07-30 and lifted effective 2025-10-29 (letter dated 2025-10-31). Washington DSHS imposed civil fines on 2024-03-07, 2024-07-29, 2024-12-19, 2025-02-04, 2025-04-18, 2025-09-18, 2026-06-16 and 2026-08-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20%28CF%20and%20Cond%29%20CD%2037096%20-%202%2026%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20Lift%20Cond%20CD%2037096%20-%2004%2016%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20SP%20CD%2061634%207%2017%202025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20Lift%20SP%20CD%2068005%2010%2029%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20CF%20CD%2044033%20-%2007%2017%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2024/Renton%20Assisted%20Living%202614%20CF%20CD%2051312%20-%2012%2006%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20CD%2053502%20-%201%2023%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20CD%2057078%204%209%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2025/Renton%20Assisted%20Living%202614%20CF%20and%20Cont%20SP%20CD%2065090%209%208%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2026/Renton%20Assisted%20Living%202614%20CF%20CD%2077542%206%204%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2614/enforcement%20letters/2026/Renton%20Assisted%20Living%202614%20CF%20CD%2081109%207%2028%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2097 HIGHGATE SENIOR LIVING
+
+- facility_id: `b8c8c2c4-25c8-4418-9a9c-4f6cad2b7c1b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-03-13.
+- after sentence: Washington DSHS imposed civil fines on 2024-03-13.
+- before: Washington DSHS imposed a civil fine on 2024-03-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2097/enforcement%20letters/2024/Highgate%20Senior%20Living%202097%20%28CF%29%20CD%2037212%20-%2002%2029%202024.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2024-03-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2097/enforcement%20letters/2024/Highgate%20Senior%20Living%202097%20%28CF%29%20CD%2037212%20-%2002%2029%202024.pdf). As of 2026-11-29.
+
 ### 1020 COUNTRY MEADOW VILLAGE
 
 - facility_id: `b94d6e08-83d3-4efe-b576-989d01a63408`
@@ -1740,9 +2433,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-09-23.
-- after sentence: Washington DSHS imposed a civil fine on 2025-09-23.
+- after sentence: Washington DSHS imposed civil fines on 2025-09-23.
 - before: Washington DSHS imposed 2 civil fines on 2025-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2496/enforcement%20letters/2025/The%20Cottages%20of%20Renton%20LIC%202496%20CF%20CD%2065549%209%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2496/enforcement%20letters/2025/The%20Cottages%20of%20Renton%20LIC%202496%20CF%20CD%2065549%209%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2496/enforcement%20letters/2025/The%20Cottages%20of%20Renton%20LIC%202496%20CF%20CD%2065549%209%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1278 HILLTOP MANOR BOARDING HOME
 
@@ -1788,6 +2481,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 6 civil fines on 2024-11-08, 2024-12-12, 2025-02-20, 2026-01-15, 2026-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2024/Park%20Vista%20Retirement%20%20Assisted%20Living%20Community%201810%20CF%20CD%2049050%2010%2029%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2024/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2051087%20-%2012%2004%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2025/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2054502%20-%202%2011%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2026/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2071160%201%208%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2026/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2076487%204%2027%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-11-08, 2024-12-12, 2025-02-20, 2026-01-15 and 2026-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2024/Park%20Vista%20Retirement%20%20Assisted%20Living%20Community%201810%20CF%20CD%2049050%2010%2029%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2024/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2051087%20-%2012%2004%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2025/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2054502%20-%202%2011%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2026/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2071160%201%208%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1810/enforcement%20letters/2026/PARK%20VISTA%20RETIREMENT%20ASSISTED%20LIVING%20COMMUNITY%201810%20CF%20CD%2076487%204%2027%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 754760 Ashford at Rotary Park
+
+- facility_id: `c10cd7f9-9424-444d-99da-0fc58a3d481e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-02-10.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-10.
+- before: Washington DSHS imposed a civil fine on 2026-02-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754760/enforcement%20letters/2026/Troy%20Ashford%20at%20Rotary%20Park%20754760%20CF%20CD%2072326%202%203%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-02-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754760/enforcement%20letters/2026/Troy%20Ashford%20at%20Rotary%20Park%20754760%20CF%20CD%2072326%202%203%2026.pdf). As of 2026-11-22.
+
 ### 2593 Vineyard Park of Covington
 
 - facility_id: `c2054f79-630e-45b2-8aae-2b36b3cbd127`
@@ -1795,9 +2499,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2024-04-12.
-- after sentence: Washington DSHS imposed a civil fine on 2024-04-12.
+- after sentence: Washington DSHS imposed civil fines on 2024-04-12.
 - before: Washington DSHS imposed 3 civil fines on 2024-04-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2593/enforcement%20letters/2024/Vineyard%20Park%20of%20Covington%202593%20%28CF%29%20CD%2039426%20-%2004%2008%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-04-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2593/enforcement%20letters/2024/Vineyard%20Park%20of%20Covington%202593%20%28CF%29%20CD%2039426%20-%2004%2008%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-04-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2593/enforcement%20letters/2024/Vineyard%20Park%20of%20Covington%202593%20%28CF%29%20CD%2039426%20-%2004%2008%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1993 ARBOR VILLAGE RETIREMENT & ASSISTED LIVING COMMUNITY
 
@@ -1817,9 +2521,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-01-15.
-- after sentence: Washington DSHS imposed a civil fine on 2025-01-15.
+- after sentence: Washington DSHS imposed civil fines on 2025-01-15.
 - before: Washington DSHS imposed 3 civil fines on 2025-01-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2506/enforcement%20letters/2025/Merrill%20Gardens%20at%20Auburn%202506%20CF%20CD%2052301%20-%2001%2003%202025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-01-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2506/enforcement%20letters/2025/Merrill%20Gardens%20at%20Auburn%202506%20CF%20CD%2052301%20-%2001%2003%202025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-01-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2506/enforcement%20letters/2025/Merrill%20Gardens%20at%20Auburn%202506%20CF%20CD%2052301%20-%2001%2003%202025.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 362 WARM BEACH HEALTH CARE CENTER
+
+- facility_id: `c5ddb274-6acf-4b73-a80a-fcff7bf682ac`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-04.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-04.
+- before: Washington DSHS imposed a civil fine on 2026-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/362/enforcement%20letters/2026/WARM%20BEACH%20HEALTH%20CARE%20CENTER%20362%20CF%20CD%2077479%205%2021%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/362/enforcement%20letters/2026/WARM%20BEACH%20HEALTH%20CARE%20CENTER%20362%20CF%20CD%2077479%205%2021%2026.pdf). As of 2026-11-29.
 
 ### 2580 Kadie Glen Assisted Living
 
@@ -1828,9 +2543,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2024-03-06.
-- after sentence: Washington DSHS imposed a civil fine on 2024-03-06.
+- after sentence: Washington DSHS imposed civil fines on 2024-03-06.
 - before: Washington DSHS imposed 3 civil fines on 2024-03-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2580/enforcement%20letters/2024/Kadie%20Glen%20Assisted%20Living%202580%20%28CF%29%20CD%2035712%20-%202%2022%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-03-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2580/enforcement%20letters/2024/Kadie%20Glen%20Assisted%20Living%202580%20%28CF%29%20CD%2035712%20-%202%2022%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-03-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2580/enforcement%20letters/2024/Kadie%20Glen%20Assisted%20Living%202580%20%28CF%29%20CD%2035712%20-%202%2022%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2225 HIGHGATE SENIOR LIVING
+
+- facility_id: `c8195932-36f0-435b-9513-b7919eadd7e8`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-05-01.
+- after sentence: Washington DSHS imposed civil fines on 2026-05-01.
+- before: Washington DSHS imposed a civil fine on 2026-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2225/enforcement%20letters/2026/HIGHGATE%20SENIOR%20LIVING%202225%20CF%20CD%2075610%204%2027%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-05-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2225/enforcement%20letters/2026/HIGHGATE%20SENIOR%20LIVING%202225%20CF%20CD%2075610%204%2027%2026.pdf). As of 2026-11-29.
 
 ### 1613 RIVER MOUNTAIN VILLAGE ASSISTED LIVING
 
@@ -1861,9 +2587,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2026-02-03.
-- after sentence: Washington DSHS imposed a civil fine on 2026-02-03.
+- after sentence: Washington DSHS imposed civil fines on 2026-02-03.
 - before: Washington DSHS imposed 3 civil fines on 2026-02-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/569/enforcement%20letters/2026/Josephine%20Caring%20Community%20569%20CF%20CD%2071346%201%2026%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-02-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/569/enforcement%20letters/2026/Josephine%20Caring%20Community%20569%20CF%20CD%2071346%201%2026%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-02-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/569/enforcement%20letters/2026/Josephine%20Caring%20Community%20569%20CF%20CD%2071346%201%2026%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2227 The Hampton at Salmon Creek Memory Care Community
 
@@ -1898,6 +2624,61 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 5 civil fines on 2024-01-22, 2024-10-24, 2024-11-13, 2024-11-13, 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20%28CF%29%20CD%2032732%20-%201%2011%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2047313%20-%2010%2015%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2049479%20-%2010%2030%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2049502%20-%2011%2001%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2026/Kenmore%20Senior%20Living%202566%20CF%20CD%2077271%205%2015%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-01-22, 2024-10-24, 2024-11-13, 2024-11-13 and 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20%28CF%29%20CD%2032732%20-%201%2011%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2047313%20-%2010%2015%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2049479%20-%2010%2030%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2024/Kenmore%20Senior%20Living%202566%20CF%20CD%2049502%20-%2011%2001%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2566/enforcement%20letters/2026/Kenmore%20Senior%20Living%202566%20CF%20CD%2077271%205%2015%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2472 Cogir Vancouver Orchards
+
+- facility_id: `cda1507c-26a1-40a6-969d-26a3db24f026`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-04-14.
+- after sentence: Washington DSHS imposed civil fines on 2026-04-14.
+- before: Washington DSHS imposed a civil fine on 2026-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2472/enforcement%20letters/2026/Cogir%20Vancouver%20Orchards%202472%20CF%20CD%2072969%204%202%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2472/enforcement%20letters/2026/Cogir%20Vancouver%20Orchards%202472%20CF%20CD%2072969%204%202%2026.pdf). As of 2026-11-29.
+
+### 1254 ROCK COVE ASSISTED LIVING
+
+- facility_id: `ce5ab12a-754c-45b5-a914-dda092fced7c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-26.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-26.
+- before: Washington DSHS imposed a civil fine on 2025-03-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1254/enforcement%20letters/2025/ROCK%20COVE%20ASSISTED%20LIVING%201254%20CF%20CD%2055250%203%2013%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-03-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1254/enforcement%20letters/2025/ROCK%20COVE%20ASSISTED%20LIVING%201254%20CF%20CD%2055250%203%2013%2025.pdf). As of 2026-12-06.
+
+### 757003 AT COMFORT AFH LLC
+
+- facility_id: `ce9d53ab-3511-457c-8895-6a8e874f754e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-03.
+- before: Washington DSHS imposed a civil fine on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757003/enforcement%20letters/2025/Ngwaro%20AT%20COMFORT%20AFH%20LLC%20757003%20CF%20CD%2054931%202%2025%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757003/enforcement%20letters/2025/Ngwaro%20AT%20COMFORT%20AFH%20LLC%20757003%20CF%20CD%2054931%202%2025%2025.pdf). As of 2026-11-22.
+
+### 2529 Van Vista Assisted Living
+
+- facility_id: `ceaaa838-1a9b-49ef-af6c-f0fe156c7a45`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-04-02.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-02.
+- before: Washington DSHS imposed a civil fine on 2025-04-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2529/enforcement%20letters/2025/Van%20Vista%20Assisted%20Living%202529%20CF%20CD%2055089%203%2021%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-04-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2529/enforcement%20letters/2025/Van%20Vista%20Assisted%20Living%202529%20CF%20CD%2055089%203%2021%2025.pdf). As of 2026-12-06.
+
+### 1580 CANTERBURY GARDENS
+
+- facility_id: `cf327d1c-4190-480f-baa8-8cd7f6ee34e0`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-05-30.
+- after sentence: Washington DSHS imposed civil fines on 2025-05-30.
+- before: Washington DSHS imposed a civil fine on 2025-05-30. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1580/enforcement%20letters/2025/CANTERBURY%20GARDENS%201580%20CF%20CD%2059950%205%2021%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-05-30. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1580/enforcement%20letters/2025/CANTERBURY%20GARDENS%201580%20CF%20CD%2059950%205%2021%2025.pdf). As of 2026-11-22.
+
 ### 2592 Aegis Living Shoreline
 
 - facility_id: `d00e83db-6a8d-4959-a9a7-13dcc4ca858e`
@@ -1905,9 +2686,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-11-10.
-- after sentence: Washington DSHS imposed a civil fine on 2025-11-10.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-10.
 - before: Washington DSHS imposed 3 civil fines on 2025-11-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2592/enforcement%20letters/2025/Aegis%20Living%20Shoreline%202592%20CF%20CD%2067388%2010%2030%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-11-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2592/enforcement%20letters/2025/Aegis%20Living%20Shoreline%202592%20CF%20CD%2067388%2010%2030%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-11-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2592/enforcement%20letters/2025/Aegis%20Living%20Shoreline%202592%20CF%20CD%2067388%2010%2030%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 1568 FOUNTAIN COURT ASSISTED LIVING
 
@@ -1916,9 +2697,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 4 civil fines on 2024-12-26.
-- after sentence: Washington DSHS imposed a civil fine on 2024-12-26.
+- after sentence: Washington DSHS imposed civil fines on 2024-12-26.
 - before: Washington DSHS imposed 4 civil fines on 2024-12-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1568/enforcement%20letters/2024/FOUNTAIN%20COURT%20ASSISTED%20LIVING%201568%20CF%20CD%2051466%20-%2012%2012%202024.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-12-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1568/enforcement%20letters/2024/FOUNTAIN%20COURT%20ASSISTED%20LIVING%201568%20CF%20CD%2051466%20-%2012%2012%202024.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-12-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1568/enforcement%20letters/2024/FOUNTAIN%20COURT%20ASSISTED%20LIVING%201568%20CF%20CD%2051466%20-%2012%2012%202024.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2754 Sunnyside Care
+
+- facility_id: `d2637848-fef8-40bd-bbaf-fd5c187e1b6d`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-06.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-06.
+- before: Washington DSHS imposed a civil fine on 2025-11-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2754/enforcement%20letters/2025/Sunnyside%20Care%202754%20CF%20CD%2066759%2010%2028%2025.pdf). As of 2026-12-13.
+- after: Washington DSHS imposed civil fines on 2025-11-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2754/enforcement%20letters/2025/Sunnyside%20Care%202754%20CF%20CD%2066759%2010%2028%2025.pdf). As of 2026-12-13.
 
 ### 2127 THE BLAIR HOUSE
 
@@ -1942,6 +2734,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 9 civil fines on 2024-02-20, 2024-11-07, 2025-06-25, 2025-08-20, 2025-11-19, 2025-12-12, 2026-01-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2024/Maplewood%20Gardens%20Assisted%20Living%202470%20%28CF%29%20CD%2035081%20-%202%2007%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2024/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2048960%20-%2010%2025%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2060598%206%2011%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2063821%208%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2066954%2011%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2069051%2012%204%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2026/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2070226%201%205%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-02-20, 2024-11-07, 2025-06-25, 2025-08-20, 2025-11-19, 2025-12-12 and 2026-01-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2024/Maplewood%20Gardens%20Assisted%20Living%202470%20%28CF%29%20CD%2035081%20-%202%2007%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2024/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2048960%20-%2010%2025%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2060598%206%2011%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2063821%208%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2066954%2011%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2025/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2069051%2012%204%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2470/enforcement%20letters/2026/Maplewood%20Gardens%20Assisted%20Living%202470%20CF%20CD%2070226%201%205%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2035 GUARDIAN ANGEL HOMES LIBERTY LAKE
+
+- facility_id: `d3c80cff-d731-4557-a447-d0ab878c11e2`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-03-12.
+- after sentence: Washington DSHS imposed civil fines on 2024-03-12.
+- before: Washington DSHS imposed a civil fine on 2024-03-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2035/enforcement%20letters/2024/Guardian%20Angel%20Homes%20Liberty%20Lake%202035%20%28CF%29%20CD%2036099%20-%202%2029%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-03-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2035/enforcement%20letters/2024/Guardian%20Angel%20Homes%20Liberty%20Lake%202035%20%28CF%29%20CD%2036099%20-%202%2029%202024.pdf). As of 2026-11-22.
+
 ### 756205 Bothell Adult Family Home 3
 
 - facility_id: `d40ef520-a85c-4497-9f84-e77df9170904`
@@ -1949,9 +2752,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2026-06-11.
-- after sentence: Washington DSHS imposed a civil fine on 2026-06-11.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-11.
 - before: Washington DSHS imposed 2 civil fines on 2026-06-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756205/enforcement%20letters/2026/Ogureno%20Bothell%20Adult%20Family%20Home%203%20756205%20CF%20CD%2078272%206%201%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2026-06-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756205/enforcement%20letters/2026/Ogureno%20Bothell%20Adult%20Family%20Home%203%20756205%20CF%20CD%2078272%206%201%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2026-06-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756205/enforcement%20letters/2026/Ogureno%20Bothell%20Adult%20Family%20Home%203%20756205%20CF%20CD%2078272%206%201%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 621301 APPLE CREEK
 
@@ -1960,9 +2763,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 3 civil fines on 2025-04-07.
-- after sentence: Washington DSHS imposed a civil fine on 2025-04-07.
+- after sentence: Washington DSHS imposed civil fines on 2025-04-07.
 - before: Washington DSHS imposed 3 civil fines on 2025-04-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/enforcement%20letters/2025/Miller%20APPLE%20CREEK%20AFH%20621301%20CF%20CD%2056392%203%2025%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-04-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/enforcement%20letters/2025/Miller%20APPLE%20CREEK%20AFH%20621301%20CF%20CD%2056392%203%2025%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-04-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/enforcement%20letters/2025/Miller%20APPLE%20CREEK%20AFH%20621301%20CF%20CD%2056392%203%2025%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2627 Gig Harbor Memory Care
 
@@ -1985,6 +2788,39 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-07-01.
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2023-12-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2427/investigations/2023/R%20Bridgeport%20Place%20Complaint%2006-23-2023%20-%20EL.pdf). As of 2026-11-22.
 - after: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-07-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2427/inspections/2025/R%20Bridgeport%20Place%2058763%2063296%20-%20SI.pdf). As of 2026-11-22.
+
+### 1946 The Hampton Alzheimers Community
+
+- facility_id: `d6ac8d72-d208-4eca-95e2-5f2e2a0d7374`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-23.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-23.
+- before: Washington DSHS imposed a civil fine on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1946/enforcement%20letters/2026/The%20Hampton%20Alzheimers%20Community%201946%20CF%20CD%2078139%206%2010%2026.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1946/enforcement%20letters/2026/The%20Hampton%20Alzheimers%20Community%201946%20CF%20CD%2078139%206%2010%2026.pdf). As of 2026-11-29.
+
+### 1795 FIRWOOD
+
+- facility_id: `d79e7079-9481-4691-8bf7-c2d0e41df5b8`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-03.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-03.
+- before: Washington DSHS imposed a civil fine on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1795/enforcement%20letters/2025/FIRWOOD%201795%20CF%20CD%2054895%20-%202%2019%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-03-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1795/enforcement%20letters/2025/FIRWOOD%201795%20CF%20CD%2054895%20-%202%2019%2025.pdf). As of 2026-12-06.
+
+### 2172 OVENELL HOME ALF INC
+
+- facility_id: `d7ac1225-fb60-4b43-b9c9-167c7d5f0f6c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-06-05.
+- after sentence: Washington DSHS imposed civil fines on 2025-06-05.
+- before: Washington DSHS imposed a civil fine on 2025-06-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2172/enforcement%20letters/2025/OVENELL%20HOME%20ALF%20INC%202172%20CF%20CD%2059066%205%2023%202025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-06-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2172/enforcement%20letters/2025/OVENELL%20HOME%20ALF%20INC%202172%20CF%20CD%2059066%205%2023%202025.pdf). As of 2026-12-06.
 
 ### 2503 The Orchards at Grandview
 
@@ -2013,11 +2849,11 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - facility_id: `da78a597-6226-4c99-8d49-37babde02e54`
 - tier stored 3, main 3, branch 3
 - review_status: None
-- cause: branch matches main; stored text differs from current letters
+- cause: branch differs from main
 - before sentence: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-02-01.
-- after sentence: Washington DSHS imposed a civil fine on 2026-12-24.
+- after sentence: Washington DSHS imposed civil fines on 2026-12-24.
 - before: Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-02-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2120/investigations/2025/R%20CHARLTON%20PLACE%2051286%2055024-ew.pdf). As of 2026-12-06.
-- after: Washington DSHS imposed a civil fine on 2026-12-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2120/enforcement%20letters/2026/CHARLTON%20PLACE%202120%20CF%20CD%2088142%2012%2016%2026.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2026-12-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2120/enforcement%20letters/2026/CHARLTON%20PLACE%202120%20CF%20CD%2088142%2012%2016%2026.pdf). As of 2026-12-06.
 
 ### 2497 Brookdale Olympia West
 
@@ -2081,9 +2917,31 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2024-10-24.
-- after sentence: Washington DSHS imposed a civil fine on 2024-10-24.
+- after sentence: Washington DSHS imposed civil fines on 2024-10-24.
 - before: Washington DSHS imposed 2 civil fines on 2024-10-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2626/enforcement%20letters/2024/The%20Watermark%20at%20Bellevue%202626%20CF%20CD%2048528%20-%2010%2011%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-10-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2626/enforcement%20letters/2024/The%20Watermark%20at%20Bellevue%202626%20CF%20CD%2048528%20-%2010%2011%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-10-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2626/enforcement%20letters/2024/The%20Watermark%20at%20Bellevue%202626%20CF%20CD%2048528%20-%2010%2011%202024.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2640 Cogir at the Quarry
+
+- facility_id: `dce114e3-1ca0-41e0-8898-efb1089f40a5`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-10-14.
+- after sentence: Washington DSHS imposed civil fines on 2026-10-14.
+- before: Washington DSHS imposed a civil fine on 2026-10-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2640/enforcement%20letters/2026/Cogir%20at%20the%20Quarry%202640%20CF%20CD%2084109%2010%201%2026.pdf). As of 2026-12-27.
+- after: Washington DSHS imposed civil fines on 2026-10-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2640/enforcement%20letters/2026/Cogir%20at%20the%20Quarry%202640%20CF%20CD%2084109%2010%201%2026.pdf). As of 2026-12-27.
+
+### 752273 ARGONNE ADULT FAMILY HOME
+
+- facility_id: `de764bc1-ccc2-4c1f-bdd5-d03338074d8e`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-13.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-13.
+- before: Washington DSHS imposed a civil fine on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752273/enforcement%20letters/2025/Arceo%20ARGONNE%20ADULT%20FAMILY%20HOME%20752273%20CF%20CD%2068107%2011%206%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752273/enforcement%20letters/2025/Arceo%20ARGONNE%20ADULT%20FAMILY%20HOME%20752273%20CF%20CD%2068107%2011%206%2025.pdf). As of 2026-11-22.
 
 ### 756153 Anchor of Love Adult Family Home LLC
 
@@ -2128,6 +2986,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2025-06-11 and 2026-04-23.
 - before: Washington DSHS imposed 5 civil fines on 2025-06-11, 2026-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2702/enforcement%20letters/2025/Van%20Mall%20Retirement%202702%20CF%20CD%2060271%206%203%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2702/enforcement%20letters/2026/Van%20Mall%20Retirement%202702%20CF%20CD%2068398%204%2016%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-06-11 and 2026-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2702/enforcement%20letters/2025/Van%20Mall%20Retirement%202702%20CF%20CD%2060271%206%203%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2702/enforcement%20letters/2026/Van%20Mall%20Retirement%202702%20CF%20CD%2068398%204%2016%2026.pdf). As of 2026-12-13. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 1169 EVERGREEN INN, THE
+
+- facility_id: `e2ce2704-edd4-45c4-9f66-00ca08350aa1`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-09-26.
+- after sentence: Washington DSHS imposed civil fines on 2025-09-26.
+- before: Washington DSHS imposed a civil fine on 2025-09-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1169/enforcement%20letters/2025/EVERGREEN%20INN%20THE%201169%20CF%20CD%2065407%209%2018%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-09-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1169/enforcement%20letters/2025/EVERGREEN%20INN%20THE%201169%20CF%20CD%2065407%209%2018%2025.pdf). As of 2026-12-06.
 
 ### 2140 ELDORADO WEST RETIREMENT COMMUNITY
 
@@ -2191,9 +3060,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-08-26.
-- after sentence: Washington DSHS imposed a civil fine on 2025-08-26.
+- after sentence: Washington DSHS imposed civil fines on 2025-08-26.
 - before: Washington DSHS imposed 2 civil fines on 2025-08-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2121/enforcement%20letters/2025/PATRIOTS%20GLEN%202121%20CF%20CD%2063451%208%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-08-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2121/enforcement%20letters/2025/PATRIOTS%20GLEN%202121%20CF%20CD%2063451%208%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-08-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2121/enforcement%20letters/2025/PATRIOTS%20GLEN%202121%20CF%20CD%2063451%208%2014%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2332 Park View Villas
 
@@ -2202,9 +3071,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-07-02.
-- after sentence: Washington DSHS imposed a civil fine on 2025-07-02.
+- after sentence: Washington DSHS imposed civil fines on 2025-07-02.
 - before: Washington DSHS imposed 2 civil fines on 2025-07-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2332/enforcement%20letters/2025/Park%20View%20Villas%202332%20CF%20CD%2061139%206%2018%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-07-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2332/enforcement%20letters/2025/Park%20View%20Villas%202332%20CF%20CD%2061139%206%2018%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-07-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2332/enforcement%20letters/2025/Park%20View%20Villas%202332%20CF%20CD%2061139%206%2018%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2645 Cogir of Glenwood Place
 
@@ -2217,6 +3086,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 4 civil fines on 2025-11-25, 2026-01-30, 2026-03-25, 2026-09-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2025/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2068803%2011%2018%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2071025%201%2022%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2074028%203%2018%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2079627%209%203%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-11-25, 2026-01-30, 2026-03-25 and 2026-09-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2025/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2068803%2011%2018%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2071025%201%2022%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2074028%203%2018%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2645/enforcement%20letters/2026/Cogir%20of%20Glenwood%20Place%202645%20CF%20CD%2079627%209%203%2026.pdf). As of 2026-11-29. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2517 Silverado Bellingham
+
+- facility_id: `ea61bd6f-602b-4fd5-a1e6-a2571f6bbd8d`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-07-17.
+- after sentence: Washington DSHS imposed civil fines on 2026-07-17.
+- before: Washington DSHS imposed a civil fine on 2026-07-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2517/enforcement%20letters/2026/Silverado%20Bellingham%202517%20CF%20CD%2079431%207%208%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-07-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2517/enforcement%20letters/2026/Silverado%20Bellingham%202517%20CF%20CD%2079431%207%208%2026.pdf). As of 2026-11-22.
+
 ### 1970 GOLDEN SANDS AT KLIPSAN BEACH
 
 - facility_id: `ea65d0fa-0da4-41b1-ae07-52ae0c472cab`
@@ -2227,6 +3107,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2025-04-10 and 2025-04-14.
 - before: Washington DSHS imposed 4 civil fines on 2025-04-10, 2025-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1970/enforcement%20letters/2025/GOLDEN%20SANDS%20AT%20KLIPSAN%20BEACH%201970%20CF%20CD%2056827%203%2031%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1970/enforcement%20letters/2025/GOLDEN%20SANDS%20AT%20KLIPSAN%20BEACH%201970%20Amended%20CF%20CD%2056827%203%2031%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-04-10 and 2025-04-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1970/enforcement%20letters/2025/GOLDEN%20SANDS%20AT%20KLIPSAN%20BEACH%201970%20CF%20CD%2056827%203%2031%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1970/enforcement%20letters/2025/GOLDEN%20SANDS%20AT%20KLIPSAN%20BEACH%201970%20Amended%20CF%20CD%2056827%203%2031%2025.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2697 Madison Villa
+
+- facility_id: `ea973c8c-82cb-470d-b084-e597b871fe1b`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-06-17.
+- after sentence: Washington DSHS imposed civil fines on 2026-06-17.
+- before: Washington DSHS imposed a civil fine on 2026-06-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2697/enforcement%20letters/2026/Madison%20Villa%202697%20CF%20CD%2078409%206%208%2026.pdf). As of 2026-12-13.
+- after: Washington DSHS imposed civil fines on 2026-06-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2697/enforcement%20letters/2026/Madison%20Villa%202697%20CF%20CD%2078409%206%208%2026.pdf). As of 2026-12-13.
 
 ### 1574 DELAWARE PLAZA RETIREMENT INN
 
@@ -2239,6 +3130,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 2 civil fines on 2026-07-23, 2026-11-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1574/enforcement%20letters/2026/DELAWARE%20PLAZA%20RETIREMENT%20INN%201574%20CF%20CD%2078470%207%2014%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1574/enforcement%20letters/2026/DELAWARE%20PLAZA%20RETIREMENT%20INN%201574%20CF%20CD%2083568%2010%2027%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2026-07-23 and 2026-11-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1574/enforcement%20letters/2026/DELAWARE%20PLAZA%20RETIREMENT%20INN%201574%20CF%20CD%2078470%207%2014%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1574/enforcement%20letters/2026/DELAWARE%20PLAZA%20RETIREMENT%20INN%201574%20CF%20CD%2083568%2010%2027%2026.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 1604 THE GARDENS AT TOWN SQUARE
+
+- facility_id: `ec4eaa23-844c-4607-92c7-a95c8095e5ff`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-03-11.
+- after sentence: Washington DSHS imposed civil fines on 2025-03-11.
+- before: Washington DSHS imposed a civil fine on 2025-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1604/enforcement%20letters/2025/THE%20GARDENS%20AT%20TOWN%20SQUARE%201604%20CF%20CD%2055420%20-%202%2026%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/1604/enforcement%20letters/2025/THE%20GARDENS%20AT%20TOWN%20SQUARE%201604%20CF%20CD%2055420%20-%202%2026%2025.pdf). As of 2026-11-22.
+
 ### 2685 Wellspring Centralia LLC
 
 - facility_id: `ec94bc8d-33df-48c5-b4b8-f94a10ddda54`
@@ -2249,6 +3151,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2025-10-10, 2026-05-20, 2026-08-26, 2026-10-01 and 2026-11-24.
 - before: Washington DSHS imposed 7 civil fines on 2025-10-10, 2026-05-20, 2026-08-26, 2026-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2025/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2065812%2010%2001%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2077263%205%2012%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2082401%208%2018%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2084242%209%2024%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-10-10, 2026-05-20, 2026-08-26, 2026-10-01 and 2026-11-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2025/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2065812%2010%2001%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2077263%205%2012%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2082401%208%2018%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2084242%209%2024%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2685/enforcement%20letters/2026/Wellspring%20Centralia%20LLC%202685%20CF%20CD%2086574%2011%2013%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 2449 TRI-CITIES SENIOR LIVING
+
+- facility_id: `ed456d7f-cbbb-4f4c-bd3f-5404e1ce9a5c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-06-04.
+- after sentence: Washington DSHS imposed civil fines on 2024-06-04.
+- before: Washington DSHS imposed a civil fine on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2449/enforcement%20letters/2024/Columbia%20Crossing%20of%20Grandridge%202449%20%28CF%29%20CD%2039809%20-%2005%2023%202024.pdf). As of 2026-12-20.
+- after: Washington DSHS imposed civil fines on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2449/enforcement%20letters/2024/Columbia%20Crossing%20of%20Grandridge%202449%20%28CF%29%20CD%2039809%20-%2005%2023%202024.pdf). As of 2026-12-20.
 
 ### 753477 Amazing Palace AFH LLC
 
@@ -2261,6 +3174,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS placed conditions on the license on 2025-07-18 and lifted them on 2025-09-19, and imposed 3 civil fines on 2025-05-05, 2025-07-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20%20753477%20CF%20and%20Cond%20CD%2061451%207%2014%2025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20753477%20Lift%20Cond%20CD%2065653%209%2015%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20753477%20CF%20CD%2057785%204%2030%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS placed conditions on the license on 2025-07-18 and lifted effective 2025-09-15 (letter dated 2025-09-19). Washington DSHS imposed civil fines on 2025-05-05 and 2025-07-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20%20753477%20CF%20and%20Cond%20CD%2061451%207%2014%2025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20753477%20Lift%20Cond%20CD%2065653%209%2015%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753477/enforcement%20letters/2025/Mwangi%20Amazing%20Palace%20AFH%20LLC%20753477%20CF%20CD%2057785%204%2030%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2525 Brookdale Fairhaven
+
+- facility_id: `ee32d275-0299-4b2f-b3ae-dcf01c34182a`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-10-04.
+- after sentence: Washington DSHS imposed civil fines on 2024-10-04.
+- before: Washington DSHS imposed a civil fine on 2024-10-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2525/enforcement%20letters/2024/Brookdale%20Fairhaven%202525%20CF%20CD%2047592%20-%2009%2024%202024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-10-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2525/enforcement%20letters/2024/Brookdale%20Fairhaven%202525%20CF%20CD%2047592%20-%2009%2024%202024.pdf). As of 2026-12-06.
+
 ### 751440 ANDERSON LOVING CARE AFH LLC
 
 - facility_id: `f013b937-405e-44e0-98a5-294a7860fd82`
@@ -2272,6 +3196,28 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 4 civil fines on 2024-04-30, 2025-05-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751440/enforcement%20letters/2024/Anderson%20-%20Anderson%20Loving%20Care%20AFH%20LLC%20751440%20%28CF%29%20CD%2038717%20-%2004%2029%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751440/enforcement%20letters/2025/ANDERSON%20ANDERSON%20LOVING%20CARE%20AFH%20LLC%20751440%20CF%20CD%2057079%204%2030%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-04-30 and 2025-05-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751440/enforcement%20letters/2024/Anderson%20-%20Anderson%20Loving%20Care%20AFH%20LLC%20751440%20%28CF%29%20CD%2038717%20-%2004%2029%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751440/enforcement%20letters/2025/ANDERSON%20ANDERSON%20LOVING%20CARE%20AFH%20LLC%20751440%20CF%20CD%2057079%204%2030%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 756133 Belinda's Adult Family Home
+
+- facility_id: `f16b2948-067b-491a-81b2-6e9389a67b24`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-12-24.
+- after sentence: Washington DSHS imposed civil fines on 2024-12-24.
+- before: Washington DSHS imposed a civil fine on 2024-12-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756133/enforcement%20letters/2024/RODRIGUEZ%20-%20Belindas%20Adult%20Family%20Home%20756133%20CF%20CD%2051676%20-%2012%2008%202024.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2024-12-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756133/enforcement%20letters/2024/RODRIGUEZ%20-%20Belindas%20Adult%20Family%20Home%20756133%20CF%20CD%2051676%20-%2012%2008%202024.pdf). As of 2026-11-22.
+
+### 61 FRANKE TOBEY JONES
+
+- facility_id: `f16f312b-111a-4a83-80b2-19c2d3ca01ae`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-11-07.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-07.
+- before: Washington DSHS imposed a civil fine on 2025-11-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/61/enforcement%20letters/2025/FRANKE%20TOBEY%20JONES%2061%20CF%20CD%2067807%2010%2028%2025.pdf). As of 2026-11-29.
+- after: Washington DSHS imposed civil fines on 2025-11-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/61/enforcement%20letters/2025/FRANKE%20TOBEY%20JONES%2061%20CF%20CD%2067807%2010%2028%2025.pdf). As of 2026-11-29.
+
 ### 2696 Greenlake Emerald City
 
 - facility_id: `f192fbda-0301-4692-93d6-ebfabc4c8688`
@@ -2282,6 +3228,17 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - after sentence: Washington DSHS imposed civil fines on 2024-12-05, 2025-04-22, 2025-06-20, 2025-08-19 and 2025-11-14.
 - before: Washington DSHS imposed 13 civil fines on 2024-12-05, 2025-04-22, 2025-06-20, 2025-08-19, 2025-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2024/Greenlake%20Emerald%20City%202696%20CF%20CD%2050369%20-%2011%2026%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%204%2017%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2059473%206%205%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2063313%208%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2065114%2010%2031%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2024-12-05, 2025-04-22, 2025-06-20, 2025-08-19 and 2025-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2024/Greenlake%20Emerald%20City%202696%20CF%20CD%2050369%20-%2011%2026%202024.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%204%2017%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2059473%206%205%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2063313%208%207%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2696/enforcement%20letters/2025/Greenlake%20Emerald%20City%202696%20CF%20CD%2065114%2010%2031%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 758590 AMATHY ADULT FAMILY HOME LLC
+
+- facility_id: `f1b0c59e-4c8a-466f-b8c1-fe7f38f4a37c`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-09-02.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-02.
+- before: Washington DSHS imposed a civil fine on 2026-09-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758590/enforcement%20letters/2026/Wainaina%20AMATHY%20ADULT%20FAMILY%20HOME%20LLC%20758590%20CF%20CD%2077579%208%2024%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-09-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758590/enforcement%20letters/2026/Wainaina%20AMATHY%20ADULT%20FAMILY%20HOME%20LLC%20758590%20CF%20CD%2077579%208%2024%2026.pdf). As of 2026-11-22.
 
 ### 2751 Cherrywood Care
 
@@ -2301,9 +3258,9 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 4 civil fines on 2024-02-28.
-- after sentence: Washington DSHS imposed a civil fine on 2024-02-28.
+- after sentence: Washington DSHS imposed civil fines on 2024-02-28.
 - before: Washington DSHS imposed 4 civil fines on 2024-02-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2526/enforcement%20letters/2024/Brookdale%20Federal%20Way%202526%20%28CF%29%20CD%2035932%20-%202%2015%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2024-02-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2526/enforcement%20letters/2024/Brookdale%20Federal%20Way%202526%20%28CF%29%20CD%2035932%20-%202%2015%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2024-02-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2526/enforcement%20letters/2024/Brookdale%20Federal%20Way%202526%20%28CF%29%20CD%2035932%20-%202%2015%202024.pdf). As of 2026-12-06. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
 ### 2460 Avamere at Englewood Heights
 
@@ -2338,6 +3295,39 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - before: Washington DSHS imposed 2 civil fines on 2025-08-18, 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2241/enforcement%20letters/2025/AEGIS%20OF%20MADISON%202241%20CF%20CD%2062980%208%205%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2241/enforcement%20letters/2026/AEGIS%20OF%20MADISON%202241%20CF%20CD%2076131%205%2015%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 - after: Washington DSHS imposed civil fines on 2025-08-18 and 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2241/enforcement%20letters/2025/AEGIS%20OF%20MADISON%202241%20CF%20CD%2062980%208%205%2025.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2241/enforcement%20letters/2026/AEGIS%20OF%20MADISON%202241%20CF%20CD%2076131%205%2015%2026.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
 
+### 2019 ALJOYA MERCER ISLAND
+
+- facility_id: `f5f24c4e-e007-466b-9f40-e100b1013d5a`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-10-14.
+- after sentence: Washington DSHS imposed civil fines on 2025-10-14.
+- before: Washington DSHS imposed a civil fine on 2025-10-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2019/enforcement%20letters/2025/ALJOYA%20MERCER%20ISLAND%202019%20CF%20CD%2066379%2010%202%2025.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2025-10-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2019/enforcement%20letters/2025/ALJOYA%20MERCER%20ISLAND%202019%20CF%20CD%2066379%2010%202%2025.pdf). As of 2026-12-06.
+
+### 2461 Avamere at South Hill
+
+- facility_id: `f6f37024-a884-45ac-8ade-b0f4737e8c57`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2024-07-16.
+- after sentence: Washington DSHS imposed civil fines on 2024-07-16.
+- before: Washington DSHS imposed a civil fine on 2024-07-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2461/enforcement%20letters/2024/Avamere%20at%20South%20Hill%202461%20CF%20CD%2043649%20-%2007%2003%202024.pdf). As of 2026-12-06.
+- after: Washington DSHS imposed civil fines on 2024-07-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2461/enforcement%20letters/2024/Avamere%20at%20South%20Hill%202461%20CF%20CD%2043649%20-%2007%2003%202024.pdf). As of 2026-12-06.
+
+### 756467 Arcade Adult Family Home LLC
+
+- facility_id: `f7ef7716-dfb4-40ca-809c-e19908bd540a`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2025-05-14.
+- after sentence: Washington DSHS imposed civil fines on 2025-05-14.
+- before: Washington DSHS imposed a civil fine on 2025-05-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756467/enforcement%20letters/2025/Gathenya%20Arcade%20Adult%20Family%20Home%20LLC%20756467%20CF%20CD%2058187%205%209%2025.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2025-05-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756467/enforcement%20letters/2025/Gathenya%20Arcade%20Adult%20Family%20Home%20LLC%20756467%20CF%20CD%2058187%205%209%2025.pdf). As of 2026-11-22.
+
 ### 2492 Aegis Lodge of Kirkland
 
 - facility_id: `f8453628-22b7-43a2-b0cf-ce2eded9d6b6`
@@ -2345,9 +3335,20 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 2 civil fines on 2025-06-26.
-- after sentence: Washington DSHS imposed a civil fine on 2025-06-26.
+- after sentence: Washington DSHS imposed civil fines on 2025-06-26.
 - before: Washington DSHS imposed 2 civil fines on 2025-06-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2492/enforcement%20letters/2025/Aegis%20Lodge%20of%20Kirkland%202492%20CF%20CD%2061019%206%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-06-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2492/enforcement%20letters/2025/Aegis%20Lodge%20of%20Kirkland%202492%20CF%20CD%2061019%206%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-06-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2492/enforcement%20letters/2025/Aegis%20Lodge%20of%20Kirkland%202492%20CF%20CD%2061019%206%2012%2025.pdf). As of 2026-11-22. This is a state record, not a rating of care quality; families may want to ask the home about it.
+
+### 757161 AVALON SPRING ADULT FAMILY HOME LLC
+
+- facility_id: `fabb3f63-eeaf-47f9-94f8-babdf8c0c934`
+- tier stored 3, main 3, branch 3
+- review_status: None
+- cause: branch differs from main
+- before sentence: Washington DSHS imposed a civil fine on 2026-09-22.
+- after sentence: Washington DSHS imposed civil fines on 2026-09-22.
+- before: Washington DSHS imposed a civil fine on 2026-09-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757161/enforcement%20letters/2026/Emeri%20AVALON%20SPRING%20ADULT%20FAMILY%20HOME%20LLC%20757161%20CF%20CD%2081045%209%208%2026.pdf). As of 2026-11-22.
+- after: Washington DSHS imposed civil fines on 2026-09-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757161/enforcement%20letters/2026/Emeri%20AVALON%20SPRING%20ADULT%20FAMILY%20HOME%20LLC%20757161%20CF%20CD%2081045%209%208%2026.pdf). As of 2026-11-22.
 
 ### 2628 Redmond Heights Senior Living
 
@@ -2422,6 +3423,6 @@ Before is the stored banner. After is this branch. The sentence before the sourc
 - review_status: None
 - cause: branch differs from main
 - before sentence: Washington DSHS imposed 4 civil fines on 2025-11-14.
-- after sentence: Washington DSHS imposed a civil fine on 2025-11-14.
+- after sentence: Washington DSHS imposed civil fines on 2025-11-14.
 - before: Washington DSHS imposed 4 civil fines on 2025-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2601/enforcement%20letters/2025/Fields%20Senior%20Living%20at%20Smokey%20Point%202601%20CF%20CD%2067830%2010%2031%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
-- after: Washington DSHS imposed a civil fine on 2025-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2601/enforcement%20letters/2025/Fields%20Senior%20Living%20at%20Smokey%20Point%202601%20CF%20CD%2067830%2010%2031%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.
+- after: Washington DSHS imposed civil fines on 2025-11-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/BH/2601/enforcement%20letters/2025/Fields%20Senior%20Living%20at%20Smokey%20Point%202601%20CF%20CD%2067830%2010%2031%2025.pdf). As of 2026-12-27. This is a state record, not a rating of care quality; families may want to ask the home about it.

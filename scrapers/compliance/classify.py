@@ -360,8 +360,6 @@ def _join_dates(dates: list[str]) -> str:
 def _fine_sentence(fines: list[_Event]) -> str:
     """Name the fine letters. Do not print a count of listed fines."""
     dates = _join_dates([_iso(fine.letter_date) or "an unknown date" for fine in fines])
-    if len(fines) == 1:
-        return f"Washington DSHS imposed a civil fine on {dates}."
     return f"Washington DSHS imposed civil fines on {dates}."
 
 
