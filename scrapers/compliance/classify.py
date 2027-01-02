@@ -3,6 +3,12 @@
 A letter is classified from its heading and its file name. The body of a
 lift letter repeats the original order, so the body is not used to decide
 the action. A later lift closes the matching action type only.
+
+A later letter that says conditions are superseded by civil fines closes
+those conditions as past. A returned-mail or re-mailing notice is not an
+action and cannot supply the date of a Stop Placement order. When more
+than one letter imposes the same action, the current letter is the latest
+one, not the earliest continuation.
 """
 
 from __future__ import annotations
@@ -44,6 +50,22 @@ _SERIOUS = (
     "denial",
     "suspension",
     "non_renewal",
+)
+
+_SUPERSEDED_CONDITIONS = re.compile(
+    r"conditions\s+(?:are|were|have been|had been)\s+"
+    r"(?:(?:officially|hereby)\s+)?superseded\s+by\s+"
+    r"(?:the\s+)?(?:imposition\s+of\s+)?civil\s+fines?"
+    r"|civil\s+fines?\s+superseding\s+conditions"
+    r"|superseding\s+conditions",
+    re.IGNORECASE,
+)
+
+_NEW_CONDITIONS = re.compile(
+    r"\b(?:imposes?|is imposing|will impose)\s+(?:the\s+)?(?:following|new)\s+conditions\b"
+    r"|\bfollowing\s+conditions\s+shall\s+be\s+placed\b"
+    r"|\bformal notice of the imposition of (?:new |amended )?conditions\b",
+    re.IGNORECASE,
 )
 
 
@@ -157,12 +179,19 @@ def _events_for(doc: SourceDoc) -> list[_Event]:
         return [
             _Event("returned_mail", "returned_mail", when, doc.url, doc.filename),
         ]
+    # A rescission or withdrawal letter repeats the original action in its
+    # heading. It is not a new imposition and cannot supply the action date.
+    if re.search(r"rescission|recission|rescind|withdrawal of", blob, re.IGNORECASE):
+        return []
     if doc.doc_type != "enforcement_letter" and not doc.text:
         return []
     if doc.doc_type != "enforcement_letter":
         return []
     types = _action_types(heading, doc.filename)
-    if not types:
+    superseded = bool(_SUPERSEDED_CONDITIONS.search(doc.text))
+    if superseded and "conditions" in types and not _NEW_CONDITIONS.search(doc.text):
+        types = [action for action in types if action != "conditions"]
+    if not types and not superseded:
         return []
     kind = "lift" if re.search(r"\blift\b", blob, re.IGNORECASE) else "impose"
     notice = _is_notice(heading)
@@ -177,6 +206,17 @@ def _events_for(doc: SourceDoc) -> list[_Event]:
                 filename=doc.filename,
                 notice=notice,
                 fine_count=_fine_count(doc.text, heading, doc.filename) if action == "civil_fine" else 0,
+            )
+        )
+    if superseded:
+        events.append(
+            _Event(
+                action="conditions",
+                kind="supersede",
+                letter_date=when,
+                url=doc.url,
+                filename=doc.filename,
+                notice=notice,
             )
         )
     return events
@@ -225,6 +265,25 @@ def _sentence_for_lift(action: str, imposed: date | None, lifted: date | None) -
     return f"imposed {action.replace('_', ' ')} on {start} and lifted it on {end}"
 
 
+def _sentence_for_superseded(imposed: date | None, superseded: date | None) -> str:
+    start = _iso(imposed) or "an unknown date"
+    end = _iso(superseded) or "an unknown date"
+    return (
+        f"placed conditions on the license on {start}, and a later letter dated {end} "
+        "superseded those conditions with civil fines"
+    )
+
+
+def _is_current_impose(candidate: _Event, current: _Event) -> bool:
+    candidate_date = candidate.letter_date or date.min
+    current_date = current.letter_date or date.min
+    if candidate_date > current_date:
+        return True
+    if candidate_date < current_date:
+        return False
+    return current.notice and not candidate.notice
+
+
 def _join_clauses(clauses: list[str]) -> str:
     if not clauses:
         return ""
@@ -240,7 +299,12 @@ def _sources(pairs: list[tuple[str, str]]) -> str:
         if (kind, url) in seen:
             continue
         seen.add((kind, url))
-        label = "lift" if kind == "lift" else "Source"
+        if kind == "lift":
+            label = "lift"
+        elif kind == "supersede":
+            label = "superseding letter"
+        else:
+            label = "Source"
         parts.append(f"{label}: DSHS ({url})")
     return "; ".join(parts)
 
@@ -259,6 +323,7 @@ def classify_documents(
 
     open_events: dict[str, _Event] = {}
     closed: list[tuple[str, _Event, _Event]] = []
+    superseded: list[tuple[_Event, _Event]] = []
     fines: list[_Event] = []
     returned: list[_Event] = []
 
@@ -275,7 +340,14 @@ def classify_documents(
                 closed.append((event.action, current, event))
                 del open_events[event.action]
             continue
-        if event.action not in open_events:
+        if event.kind == "supersede":
+            current = open_events.get("conditions")
+            if current and (current.letter_date or date.min) <= (event.letter_date or date.min):
+                superseded.append((current, event))
+                del open_events["conditions"]
+            continue
+        current = open_events.get(event.action)
+        if current is None or _is_current_impose(event, current):
             open_events[event.action] = event
 
     serious_open = [open_events[name] for name in _SERIOUS if name in open_events]
@@ -292,7 +364,7 @@ def classify_documents(
 
     if serious_open:
         tier = 1
-    elif closed or fine_total >= 2:
+    elif closed or superseded or fine_total >= 2:
         tier = 2
     elif fine_total == 1 or cited:
         tier = 3
@@ -338,6 +410,18 @@ def classify_documents(
                     "date": _iso(imposed.letter_date),
                     "url": imposed.url,
                     "lifted_by": lift.url,
+                }
+            )
+        for imposed, closing in superseded:
+            clauses.append(_sentence_for_superseded(imposed.letter_date, closing.letter_date))
+            source_pairs.append(("impose", imposed.url))
+            source_pairs.append(("supersede", closing.url))
+            docs.append(
+                {
+                    "type": "conditions",
+                    "date": _iso(imposed.letter_date),
+                    "url": imposed.url,
+                    "lifted_by": closing.url,
                 }
             )
         if fine_total:

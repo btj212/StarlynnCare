@@ -1,0 +1,954 @@
+{
+  "as_of": "2027-01-01",
+  "homes_compared": 872,
+  "changed_homes": 3,
+  "method": {
+    "before": "main scrapers/compliance/classify.py on the same DSHS letter text",
+    "after": "fixed classifier on the same letter text",
+    "roster": "872 licenses in flags_latest.jsonl",
+    "database": "No DATABASE_URL in this environment. Production --dry-run needs that URL. Before/after used the production DSHS reader and classifier. Read-only SQL on fwvrupjgwvvzqiutwwdg confirmed the live banners for 756680, 756400, and 755287.",
+    "writes": "none"
+  },
+  "changed": [
+    {
+      "license": "756400",
+      "name": "Beacons of Hope Adult Family Home LLC",
+      "before_tier": 1,
+      "after_tier": 1,
+      "before_banner": "Washington DSHS revoked the license on 2026-09-15, issued a Stop Placement order on 2026-05-29, and mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Cont%20SP%20CD%2074545%205%2018%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS revoked the license on 2026-09-15, issued a Stop Placement order on 2026-09-15, and mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_dates": [
+        {
+          "type": "revocation",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-05-29",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Cont%20SP%20CD%2074545%205%2018%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-10-22",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Returned%20Mail%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "after_dates": [
+        {
+          "type": "revocation",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-10-22",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Returned%20Mail%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        }
+      ]
+    },
+    {
+      "license": "756680",
+      "name": "Bella Serene Care Adult Family Home",
+      "before_tier": 1,
+      "after_tier": 2,
+      "before_banner": "Washington DSHS placed conditions on the license on 2026-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS issued a Stop Placement order on 2026-10-27 and lifted it on 2026-11-17, placed conditions on the license on 2026-08-21, and a later letter dated 2026-10-27 superseded those conditions with civil fines, and imposed 3 civil fines on 2025-11-14, 2026-10-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Lift%20SP%20CD%2086203%2011%205%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf); superseding letter: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2025/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20CF%20CD%2068085%2011%2010%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_dates": [
+        {
+          "type": "conditions",
+          "date": "2026-08-21",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "after_dates": [
+        {
+          "type": "stop_placement",
+          "date": "2026-10-27",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Lift%20SP%20CD%2086203%2011%205%2026.pdf"
+        },
+        {
+          "type": "conditions",
+          "date": "2026-08-21",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf"
+        },
+        {
+          "type": "civil_fine",
+          "date": "2025-11-14",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2025/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20CF%20CD%2068085%2011%2010%2025.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "civil_fine",
+          "date": "2026-10-27",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf",
+          "lifted_by": null
+        }
+      ]
+    },
+    {
+      "license": "758114",
+      "name": "BEST COMFORT ADULT FAMILY HOME 2 LLC",
+      "before_tier": 2,
+      "after_tier": 2,
+      "before_banner": "Washington DSHS issued a Stop Placement order on 2026-02-17 and lifted it on 2026-04-03, and placed conditions on the license on 2026-02-17 and lifted them on 2026-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS issued a Stop Placement order on 2026-02-19 and lifted it on 2026-04-03, and placed conditions on the license on 2026-02-19 and lifted them on 2026-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_dates": [
+        {
+          "type": "stop_placement",
+          "date": "2026-02-17",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf"
+        },
+        {
+          "type": "conditions",
+          "date": "2026-02-17",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf"
+        }
+      ],
+      "after_dates": [
+        {
+          "type": "stop_placement",
+          "date": "2026-02-19",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf"
+        },
+        {
+          "type": "conditions",
+          "date": "2026-02-19",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf"
+        }
+      ]
+    }
+  ],
+  "examples": {
+    "756680": {
+      "before_tier": 1,
+      "after_tier": 2,
+      "before_banner": "Washington DSHS placed conditions on the license on 2026-08-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS issued a Stop Placement order on 2026-10-27 and lifted it on 2026-11-17, placed conditions on the license on 2026-08-21, and a later letter dated 2026-10-27 superseded those conditions with civil fines, and imposed 3 civil fines on 2025-11-14, 2026-10-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Lift%20SP%20CD%2086203%2011%205%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf); superseding letter: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2025/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20CF%20CD%2068085%2011%2010%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_docs": [
+        {
+          "type": "conditions",
+          "date": "2026-08-21",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "after_docs": [
+        {
+          "type": "stop_placement",
+          "date": "2026-10-27",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Lift%20SP%20CD%2086203%2011%205%2026.pdf"
+        },
+        {
+          "type": "conditions",
+          "date": "2026-08-21",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf",
+          "lifted_by": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf"
+        },
+        {
+          "type": "civil_fine",
+          "date": "2025-11-14",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2025/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20CF%20CD%2068085%2011%2010%2025.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "civil_fine",
+          "date": "2026-10-27",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "flags_latest_tier": 2,
+      "flags_latest_banner": "Washington DSHS imposed a Stop Placement order on 2026-08-18, in a notice dated 2026-08-21; continued it on 2026-10-27; and issued a letter on 2026-11-17 lifting it effective 2026-11-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf); continuation: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Notice%20of%20Cont%20SP%20CD%2085242%2010%2019%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Lift%20SP%20CD%2086203%2011%205%2026.pdf). Washington DSHS placed conditions on this home's license effective 2026-08-18, in a notice dated 2026-08-21; a later letter dated 2026-10-27 superseded those conditions with civil fines. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20SP%20and%20Cond%20CD%2082118%208%2018%2026.pdf); superseding letter: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf). Washington DSHS issued 2 civil fines, on 2025-11-14, 2026-10-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2025/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20CF%20CD%2068085%2011%2010%2025.pdf; https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP%20and%20CF%20Superseding%20Cond%20CD%2085242%2010%2019%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    "756400": {
+      "before_tier": 1,
+      "after_tier": 1,
+      "before_banner": "Washington DSHS revoked the license on 2026-09-15, issued a Stop Placement order on 2026-05-29, and mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf); Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Cont%20SP%20CD%2074545%205%2018%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS revoked the license on 2026-09-15, issued a Stop Placement order on 2026-09-15, and mailed that notice again on 2026-10-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_docs": [
+        {
+          "type": "revocation",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-05-29",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Cont%20SP%20CD%2074545%205%2018%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-10-22",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Returned%20Mail%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "after_docs": [
+        {
+          "type": "revocation",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-09-15",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-10-22",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Returned%20Mail%20CD%2083023%209%201%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "flags_latest_tier": 1,
+      "flags_latest_banner": "Washington DSHS issued a notice of license revocation on 2026-09-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf). Washington DSHS issued a Stop Placement order (no new admissions) on 2026-09-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756400/enforcement%20letters/2026/Mwaura%20Beacons%20of%20Hope%20Adult%20Family%20Home%20LLC%20756400%20Rev%20SP%20CD%2083023%209%201%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    "755287": {
+      "before_tier": 1,
+      "after_tier": 1,
+      "before_banner": "Washington DSHS revoked the license on 2026-10-07, issued a Stop Placement order on 2026-10-07, and mailed that notice again on 2026-11-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "after_banner": "Washington DSHS revoked the license on 2026-10-07, issued a Stop Placement order on 2026-10-07, and mailed that notice again on 2026-11-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "before_docs": [
+        {
+          "type": "revocation",
+          "date": "2026-10-07",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-10-07",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-11-19",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Returned%20Mail%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "after_docs": [
+        {
+          "type": "revocation",
+          "date": "2026-10-07",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "stop_placement",
+          "date": "2026-10-07",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Notice%20of%20Cont%20SP%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        },
+        {
+          "type": "returned_mail",
+          "date": "2026-11-19",
+          "url": "https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Returned%20Mail%20CD%2081669%209%2028%2026.pdf",
+          "lifted_by": null
+        }
+      ],
+      "flags_latest_tier": 1,
+      "flags_latest_banner": "Washington DSHS issued a notice of license revocation on 2026-10-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Rev%20and%20Cont%20SP%20CD%2081669%209%2028%2026.pdf). Washington DSHS issued a Stop Placement order (no new admissions) on 2026-10-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755287/enforcement%20letters/2026/Rimui%20Blessed%20Shades%20Adult%20Family%20Home%20LLC%20755287%20Rev%20and%20Cont%20SP%20CD%2081669%209%2028%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    }
+  },
+  "tier_differences_vs_flags_latest": [
+    {
+      "license": "227401",
+      "name": "Black's AFH",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 3 civil fines on 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/enforcement%20letters/2026/Black%20Blacks%20AFH%20227401%20CF%20CD%2077077%205%2019%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-05-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/inspections/2026/R%20Blacks%20AFH%2077077%2079863-ew.pdf). Washington DSHS issued a civil fine on 2026-05-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/227401/enforcement%20letters/2026/Black%20Blacks%20AFH%20227401%20CF%20CD%2077077%205%2019%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "404803",
+      "name": "AVONDALE COUNTRY ESTATE",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/404803/enforcement%20letters/2025/Teslo%20AVONDALE%20COUNTRY%20ESTATE%20404803%20CF%20CD%2068303%2011%205%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2025-11-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/404803/enforcement%20letters/2025/Teslo%20AVONDALE%20COUNTRY%20ESTATE%20404803%20CF%20CD%2068303%2011%205%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "621301",
+      "name": "APPLE CREEK",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 3 civil fines on 2025-04-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/enforcement%20letters/2025/Miller%20APPLE%20CREEK%20AFH%20621301%20CF%20CD%2056392%203%2025%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-02-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/inspections/2025/R%20APPLE%20CREEK%2052881%2056392%2060098%20-%20AC.pdf). Washington DSHS issued a civil fine on 2025-04-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/621301/enforcement%20letters/2025/Miller%20APPLE%20CREEK%20AFH%20621301%20CF%20CD%2056392%203%2025%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "64503",
+      "name": "BETTER OPTIONS FOR ELDER CARE",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-01-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/64503/investigations/2025/R%20BETTER%20OPTIONS%20FOR%20ELDER%20CARE%20Complaint%2011-07-2024-ew.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "694200",
+      "name": "BROADVIEW ADULT FAMILY HOME",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/694200/investigations/2025/R%20BROADVIEW%20ADULT%20FAMILY%20HOME%2065953%2066733-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "750002",
+      "name": "BELLEVUE HAVEN AFH INC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-06-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/750002/inspections/2025/R%20BELLEVUE%20HAVEN%20AFH%20INC%2058885%2061086%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "750903",
+      "name": "AMEN AFH",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-05-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/750903/inspections/2025/R%20Amen%20AFH%2056876%2059179%20-NF.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "750915",
+      "name": "AMOUR ADULT FAMILY HOME",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-02-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/750915/inspections/2026/R%20AMOUR%20ADULT%20FAMILY%20HOME%2070084%2072872%20-%20SW.pdf). Washington DSHS cited deficiencies in a report dated 2025-12-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/750915/investigations/2025/R%20AMOUR%20ADULT%20FAMILY%20HOME%2066536%2069588%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "751098",
+      "name": "BITANIA ADULT FAMILY HOME",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-09-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751098/inspections/2026/R%20BITANIA%20ADULT%20FAMILY%20HOME%2082482%2083927%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "751523",
+      "name": "ANAS ADULT FAMILY HOME",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-01-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/751523/inspections/2025/R%20Anas%20Adult%20Family%20Home%2052133%2053951%20-NF.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752281",
+      "name": "BITANIA ADULT FAMILY HOME II",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2023-12-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752281/limitations/2023/Endrias%20-%20Bitania%20Adult%20Family%20Home%20II%20752281%20%28Notice%20of%20Limits%29%2012%2011%202023.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752296",
+      "name": "ANGELCARE AFH",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-04-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752296/inspections/2024/R%20ANGELCARE%20AFH%20Inspection%2003-01-2024%20-SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752627",
+      "name": "ANGELIC CARE ADULT FAMILY HOME LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-08-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752627/inspections/2024/R%20ANGELIC%20CARE%20ADULT%20FAMILY%20HOME%20LLC%2039457%2044431%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752760",
+      "name": "BETHANY ADULT FAMILY HOME LLC",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2025-10-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752760/enforcement%20letters/2025/Puloka%20BETHANY%20ADULT%20FAMILY%20HOME%20LLC%20752760%20CF%20CD%2066579%2010%2014%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2025-10-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752760/enforcement%20letters/2025/Puloka%20BETHANY%20ADULT%20FAMILY%20HOME%20LLC%20752760%20CF%20CD%2066579%2010%2014%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752844",
+      "name": "Bethel Adult Family Home Care, LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-08-08. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752844/inspections/2025/R%20Bethel%20Adult%20Family%20Home%20Care%20LLC%2063109%2065583%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "752858",
+      "name": "Angel Glen Family Home Care",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-06-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/752858/inspections/2025/R%20Angel%20Glen%20Family%20Home%20Care%2059978%2062341%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753119",
+      "name": "Blessed House of Jericho AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-05-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753119/inspections/2024/R%20Blessed%20House%20of%20Jericho%20AFH%20LLC%2039944%2044621%20-%20AC.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753195",
+      "name": "Bella Vista AFH #1",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-03-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753195/inspections/2026/R%20Bella%20Vista%20AFH%201%2072657%2073854%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753209",
+      "name": "Ash Way Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-09-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753209/inspections/2026/R%20Ash%20Way%20Adult%20Family%20Home%20LLC%2083180%2084180%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753214",
+      "name": "Angel's Comfort AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-05-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753214/inspections/2024/R%20Angels%20Comfort%20AFH%20LLC%2037528%2041087%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753222",
+      "name": "Blessings and Care AFH",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2024-10-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753222/inspections/2024/R%20Blessings%20and%20Care%20AFH%20Inspection%209-9-2024%20-NF.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "753244",
+      "name": "Amen Life Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2021-02-25. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753244/limitations/2021/Abate%20-%20Amen%20Life%20Adult%20Family%20Home%20753244%20%28Notice%20of%20Limits%29%202%2025%2021.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753293",
+      "name": "Bella Vista Adult Family Home",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-04-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753293/investigations/2024/R%20Bella%20Vista%20Adult%20Family%20Home%20Complaint%2004-18-2024%20EAC.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753320",
+      "name": "American Baby Boomers LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-02-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753320/investigations/2024/R%20American%20Baby%20Boomers%20LLC%20Complaint%2012-20-2023%20-%20AS.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753375",
+      "name": "Bridges AFH",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-09-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753375/inspections/2024/R%20Bridges%20AFH%20Inspection%208-19-2024%20-NF.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753479",
+      "name": "Andina's Adult Foster Home",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753479/inspections/2024/R%20Andina%27s%20Adult%20Foster%20Home%20Inspection%2003-06-2024%20-SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753588",
+      "name": "Bothell Serenity Adult Family Home",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2018-02-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753588/limitations/2018/Saho%20-%20Bothell%20Serenity%20Adult%20Family%20Home%20753588%20%28Notice%20of%20Limits%29%2002%2001%2018.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753659",
+      "name": "Angel Haven III",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-10-07. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753659/inspections/2024/R%20Angel%20Haven%20III%2047656%2050431%20-%20AC.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753685",
+      "name": "Angelic Hands Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753685/investigations/2024/R%20Angelic%20Hands%20Adult%20Family%20Home%20LLC%20Complaint%2005-02-2024%20-SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753689",
+      "name": "Berta Adult Family Home",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-07-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753689/inspections/2026/R%20Berta%20Adult%20Family%20Home%2078708%2080583%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753700",
+      "name": "Aspen AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753700/inspections/2024/R%20Aspen%20AFH%20LLC%20Inspection%2001-22-2024-ew.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753704",
+      "name": "Best Adult Care AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-06-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753704/inspections/2026/R%20Best%20Adult%20Care%20AFH%20LLC%2078780%2080837%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753757",
+      "name": "Asante Care AFH LLC",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-12-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753757/inspections/2025/R%20Asante%20Care%20AFH%20LLC%2069237%2070843%20-%20SW.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "753767",
+      "name": "AWA and Malick Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2018-07-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753767/limitations/2018/Saho%20AWA%20and%20Malick%20AFH%20753767%20%28Limit%29%207%2023%2018.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "753904",
+      "name": "At Highly Favored One Adult Family Home LLC",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2026-02-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/753904/inspections/2026/R%20At%20Highly%20Favored%20One%20Adult%20Family%20Home%20LLC%2070529%2072816-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "754022",
+      "name": "Angels Landing 1",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-03-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/enforcement%20letters/2026/Nderitu%20Angels%20Landing%201%20754022%20CF%20CD%2073770%203%209%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-03-09. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/inspections/2026/R%20Angels%20Landing%201%2070927%2073770%2076693%20-%20SW.pdf). Washington DSHS cited deficiencies in a report dated 2024-04-18. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/inspections/2024/R%20Angels%20Landing%201%20Inspection%2003-07-2024-ew.pdf). Washington DSHS issued a civil fine on 2026-03-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754022/enforcement%20letters/2026/Nderitu%20Angels%20Landing%201%20754022%20CF%20CD%2073770%203%209%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754212",
+      "name": "Blessed Trinity Home Inc",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-11-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754212/investigations/2024/R%20Blessed%20Trinity%20Home%20Inc%20Complaint%209-27-2024%20-NF.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754224",
+      "name": "Atonement House LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2019-09-30. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754224/limitations/2019/Smith%20-%20Atonement%20House%20LLC%20754224%20%28Notice%20of%20Limits%29%209%2021%2019.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754233",
+      "name": "Ayasha Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-01-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754233/investigations/2024/R%20Ayasha%20Adult%20Family%20Home%20LLC%20Complaint%2011-01-2023-ew.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754275",
+      "name": "Aysha's Loving Care AFH",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS issued a notice of license revocation on 2026-10-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754275/enforcement%20letters/2026/Ahmedein%20Ayshas%20Loving%20Care%20AFH%20754275%20Rev%20SP%20CD%2084337%2010%205%2026.pdf). Washington DSHS issued a Stop Placement order (no new admissions) on 2026-10-19. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754275/enforcement%20letters/2026/Ahmedein%20Ayshas%20Loving%20Care%20AFH%20754275%20Rev%20SP%20CD%2084337%2010%205%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754347",
+      "name": "Best Choice Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-11-17. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754347/inspections/2026/R%20Best%20Choice%20Adult%20Family%20Home%20LLC%2068431%2071305%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754349",
+      "name": "Annel Adult Care Services LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-08-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754349/inspections/2024/R%20Annel%20Adult%20Care%20Services%20LLC%20Inspection%208-1-2024%20-NF.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754378",
+      "name": "Ararat Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-05-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754378/inspections/2024/R%20Ararat%20Adult%20Family%20Home%20LLC%20Inspection%2004-11-2024%20-SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754466",
+      "name": "Bright Whitestars AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2020-04-09. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754466/limitations/2020/Koigi%20-%20Bright%20Star%20AFH%20754466%20%28Notice%20of%20Limits%29%204%206%2020.docx.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754556",
+      "name": "Angle's Senior Home",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2026-06-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754556/inspections/2026/R%20Angles%20Senior%20Home%2073872%2077765-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "754835",
+      "name": "Beyond Care Plus AFH LLC",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-02-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754835/enforcement%20letters/2026/Ofosu%20Beyond%20Care%20Plus%20AFH%20LLC%20754835%20CF%20CD%2072711%202%2012%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2026-02-20. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754835/enforcement%20letters/2026/Ofosu%20Beyond%20Care%20Plus%20AFH%20LLC%20754835%20CF%20CD%2072711%202%2012%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "754984",
+      "name": "Augustae Senior Living Inc",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-06-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/754984/investigations/2026/R%20Augustae%20Senior%20Living%20Inc%2075748%2080710%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755045",
+      "name": "Bliss Point AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755045/inspections/2024/R%20Bliss%20Point%20AFH%20LLC%20Inspection%2001-16-2024-ew.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755113",
+      "name": "Angels of Joy LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-08-31. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755113/investigations/2026/R%20Angels%20of%20Joy%20LLC%20%2080723%2083584-ew.pdf). Washington DSHS cited deficiencies in a report dated 2025-10-29. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755113/inspections/2025/R%20Angels%20of%20Joy%20LLC%2064574%2067983%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755202",
+      "name": "Apple AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-05-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755202/inspections/2025/R%20Apple%20AFH%20LLC%2059095%2059661%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755255",
+      "name": "Amen Life Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-05-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755255/inspections/2026/R%20Amen%20Life%20Adult%20Family%20Home%20LLC%2077316%2079577%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755641",
+      "name": "Anchor of Hope 5 LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2022-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755641/limitations/2022/Mwaura-%20Anchor%20of%20Hope%205%20LLC%20755641%20%28Limit%29%206%209%2022.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755665",
+      "name": "Angelwings Senior Care",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-05-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755665/inspections/2026/R%20Angelwings%20Senior%20Care%2073710%2076920%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755723",
+      "name": "Assurecare Adult Home",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-05-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755723/enforcement%20letters/2026/Macandog%20Assurecare%20Adult%20Home%20755723%20CF%20CD%2076322%204%2024%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2026-05-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755723/enforcement%20letters/2026/Macandog%20Assurecare%20Adult%20Home%20755723%20CF%20CD%2076322%204%2024%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755846",
+      "name": "Amazing Angels LLC 2",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-13. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755846/investigations/2024/R%20Amazing%20Angels%20LLC%202%20Complaint%2004-10-2024%20-SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755894",
+      "name": "Beacon House AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2022-10-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755894/limitations/2022/Mwangi%20-%20Beacon%20House%20AFH%20LLC%20755894%20%28Limits%29%2010%2006%2022.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "755920",
+      "name": "At Home Again Adult Family Home",
+      "production_after_tier": 3,
+      "flags_latest_tier": null,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-01-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/755920/investigations/2025/R%20At%20Home%20Again%20Adult%20Family%20Home%2052144%2053563-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": null
+    },
+    {
+      "license": "756032",
+      "name": "Amor Compassion Care",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-01-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756032/investigations/2024/R%20Amor%20Compassion%20Care%20Complaint%2001-16-2024%20-%20EL.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756091",
+      "name": "Ark Valley Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-07-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756091/inspections/2024/R%20Ark%20Valley%20Adult%20Family%20Home%20LLC%20Inspection%2006-24-2024%20-%20SI.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756145",
+      "name": "Arjannah Adult Family Home",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 3 civil fines on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/enforcement%20letters/2024/Mbye%20-%20Arjannah%20Adult%20Family%20Home%20756145%20%28CF%29%20CD%2040797%20-%2005%2022%202024.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-08-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/investigations/2024/R%20Arjannah%20Adult%20Family%20Home%20Complaint%2008-16-2024-ew.pdf). Washington DSHS issued a civil fine on 2024-06-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756145/enforcement%20letters/2024/Mbye%20-%20Arjannah%20Adult%20Family%20Home%20756145%20%28CF%29%20CD%2040797%20-%2005%2022%202024.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756153",
+      "name": "Anchor of Love Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-01-04. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756153/inspections/2023/R%20Anchor%20of%20Love%20Adult%20Family%20Home%20LLC%20Inspection%2010-30-2023-ew.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756169",
+      "name": "Bedington Adult Family Home Care",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 4 civil fines on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/enforcement%20letters/2025/An%20Bedington%20Adult%20Family%20Home%20Care%20756169%20CF%20CD%2059688%206%2010%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-02-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/investigations/2026/R%20Bedington%20Adult%20Family%20Home%20Care%2065254%2072752-ew.pdf). Washington DSHS cited deficiencies in a report dated 2024-02-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/inspections/2024/R%20Bedington%20Adult%20Family%20Home%20Care%20complaint%2003-18-2024%20-%20CS.pdf). Washington DSHS issued a civil fine on 2025-06-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756169/enforcement%20letters/2025/An%20Bedington%20Adult%20Family%20Home%20Care%20756169%20CF%20CD%2059688%206%2010%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756204",
+      "name": "Ark Cares LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2023-03-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756204/limitations/2023/Njao%20-%20Ark%20Cares%20LLC%20756204%20%28Notice%20of%20Limits%29%2003%2020%202023.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756205",
+      "name": "Bothell Adult Family Home 3",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-06-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756205/enforcement%20letters/2026/Ogureno%20Bothell%20Adult%20Family%20Home%203%20756205%20CF%20CD%2078272%206%201%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2026-06-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756205/enforcement%20letters/2026/Ogureno%20Bothell%20Adult%20Family%20Home%203%20756205%20CF%20CD%2078272%206%201%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756206",
+      "name": "Bothell Adult Family Home 4",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/enforcement%20letters/2026/Hamisi%20Bothell%20Adult%20Family%20Home%204%20756206%20CF%20CD%2078866%206%2016%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-06-16. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/inspections/2026/R%20Bothell%20Adult%20Family%20Home%204%2076262%2078866%2082069-ew.pdf). Washington DSHS issued a civil fine on 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756206/enforcement%20letters/2026/Hamisi%20Bothell%20Adult%20Family%20Home%204%20756206%20CF%20CD%2078866%206%2016%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756307",
+      "name": "Bothell Adult Family Home 2",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 4 civil fines on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756307/enforcement%20letters/2026/Munoz%20Bothell%20Adult%20Family%20Home%202%20756307%20CF%20CD%2078004%205%2029%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756307/enforcement%20letters/2026/Munoz%20Bothell%20Adult%20Family%20Home%202%20756307%20CF%20CD%2078004%205%2029%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756416",
+      "name": "Angel Care LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-04-27. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756416/inspections/2026/R%20Angel%20Care%20LLC%2076037%2076472%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756677",
+      "name": "Blissful Adult Family HOme",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2023-09-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756677/limitations/2023/Faris%20-%20Blissful%20Adult%20Family%20Home%20LLC%20756677%20%28Notice%20of%20Limits%29%2009%2013%202023.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756689",
+      "name": "Brighter Home AFH I LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2024-03-21. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756689/investigations/2024/R%20Brighter%20Home%20AFH%20I%20LLC%20Complaint%2003-21-2024-AM.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "756884",
+      "name": "ARISE AND SHINE CARE HOME LLC",
+      "production_after_tier": 3,
+      "flags_latest_tier": 1,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2026-04-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756884/inspections/2026/R%20ARISE%20AND%20SHINE%20CARE%20HOME%20LLC%2074118%2075573-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2023-12-22. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756884/limitations/2023/Wairimu%20-%20Arise%20and%20Shine%20Care%20Home%20LLC%20756884%20%28Notice%20of%20Limits%29%2012%2021%202023.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "757041",
+      "name": "Bethel Place AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2024-02-28. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757041/limitations/2024/Muthoni%20-%20Bethel%20Place%20AFH%20LLC%20757041%20%28Notice%20of%20Limits%29%202%2027%202024.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "757062",
+      "name": "Arise AFH",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-01-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757062/inspections/2025/R%20Arise%20AFH%2050659%2053090%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "757256",
+      "name": "BRIGHT WHITESTARS ADULT FAMILY HOME LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 2,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2024-05-03 and lifted them on 2026-06-10. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757256/limitations/2024/Koigi%20-%20Bright%20Whitestars%20Adult%20Family%20Home%20LLC%20757256%20%28Notice%20of%20Limits%29%2004%2030%202024.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757256/limitations/2026/Koigi%20Bright%20Whitestars%20Adult%20Family%20Home%20LLC%20757256%20Lift%20Limits%206%204%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "757289",
+      "name": "ANGEL CARE HOME SERVICE LLC",
+      "production_after_tier": 3,
+      "flags_latest_tier": 1,
+      "production_after_banner": "Washington DSHS posted an inspection report with a Statement of Deficiencies on 2025-03-01. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757289/inspections/2025/R%20ANGEL%20CARE%20HOME%20SERVICE%20LLC%2050308%2053698-ew.pdf). As of 2027-01-01.",
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2024-05-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757289/limitations/2024/Yirga%20-%20Angel%20Care%20Home%20Service%20LLC%20757289%20%28Notice%20of%20Limits%29%2005%2013%202024.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "757390",
+      "name": "ANNBEST ADULT FAMILY HOME LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2026-06-23. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/757390/inspections/2026/R%20ANNBEST%20ADULT%20FAMILY%20HOME%20LLC%2078746%2080799%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758002",
+      "name": "BETTER ALTERNATIVE ADULT FAMILY HOME",
+      "production_after_tier": 2,
+      "flags_latest_tier": 1,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-03-11. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758002/enforcement%20letters/2026/Mureithi%20BETTER%20ALTERNATIVE%20ADULT%20FAMILY%20HOME%20758002%20CF%20CD%2073325%203%204%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2025-04-02. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758002/limitations/2025/Mureithi%20BETTER%20ALTERNATIVE%20ADULT%20FAMILY%20HOME%20758002%20Notice%20of%20Limits%203%2026%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758052",
+      "name": "Blooming Life Adult Family home",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2025-04-15. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758052/limitations/2025/ABEBE%20Blooming%20Life%20Adult%20Family%20home%20758052%20Notice%20of%20Limits%204%2010%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758094",
+      "name": "Anita's Comfort Care Home II LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 3,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS cited deficiencies in a report dated 2025-12-12. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758094/inspections/2025/R%20Anitas%20Comfort%20Care%20Home%20II%20LLC%2068942%2070056%20-%20SW.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758114",
+      "name": "BEST COMFORT ADULT FAMILY HOME 2 LLC",
+      "production_after_tier": 2,
+      "flags_latest_tier": 1,
+      "production_after_banner": "Washington DSHS issued a Stop Placement order on 2026-02-19 and lifted it on 2026-04-03, and placed conditions on the license on 2026-02-19 and lifted them on 2026-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%202%2012%2026.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a Stop Placement order (no new admissions) on 2026-04-03. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758114/enforcement%20letters/2026/Abireha%20BEST%20COMFORT%20ADULT%20FAMILY%20HOME%202%20LLC%20758114%20Lift%20Amended%20Cont%20SP%20and%20Cond%20CD%2072005%203%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758120",
+      "name": "Assured Comfort Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 2,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2025-05-13 and lifted them on 2025-09-26. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758120/limitations/2025/Schultz%20Assured%20Comfort%20Home%20LLC%20758120%20Notice%20of%20Limits%205%205%2025.pdf); lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758120/limitations/2025/Schultz%20Assured%20Comfort%20Home%20LLC%20758120%20Lift%20Limit%209%2018%2025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758286",
+      "name": "Beyond Blue Skies LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2026-08-14. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758286/limitations/2026/BARTELLA%20Beyond%20Blue%20Skies%20LLC%20758286%20Notice%20of%20Limits%208%2012%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758445",
+      "name": "Avana Adult Family Home LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2025-11-06. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758445/limitations/2025/Ndiritu%20Avana%20Adult%20Family%20Home%20LLC%20758445%20Notice%20of%20Limits%209%203%202025.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "758587",
+      "name": "AZOE ADULT FAMILY HOME",
+      "production_after_tier": 2,
+      "flags_latest_tier": 3,
+      "production_after_banner": "Washington DSHS imposed 2 civil fines on 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758587/enforcement%20letters/2026/Mwanzia%20AZOE%20ADULT%20FAMILY%20HOME%20758587%20CF%20CD%2080248%207%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it.",
+      "flags_latest_banner": "Washington DSHS issued a civil fine on 2026-08-05. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/758587/enforcement%20letters/2026/Mwanzia%20AZOE%20ADULT%20FAMILY%20HOME%20758587%20CF%20CD%2080248%207%2023%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    },
+    {
+      "license": "759195",
+      "name": "Bethel Court AFH LLC",
+      "production_after_tier": 0,
+      "flags_latest_tier": 1,
+      "production_after_banner": null,
+      "flags_latest_banner": "Washington DSHS placed limits on this home's license on 2026-07-24. Source: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/759195/limitations/2026/Wairimu%20Bethel%20Court%20AFH%20LLC%20759195%20Notice%20of%20Limits%207%2020%2026.pdf). As of 2027-01-01. This is a state record, not a rating of care quality; families may want to ask the home about it."
+    }
+  ]
+}

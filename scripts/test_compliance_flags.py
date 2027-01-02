@@ -8,6 +8,7 @@ import sys
 import unittest
 from datetime import date
 from pathlib import Path
+from urllib.parse import unquote
 
 SCRAPERS = Path(__file__).resolve().parents[1] / "scrapers"
 if str(SCRAPERS) not in sys.path:
@@ -22,6 +23,8 @@ from wa_forms_links import parse_forms_links  # noqa: E402
 
 FIXTURES = SCRAPERS / "fixtures" / "compliance"
 AS_OF = date(2026, 10, 27)
+AS_OF_2027 = date(2027, 1, 1)
+BANNED_BANNER = ("best", "top-rated", "does not offer memory care")
 
 
 def load_home(license_number: str) -> list[SourceDoc]:
@@ -83,7 +86,6 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIsNotNone(result.banner_text)
         assert result.banner_text is not None
         self.assertIn("2026-09-15", result.banner_text)
-        self.assertIn("2026-10-22", result.banner_text)
         self.assertIn("As of 2026-10-27", result.banner_text)
 
     def test_beacons_of_hope_one_lift_is_tier_2(self) -> None:
@@ -163,6 +165,103 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertEqual(changed["tier_changes"][0]["to"], 2)
         self.assertEqual(len(changed["lifted_flags"]), 1)
         self.assertEqual(changed["new_flags"], [])
+
+    def _assert_banner_copy(self, banner: str | None) -> None:
+        self.assertIsNotNone(banner)
+        assert banner is not None
+        lowered = banner.lower()
+        for phrase in BANNED_BANNER:
+            self.assertNotIn(phrase, lowered)
+
+    def test_bella_serene_superseded_conditions_are_tier_2(self) -> None:
+        """License 756680: Oct 27 letter superseded conditions with civil fines. Tier 2, not active conditions."""
+        result = classify_documents(load_home("756680"), as_of=AS_OF_2027)
+        self.assertEqual(result.tier, 2)
+        self.assertNotIn("conditions", result.open_actions)
+        self.assertNotIn("stop_placement", result.open_actions)
+        conditions = [doc for doc in result.docs if doc["type"] == "conditions"]
+        self.assertEqual(len(conditions), 1)
+        self.assertIsNotNone(conditions[0]["lifted_by"])
+        self.assertIn("Superseding Cond", unquote(conditions[0]["lifted_by"] or ""))
+        self._assert_banner_copy(result.banner_text)
+        assert result.banner_text is not None
+        self.assertIn("superseded those conditions with civil fines", result.banner_text)
+        self.assertIn("superseding letter:", result.banner_text)
+        self.assertNotIn("lift: DSHS (https://fortress.wa.gov/dshs/adsaapps/lookup/RCSForms/AF/756680/enforcement%20letters/2026/Edris%20Bella%20Serene%20Care%20Adult%20Family%20Home%20756680%20Cont%20SP", result.banner_text)
+        self.assertIn("2026-08-21", result.banner_text)
+        self.assertIn("2026-10-27", result.banner_text)
+        self.assertNotIn("placed conditions on the license on 2026-08-21. Source:", result.banner_text)
+
+    def test_beacons_stop_placement_uses_september_15_letter(self) -> None:
+        """License 756400: Stop Placement is dated from the Sep 15 letter, not May 29 or the Oct 22 re-mail."""
+        result = classify_documents(load_home("756400"), as_of=AS_OF_2027)
+        self.assertEqual(result.tier, 1)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2026-09-15")
+        self.assertIn("Rev SP", unquote(stop[0]["url"]))
+        self.assertNotIn("Returned Mail", unquote(stop[0]["url"]))
+        self._assert_banner_copy(result.banner_text)
+        assert result.banner_text is not None
+        self.assertIn("Stop Placement order on 2026-09-15", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-05-29", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-10-22", result.banner_text)
+
+    def test_blessed_shades_stop_placement_reads_october_7(self) -> None:
+        """License 755287: Stop Placement is dated from the Oct 7 letter, not the Nov 19 returned-mail notice."""
+        result = classify_documents(load_home("755287"), as_of=AS_OF_2027)
+        self.assertEqual(result.tier, 1)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2026-10-07")
+        self.assertNotIn("Returned Mail", unquote(stop[0]["url"]))
+        self._assert_banner_copy(result.banner_text)
+        assert result.banner_text is not None
+        self.assertIn("Stop Placement order on 2026-10-07", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-11-19", result.banner_text)
+
+    def test_active_conditions_stay_active_without_a_superseding_letter(self) -> None:
+        """A conditions letter with no later lift or supersede stays an active Tier 1 condition."""
+        docs = [
+            doc
+            for doc in load_home("756680")
+            if "Notice of Cond" in doc.filename or "SP and Cond" in doc.filename
+        ]
+        self.assertGreaterEqual(len(docs), 1)
+        result = classify_documents(docs, as_of=AS_OF_2027)
+        self.assertEqual(result.tier, 1)
+        self.assertIn("conditions", result.open_actions)
+        conditions = [doc for doc in result.docs if doc["type"] == "conditions"]
+        self.assertEqual(len(conditions), 1)
+        self.assertIsNone(conditions[0]["lifted_by"])
+        self._assert_banner_copy(result.banner_text)
+        assert result.banner_text is not None
+        self.assertIn("placed conditions on the license on 2026-08-21", result.banner_text)
+        self.assertNotIn("superseded", result.banner_text)
+
+    def test_rescission_letter_does_not_become_the_stop_placement_date(self) -> None:
+        """License 757168: a later rescission letter is not the current Stop Placement letter."""
+        result = classify_documents(load_home("757168"), as_of=AS_OF_2027)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2025-08-01")
+        self.assertNotIn("Recission", unquote(stop[0]["url"]))
+        self.assertNotIn("Rescission", unquote(stop[0]["url"]))
+        assert result.banner_text is not None
+        self.assertNotIn("Stop Placement order on 2026-03-30", result.banner_text)
+
+    def test_lifted_stop_placement_reads_as_lifted_with_its_lift_date(self) -> None:
+        """License 755245: a lifted Stop Placement is past, dated, and not an open action."""
+        result = classify_documents(load_home("755245"), as_of=AS_OF)
+        self.assertEqual(result.tier, 2)
+        self.assertNotIn("stop_placement", result.open_actions)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2025-07-14")
+        self.assertIsNotNone(stop[0]["lifted_by"])
+        self._assert_banner_copy(result.banner_text)
+        assert result.banner_text is not None
+        self.assertIn("issued a Stop Placement order on 2025-07-14 and lifted it on 2025-11-12", result.banner_text)
 
 
 if __name__ == "__main__":
