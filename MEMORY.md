@@ -8,13 +8,13 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ## 2027-01-02: A rescinded Washington fine is left off the banner
 
-**Decided:** A lift sentence says "was lifted". One remaining fine letter with one date reads "a civil fine". More than one fine letter reads "civil fines". Repeated fine dates are listed once, oldest first. A civil-fine rescission drops only the fine whose letter date matches the enforcement notice named in that rescission. A revocation or Stop Placement rescission is still ignored.
+**Decided:** A lift is a second sentence. A Stop Placement reads "Washington DSHS issued a Stop Placement order on {date}. That order was lifted effective {date} (letter dated {date})." or "That order was lifted on {date}." Conditions read "Those conditions were lifted effective {date} (letter dated {date})." or "Those conditions were lifted on {date}." Fine wording is decided per letter. "A civil fine" is used only when one letter remains and that letter is headed "IMPOSITION OF CIVIL FINE" and lists one fine. "Civil fines" is used when the letter is headed FINES, lists more than one fine, or more than one fine letter remains. When the letter does not say which, the banner says "sent a civil-fine notice" or "sent civil-fine notices". Repeated fine dates are listed once, oldest first. A civil-fine rescission drops only the fine whose letter date matches the enforcement notice named in that rescission. A revocation or Stop Placement rescission is still ignored. The banner prints no numeric fine count.
 
-**Why:** Hampton 2227's June 3, 2026 letter rescinds the May 28, 2026 fine and does not rescind the October 27, 2026 fine. Three Rivers 2536's July 28, 2025 letter rescinds only the July 23, 2025 fine. Weatherly Inn 1577 and Arc Health 755689 each have one "IMPOSITION OF CIVIL FINE" letter.
+**Why:** Hampton 2227's June 3, 2026 letter rescinds the May 28, 2026 fine and does not rescind the October 27, 2026 fine. Three Rivers 2536's July 28, 2025 letter rescinds only the July 23, 2025 fine. Weatherly Inn 1577 is headed "IMPOSITION OF CIVIL FINE" and lists one fine. Aegis Living Kirkland 2596 is headed "IMPOSITION OF CIVIL FINES" and lists two fines. "Issued a Stop Placement order on 2026-08-21 and was lifted" reads as if DSHS was lifted.
 
-**Rejected:** Dropping every fine when any rescission letter is on file. Treating a revocation rescission as a fine rescission. Printing a numeric fine count.
+**Rejected:** Dropping every fine when any rescission letter is on file. Treating a revocation rescission as a fine rescission. Printing a numeric fine count. Calling every single remaining letter "a civil fine". Joining the lift onto the order sentence.
 
-**Source:** DSHS letters for licenses 2227, 2536, 1577, 755689, 2497, and 2481, read January 2, 2027.
+**Source:** DSHS letters for licenses 2227, 2536, 1577, 2596, 756680, 758114, 2497, and 2481, read January 2, 2027.
 
 ## 2027-01-02: A Washington continuation keeps the original order date
 

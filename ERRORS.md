@@ -8,6 +8,14 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2027-01-02: One Washington fine letter was treated as one civil fine
+
+**What went wrong:** The banner said "a civil fine" whenever one fine letter remained. Aegis Living Kirkland 2596 has one letter headed "IMPOSITION OF CIVIL FINES" that lists a $400 fine and a $300 fine. Bothell Adult Family Home 2 756307 and Better Alternative 758002 are the same kind of letter. Joining the lift onto the order sentence also read as if DSHS was lifted: "issued a Stop Placement order on 2026-08-21 and was lifted".
+
+**What worked instead:** Split the lift into its own sentence. Decide fine wording from each letter's heading and body: singular, plural, or a neutral civil-fine notice when the letter does not say which. Still print no numeric count.
+
+**Source:** DSHS letters for licenses 2596, 756307, 758002, 756680, and 758114, read January 2, 2027.
+
 ## 2027-01-02: Ignoring a Washington rescission letter left the rescinded fine on the banner
 
 **What went wrong:** Rescission letters were ignored so a rescission would not be counted as a new fine. The earlier fine stayed listed. Hampton 2227 still showed 2026-05-28 after the June 3, 2026 letter said that fine "is hereby rescinded". Three Rivers 2536 still showed 2025-07-23 after the July 28, 2025 letter rescinded it.

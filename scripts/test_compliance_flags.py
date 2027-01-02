@@ -174,6 +174,11 @@ class ComplianceFlagTests(unittest.TestCase):
         lowered = banner.lower()
         for phrase in BANNED_BANNER:
             self.assertNotIn(phrase, lowered)
+        self.assertNotIn("and was lifted", banner)
+        self.assertNotRegex(banner, r"order on \d{4}-\d{2}-\d{2} and was lifted")
+        sentences = banner.split(" Source:", 1)[0].split(". ")
+        for sentence in sentences:
+            self.assertTrue(sentence[:1].isupper(), sentence)
 
     def test_bella_serene_superseded_conditions_are_tier_2(self) -> None:
         """License 756680: Oct 27 letter superseded conditions with civil fines. Tier 2, not active conditions."""
@@ -198,7 +203,12 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertEqual(stop[0]["date"], "2026-08-21")
         self.assertIn("Stop Placement order on 2026-08-21", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-10-27", result.banner_text)
-        self.assertIn("was lifted effective 2026-11-05 (letter dated 2026-11-17)", result.banner_text)
+        self.assertIn(
+            "Washington DSHS issued a Stop Placement order on 2026-08-21. "
+            "That order was lifted effective 2026-11-05 (letter dated 2026-11-17).",
+            result.banner_text,
+        )
+        self.assertNotIn("and was lifted", result.banner_text)
         self.assertNotIn("and lifted effective", result.banner_text)
         self.assertNotIn("3 civil fines", result.banner_text)
         self.assertNotIn("5 civil fines", result.banner_text)
@@ -280,9 +290,11 @@ class ComplianceFlagTests(unittest.TestCase):
         self._assert_banner_copy(result.banner_text)
         assert result.banner_text is not None
         self.assertIn(
-            "issued a Stop Placement order on 2025-07-14 and was lifted effective 2025-08-28 (letter dated 2025-11-12)",
+            "Washington DSHS issued a Stop Placement order on 2025-07-14. "
+            "That order was lifted effective 2025-08-28 (letter dated 2025-11-12).",
             result.banner_text,
         )
+        self.assertNotIn("and was lifted", result.banner_text)
 
     def test_best_comfort_keeps_february_17_order_date(self) -> None:
         """License 758114: the February 19 letter re-certified the February 17 order. The date stays 2026-02-17."""
@@ -300,12 +312,22 @@ class ComplianceFlagTests(unittest.TestCase):
             self.assertNotIn(phrase, sentences)
         self.assertIn("Stop Placement order on 2026-02-17", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-02-19", result.banner_text)
-        self.assertIn("was lifted effective 2026-03-23 (letter dated 2026-04-03)", result.banner_text)
+        self.assertIn(
+            "Washington DSHS issued a Stop Placement order on 2026-02-17. "
+            "That order was lifted effective 2026-03-23 (letter dated 2026-04-03).",
+            result.banner_text,
+        )
+        self.assertIn(
+            "Washington DSHS placed conditions on the license on 2026-02-17. "
+            "Those conditions were lifted effective 2026-03-23 (letter dated 2026-04-03).",
+            result.banner_text,
+        )
+        self.assertNotIn("and was lifted", result.banner_text)
         self.assertNotIn("and lifted effective", result.banner_text)
         self.assertNotIn(", and ", result.banner_text)
 
     def test_lift_without_a_parsed_effective_date_says_was_lifted_on(self) -> None:
-        """Licenses 2497 and 2481: a lift with no parsed effective date still needs 'was'."""
+        """Licenses 2497 and 2481: a lift with no parsed effective date is its own sentence."""
         for license_number, imposed, lifted in (
             ("2497", "2024-03-04", "2024-04-16"),
             ("2481", "2024-02-27", "2024-04-16"),
@@ -313,10 +335,49 @@ class ComplianceFlagTests(unittest.TestCase):
             result = classify_documents(load_home(license_number), as_of=AS_OF_2027)
             assert result.banner_text is not None
             self.assertIn(
-                f"issued a Stop Placement order on {imposed} and was lifted on {lifted}",
+                f"Washington DSHS issued a Stop Placement order on {imposed}. "
+                f"That order was lifted on {lifted}.",
                 result.banner_text,
             )
+            self.assertNotIn("and was lifted", result.banner_text)
             self.assertNotIn("and lifted on ", result.banner_text)
+            self._assert_banner_copy(result.banner_text)
+
+    def test_conditions_lift_without_an_effective_date_is_its_own_sentence(self) -> None:
+        """A conditions lift with no effective date says those conditions were lifted on the letter date."""
+        docs = [
+            SourceDoc(
+                filename="Example Home 1000 Cond CD 1 1 1 26.pdf",
+                text=(
+                    "January 15, 2026\n"
+                    "IMPOSITION OF CONDITIONS ON A LICENSE\n"
+                    "Dear Licensee:\n"
+                    "Conditions are imposed.\n"
+                ),
+                url="https://example.test/cond.pdf",
+                doc_type="enforcement_letter",
+            ),
+            SourceDoc(
+                filename="Example Home 1000 Lift Cond CD 1 1 1 26.pdf",
+                text=(
+                    "March 2, 2026\n"
+                    "LIFT CONDITIONS ON A LICENSE\n"
+                    "Dear Licensee:\n"
+                    "The conditions are lifted.\n"
+                ),
+                url="https://example.test/lift-cond.pdf",
+                doc_type="enforcement_letter",
+            ),
+        ]
+        result = classify_documents(docs, as_of=AS_OF_2027)
+        assert result.banner_text is not None
+        self.assertIn(
+            "Washington DSHS placed conditions on the license on 2026-01-15. "
+            "Those conditions were lifted on 2026-03-02.",
+            result.banner_text,
+        )
+        self.assertNotIn("and was lifted", result.banner_text)
+        self._assert_banner_copy(result.banner_text)
 
     def test_one_fine_letter_reads_as_a_civil_fine(self) -> None:
         """Licenses 1577 and 755689: each letter is one imposition of a civil fine."""
@@ -327,6 +388,38 @@ class ComplianceFlagTests(unittest.TestCase):
             self.assertIn(f"imposed a civil fine on {when}", result.banner_text)
             self.assertNotIn("imposed civil fines", result.banner_text)
             self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+
+    def test_one_letter_with_several_fines_reads_as_civil_fines(self) -> None:
+        """License 2596: the May 6, 2025 letter is headed IMPOSITION OF CIVIL FINES and lists two fines."""
+        result = classify_documents(load_home("2596"), as_of=AS_OF_2027)
+        assert result.banner_text is not None
+        self.assertIn("imposed civil fines on 2025-05-06", result.banner_text)
+        self.assertNotIn("imposed a civil fine", result.banner_text)
+        self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+        self._assert_banner_copy(result.banner_text)
+
+    def test_unclear_fine_letter_uses_neutral_wording(self) -> None:
+        """A fine letter that does not say whether it imposed one fine or several uses neutral wording."""
+        docs = [
+            SourceDoc(
+                filename="Example Home 1000 CF CD 1 1 26.pdf",
+                text=(
+                    "April 9, 2026\n"
+                    "NOTICE OF ENFORCEMENT\n"
+                    "Dear Licensee:\n"
+                    "This letter concerns a civil fine.\n"
+                ),
+                url="https://example.test/unclear-cf.pdf",
+                doc_type="enforcement_letter",
+            )
+        ]
+        result = classify_documents(docs, as_of=AS_OF_2027)
+        assert result.banner_text is not None
+        self.assertIn("sent a civil-fine notice on 2026-04-09", result.banner_text)
+        self.assertNotIn("imposed a civil fine", result.banner_text)
+        self.assertNotIn("imposed civil fines", result.banner_text)
+        self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+        self._assert_banner_copy(result.banner_text)
 
     def test_more_than_one_fine_letter_reads_as_civil_fines(self) -> None:
         """License 756680 has two fine letters, so the banner says civil fines and prints no count."""
