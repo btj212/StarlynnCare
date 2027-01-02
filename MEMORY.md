@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-02: A rescinded Washington fine is left off the banner
+
+**Decided:** A lift sentence says "was lifted". One remaining fine letter with one date reads "a civil fine". More than one fine letter reads "civil fines". Repeated fine dates are listed once, oldest first. A civil-fine rescission drops only the fine whose letter date matches the enforcement notice named in that rescission. A revocation or Stop Placement rescission is still ignored.
+
+**Why:** Hampton 2227's June 3, 2026 letter rescinds the May 28, 2026 fine and does not rescind the October 27, 2026 fine. Three Rivers 2536's July 28, 2025 letter rescinds only the July 23, 2025 fine. Weatherly Inn 1577 and Arc Health 755689 each have one "IMPOSITION OF CIVIL FINE" letter.
+
+**Rejected:** Dropping every fine when any rescission letter is on file. Treating a revocation rescission as a fine rescission. Printing a numeric fine count.
+
+**Source:** DSHS letters for licenses 2227, 2536, 1577, 755689, 2497, and 2481, read January 2, 2027.
+
 ## 2027-01-02: A Washington continuation keeps the original order date
 
 **Decided:** The compliance banner dates a Stop Placement, condition, or revocation from the letter that imposed it. A later continuation, amendment, or re-certification does not replace that date. A later letter that newly imposes the action, and does not say the order is continued, does replace it. A lift banner uses the effective date when the letter states one, and still names the letter date. The banner does not print a count of civil fines.

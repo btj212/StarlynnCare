@@ -8,6 +8,14 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2027-01-02: Ignoring a Washington rescission letter left the rescinded fine on the banner
+
+**What went wrong:** Rescission letters were ignored so a rescission would not be counted as a new fine. The earlier fine stayed listed. Hampton 2227 still showed 2026-05-28 after the June 3, 2026 letter said that fine "is hereby rescinded". Three Rivers 2536 still showed 2025-07-23 after the July 28, 2025 letter rescinded it.
+
+**What worked instead:** Read the enforcement-notice date named in a civil-fine rescission and drop only the fine letter with that date. Leave revocation and Stop Placement rescissions ignored.
+
+**Source:** DSHS letters for licenses 2227 and 2536, read January 2, 2027.
+
 ## 2027-01-02: Counting listed Washington fines from WAC lines missed some assisted living fines
 
 **What went wrong:** A banner count of listed fines looked only for a WAC line that also held a dollar amount. East Wenatchee 2705 lists one fine on a WAC line and one on an RCW line, both $500. The count came out as 1, and the home would have dropped from Tier 2 to Tier 3. Other assisted living letters put the amount on the next line, or the listed amounts did not match the check total.

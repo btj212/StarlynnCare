@@ -198,7 +198,8 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertEqual(stop[0]["date"], "2026-08-21")
         self.assertIn("Stop Placement order on 2026-08-21", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-10-27", result.banner_text)
-        self.assertIn("lifted effective 2026-11-05 (letter dated 2026-11-17)", result.banner_text)
+        self.assertIn("was lifted effective 2026-11-05 (letter dated 2026-11-17)", result.banner_text)
+        self.assertNotIn("and lifted effective", result.banner_text)
         self.assertNotIn("3 civil fines", result.banner_text)
         self.assertNotIn("5 civil fines", result.banner_text)
         self.assertNotIn("a civil fine", result.banner_text)
@@ -279,7 +280,7 @@ class ComplianceFlagTests(unittest.TestCase):
         self._assert_banner_copy(result.banner_text)
         assert result.banner_text is not None
         self.assertIn(
-            "issued a Stop Placement order on 2025-07-14 and lifted effective 2025-08-28 (letter dated 2025-11-12)",
+            "issued a Stop Placement order on 2025-07-14 and was lifted effective 2025-08-28 (letter dated 2025-11-12)",
             result.banner_text,
         )
 
@@ -299,8 +300,71 @@ class ComplianceFlagTests(unittest.TestCase):
             self.assertNotIn(phrase, sentences)
         self.assertIn("Stop Placement order on 2026-02-17", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-02-19", result.banner_text)
-        self.assertIn("lifted effective 2026-03-23 (letter dated 2026-04-03)", result.banner_text)
+        self.assertIn("was lifted effective 2026-03-23 (letter dated 2026-04-03)", result.banner_text)
+        self.assertNotIn("and lifted effective", result.banner_text)
         self.assertNotIn(", and ", result.banner_text)
+
+    def test_lift_without_a_parsed_effective_date_says_was_lifted_on(self) -> None:
+        """Licenses 2497 and 2481: a lift with no parsed effective date still needs 'was'."""
+        for license_number, imposed, lifted in (
+            ("2497", "2024-03-04", "2024-04-16"),
+            ("2481", "2024-02-27", "2024-04-16"),
+        ):
+            result = classify_documents(load_home(license_number), as_of=AS_OF_2027)
+            assert result.banner_text is not None
+            self.assertIn(
+                f"issued a Stop Placement order on {imposed} and was lifted on {lifted}",
+                result.banner_text,
+            )
+            self.assertNotIn("and lifted on ", result.banner_text)
+
+    def test_one_fine_letter_reads_as_a_civil_fine(self) -> None:
+        """Licenses 1577 and 755689: each letter is one imposition of a civil fine."""
+        for license_number, when in (("1577", "2025-08-07"), ("755689", "2025-02-25")):
+            result = classify_documents(load_home(license_number), as_of=AS_OF_2027)
+            self.assertEqual(result.tier, 3)
+            assert result.banner_text is not None
+            self.assertIn(f"imposed a civil fine on {when}", result.banner_text)
+            self.assertNotIn("imposed civil fines", result.banner_text)
+            self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+
+    def test_more_than_one_fine_letter_reads_as_civil_fines(self) -> None:
+        """License 756680 has two fine letters, so the banner says civil fines and prints no count."""
+        result = classify_documents(load_home("756680"), as_of=AS_OF_2027)
+        assert result.banner_text is not None
+        self.assertIn("imposed civil fines on 2025-11-14 and 2026-10-27", result.banner_text)
+        self.assertNotIn("imposed a civil fine", result.banner_text)
+        self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+
+    def test_fine_date_list_drops_a_repeated_date(self) -> None:
+        """License 2497 has two fine letters dated 2024-05-21. The banner lists that date once."""
+        result = classify_documents(load_home("2497"), as_of=AS_OF_2027)
+        assert result.banner_text is not None
+        self.assertIn("2024-05-21", result.banner_text)
+        self.assertNotIn("2024-05-21, 2024-05-21", result.banner_text)
+        dates = [
+            doc["date"]
+            for doc in result.docs
+            if doc["type"] == "civil_fine"
+        ]
+        self.assertEqual(dates, sorted(dates))
+
+    def test_rescinded_fine_is_omitted_and_the_other_fine_stays(self) -> None:
+        """Licenses 2227 and 2536: a rescission drops only the fine it names."""
+        hampton = classify_documents(load_home("2227"), as_of=AS_OF_2027)
+        assert hampton.banner_text is not None
+        self.assertNotIn("2026-05-28", hampton.banner_text)
+        self.assertIn("2026-10-27", hampton.banner_text)
+        self.assertIn("imposed a civil fine on 2026-10-27", hampton.banner_text)
+        hampton_fines = [doc for doc in hampton.docs if doc["type"] == "civil_fine"]
+        self.assertEqual([doc["date"] for doc in hampton_fines], ["2026-10-27"])
+
+        rivers = classify_documents(load_home("2536"), as_of=AS_OF_2027)
+        assert rivers.banner_text is not None
+        self.assertNotIn("2025-07-23", rivers.banner_text)
+        self.assertIn("imposed civil fines on 2025-04-14 and 2025-06-10", rivers.banner_text)
+        rivers_fines = [doc for doc in rivers.docs if doc["type"] == "civil_fine"]
+        self.assertEqual([doc["date"] for doc in rivers_fines], ["2025-04-14", "2025-06-10"])
 
 
 if __name__ == "__main__":

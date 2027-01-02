@@ -10,6 +10,7 @@ action and cannot supply the date of a Stop Placement order. A continuation,
 amendment, or re-certification does not replace the original order date.
 A later letter that newly imposes the action, such as a revocation and
 Stop Placement that does not say the order is continued, does replace it.
+A civil-fine rescission drops only the fine whose letter date it names.
 """
 
 from __future__ import annotations
@@ -90,6 +91,7 @@ class _Event:
     fine_count: int = 0
     continuation: bool = False
     effective_date: date | None = None
+    rescinded_fine_date: date | None = None
 
 
 @dataclass
@@ -183,6 +185,19 @@ def _continues(action: str, heading: str, filename: str) -> bool:
     return False
 
 
+def _rescinded_fine_date(text: str) -> date | None:
+    """The enforcement-notice date named by a civil-fine rescission letter."""
+    match = re.search(
+        r"Enforcement Notice dated\s+(January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+(\d{1,2}),\s+(\d{4})",
+        text,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    return date(int(match.group(3)), _MONTHS[match.group(1).lower()], int(match.group(2)))
+
+
 def _lift_effective_date(text: str) -> date | None:
     match = re.search(
         r"lifted\s+effective\s+(January|February|March|April|May|June|July|August|"
@@ -228,7 +243,19 @@ def _events_for(doc: SourceDoc) -> list[_Event]:
         ]
     # A rescission or withdrawal letter repeats the original action in its
     # heading. It is not a new imposition and cannot supply the action date.
+    # A civil-fine rescission names one earlier fine. That fine is dropped later.
     if re.search(r"rescission|recission|rescind|withdrawal of", blob, re.IGNORECASE):
+        if re.search(r"civil fine", blob, re.IGNORECASE):
+            return [
+                _Event(
+                    action="civil_fine",
+                    kind="rescind",
+                    letter_date=when,
+                    url=doc.url,
+                    filename=doc.filename,
+                    rescinded_fine_date=_rescinded_fine_date(doc.text),
+                )
+            ]
         return []
     if doc.doc_type != "enforcement_letter" and not doc.text:
         return []
@@ -306,8 +333,8 @@ def _sentence_for_open(action: str, when: date | None) -> str:
 def _lift_phrase(lift: _Event) -> str:
     letter = _iso(lift.letter_date) or "an unknown date"
     if lift.effective_date:
-        return f"lifted effective {_iso(lift.effective_date)} (letter dated {letter})"
-    return f"lifted on {letter}"
+        return f"was lifted effective {_iso(lift.effective_date)} (letter dated {letter})"
+    return f"was lifted on {letter}"
 
 
 def _sentence_for_lift(action: str, imposed: date | None, lift: _Event) -> str:
@@ -357,10 +384,21 @@ def _join_dates(dates: list[str]) -> str:
     return ", ".join(dates[:-1]) + f" and {dates[-1]}"
 
 
+def _fine_dates(fines: list[_Event]) -> list[str]:
+    """Unique fine-letter dates, oldest first."""
+    dates: list[str] = []
+    for fine in sorted(fines, key=lambda item: item.letter_date or date.min):
+        shown = _iso(fine.letter_date) or "an unknown date"
+        if shown not in dates:
+            dates.append(shown)
+    return dates
+
+
 def _fine_sentence(fines: list[_Event]) -> str:
     """Name the fine letters. Do not print a count of listed fines."""
-    dates = _join_dates([_iso(fine.letter_date) or "an unknown date" for fine in fines])
-    return f"Washington DSHS imposed civil fines on {dates}."
+    dates = _fine_dates(fines)
+    noun = "a civil fine" if len(fines) == 1 and len(dates) == 1 else "civil fines"
+    return f"Washington DSHS imposed {noun} on {_join_dates(dates)}."
 
 
 def _sources(pairs: list[tuple[str, str]]) -> str:
@@ -396,11 +434,16 @@ def classify_documents(
     closed: list[tuple[str, _Event, _Event]] = []
     superseded: list[tuple[_Event, _Event]] = []
     fines: list[_Event] = []
+    rescinded_fine_dates: set[date] = set()
     returned: list[_Event] = []
 
     for event in events:
         if event.kind == "returned_mail":
             returned.append(event)
+            continue
+        if event.kind == "rescind":
+            if event.rescinded_fine_date:
+                rescinded_fine_dates.add(event.rescinded_fine_date)
             continue
         if event.action == "civil_fine" and event.kind == "impose":
             fines.append(event)
@@ -422,6 +465,11 @@ def classify_documents(
             open_events[event.action] = event
 
     serious_open = [open_events[name] for name in _SERIOUS if name in open_events]
+    fines = [
+        fine
+        for fine in fines
+        if fine.letter_date not in rescinded_fine_dates
+    ]
     recent_fines = [fine for fine in fines if _within_three_years(fine.letter_date, as_of)]
     fine_total = sum(max(1, fine.fine_count) for fine in recent_fines)
 
