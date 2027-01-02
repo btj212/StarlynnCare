@@ -6,6 +6,26 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-02: A rescinded Washington fine is left off the banner
+
+**Decided:** A lift is a second sentence. A Stop Placement reads "Washington DSHS issued a Stop Placement order on {date}. That order was lifted effective {date} (letter dated {date})." or "That order was lifted on {date}." Conditions read "Those conditions were lifted effective {date} (letter dated {date})." or "Those conditions were lifted on {date}." Fine wording is decided per letter. "A civil fine" is used only when one letter remains and that letter is headed "IMPOSITION OF CIVIL FINE" and lists one fine. "Civil fines" is used when the letter is headed FINES, lists more than one fine, or more than one fine letter remains. When the letter does not say which, the banner says "sent a civil-fine notice" or "sent civil-fine notices". Repeated fine dates are listed once, oldest first. A civil-fine rescission drops only the fine whose letter date matches the enforcement notice named in that rescission. A revocation or Stop Placement rescission is still ignored. The banner prints no numeric fine count.
+
+**Why:** Hampton 2227's June 3, 2026 letter rescinds the May 28, 2026 fine and does not rescind the October 27, 2026 fine. Three Rivers 2536's July 28, 2025 letter rescinds only the July 23, 2025 fine. Weatherly Inn 1577 is headed "IMPOSITION OF CIVIL FINE" and lists one fine. Aegis Living Kirkland 2596 is headed "IMPOSITION OF CIVIL FINES" and lists two fines. "Issued a Stop Placement order on 2026-08-21 and was lifted" reads as if DSHS was lifted.
+
+**Rejected:** Dropping every fine when any rescission letter is on file. Treating a revocation rescission as a fine rescission. Printing a numeric fine count. Calling every single remaining letter "a civil fine". Joining the lift onto the order sentence.
+
+**Source:** DSHS letters for licenses 2227, 2536, 1577, 2596, 756680, 758114, 2497, and 2481, read January 2, 2027.
+
+## 2027-01-02: A Washington continuation keeps the original order date
+
+**Decided:** The compliance banner dates a Stop Placement, condition, or revocation from the letter that imposed it. A later continuation, amendment, or re-certification does not replace that date. A later letter that newly imposes the action, and does not say the order is continued, does replace it. A lift banner uses the effective date when the letter states one, and still names the letter date. The banner does not print a count of civil fines.
+
+**Why:** Bella Serene 756680 was dated from the October 27 continuation. The November 17 lift letter says the order was imposed on August 18 in a notice dated August 21. BEST COMFORT 758114 stays on the February 17 letter; the February 19 letter re-certified that order. Beacons of Hope 756400 stays on September 15, because that letter is a new revocation and Stop Placement, not a continuation of the May 29 order.
+
+**Rejected:** Letting the latest imposing letter win. Counting fines from unique dollar amounts, which counted Bella as 3. Counting listed fines from WAC lines, which missed an assisted living fine printed on an RCW line.
+
+**Source:** DSHS letters for licenses 756680, 756400, 755287, and 758114, read January 2, 2027. Tests: `python3 -m pytest -q scripts/test_compliance_flags.py`.
+
 ## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
 
 **Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.

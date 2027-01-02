@@ -8,6 +8,30 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2027-01-02: One Washington fine letter was treated as one civil fine
+
+**What went wrong:** The banner said "a civil fine" whenever one fine letter remained. Aegis Living Kirkland 2596 has one letter headed "IMPOSITION OF CIVIL FINES" that lists a $400 fine and a $300 fine. Bothell Adult Family Home 2 756307 and Better Alternative 758002 are the same kind of letter. Joining the lift onto the order sentence also read as if DSHS was lifted: "issued a Stop Placement order on 2026-08-21 and was lifted".
+
+**What worked instead:** Split the lift into its own sentence. Decide fine wording from each letter's heading and body: singular, plural, or a neutral civil-fine notice when the letter does not say which. Still print no numeric count.
+
+**Source:** DSHS letters for licenses 2596, 756307, 758002, 756680, and 758114, read January 2, 2027.
+
+## 2027-01-02: Ignoring a Washington rescission letter left the rescinded fine on the banner
+
+**What went wrong:** Rescission letters were ignored so a rescission would not be counted as a new fine. The earlier fine stayed listed. Hampton 2227 still showed 2026-05-28 after the June 3, 2026 letter said that fine "is hereby rescinded". Three Rivers 2536 still showed 2025-07-23 after the July 28, 2025 letter rescinded it.
+
+**What worked instead:** Read the enforcement-notice date named in a civil-fine rescission and drop only the fine letter with that date. Leave revocation and Stop Placement rescissions ignored.
+
+**Source:** DSHS letters for licenses 2227 and 2536, read January 2, 2027.
+
+## 2027-01-02: Counting listed Washington fines from WAC lines missed some assisted living fines
+
+**What went wrong:** A banner count of listed fines looked only for a WAC line that also held a dollar amount. East Wenatchee 2705 lists one fine on a WAC line and one on an RCW line, both $500. The count came out as 1, and the home would have dropped from Tier 2 to Tier 3. Other assisted living letters put the amount on the next line, or the listed amounts did not match the check total.
+
+**What worked instead:** The banner names the fine letters and prints no count. The tier still uses the existing unique-dollar-amount count, so a failed listed-fine parse does not change the tier.
+
+**Source:** Stored-row dry run of Washington compliance flags, January 2, 2027. Letter for license 2705 dated September 28, 2026.
+
 ## 2026-12-24: Stored California report links opened the wrong report
 
 **What went wrong:** `inspections.source_url` for California is a list position (`FacilityReports?facNum=X&inx=N`). CDSS renumbers the list when it posts, replaces or drops a report, so the stored link opened another visit's report. The license link had its own fault: `?rewrite=FacDetail&facNum=X` opens the state's search page, not the home.

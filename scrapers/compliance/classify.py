@@ -3,6 +3,17 @@
 A letter is classified from its heading and its file name. The body of a
 lift letter repeats the original order, so the body is not used to decide
 the action. A later lift closes the matching action type only.
+
+A later letter that says conditions are superseded by civil fines closes
+those conditions as past. A returned-mail or re-mailing notice is not an
+action and cannot supply the date of a Stop Placement order. A continuation,
+amendment, or re-certification does not replace the original order date.
+A later letter that newly imposes the action, such as a revocation and
+Stop Placement that does not say the order is continued, does replace it.
+A civil-fine rescission drops only the fine whose letter date it names.
+A lift is a second sentence, so the banner does not say that DSHS was lifted.
+Fine wording follows the letter: one fine, several fines, or a neutral notice
+when the letter does not say which.
 """
 
 from __future__ import annotations
@@ -46,6 +57,22 @@ _SERIOUS = (
     "non_renewal",
 )
 
+_SUPERSEDED_CONDITIONS = re.compile(
+    r"conditions\s+(?:are|were|have been|had been)\s+"
+    r"(?:(?:officially|hereby)\s+)?superseded\s+by\s+"
+    r"(?:the\s+)?(?:imposition\s+of\s+)?civil\s+fines?"
+    r"|civil\s+fines?\s+superseding\s+conditions"
+    r"|superseding\s+conditions",
+    re.IGNORECASE,
+)
+
+_NEW_CONDITIONS = re.compile(
+    r"\b(?:imposes?|is imposing|will impose)\s+(?:the\s+)?(?:following|new)\s+conditions\b"
+    r"|\bfollowing\s+conditions\s+shall\s+be\s+placed\b"
+    r"|\bformal notice of the imposition of (?:new |amended )?conditions\b",
+    re.IGNORECASE,
+)
+
 
 @dataclass(frozen=True)
 class SourceDoc:
@@ -65,6 +92,10 @@ class _Event:
     filename: str
     notice: bool = False
     fine_count: int = 0
+    continuation: bool = False
+    effective_date: date | None = None
+    rescinded_fine_date: date | None = None
+    fine_kind: str = ""
 
 
 @dataclass
@@ -119,11 +150,109 @@ def _action_types(heading: str, filename: str) -> list[str]:
     return found
 
 
+def _listed_fines(text: str) -> int | None:
+    """How many fines the letter body lists. None when the fine section is missing."""
+    lines = text.splitlines()
+    start = None
+    for index, line in enumerate(lines):
+        if re.search(r"^\s*Civil Fines?\s*$", line, re.IGNORECASE):
+            start = index + 1
+            break
+    if start is None:
+        return None
+    found = 0
+    index = start
+    while index < len(lines):
+        line = lines[index]
+        if re.search(r"NOTE:|Attestation|Appeal Rights|^Payment:", line):
+            break
+        starts_cite = re.match(r"\s*(?:WAC|RCW)?\s*\d{3}-[\w.-]+", line, re.IGNORECASE) or re.match(
+            r"\s*(?:WAC|RCW)\b", line, re.IGNORECASE
+        )
+        if starts_cite:
+            window = line
+            if not re.search(r"\$\s?\d", line) and index + 1 < len(lines):
+                window = f"{line} {lines[index + 1]}"
+            if re.search(r"\$\s?\d", window):
+                found += 1
+        index += 1
+    return found
+
+
+def _fine_kind(text: str, heading: str) -> str:
+    """Singular, plural, or unclear, from this letter's heading and body."""
+    plural_heading = bool(re.search(r"civil fines", heading, re.IGNORECASE))
+    singular_heading = bool(re.search(r"civil fine\b", heading, re.IGNORECASE)) and not plural_heading
+    listed = _listed_fines(text)
+    if plural_heading or (listed is not None and listed > 1):
+        return "plural"
+    if singular_heading and listed == 1:
+        return "singular"
+    return "unclear"
+
+
 def _fine_count(text: str, heading: str, filename: str) -> int:
+    """Existing tier count. Unique dollar amounts, including the check total.
+
+    The banner does not print this number. Listed fines are not counted there,
+    because some letters put the amount on an RCW line or on the next line.
+    """
     if not re.search(r"civil fine|\bCF\b", f"{heading}\n{filename}", re.IGNORECASE):
         return 0
     amounts = re.findall(r"\$\s?\d[\d,]*\.\d{2}", text)
     return max(1, len(set(amounts)))
+
+
+def _continues(action: str, heading: str, filename: str) -> bool:
+    """A continuation, amendment, or re-certification keeps the original order date."""
+    blob = f"{heading}\n{filename}"
+    if action == "stop_placement":
+        return bool(
+            re.search(
+                r"continued stop placement|cont(?:inued)?\s*sp|"
+                r"amended.{0,48}(?:stop placement|\bsp\b)|"
+                r"re-?certif",
+                blob,
+                re.IGNORECASE,
+            )
+        )
+    if action == "conditions":
+        return bool(
+            re.search(
+                r"continued.{0,24}cond|cont(?:inued)?\s+(?:and\s+)?(?:amended\s+)?cond|"
+                r"amended.{0,48}cond|re-?certif",
+                blob,
+                re.IGNORECASE,
+            )
+        )
+    if action == "revocation":
+        return bool(re.search(r"continued revocation|cont(?:inued)?\s*rev", blob, re.IGNORECASE))
+    return False
+
+
+def _rescinded_fine_date(text: str) -> date | None:
+    """The enforcement-notice date named by a civil-fine rescission letter."""
+    match = re.search(
+        r"Enforcement Notice dated\s+(January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+(\d{1,2}),\s+(\d{4})",
+        text,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    return date(int(match.group(3)), _MONTHS[match.group(1).lower()], int(match.group(2)))
+
+
+def _lift_effective_date(text: str) -> date | None:
+    match = re.search(
+        r"lifted\s+effective\s+(January|February|March|April|May|June|July|August|"
+        r"September|October|November|December)\s+(\d{1,2}),\s+(\d{4})",
+        text,
+        re.IGNORECASE,
+    )
+    if not match:
+        return None
+    return date(int(match.group(3)), _MONTHS[match.group(1).lower()], int(match.group(2)))
 
 
 def _is_notice(heading: str) -> bool:
@@ -157,15 +286,35 @@ def _events_for(doc: SourceDoc) -> list[_Event]:
         return [
             _Event("returned_mail", "returned_mail", when, doc.url, doc.filename),
         ]
+    # A rescission or withdrawal letter repeats the original action in its
+    # heading. It is not a new imposition and cannot supply the action date.
+    # A civil-fine rescission names one earlier fine. That fine is dropped later.
+    if re.search(r"rescission|recission|rescind|withdrawal of", blob, re.IGNORECASE):
+        if re.search(r"civil fine", blob, re.IGNORECASE):
+            return [
+                _Event(
+                    action="civil_fine",
+                    kind="rescind",
+                    letter_date=when,
+                    url=doc.url,
+                    filename=doc.filename,
+                    rescinded_fine_date=_rescinded_fine_date(doc.text),
+                )
+            ]
+        return []
     if doc.doc_type != "enforcement_letter" and not doc.text:
         return []
     if doc.doc_type != "enforcement_letter":
         return []
     types = _action_types(heading, doc.filename)
-    if not types:
+    superseded = bool(_SUPERSEDED_CONDITIONS.search(doc.text))
+    if superseded and "conditions" in types and not _NEW_CONDITIONS.search(doc.text):
+        types = [action for action in types if action != "conditions"]
+    if not types and not superseded:
         return []
     kind = "lift" if re.search(r"\blift\b", blob, re.IGNORECASE) else "impose"
     notice = _is_notice(heading)
+    effective = _lift_effective_date(doc.text) if kind == "lift" else None
     events: list[_Event] = []
     for action in types:
         events.append(
@@ -177,6 +326,20 @@ def _events_for(doc: SourceDoc) -> list[_Event]:
                 filename=doc.filename,
                 notice=notice,
                 fine_count=_fine_count(doc.text, heading, doc.filename) if action == "civil_fine" else 0,
+                fine_kind=_fine_kind(doc.text, heading) if action == "civil_fine" else "",
+                continuation=kind == "impose" and _continues(action, heading, doc.filename),
+                effective_date=effective,
+            )
+        )
+    if superseded:
+        events.append(
+            _Event(
+                action="conditions",
+                kind="supersede",
+                letter_date=when,
+                url=doc.url,
+                filename=doc.filename,
+                notice=notice,
             )
         )
     return events
@@ -213,24 +376,93 @@ def _sentence_for_open(action: str, when: date | None) -> str:
     return f"took an enforcement action on {shown}"
 
 
-def _sentence_for_lift(action: str, imposed: date | None, lifted: date | None) -> str:
+def _lift_clause(lift: _Event, *, plural: bool) -> str:
+    letter = _iso(lift.letter_date) or "an unknown date"
+    verb = "were lifted" if plural else "was lifted"
+    if lift.effective_date:
+        return f"{verb} effective {_iso(lift.effective_date)} (letter dated {letter})"
+    return f"{verb} on {letter}"
+
+
+def _sentences_for_lift(action: str, imposed: date | None, lift: _Event) -> list[str]:
     start = _iso(imposed) or "an unknown date"
-    end = _iso(lifted) or "an unknown date"
     if action == "stop_placement":
-        return f"issued a Stop Placement order on {start} and lifted it on {end}"
+        return [
+            f"Washington DSHS issued a Stop Placement order on {start}.",
+            f"That order {_lift_clause(lift, plural=False)}.",
+        ]
     if action == "conditions":
-        return f"placed conditions on the license on {start} and lifted them on {end}"
+        return [
+            f"Washington DSHS placed conditions on the license on {start}.",
+            f"Those conditions {_lift_clause(lift, plural=True)}.",
+        ]
     if action == "revocation":
-        return f"revoked the license on {start} and lifted it on {end}"
-    return f"imposed {action.replace('_', ' ')} on {start} and lifted it on {end}"
+        return [
+            f"Washington DSHS revoked the license on {start}.",
+            f"That revocation {_lift_clause(lift, plural=False)}.",
+        ]
+    return [
+        f"Washington DSHS imposed {action.replace('_', ' ')} on {start}.",
+        f"That action {_lift_clause(lift, plural=False)}.",
+    ]
 
 
-def _join_clauses(clauses: list[str]) -> str:
-    if not clauses:
-        return ""
-    if len(clauses) == 1:
-        return f"Washington DSHS {clauses[0]}"
-    return "Washington DSHS " + ", ".join(clauses[:-1]) + f", and {clauses[-1]}"
+def _sentences_for_superseded(imposed: date | None, superseded: date | None) -> list[str]:
+    start = _iso(imposed) or "an unknown date"
+    end = _iso(superseded) or "an unknown date"
+    return [
+        f"Washington DSHS placed conditions on the license on {start}.",
+        f"A later letter dated {end} superseded those conditions with civil fines.",
+    ]
+
+
+def _should_replace_impose(candidate: _Event, current: _Event) -> bool:
+    """Keep the original order. A later continuation does not become the action date.
+
+    A later letter that newly imposes the same action does replace it. Beacons of
+    Hope 756400 is that case: the September 15, 2026 letter is a revocation and
+    Stop Placement, and it does not say the May order is continued.
+    """
+    if candidate.continuation:
+        return bool(current.notice and not candidate.notice and candidate.letter_date == current.letter_date)
+    candidate_date = candidate.letter_date or date.min
+    current_date = current.letter_date or date.min
+    if candidate_date > current_date:
+        return True
+    if candidate_date < current_date:
+        return False
+    return current.notice and not candidate.notice
+
+
+def _join_dates(dates: list[str]) -> str:
+    if not dates:
+        return "an unknown date"
+    if len(dates) == 1:
+        return dates[0]
+    return ", ".join(dates[:-1]) + f" and {dates[-1]}"
+
+
+def _fine_dates(fines: list[_Event]) -> list[str]:
+    """Unique fine-letter dates, oldest first."""
+    dates: list[str] = []
+    for fine in sorted(fines, key=lambda item: item.letter_date or date.min):
+        shown = _iso(fine.letter_date) or "an unknown date"
+        if shown not in dates:
+            dates.append(shown)
+    return dates
+
+
+def _fine_sentence(fines: list[_Event]) -> str:
+    """Name the fine letters. Do not print a count of listed fines."""
+    dates = _fine_dates(fines)
+    shown = _join_dates(dates)
+    if len(fines) == 1 and fines[0].fine_kind == "unclear":
+        return f"Washington DSHS sent a civil-fine notice on {shown}."
+    if len(fines) > 1 and all(fine.fine_kind == "unclear" for fine in fines):
+        return f"Washington DSHS sent civil-fine notices on {shown}."
+    if len(fines) == 1 and fines[0].fine_kind == "singular" and len(dates) == 1:
+        return f"Washington DSHS imposed a civil fine on {shown}."
+    return f"Washington DSHS imposed civil fines on {shown}."
 
 
 def _sources(pairs: list[tuple[str, str]]) -> str:
@@ -240,7 +472,12 @@ def _sources(pairs: list[tuple[str, str]]) -> str:
         if (kind, url) in seen:
             continue
         seen.add((kind, url))
-        label = "lift" if kind == "lift" else "Source"
+        if kind == "lift":
+            label = "lift"
+        elif kind == "supersede":
+            label = "superseding letter"
+        else:
+            label = "Source"
         parts.append(f"{label}: DSHS ({url})")
     return "; ".join(parts)
 
@@ -259,12 +496,18 @@ def classify_documents(
 
     open_events: dict[str, _Event] = {}
     closed: list[tuple[str, _Event, _Event]] = []
+    superseded: list[tuple[_Event, _Event]] = []
     fines: list[_Event] = []
+    rescinded_fine_dates: set[date] = set()
     returned: list[_Event] = []
 
     for event in events:
         if event.kind == "returned_mail":
             returned.append(event)
+            continue
+        if event.kind == "rescind":
+            if event.rescinded_fine_date:
+                rescinded_fine_dates.add(event.rescinded_fine_date)
             continue
         if event.action == "civil_fine" and event.kind == "impose":
             fines.append(event)
@@ -275,10 +518,22 @@ def classify_documents(
                 closed.append((event.action, current, event))
                 del open_events[event.action]
             continue
-        if event.action not in open_events:
+        if event.kind == "supersede":
+            current = open_events.get("conditions")
+            if current and (current.letter_date or date.min) <= (event.letter_date or date.min):
+                superseded.append((current, event))
+                del open_events["conditions"]
+            continue
+        current = open_events.get(event.action)
+        if current is None or _should_replace_impose(event, current):
             open_events[event.action] = event
 
     serious_open = [open_events[name] for name in _SERIOUS if name in open_events]
+    fines = [
+        fine
+        for fine in fines
+        if fine.letter_date not in rescinded_fine_dates
+    ]
     recent_fines = [fine for fine in fines if _within_three_years(fine.letter_date, as_of)]
     fine_total = sum(max(1, fine.fine_count) for fine in recent_fines)
 
@@ -292,7 +547,7 @@ def classify_documents(
 
     if serious_open:
         tier = 1
-    elif closed or fine_total >= 2:
+    elif closed or superseded or fine_total >= 2:
         tier = 2
     elif fine_total == 1 or cited:
         tier = 3
@@ -301,11 +556,11 @@ def classify_documents(
 
     docs: list[dict] = []
     source_pairs: list[tuple[str, str]] = []
-    clauses: list[str] = []
+    sentences: list[str] = []
 
     if tier == 1:
         for event in serious_open:
-            clauses.append(_sentence_for_open(event.action, event.letter_date))
+            sentences.append(f"Washington DSHS {_sentence_for_open(event.action, event.letter_date)}.")
             source_pairs.append(("impose", event.url))
             docs.append(
                 {
@@ -318,7 +573,9 @@ def classify_documents(
         if returned:
             latest = max(returned, key=lambda event: event.letter_date or date.min)
             if latest.letter_date:
-                clauses.append(f"mailed that notice again on {latest.letter_date.isoformat()}")
+                sentences.append(
+                    f"Washington DSHS mailed that notice again on {latest.letter_date.isoformat()}."
+                )
             docs.append(
                 {
                     "type": "returned_mail",
@@ -329,7 +586,7 @@ def classify_documents(
             )
     elif tier == 2:
         for action, imposed, lift in closed:
-            clauses.append(_sentence_for_lift(action, imposed.letter_date, lift.letter_date))
+            sentences.extend(_sentences_for_lift(action, imposed.letter_date, lift))
             source_pairs.append(("impose", imposed.url))
             source_pairs.append(("lift", lift.url))
             docs.append(
@@ -340,12 +597,20 @@ def classify_documents(
                     "lifted_by": lift.url,
                 }
             )
-        if fine_total:
-            fine_dates = ", ".join(
-                _iso(fine.letter_date) or "an unknown date" for fine in recent_fines
+        for imposed, closing in superseded:
+            sentences.extend(_sentences_for_superseded(imposed.letter_date, closing.letter_date))
+            source_pairs.append(("impose", imposed.url))
+            source_pairs.append(("supersede", closing.url))
+            docs.append(
+                {
+                    "type": "conditions",
+                    "date": _iso(imposed.letter_date),
+                    "url": imposed.url,
+                    "lifted_by": closing.url,
+                }
             )
-            noun = "civil fine" if fine_total == 1 else "civil fines"
-            clauses.append(f"imposed {fine_total} {noun} on {fine_dates}")
+        if recent_fines:
+            sentences.append(_fine_sentence(recent_fines))
             for fine in recent_fines:
                 source_pairs.append(("impose", fine.url))
                 docs.append(
@@ -357,9 +622,9 @@ def classify_documents(
                     }
                 )
     elif tier == 3:
-        if fine_total == 1:
+        if recent_fines:
+            sentences.append(_fine_sentence(recent_fines))
             fine = recent_fines[0]
-            clauses.append(f"imposed a civil fine on {_iso(fine.letter_date) or 'an unknown date'}")
             source_pairs.append(("impose", fine.url))
             docs.append(
                 {
@@ -371,8 +636,9 @@ def classify_documents(
             )
         elif cited:
             doc, when = cited[0]
-            clauses.append(
-                f"posted an inspection report with a Statement of Deficiencies on {_iso(when) or 'an unknown date'}"
+            sentences.append(
+                "Washington DSHS posted an inspection report with a Statement of Deficiencies "
+                f"on {_iso(when) or 'an unknown date'}."
             )
             source_pairs.append(("impose", doc.url))
             docs.append(
@@ -385,8 +651,8 @@ def classify_documents(
             )
 
     banner = None
-    if clauses:
-        body = f"{_join_clauses(clauses)}. {_sources(source_pairs)}. As of {as_of.isoformat()}."
+    if sentences:
+        body = f"{' '.join(sentences)} {_sources(source_pairs)}. As of {as_of.isoformat()}."
         banner = body if tier == 3 else f"{body} {DISCLAIMER}"
 
     return FlagResult(
