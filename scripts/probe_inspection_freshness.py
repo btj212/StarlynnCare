@@ -492,13 +492,22 @@ PRODUCTION_API = "https://www.starlynncare.com/api/facilities"
 #   MN insertDate max=2026-12-18 (+126 vs LAST_MN_INSERT_BASELINE 2026-11-21). CA Mac launchd;
 #   TX TULIP manual; WA/UT/IL/PA/AZ/MO no probe-layer delta since GHA 49177639147; CO HFQ/manual.
 #   No DATABASE_URL in automation env; workflow_dispatch HTTP 403 — MN ingest not triggered.
+# Sunday GHA 52126006769 (2026-12-27T14:54 UTC schedule): MN +15 max=2026-12-21 (was 2026-12-21);
+#   OR +0 max=2026-11-24 (state CSV 853,967 bytes / 10904 rows — regulator export still stale);
+#   WA ingest step failed (SDCP); matrix validate job failed on production smoke; other states OK.
+# Cron probe 2026-12-29T23:04 UTC: OR source max=2026-12-24 (+82 inspection rows vs ingested max
+#   2026-11-24; export now 1,097,912 bytes vs 853,967 on Sun 2026-12-27); MN resolved max=2026-12-21
+#   (matches GHA 52126006769); MN insertDate max=2026-12-25 (+26 vs LAST_MN_INSERT_BASELINE
+#   2026-12-18, unchanged since Dec 28 probe). CA Mac launchd; TX TULIP manual; WA/UT/IL/PA/AZ/MO/CO
+#   no new probe-layer signal (WA needs manual re-run after Sun failure). No DATABASE_URL;
+#   workflow_dispatch HTTP 403 — OR/MN ingest not triggered.
 # Used when DATABASE_URL is unavailable.
 LAST_INGEST_BASELINES: dict[str, date] = {
     "CA": date(2026, 9, 4),  # Mac ca-watch + manual cdss-weekly-ingest; probe layer needs DB
     "TX": date(2023, 2, 16),
-    "OR": date(2026, 11, 24),  # GHA 49177639147
-    "WA": date(2026, 12, 1),  # GHA 49177639147
-    "MN": date(2026, 11, 30),  # GHA 49177639147 (+0; source ahead of DB)
+    "OR": date(2026, 11, 24),  # GHA 52126006769 Sun OR +0 (export stale); pending Dec 29 probe delta
+    "WA": date(2026, 12, 1),  # GHA 52126006769 WA ingest failed — baseline not advanced
+    "MN": date(2026, 12, 21),  # GHA 52126006769 +15
     "UT": date(2026, 10, 26),  # GHA 49177639147
     "IL": date(2026, 5, 6),
     "PA": date(2026, 11, 2),  # GHA 49177639147
