@@ -6,6 +6,16 @@ Format per entry: **decision**, why it was made, what was rejected, source. Newe
 
 ---
 
+## 2027-01-02: A Washington continuation keeps the original order date
+
+**Decided:** The compliance banner dates a Stop Placement, condition, or revocation from the letter that imposed it. A later continuation, amendment, or re-certification does not replace that date. A later letter that newly imposes the action, and does not say the order is continued, does replace it. A lift banner uses the effective date when the letter states one, and still names the letter date. The banner does not print a count of civil fines.
+
+**Why:** Bella Serene 756680 was dated from the October 27 continuation. The November 17 lift letter says the order was imposed on August 18 in a notice dated August 21. BEST COMFORT 758114 stays on the February 17 letter; the February 19 letter re-certified that order. Beacons of Hope 756400 stays on September 15, because that letter is a new revocation and Stop Placement, not a continuation of the May 29 order.
+
+**Rejected:** Letting the latest imposing letter win. Counting fines from unique dollar amounts, which counted Bella as 3. Counting listed fines from WAC lines, which missed an assisted living fine printed on an RCW line.
+
+**Source:** DSHS letters for licenses 756680, 756400, 755287, and 758114, read January 2, 2027. Tests: `python3 -m pytest -q scripts/test_compliance_flags.py`.
+
 ## 2027-01-01: Pennsylvania's unlisted homes are read by a new reader, and earlier owners' visits are left off
 
 **Decided:** `scrapers/pa_lis_reader.py` reads the state's Licensing Inspection Summary for homes with no record here. Visits go to private tables first. `pa_unlisted_promote.py` copies the ready ones and lists the homes, and runs only when told to.

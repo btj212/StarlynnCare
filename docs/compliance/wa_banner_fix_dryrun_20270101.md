@@ -1,5 +1,7 @@
 # WA banner fix dry run, 2027-01-01
 
+This earlier comparison covered 872 licenses and used the later-letter date rule. The stored-row comparison is `docs/compliance/wa_banner_stored_dryrun_20270102.md`.
+
 This is a read-only comparison. Nothing was written to Supabase.
 
 ## Method

@@ -86,6 +86,8 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIsNotNone(result.banner_text)
         assert result.banner_text is not None
         self.assertIn("2026-09-15", result.banner_text)
+        self.assertIn("2026-10-22", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-10-22", result.banner_text)
         self.assertIn("As of 2026-10-27", result.banner_text)
 
     def test_beacons_of_hope_one_lift_is_tier_2(self) -> None:
@@ -191,6 +193,18 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIn("2026-08-21", result.banner_text)
         self.assertIn("2026-10-27", result.banner_text)
         self.assertNotIn("placed conditions on the license on 2026-08-21. Source:", result.banner_text)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2026-08-21")
+        self.assertIn("Stop Placement order on 2026-08-21", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-10-27", result.banner_text)
+        self.assertIn("lifted effective 2026-11-05 (letter dated 2026-11-17)", result.banner_text)
+        self.assertNotIn("3 civil fines", result.banner_text)
+        self.assertNotIn("5 civil fines", result.banner_text)
+        self.assertNotRegex(result.banner_text, r"\d+ civil fines")
+        self.assertIn("imposed civil fines on 2025-11-14 and 2026-10-27", result.banner_text)
+        self.assertNotIn(", and ", result.banner_text)
+        self.assertNotIn("and a later letter", result.banner_text)
 
     def test_beacons_stop_placement_uses_september_15_letter(self) -> None:
         """License 756400: Stop Placement is dated from the Sep 15 letter, not May 29 or the Oct 22 re-mail."""
@@ -206,6 +220,8 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIn("Stop Placement order on 2026-09-15", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-05-29", result.banner_text)
         self.assertNotIn("Stop Placement order on 2026-10-22", result.banner_text)
+        self.assertIn("mailed that notice again on 2026-10-22", result.banner_text)
+        self.assertNotIn(", and ", result.banner_text)
 
     def test_blessed_shades_stop_placement_reads_october_7(self) -> None:
         """License 755287: Stop Placement is dated from the Oct 7 letter, not the Nov 19 returned-mail notice."""
@@ -261,7 +277,29 @@ class ComplianceFlagTests(unittest.TestCase):
         self.assertIsNotNone(stop[0]["lifted_by"])
         self._assert_banner_copy(result.banner_text)
         assert result.banner_text is not None
-        self.assertIn("issued a Stop Placement order on 2025-07-14 and lifted it on 2025-11-12", result.banner_text)
+        self.assertIn(
+            "issued a Stop Placement order on 2025-07-14 and lifted effective 2025-08-28 (letter dated 2025-11-12)",
+            result.banner_text,
+        )
+
+    def test_best_comfort_keeps_february_17_order_date(self) -> None:
+        """License 758114: the February 19 letter re-certified the February 17 order. The date stays 2026-02-17."""
+        result = classify_documents(load_home("758114"), as_of=AS_OF_2027)
+        self.assertEqual(result.tier, 2)
+        stop = [doc for doc in result.docs if doc["type"] == "stop_placement"]
+        conditions = [doc for doc in result.docs if doc["type"] == "conditions"]
+        self.assertEqual(len(stop), 1)
+        self.assertEqual(stop[0]["date"], "2026-02-17")
+        self.assertEqual(conditions[0]["date"], "2026-02-17")
+        self.assertNotIn("Amended", unquote(stop[0]["url"]))
+        assert result.banner_text is not None
+        sentences = result.banner_text.split(" Source:", 1)[0].lower()
+        for phrase in BANNED_BANNER:
+            self.assertNotIn(phrase, sentences)
+        self.assertIn("Stop Placement order on 2026-02-17", result.banner_text)
+        self.assertNotIn("Stop Placement order on 2026-02-19", result.banner_text)
+        self.assertIn("lifted effective 2026-03-23 (letter dated 2026-04-03)", result.banner_text)
+        self.assertNotIn(", and ", result.banner_text)
 
 
 if __name__ == "__main__":

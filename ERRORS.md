@@ -8,6 +8,14 @@ The OR pipeline learnings doc (`docs/OR_PIPELINE_LEARNINGS.md`) is the canonical
 
 ---
 
+## 2027-01-02: Counting listed Washington fines from WAC lines missed some assisted living fines
+
+**What went wrong:** A banner count of listed fines looked only for a WAC line that also held a dollar amount. East Wenatchee 2705 lists one fine on a WAC line and one on an RCW line, both $500. The count came out as 1, and the home would have dropped from Tier 2 to Tier 3. Other assisted living letters put the amount on the next line, or the listed amounts did not match the check total.
+
+**What worked instead:** The banner names the fine letters and prints no count. The tier still uses the existing unique-dollar-amount count, so a failed listed-fine parse does not change the tier.
+
+**Source:** Stored-row dry run of Washington compliance flags, January 2, 2027. Letter for license 2705 dated September 28, 2026.
+
 ## 2026-12-24: Stored California report links opened the wrong report
 
 **What went wrong:** `inspections.source_url` for California is a list position (`FacilityReports?facNum=X&inx=N`). CDSS renumbers the list when it posts, replaces or drops a report, so the stored link opened another visit's report. The license link had its own fault: `?rewrite=FacDetail&facNum=X` opens the state's search page, not the home.
